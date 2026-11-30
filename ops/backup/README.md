@@ -6,8 +6,8 @@ isolado (Oriens #157). **Estado: preparado, não instalado.**
 
 **Decisão do CEO (2026-11-30):** o backup fica só na VPS, sem custo e sem armazenamento externo.
 A única cópia fora da VPS é o snapshot semanal da Hostinger. Se a VPS ou o disco se perderem,
-o RPO passa a ser de até 7 dias e depende da Hostinger. Esse risco foi aceito; veja o runbook
-(`docs/runbook.md`).
+os uploads voltam do snapshot (RPO de até 7 dias); o banco segue no Supabase, e o RPO de 7 dias
+só vale se ele também perder os dados. Esse risco foi aceito; veja o runbook (`docs/runbook.md`).
 
 ## Como funciona
 
@@ -43,8 +43,10 @@ crescerem; confira antes o tamanho do disco (`df -h /var/backups`).
   5432, o papel de leitura e `verify-full` (`localhost` só existe para o teste de CI). Gire a
   senha uma vez por ano e a cada troca de operador.
 - **Riscos aceitos (registrados no inventário):** o operador lê todos os dados (senha do banco e
-  chave `age`); a única cópia externa é o snapshot semanal; um dado excluído segue nos backups
-  por até 30 dias (banco) e 14 (uploads), e no snapshot enquanto ele existir.
+  chave `age`); a única cópia externa é o snapshot semanal, que também copia os dumps cifrados e
+  o `pgpass` do papel de leitura; quem tem root na VPS pode apagar os backups (não há cópia
+  imutável); um dado excluído segue nos backups por até 30 dias (banco) e 14 (uploads), e no
+  snapshot enquanto ele existir.
 
 ## Acesso do operador (mínimo)
 
@@ -105,7 +107,7 @@ incidente: siga o runbook.
 
 As regras ficam no repositório FutspringV2 (`ops/observability`): backup com falha, backup com
 mais de 26 h, métricas ausentes, recusa por falta de espaço, disco do backup quase cheio (livre
-abaixo de 2 × `min_free_bytes`), backups acima de 80% de `max_total_bytes` e ensaio com mais de
+abaixo de 2 × `min_free_bytes`, medido pelo node-exporter a cada coleta), backups acima de 80% de `max_total_bytes` e ensaio com mais de
 31 dias. Publique-as só depois do primeiro ensaio, senão os alertas de métricas ausentes e de
 ensaio dispararão.
 
