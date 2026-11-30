@@ -21,30 +21,33 @@ comandos executados e resultado. Post-mortem sem culpados em até cinco dias út
 |---|---|---|
 | API (`oriens-api`) | Contêiner na VPS, Compose em `~/projects/oriens` | [Deploy](guides/deploy.md) |
 | SPA | `/var/www/oriens`, servida pelo Nginx do host | [Nginx](../ops/nginx/README.md) |
-| Banco | Supabase gerenciado, plano Free, **PostgreSQL 17.6** | [Banco](guides/database-operations.md) |
+| Banco | Supabase gerenciado, plano Free, **PostgreSQL 17.6**: pausa após 7 dias sem atividade e limite de 500 MB | [Banco](guides/database-operations.md) |
 | Uploads | `/opt/oriens-uploads` (bind do contêiner) | [Deploy](guides/deploy.md#anexos-privados-de-tarefas) |
 | Métricas e alertas | Stack compartilhada (repositório FutspringV2, `ops/observability`) | Pasta **Oriens** no Grafana |
 
 O CI testa as migrações em PostgreSQL 15 (`test-postgres`), e produção usa 17.6.
-A diferença de major fica registrada para a fase 3 (D7).
+Alinhar o CI a 17 é uma mudança pequena, a fazer em tarefa própria; só a ida para
+a 18 (D7) fica na fase 3.
 
 ## Diagnóstico
 
 1. Leia o alerta: *Oriens API fora*, *Oriens erros 5xx*, *Disco* ou a falta de
    heartbeat avisada pelo Healthchecks.io (VPS, Docker, rede ou Grafana fora).
-2. Confirme por fora: `curl -sI https://oriens.luisgosampaio.com/` e
-   `curl -s -o /dev/null -w '%{http_code}' https://oriens.luisgosampaio.com/api/user/me`
-   (esperado 401 sem sessão).
+2. Confirme por fora: `curl -sI https://oriens.luisgosampaio.com/` (200 da SPA) e
+   `curl -s -o /dev/null -w '%{http_code}' https://oriens.luisgosampaio.com/api/habits/user/1`
+   (401: o filtro de autenticação recusa a chamada sem token antes do controller,
+   então o 401 prova que Nginx e API respondem).
 3. Na VPS: `docker ps --filter name=oriens-api`, `docker logs --tail 200 oriens-api`
    e `df -h / /opt`. No Grafana: painel `oriens-api` e Loki `{container="oriens-api"}`.
-4. Banco: status do projeto no painel do Supabase. A API não fica pronta sem banco:
-   a prontidão exige Flyway e Hibernate validados.
+4. Banco: status do projeto no painel do Supabase. **Confira se está pausado**: o
+   plano Free pausa após 7 dias sem atividade, e o uso não pode passar de 500 MB.
+   A API não fica pronta sem banco, porque a prontidão exige Flyway e Hibernate validados.
 
 ## Mitigação sem aprovação prévia (D23 e D72)
 
-Regis pode apenas: parar um contêiner, desligar uma feature flag, pausar um
-consumidor, ativar a página de manutenção e **reverter para a release anterior já
-validada**. Ele avisa o CEO no Telegram na hora e registra na tarefa o comando e o
+Regis pode apenas: parar um contêiner, ativar a página de manutenção e **reverter
+para a release anterior já validada**. Feature flag e consumidor, previstos na D72,
+não se aplicam: o Oriens não tem nenhum dos dois. Ele avisa o CEO no Telegram na hora e registra na tarefa o comando e o
 resultado. Qualquer correção ou versão nova espera a aprovação do CEO no
 environment `production`.
 
@@ -62,7 +65,9 @@ compatível. Com migração incompatível, mantenha a manutenção e corrija par
 | Agendamento na VPS (cron/systemd) | **Não verificado:** sem acesso SSH do operador. | Pendente |
 
 O risco aceito na D25 (backup na mesma VPS) não cobre o banco: ele fica fora da
-VPS e hoje não tem nenhuma cópia.
+VPS e hoje não tem nenhuma cópia. Os dumps guardam finanças pessoais. O snapshot
+semanal da Hostinger também copia os dumps e estende a retenção além de 7 dias,
+o que precisa constar do inventário de dados (Iorweth).
 
 ## RPO e RTO (proposta para aprovação do CEO)
 
@@ -74,8 +79,11 @@ VPS e hoje não tem nenhuma cópia.
 
 Para atingir a proposta (mudança em produção, depende de aprovação):
 
-1. Dump diário com `scripts/projects-refactor/db.py backup` a partir da VPS, num
-   diretório fora dos volumes, com retenção de 7 dias e sidecar SHA-256.
+1. Dump diário a partir da VPS, num diretório fora dos volumes, com retenção de
+   7 dias, permissão 0600 e sidecar SHA-256 (`scripts/projects-refactor/db.py backup`).
+   Rode `pg_dump` do contêiner `postgres:17` fixado por digest, porque o `pg_dump`
+   não exporta servidor de major mais nova que a dele. Use a conexão direta (IPv6 no
+   plano Free; a VPS tem IPv6). Se falhar, use o session pooler.
 2. `tar` diário de `/opt/oriens-uploads` no mesmo horário, com a mesma retenção.
 3. Métrica de sucesso no textfile do node-exporter e alerta de atraso, como já
    existe para o Futspring na stack compartilhada.
