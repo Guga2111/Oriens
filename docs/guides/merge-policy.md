@@ -1,8 +1,9 @@
 # Política de merge em `dev` e `main`
 
-Estado em 2026-11-26. A API do GitHub retornou `protected: false` e nenhuma
-regra ativa para as duas branches. A ativação e a prova de bloqueio dependem
-da autorização do dono no Oriens #56.
+Estado em 2026-11-30, lido pela API pública do GitHub: `dev` e `main` com
+`protected: false`, nenhum ruleset (`GET /repos/Guga2111/Oriens/rulesets` → `[]`)
+e nenhuma regra efetiva por branch. O repositório é público, então o plano Free
+permite rulesets e checks obrigatórios. O dono ativa a regra (Oriens #56).
 
 ## Regras propostas
 
@@ -49,26 +50,35 @@ antes de propor o check como obrigatório. Use o [guia visual](visual-regression
 
 ## Ativação e aceite pelo dono
 
-1. Consultar as regras efetivas de ambas as branches e salvar a configuração
-   anterior para rollback. Conferir nomes, origem e resultados em runs recentes
-   de PR para os dois destinos. No GitHub, o check precisa ter passado no
-   repositório nos últimos sete dias para poder ser exigido.
-2. Criar em **Settings → Rules → Rulesets** uma regra de branches para os nomes
-   exatos `dev` e `main`. Exigir PR e os nove checks da primeira coluna,
-   escolhendo GitHub Actions como origem. Bloquear force-push e exclusão e
-   deixar a lista de bypass vazia. Ativar a regra e conferir seu efeito nos
-   dois destinos. [Regras do GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)
-3. Abrir um PR de teste por destino a partir da respectiva branch, somente com
-   um ajuste Markdown inofensivo. Deixá-los prontos para revisão e registrar
-   o head, o SHA do commit de merge de teste quando exibido e os nove resultados
-   bem-sucedidos. Conferir no quadro de merge que a exigência de checks foi satisfeita.
-4. Em cada PR de teste, introduzir temporariamente um link Markdown relativo
-   para arquivo inexistente. Confirmar que `docs` termina em `failure` no novo
-   SHA e que o quadro informa bloqueio por esse check obrigatório, usando um
-   ator sem bypass. Registrar links aos runs e a mensagem de bloqueio.
-5. Remover o link inválido com novo commit, confirmar `docs` verde e a liberação
-   da exigência de checks. Fechar os PRs de teste sem mesclar. Guardar o registro
-   de aceite por destino com os SHAs, runs e evidência do quadro de merge.
+Os nove nomes já reportam com sucesso nos últimos sete dias (por exemplo, no
+[PR #82](https://github.com/Guga2111/Oriens/pull/82)). Só o dono, como admin,
+aplica os passos 1 a 3.
+
+1. **Settings → Rules → Rulesets → New ruleset → New branch ruleset.**
+   - *Ruleset name:* `dev-main-checks`. *Enforcement status:* `Active`.
+   - *Bypass list:* vazia.
+   - *Target branches → Add target → Include by pattern:* `dev`; repita com `main`.
+2. Em *Branch rules*, marque:
+   - `Restrict deletions` e `Block force pushes`;
+   - `Require a pull request before merging`, com `Required approvals` = `0`
+     (a revisão independente é registrada no PR e no Oriens) e
+     `Allowed merge methods` iguais aos atuais;
+   - `Require status checks to pass`. Em *Add checks*, digite cada nome da
+     primeira coluna da tabela e escolha a origem **GitHub Actions**. Deixe
+     `Require branches to be up to date before merging` desmarcado.
+3. Clique em **Create**. Confira em *Rules → Rulesets* o status `Active` e em
+   **Settings → Branches** que `dev` e `main` aparecem como alvo.
+4. Prova de bloqueio (Regis ou o dono), em cada destino: abrir a partir dele
+   um PR de teste só com Markdown e confirmar os nove checks verdes. Depois,
+   introduzir um link relativo para arquivo inexistente e confirmar `docs` em
+   `failure` e o quadro de merge com *Merging is blocked* pelo check obrigatório.
+   Remover o link, confirmar `docs` verde e fechar o PR sem merge.
+5. Registrar no Oriens #56 os links dos PRs e runs, os SHAs e o texto do
+   bloqueio. Rollback da regra: em *Rulesets*, mudar `Enforcement status` para
+   `Disabled`, só com autorização registrada (seção abaixo).
+
+`security-image-api` (Trivy, Oriens #160) não está entre os nove. Entra na
+lista quando reportar estável por sete dias, seguindo a manutenção abaixo.
 
 ## Manutenção e rollback da regra
 
