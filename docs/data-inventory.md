@@ -45,7 +45,7 @@ Fonte: migrations V1 a V16 e [entidades JPA](../apps/api/src/main/java/com/orien
 | Tokens e fluxos OAuth do MCP | valor cifrado em `encrypted_value` e `encrypted_request` | `mcp_oauth_token_lookup` guarda só o hash do token |
 | Navegador do usuário | JWT em `localStorage` (`authToken`) | expira em 16 horas |
 | Logs do Nginx | IP, data, método, caminho (`$uri`) e user-agent | sem query string nem `Referer` |
-| Backups | **hoje não há backup**: o plano Free do Supabase não tem backup automático (OPS) | proposta pendente do CEO: dump diário da VPS (0600, 7 dias) e `tar` diário de `/opt/oriens-uploads`; o snapshot semanal da Hostinger (2 retidos) copia a VPS inteira, inclusive esses arquivos |
+| Backups | `/var/backups/oriens` na VPS (root 0700): dump do banco e `tar` dos uploads, cifrados com `age`, uma vez por dia; **ainda não instalado** (PR #95). O plano Free do Supabase não tem backup automático | a única cópia fora da VPS é o snapshot semanal da Hostinger (2 retidos), que copia também esses arquivos cifrados. Decisão do CEO, sem R2 |
 
 Fontes: [deploy](guides/deploy.md#anexos-privados-de-tarefas) ·
 [uploads](guides/security-uploads.md) · [compose de produção](../ops/compose/docker-compose-prod.yml) ·
@@ -63,6 +63,7 @@ Fontes: [deploy](guides/deploy.md#anexos-privados-de-tarefas) ·
 | Cliente MCP (Codex, Claude Code, OpenBot) | só o que o usuário autorizou na conexão | OAuth com PKCE, escopos por ação e projetos nomeados | [`docs/mcp.md`](mcp.md) · [ADR 004](decisions/004-mcp-oauth.md) |
 | Agentes de IA da software house | pelo MCP, como qualquer cliente; sem acesso direto ao banco | conexão do dono da conta, revogável; sem chave estática | [contrato MCP](conventions/backend/mcp.md) |
 | Operador (VPS) | banco, uploads, backups e logs | acesso ao host (SSH) | [deploy](guides/deploy.md) |
+| Operador de backup (agente de OPS) | leitura de todo o banco (papel `oriens_backup_reader`) e, nos ensaios, a chave `age` | usuário `oriens-backup-op`, sem sudo geral e sem leitura de uploads nem de `/var/backups/oriens`; segredos no cofre do OpenBot | `ops/backup/README.md` (PR #95) |
 | Prometheus | métricas da aplicação | porta de gestão, nunca publicada | `SecurityConfig` |
 
 **MCP e agentes.** Tudo começa negado. O usuário escolhe ações (leitura, criação,
@@ -90,11 +91,11 @@ pelo Oriens, exceto pelo MCP quando o usuário autoriza.
 | Contadores de limite de uso | cerca de 1 minuto | `McpMaintenance` |
 | Anexo removido ou envio pendente | 24 horas; também recolhe anexos de tarefas excluídas | [deploy](guides/deploy.md#anexos-privados-de-tarefas) |
 | Link assinado de anexo | 5 minutos | [uploads](guides/security-uploads.md) |
-| Backups | hoje nenhuma. Proposta de OPS: 7 dias para dumps e `tar`; o snapshot semanal da Hostinger (2 retidos) estenderia a retenção além disso | [backup](guides/database-operations.md) · OPS, aguarda o CEO |
+| Backups | banco 30 dias e uploads 14, sem apagar o ponto mais novo; tabelas de tokens ficam fora do dump. O snapshot semanal da Hostinger (2 retidos) estende a retenção | `ops/backup/README.md` (em `dev` com o PR #95); hoje nenhuma, até a instalação |
 | Chamados, notificações, recibos de idempotência, logs do Nginx | **sem rotina de expiração encontrada** no código ou na configuração | [`entity`](../apps/api/src/main/java/com/oriens/oriens_api/entity) · [vhost](../ops/nginx/oriens.conf) |
 
-Os backups expiram pela retenção definida. Com a proposta de OPS, um dado excluído
-pode continuar em dumps por 7 dias e em snapshots da Hostinger por mais tempo.
+Os backups expiram pela retenção definida. Um dado excluído segue nos backups por até
+30 dias (banco) e 14 (uploads), e nos snapshots da Hostinger enquanto existirem.
 
 ## 5. Riscos e lacunas
 
@@ -102,7 +103,7 @@ pode continuar em dumps por 7 dias e em snapshots da Hostinger por mais tempo.
 | --- | --- | --- | --- |
 | 1 | Sem exportação de dados da conta, e a exclusão tende a falhar para toda conta (análise estática, **não testada em execução**). O cadastro cria tags padrão (`UserCreatedListener`) e `tags.user_id` é `ON DELETE RESTRICT`. `deleteUser` só chama `userRepository.delete`, e o JPA só cascateia `tasks`. Tabelas com `RESTRICT` para `users`: `password_reset_token`, `tags`, `financial_entry`, `notifications`, `support_tickets`, `project`, `tasks`, `creation_receipts` (V1), `task_labels` (V2), `habits` (V3) e `investments` (V15). Também não há rotina que apague os arquivos de `/opt/oriens-uploads`. LGPD, art. 18 (acesso e eliminação) | alta | teste de exclusão ponta a ponta, migration de cascata ou rotina de exclusão que apague também os arquivos; criar a exportação |
 | 2 | Cadastro público sem verificação de e-mail (`/user/register`) | importante | decisão D17; limite de taxa no login e no cadastro (fase 2) |
-| 3 | Sem backup do banco nem dos uploads: perda total dos dados se o projeto Supabase Free falhar. Os dumps propostos conteriam finanças e anexos | alta | CEO decide a proposta de OPS; dumps 0600 e cifrados; RPO e RTO no `docs/runbook.md` (item 1.6) |
+| 3 | Backup só na VPS (decisão do CEO): origem e cópia dividem o disco, quem tem root apaga os backups, e a única cópia externa é o snapshot semanal (RPO de até 7 dias). Até a instalação não há backup algum | alta | instalar e ensaiar (#157); cópia periódica dos arquivos cifrados fora da VPS, sem custo; `docs/runbook.md` |
 | 4 | Avatares e capas têm leitura pública por URL | menor | manter só imagens; avaliar link assinado se a capa tiver dado sensível |
 | 5 | JWT em `localStorage` sofre exfiltração por XSS | importante | cookie `HttpOnly` com CSRF (fase 3) |
 | 6 | Dados financeiros e de localização podem ir a provedores de IA pelo MCP | importante | manter o consentimento por escopo; informar o usuário (`docs/mcp.md`) |
@@ -117,8 +118,8 @@ legal é a Lei 13.709/2018 (LGPD).
 
 ## 6. Pendências fora do repositório
 
-1. O CEO decide a proposta de backup de OPS; Regis confere o backup de
-   `/opt/oriens-uploads` e a região do projeto Supabase (D7, D25).
+1. Instalar o backup e registrar o primeiro ensaio (#157); Regis confere a
+   região do projeto Supabase (D7, D25).
 2. Confirmar a retenção real dos logs do Nginx e do journal do host.
 3. Revisão jurídica da política de privacidade e dos termos (D54).
 
