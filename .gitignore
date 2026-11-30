@@ -20,3 +20,4 @@
 # Ferramentas de backup versionadas
 !/ops/backup/*.sh
 !/ops/backup/tests/*.sh
+__pycache__/

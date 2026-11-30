@@ -1,4 +1,5 @@
-# /etc/sudoers.d/oriens-backup (0440, checked with visudo -cf). Exact commands only, no wildcards.
+# /etc/sudoers.d/oriens-backup (0440, checked with visudo -cf). Exact commands only, no wildcards;
+# "" forbids any argument to the secrets installer.
 # The operator never runs code of its choice as root: units and scripts are root-owned and fixed.
 Cmnd_Alias ORIENS_BACKUP = \
   /usr/bin/systemctl start oriens-backup.service, \
@@ -7,5 +8,5 @@ Cmnd_Alias ORIENS_BACKUP = \
   /usr/bin/systemctl disable --now oriens-backup.timer, \
   /usr/bin/systemctl --no-pager status oriens-backup.service oriens-backup.timer oriens-backup-drill.service, \
   /usr/bin/journalctl --no-pager -n 200 -u oriens-backup.service -u oriens-backup-drill.service, \
-  /opt/oriens-backup/install-secrets.sh
+  /opt/oriens-backup/install-secrets.sh ""
 oriens-backup-op ALL=(root) NOPASSWD: ORIENS_BACKUP

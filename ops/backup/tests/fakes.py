@@ -26,8 +26,7 @@ def age(args):
     if "--encrypt" in args:
         Path(option(args, "--output")).write_bytes(b"AGE:" + sys.stdin.buffer.read())
     else:
-        data = Path(args[-1]).read_bytes()
-        Path(option(args, "--output")).write_bytes(data.removeprefix(b"AGE:"))
+        sys.stdout.buffer.write(Path(args[-1]).read_bytes().removeprefix(b"AGE:"))
     return 0
 
 
@@ -46,10 +45,19 @@ def aws(args):
         if base64.b64encode(hashlib.md5(body).digest()).decode() != option(args, "--content-md5"):
             print("An error occurred (BadDigest)", file=sys.stderr)
             return 255
+        if target.exists():  # bucket lock: no overwrite
+            print("An error occurred (ObjectLockedByBucketPolicy)", file=sys.stderr)
+            return 255
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(body)
+        if fail == "landed":  # the write succeeded but the response was lost
+            print("An error occurred (RequestTimeout)", file=sys.stderr)
+            return 255
         print(json.dumps({"ETag": "x"}))
     elif "head-object" in args:
+        if not target.exists():
+            print("An error occurred (404) when calling the HeadObject operation", file=sys.stderr)
+            return 255
         size = target.stat().st_size + (1 if fail == "size" else 0)
         print(json.dumps({"ContentLength": size}))
     elif "get-object" in args:

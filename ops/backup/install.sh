@@ -16,7 +16,10 @@ docker image inspect "$IMAGE" >/dev/null 2>&1 || docker pull "$IMAGE"
 # Operator: SSH key only, no password, not in the docker/sudo/adm groups.
 id "$OPERATOR" >/dev/null 2>&1 || useradd --create-home --shell /bin/bash "$OPERATOR"
 passwd --lock "$OPERATOR" >/dev/null
-install -d -m 700 -o "$OPERATOR" -g "$OPERATOR" "/home/$OPERATOR/inbox" "/home/$OPERATOR/.ssh"
+install -d -m 700 -o "$OPERATOR" -g "$OPERATOR" "/home/$OPERATOR/.ssh"
+# Root-owned inbox (the operator writes files, cannot swap the directory), on the same filesystem as
+# /var/lib/oriens-backup so install-secrets.sh's mv is a rename.
+install -d -m 770 -o root -g "$OPERATOR" /var/lib/oriens-backup-inbox
 install -d -m 700 /opt/oriens-backup /etc/oriens-backup /etc/oriens-backup/postgres /var/lib/oriens-backup
 install -d -m 755 /var/lib/node_exporter/textfile_collector
 install -m 700 "$BASE/oriens_backup.py" "$BASE/restore_drill.py" "$BASE/install-secrets.sh" /opt/oriens-backup/

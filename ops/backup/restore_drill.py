@@ -14,6 +14,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 from pathlib import Path
@@ -45,6 +46,9 @@ def fetch(args, config, work):
             manifest_path = work / f"{kind}.manifest.json"
             bucket.get(state[kind]["manifest"], manifest_path)
             manifest = json.loads(manifest_path.read_text())
+            # The manifest lives in the same bucket: trust only the hash kept locally by the backup job.
+            if manifest.get("sha256") != state[kind].get("sha256"):
+                raise backup.BackupError(f"{kind}: SHA-256 do manifesto difere do registro local")
             archive = work / ARCHIVES[kind]
             bucket.get(manifest["object"], archive)
             sources[kind] = (manifest_path, archive)
@@ -71,15 +75,33 @@ def take_identity(identity, work):
         info = os.fstat(source.fileno())
         if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077:
             raise backup.BackupError("a chave age precisa ser um arquivo comum com modo 0600, sem link")
-        key = source.read()
+        key = source.read(1025)
     os.unlink(identity)
+    lines = [line for line in key.decode(errors="replace").splitlines() if line and not line.startswith("#")]
+    if len(key) > 1024 or not lines or not all(line.startswith("AGE-SECRET-KEY-1") for line in lines):
+        # Plugin identities (AGE-PLUGIN-…) would make root run age-plugin-* from PATH.
+        raise backup.BackupError("a chave precisa ter só linhas AGE-SECRET-KEY-1 (até 1 KiB)")
     private = work / "identity"
     private.write_bytes(key)
     return private
 
 
-def decrypt(identity, source, target):
-    backup.run(["age", "--decrypt", "--identity", str(identity), "--output", str(target), str(source)])
+def decrypt_into(identity, archive, consumer):
+    """Stream age's plaintext straight into consumer's stdin: no decrypted dump on disk, no bind mount."""
+    with subprocess.Popen(["age", "--decrypt", "--identity", str(identity), str(archive)],
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE) as plain:
+        try:
+            result = subprocess.run(consumer, stdin=plain.stdout, capture_output=True, timeout=backup.STEP_TIMEOUT)
+            plain.stdout.close()
+            code = plain.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            plain.kill()
+            raise backup.BackupError("decifrar ou restaurar excedeu o tempo limite") from None
+    if code:
+        raise backup.BackupError(f"age terminou com código {code}")
+    if result.returncode:
+        detail = result.stderr.decode(errors="replace").strip()[-300:]
+        raise backup.BackupError(f"{Path(consumer[0]).name} terminou com código {result.returncode}: {detail}")
 
 
 def psql(container, sql):
@@ -88,12 +110,12 @@ def psql(container, sql):
     return out.stdout.decode().strip()
 
 
-def restore_database(image, dump, manifest):
+def restore_database(image, identity, archive, manifest):
     container = f"oriens-drill-{secrets.token_hex(4)}"
-    # No network, no published port, no host mounts besides the read-only dump; RAM-only data directory.
+    # No network, no published port, no host mounts; RAM-only data directory. The dump arrives on stdin.
     backup.run(["docker", "run", "--detach", "--rm", "--pull=never", "--network=none", f"--name={container}",
                 "--memory=1g", "--pids-limit=256", "--log-driver=none",
-                "--tmpfs=/var/lib/postgresql/data:size=2g", f"--volume={dump}:/drill/oriens.dump:ro",
+                "--tmpfs=/var/lib/postgresql/data:size=2g",
                 f"--env=POSTGRES_PASSWORD={secrets.token_urlsafe(24)}", "--env=POSTGRES_DB=drill", image])
     try:
         for _ in range(120):
@@ -108,8 +130,9 @@ def restore_database(image, dump, manifest):
             raise backup.BackupError("PostgreSQL descartável não ficou pronto")
         # The dump (--schema=public) recreates the schema; the brand-new database already has an empty one.
         psql(container, "DROP SCHEMA public")
-        backup.run(["docker", "exec", container, "pg_restore", "-U", "postgres", "-d", "drill",
-                    "--single-transaction", "--exit-on-error", "--no-owner", "--no-acl", "/drill/oriens.dump"])
+        decrypt_into(identity, archive, ["docker", "exec", "-i", container, "pg_restore", "-U", "postgres",
+                                         "-d", "drill", "--single-transaction", "--exit-on-error",
+                                         "--no-owner", "--no-acl"])
         source = manifest["source"]
         tables = int(psql(container, "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'"))
         flyway = psql(container, "SELECT version FROM flyway_schema_history WHERE success "
@@ -126,10 +149,21 @@ def restore_database(image, dump, manifest):
         subprocess.run(["docker", "rm", "--force", container], capture_output=True)
 
 
-def restore_uploads(archive, target, attachments):
+def restore_uploads(identity, archive, target, attachments):
+    """Extract with tarfile's "data" filter: no links out of target, absolute paths, devices or owners."""
     target.mkdir(mode=0o700)
-    backup.run(["tar", "--extract", "--no-same-owner", "--no-same-permissions", f"--file={archive}",
-                f"--directory={target}"])
+    with subprocess.Popen(["age", "--decrypt", "--identity", str(identity), str(archive)],
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE) as plain:
+        try:
+            with tarfile.open(fileobj=plain.stdout, mode="r|") as members:
+                members.extractall(target, filter="data")
+        except (tarfile.TarError, OSError) as exc:
+            plain.kill()
+            raise backup.BackupError(f"tar dos uploads recusado: {type(exc).__name__}") from None
+        finally:
+            plain.stdout.close()
+        if plain.wait(timeout=60):
+            raise backup.BackupError("age terminou com erro ao decifrar os uploads")
     files = [path for path in target.rglob("*") if path.is_file()]
     missing = [ident for ident, size in attachments
                if not (path := target / "oriens-uploads" / "task-attachments" / ident).is_file()
@@ -149,15 +183,11 @@ def drill(args):
         points = fetch(args, config, work)
         timings["fetch_verify_s"] = round(time.monotonic() - started, 1)
         step = time.monotonic()
-        dump, tar = work / "oriens.dump", work / "uploads.tar"
-        decrypt(identity, points["database"][1], dump)
-        decrypt(identity, points["uploads"][1], tar)
-        timings["decrypt_s"] = round(time.monotonic() - step, 1)
-        step = time.monotonic()
-        database = restore_database(config["postgres_image"], dump, points["database"][0])
+        database = restore_database(config["postgres_image"], identity, points["database"][1],
+                                    points["database"][0])
         timings["database_restore_s"] = round(time.monotonic() - step, 1)
         step = time.monotonic()
-        uploads = restore_uploads(tar, work / "uploads", database.pop("attachments"))
+        uploads = restore_uploads(identity, points["uploads"][1], work / "uploads", database.pop("attachments"))
         timings["uploads_restore_s"] = round(time.monotonic() - step, 1)
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -181,7 +211,8 @@ def main(argv=None):
     parser.add_argument("--credentials", default="/etc/oriens-backup/r2.credentials")
     parser.add_argument("--state", default="/var/lib/oriens-backup/last.json")
     parser.add_argument("--local", help="directory with *.manifest.json and archives already downloaded")
-    parser.add_argument("--work-parent", default="/var/tmp")
+    # The unit passes its RuntimeDirectory (tmpfs, 0700): the key and extracted uploads stay in memory.
+    parser.add_argument("--work-parent", default="/run/oriens-backup-drill")
     parser.add_argument("--metrics-dir")
     args = parser.parse_args(argv)
     os.umask(0o077)
@@ -189,6 +220,9 @@ def main(argv=None):
         return drill(args)
     except (backup.BackupError, OSError, ValueError, KeyError) as exc:
         print(f"ensaio falhou: {exc}", file=sys.stderr)
+        return 1
+    except Exception as exc:  # noqa: BLE001 - report the type only; never dump data or arguments
+        print(f"ensaio falhou: erro inesperado {type(exc).__name__}", file=sys.stderr)
         return 1
 
 
