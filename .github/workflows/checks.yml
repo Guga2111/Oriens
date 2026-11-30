@@ -218,7 +218,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           [ -s "$RUNNER_TEMP/trivy-out/trivy-api-image.json" ] || { echo "::error::Relatório do Trivy ausente"; exit 1; }
-          docker run --rm -v "$RUNNER_TEMP:/scan:ro" "$TRIVY_IMAGE" convert --format table \
+          docker run --rm -v "$RUNNER_TEMP:/scan:ro" "$TRIVY_IMAGE" convert --scanners vuln --format table \
             /scan/trivy-out/trivy-api-image.json
       - name: Preservar o relatório do Trivy
         if: ${{ !cancelled() }}
