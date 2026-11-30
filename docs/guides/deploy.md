@@ -7,6 +7,26 @@ a publicação no ambiente `production` e aguarda todos os
 
 O [ADR de deploy](../decisions/007-deploy.md) registra a escolha dessa topologia.
 
+## Aprovação do CEO
+
+O job `deploy` usa o environment `production`. Com o CEO como revisor
+obrigatório, a execução para em *Waiting* antes de buscar segredos ou publicar
+(D20, D23). O CEO abre o run em **Actions**, clica em **Review deployments**,
+marca `production` e escolhe **Approve and deploy** ou **Reject**. Sem decisão,
+o GitHub cancela a espera em 30 dias. Com `concurrency`, só o push mais recente
+fica pendente. Registre a aprovação e o link do run na tarefa do Oriens.
+
+Configuração, só pelo CEO, em **Settings → Environments → production**:
+`Required reviewers` = `Guga2111`, `Prevent self-review` desmarcado (o próprio
+CEO faz o merge), `Allow administrators to bypass configured protection rules`
+desmarcado e `Deployment branches and tags` = `Selected branches and tags`: `main`.
+
+**Emergência (D23 e D72).** O rollback automático do script roda dentro do job
+já aprovado. A reversão manual para a release anterior validada não passa pelo
+GitHub: segue [Falha e rollback](#falha-e-rollback) direto na VPS, com aviso
+imediato ao CEO no Telegram e registro na tarefa do incidente. Uma versão nova
+ou correção em produção sempre espera a aprovação.
+
 ## Destinos
 
 - A API usa a imagem local `oriens-api` com tag do commit. O
