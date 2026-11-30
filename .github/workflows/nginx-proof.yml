@@ -1,0 +1,39 @@
+name: Nginx proof (temporário)
+
+# Prova descartável do PR #84 com a API do PR #89: não fazer merge deste workflow.
+on:
+  pull_request:
+    branches: [fix/155-frame-headers-nginx]
+
+permissions:
+  contents: read
+
+jobs:
+  prove-nginx:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      API_SHA: a9af629
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Construir a API do PR #89 e o Nginx da prova
+        run: |
+          set -euo pipefail
+          git worktree add "$RUNNER_TEMP/api" "$API_SHA"
+          echo "api=$(git -C "$RUNNER_TEMP/api" rev-parse HEAD) proof=$(git rev-parse HEAD)"
+          docker build -t oriens-api:proxy-proof "$RUNNER_TEMP/api/apps/api"
+          printf '%s\n' 'FROM ubuntu:24.04' \
+            'RUN apt-get update && apt-get install -y --no-install-recommends nginx openssl curl' \
+            | docker build -t oriens-nginx:proxy-proof -
+      - name: Rodar prove_nginx.py
+        run: |
+          set -o pipefail
+          python3 -B scripts/tests/prove_nginx.py oriens-api:proxy-proof oriens-nginx:proxy-proof 2>&1 | tee "$RUNNER_TEMP/proof.log"
+      - name: Resumo
+        if: ${{ always() }}
+        run: |
+          last=$(grep -v '^\s*$' "$RUNNER_TEMP/proof.log" 2>/dev/null | tail -n 3 | tr '\n' ' ' | cut -c1-600)
+          echo "::notice title=prove_nginx::${last:-sem saída}"
