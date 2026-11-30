@@ -73,4 +73,4 @@ controlava a navegação. Não foi criado outro tipo de tarefa ou endpoint.
 - Banco criado em container descartável, baseline validada antes/depois, remoção
   em finally. Nenhum reset de banco compartilhado ou deploy.
 
-[Evidências visuais, reprodução, direção, crítica e ressalvas](../screenshots/projects-refactor/README.md#p5--hoje-integrado).
+[Evidências visuais, reprodução, direção, crítica e ressalvas](../screenshots/projects-refactor/p5.md#p5--hoje-integrado).

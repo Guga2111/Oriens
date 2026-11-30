@@ -109,7 +109,7 @@ seed 275775847, keep palette,type; sem novo sorteio, redraw ou entrance motion.
 A pergunta é “qual o próximo passo deste projeto e onde executá-lo?”. A assinatura
 é o mesmo trabalho entre objetivo, quadro e planejamento, sem duplicar Task.
 
-[Registro visual, fixtures, relatórios e crítica APP SCREENS](../screenshots/projects-refactor/README.md#p4--telas-de-projetos).
+[Registro visual, fixtures, relatórios e crítica APP SCREENS](../screenshots/projects-refactor/p4.md#p4--telas-de-projetos).
 Não há imagens externas, dados amostrais no produto nem conteúdo de prova a
 substituir antes do lançamento.
 

@@ -27,10 +27,10 @@ class CheckDocsLinksTest(unittest.TestCase):
             capture_output=True, text=True, check=False,
         )
 
-    def test_valid_files_anchors_and_a_guide_at_the_limit_pass(self):
+    def test_valid_files_anchors_and_a_document_at_the_limit_pass(self):
         self.write("docs/guides/Começar aqui.md", (
             "# Começar\n## Configuração e uso\n## Configuração e uso\n"
-            + "\n".join("Linha." for _ in range(197)) + "\n"
+            + "\n".join("Linha." for _ in range(147)) + "\n"
         ))
         self.write("docs/README.md", (
             "[guia](<guides/Começar aqui.md#configuração-e-uso>)\n"
@@ -43,7 +43,7 @@ class CheckDocsLinksTest(unittest.TestCase):
         ))
         result = self.check(self.repo / "docs")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("2 guias vigentes, 0 erro(s)", result.stdout)
+        self.assertIn("2 com limite de linhas, 0 erro(s)", result.stdout)
 
     def test_missing_file_fails_with_source_location(self):
         self.write("docs/README.md", "# Guia\n\n[ausente](ausente.md)")
@@ -58,15 +58,30 @@ class CheckDocsLinksTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("âncora Markdown ausente: guides/api.md#ausente", result.stderr)
 
-    def test_active_guide_above_limit_fails_and_historical_size_can_exceed_it(self):
-        self.write("docs/guides/setup.md", "linha\n" * 201)
-        self.write(".agents/skills/example/SKILL.md", "linha\n" * 201)
-        self.write("docs/plans/old.md", "linha\n" * 400)
+    def test_any_document_above_150_lines_fails_outside_the_explicit_exemptions(self):
+        self.write("docs/guides/setup.md", "linha\n" * 151)
+        self.write(".agents/skills/example/SKILL.md", "linha\n" * 151)
+        self.write("docs/screenshots/feature/README.md", "linha\n" * 151)
+        self.write("README.md", "linha\n" * 151)
+        self.write("docs/runbook.md", "linha\n" * 150)
         result = self.check()
         self.assertEqual(result.returncode, 1)
-        self.assertIn("docs/guides/setup.md: 201 linhas", result.stderr)
-        self.assertIn(".agents/skills/example/SKILL.md: 201 linhas", result.stderr)
-        self.assertNotIn("docs/plans/old.md", result.stderr)
+        for name in ("docs/guides/setup.md", ".agents/skills/example/SKILL.md",
+                     "docs/screenshots/feature/README.md", "README.md"):
+            self.assertIn(f"{name}: 151 linhas; máximo de 150", result.stderr)
+        self.assertNotIn("docs/runbook.md", result.stderr)
+
+    def test_plans_specs_and_changelogs_are_exempt_from_the_line_limit(self):
+        self.write("docs/plans/old.md", "linha\n" * 400)
+        self.write("docs/specs/spec.md", "linha\n" * 400)
+        self.write("CHANGELOG.md", "linha\n" * 400)
+        self.write("apps/api/CHANGELOG.md", "linha\n" * 400)
+        self.write("plans/fora-de-docs.md", "linha\n" * 151)
+        result = self.check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("plans/fora-de-docs.md: 151 linhas", result.stderr)
+        for name in ("docs/plans/old.md", "docs/specs/spec.md", "CHANGELOG.md:", "apps/api/CHANGELOG.md"):
+            self.assertNotIn(name, result.stderr)
 
     def test_historical_relative_links_are_still_checked(self):
         self.write("docs/plans/old.md", "linha\n" * 201 + "[arquivo](inexistente)")

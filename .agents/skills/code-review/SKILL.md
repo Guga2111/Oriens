@@ -6,7 +6,7 @@ description: Revise a correção de todo PR do Oriens, incluindo regressões, te
 # Revisão de código
 
 Leia o [fluxo de PR](../../../docs/guides/pull-request-review.md), o
-[checklist de clean code](../../../docs/conventions/clean-code.md#11-revisão-de-código--checklist)
+[checklist de clean code](../../../docs/conventions/clean-code-review.md#11-revisão-de-código--checklist)
 e os guias do [AGENTS.md](../../../AGENTS.md) para cada camada afetada.
 
 1. Fixe destino, base de comparação e head. Leia o pedido, o diff e os fluxos

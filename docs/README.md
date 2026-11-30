@@ -59,11 +59,10 @@ O [check de documentação](../scripts/check-docs-links.py) verifica links e
 âncoras relativos em Markdown versionado ou novo no repositório. As referências
 externas ficam disponíveis para consulta manual.
 
-A meta editorial é **150 linhas** por guia vigente, com **teto de 200**. O check
-aplica o teto aos Markdown em `docs/conventions/` e `docs/guides/`, aos índices
-de entrada, aos guias de acesso MCP, segurança do CI e marca e aos arquivos em
-`.agents/skills/`. Contratos, specs, planos, provas e runbooks históricos
-seguem a validação de links e âncoras.
+Todo Markdown versionado tem no máximo **150 linhas** (D82). Divida por assunto
+o arquivo que crescer. Só ficam fora do limite, por caminho, `docs/plans/`,
+`docs/specs/` e os `CHANGELOG.md` gerados; os links e âncoras deles continuam
+validados. Para mudar uma exclusão, altere `LIMIT_EXEMPT_*` no check e o teste.
 
 Execute os dois comandos na raiz antes de abrir o PR.
 
