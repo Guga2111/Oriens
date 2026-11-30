@@ -35,7 +35,8 @@ da entrega segue em vigor.
 
 - [Deploy](guides/deploy.md), [instalação e rollback do Nginx](../ops/nginx/README.md)
   e [checks de segurança do CI](ci-security.md).
-- [Inventário, backup e restore](guides/database-operations.md) e
+- [Inventário, backup e restore](guides/database-operations.md),
+  [backup diário cifrado e ensaio de restauração](../ops/backup/README.md) e
   [operação do MCP](guides/mcp-operations.md).
 - [Política de segurança e reporte privado](../SECURITY.md), com os guias de
   [JWT e posse](conventions/backend/security.md), [uploads](guides/security-uploads.md),
