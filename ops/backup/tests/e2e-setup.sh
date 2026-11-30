@@ -6,8 +6,8 @@ IMAGE=$1 OUT=$2 ATTACHMENT=$3
 ROOT=$(git rev-parse --show-toplevel)
 mkdir -p "$OUT/certs" "$OUT/pg"
 cd "$OUT/certs"
-openssl req -x509 -newkey ed25519 -nodes -days 1 -subj '/CN=oriens-ci-ca' -keyout ca.key -out ca.crt 2>/dev/null
-openssl req -newkey ed25519 -nodes -subj '/CN=localhost' -keyout server.key -out server.csr 2>/dev/null
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 -subj '/CN=oriens-ci-ca' -keyout ca.key -out ca.crt 2>/dev/null
+openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj '/CN=localhost' -keyout server.key -out server.csr 2>/dev/null
 openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 1 \
   -extfile <(printf 'subjectAltName=DNS:localhost') -out server.crt 2>/dev/null
 sudo chown 70:70 server.key server.crt && sudo chmod 600 server.key
