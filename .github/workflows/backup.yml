@@ -1,0 +1,54 @@
+name: Backup
+
+# Daily backup tooling (ops/backup). Synthetic data only: no provider credentials, no artifacts.
+on:
+  pull_request:
+    branches: [dev, main]
+    paths: [ops/backup/**, .github/workflows/backup.yml]
+  push:
+    branches: [dev, main]
+    paths: [ops/backup/**, .github/workflows/backup.yml]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  IMAGE: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Shell, units and calendar
+        run: |
+          bash -n ops/backup/install.sh ops/backup/tests/e2e-setup.sh
+          shellcheck ops/backup/install.sh ops/backup/tests/e2e-setup.sh
+          systemd-analyze calendar '*-*-* 03:30:00 America/Recife'
+          mkdir -p /tmp/units
+          sed 's|ExecStart=.*|ExecStart=/usr/bin/true|' ops/backup/systemd/oriens-backup.service > /tmp/units/oriens-backup.service
+          cp ops/backup/systemd/oriens-backup.timer /tmp/units/
+          systemd-analyze verify /tmp/units/oriens-backup.service /tmp/units/oriens-backup.timer
+          grep -qF "$IMAGE" ops/backup/install.sh ops/backup/config.example.json
+      - name: Unit tests (fake docker, age and S3)
+        run: python3 -B -m unittest discover -s ops/backup/tests -v
+      - name: End-to-end dump over TLS, encryption and isolated restore
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq age
+          docker pull "$IMAGE" >/dev/null
+          attachment=$(python3 -c 'import uuid; print(uuid.uuid4())')
+          ops/backup/tests/e2e-setup.sh "$IMAGE" "$RUNNER_TEMP/e2e" "$attachment"
+          # Root, as on the VPS: the secrets are root-only and the dump container has no capabilities.
+          sudo env "PATH=$PATH" ORIENS_BACKUP_DOCKER_TESTS=1 ORIENS_BACKUP_IMAGE="$IMAGE" \
+            ORIENS_BACKUP_PG_DIR="$RUNNER_TEMP/e2e/pg" ORIENS_BACKUP_ATTACHMENT_ID="$attachment" \
+            python3 -B -m unittest discover -s ops/backup/tests -k EndToEndTest -v
+      - name: Remove the synthetic database
+        if: always()
+        run: docker rm --force oriens-backup-e2e >/dev/null 2>&1 || true
