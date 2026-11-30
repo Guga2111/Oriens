@@ -11,11 +11,15 @@ import subprocess
 import sys
 from urllib.parse import unquote, urlsplit
 
-# D82: every Markdown document has at most 150 lines. Only these paths are exempt from the
-# limit (their links are still checked): dated plans/specs and generated changelogs.
+# D82: every Markdown document has at most 150 lines. Exempt from the limit (links still
+# checked): generated changelogs and, by a deviation approved by the CTO (ADR 015), dated
+# records in plans/ and specs/ (AAAA-MM-DD-*.md). No other path without a new ADR.
 MAX_LINES = 150
 LIMIT_EXEMPT_DIRECTORIES = ("docs/plans/", "docs/specs/")
 LIMIT_EXEMPT_NAMES = {"CHANGELOG.md"}
+DATED_RECORD = re.compile(r"\d{4}-\d{2}-\d{2}-.+\.md")
+# Undated spec written before ADR 015; do not add entries.
+LEGACY_UNDATED_RECORDS = {"docs/specs/oriens-frontend-refactor.md"}
 FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})(.*)$")
 INLINE_CODE = re.compile(r"(?<![`\\])(`+)(?!`).*?(?<!`)\1(?!`)", re.DOTALL)
 HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
@@ -114,7 +118,10 @@ def issue_for(root, snapshot, source, destination):
 
 
 def limit_exempt(path):
-    return path.as_posix().startswith(LIMIT_EXEMPT_DIRECTORIES) or path.name in LIMIT_EXEMPT_NAMES
+    name = path.as_posix()
+    if path.name in LIMIT_EXEMPT_NAMES or name in LEGACY_UNDATED_RECORDS:
+        return True
+    return name.startswith(LIMIT_EXEMPT_DIRECTORIES) and DATED_RECORD.fullmatch(path.name) is not None
 
 
 def main():

@@ -72,22 +72,25 @@ class CheckDocsLinksTest(unittest.TestCase):
         self.assertNotIn("docs/runbook.md", result.stderr)
 
     def test_plans_specs_and_changelogs_are_exempt_from_the_line_limit(self):
-        self.write("docs/plans/old.md", "linha\n" * 400)
-        self.write("docs/specs/spec.md", "linha\n" * 400)
+        self.write("docs/plans/2026-11-01-old.md", "linha\n" * 400)
+        self.write("docs/specs/2026-11-02-spec.md", "linha\n" * 400)
         self.write("CHANGELOG.md", "linha\n" * 400)
         self.write("apps/api/CHANGELOG.md", "linha\n" * 400)
         self.write("plans/fora-de-docs.md", "linha\n" * 151)
+        self.write("docs/specs/sem-data.md", "linha\n" * 151)
         result = self.check()
         self.assertEqual(result.returncode, 1)
         self.assertIn("plans/fora-de-docs.md: 151 linhas", result.stderr)
-        for name in ("docs/plans/old.md", "docs/specs/spec.md", "CHANGELOG.md:", "apps/api/CHANGELOG.md"):
+        self.assertIn("docs/specs/sem-data.md: 151 linhas", result.stderr)
+        for name in ("docs/plans/2026-11-01-old.md", "docs/specs/2026-11-02-spec.md",
+                     "CHANGELOG.md:", "apps/api/CHANGELOG.md"):
             self.assertNotIn(name, result.stderr)
 
     def test_historical_relative_links_are_still_checked(self):
-        self.write("docs/plans/old.md", "linha\n" * 201 + "[arquivo](inexistente)")
+        self.write("docs/plans/2026-11-01-old.md", "linha\n" * 201 + "[arquivo](inexistente)")
         result = self.check()
         self.assertEqual(result.returncode, 1)
-        self.assertIn("docs/plans/old.md:202: caminho relativo ausente", result.stderr)
+        self.assertIn("docs/plans/2026-11-01-old.md:202: caminho relativo ausente", result.stderr)
 
     def test_links_to_ignored_files_fail_even_when_present_in_the_working_tree(self):
         self.write(".gitignore", ".env\n")

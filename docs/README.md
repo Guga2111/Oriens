@@ -60,9 +60,10 @@ O [check de documentação](../scripts/check-docs-links.py) verifica links e
 externas ficam disponíveis para consulta manual.
 
 Todo Markdown versionado tem no máximo **150 linhas** (D82). Divida por assunto
-o arquivo que crescer. Só ficam fora do limite, por caminho, `docs/plans/`,
-`docs/specs/` e os `CHANGELOG.md` gerados; os links e âncoras deles continuam
-validados. Para mudar uma exclusão, altere `LIMIT_EXEMPT_*` no check e o teste.
+o arquivo que crescer. Só ficam fora do limite os `CHANGELOG.md` gerados e, por
+desvio aprovado pelo CTO (ADR 015), os registros datados (`AAAA-MM-DD-*.md`) de
+`docs/plans/` e `docs/specs/`. Os links e âncoras deles continuam validados.
+Guias não remetem a esses registros como regra vigente. Nova exclusão exige ADR.
 
 Execute os dois comandos na raiz antes de abrir o PR.
 
