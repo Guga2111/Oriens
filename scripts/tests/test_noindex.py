@@ -8,10 +8,10 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class NoIndexTest(unittest.TestCase):
-    def test_robots_disallows_everything(self):
+    def test_robots_allows_crawling_so_noindex_is_read(self):
         lines = (ROOT / "apps/client/public/robots.txt").read_text(encoding="utf-8").splitlines()
         directives = [line.strip() for line in lines if line.strip() and not line.startswith("#")]
-        self.assertEqual(directives, ["User-agent: *", "Disallow: /"])
+        self.assertEqual(directives, ["User-agent: *", "Allow: /"])
 
     def test_vhost_sends_noindex_header(self):
         vhost = (ROOT / "ops/nginx/oriens.conf").read_text(encoding="utf-8")

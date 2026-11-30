@@ -134,7 +134,7 @@ class ProxyProof:
         assert redirect["Location"] == ORIGIN + "/config?mcpFlow=synthetic-http-query"
         headers, body = self.expect(200, "/deep/link")
         assert b"SPA sint" in body and headers["X-Robots-Tag"] == "noindex"
-        assert self.expect(200, "/robots.txt")[1].strip() == b"User-agent: *\nDisallow: /"
+        assert self.expect(200, "/robots.txt")[1].strip() == b"User-agent: *\nAllow: /"
         docker("exec", self.nginx, "mv", "/var/www/oriens/index.html", "/tmp/proof-index.html")
         assert self.expect(500, "/config?mcpFlow=synthetic-spa-error")[0]["X-Robots-Tag"] == "noindex"
         docker("exec", self.nginx, "mv", "/tmp/proof-index.html", "/var/www/oriens/index.html")
