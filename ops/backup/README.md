@@ -44,73 +44,68 @@ Um backup em execução bloqueia outro (`flock`). A pasta de preparo é apagada 
 - **Retenção:** banco por 30 dias e uploads por 14 dias (regras de ciclo de vida). Bloqueio
   do bucket por 7 dias contra exclusão ou sobrescrita, inclusive com o token da VPS.
   O snapshot semanal da Hostinger também guarda a pasta de estado, que não tem dumps.
-- **Cifra:** os dumps têm dados pessoais e financeiros. A chave privada `age` fica com o CEO,
-  num gerenciador de senhas e numa cópia offline. Ela só entra na VPS durante o ensaio,
-  em `/run` (memória), e é apagada logo depois. Quem obtiver o token do R2 não lê nada.
+- **Cifra:** os dumps têm dados pessoais e financeiros. A chave privada `age` fica com o CEO
+  (gerenciador de senhas e cópia offline) e no cofre de chaves do OpenBot, para os ensaios.
+  Ela só entra na VPS durante o ensaio, em `/run` (memória), e sai logo depois. Quem obtiver
+  o token do R2 não lê nada.
 - **Credenciais na VPS** (root, 0600, fora do Git): `/etc/oriens-backup/r2.credentials` e
   `/etc/oriens-backup/postgres/{pg_service.conf,pgpass,root.crt}`. A senha fica só no
   `pgpass`. O script recusa arquivos legíveis por outros, `sslmode` diferente de
   `verify-full`, porta diferente de 5432 e imagem sem digest. Gire o token e a senha uma vez
   por ano e a cada troca de operador.
 
+## Acesso do operador (mínimo)
+
+| Item | Permissão |
+|---|---|
+| Usuário `oriens-backup-op` | Só chave SSH (senha bloqueada). Fora dos grupos `docker`, `sudo` e `adm`. Sem leitura de `/opt/oriens-uploads`. |
+| sudo | Só os comandos exatos de [`sudoers`](sudoers): iniciar o backup e o ensaio, ativar ou desativar o timer, ver status e log das três unidades e rodar `install-secrets.sh`. |
+| Escrita | `~/inbox` (credenciais a instalar) e `/run/oriens-backup-key` (chave do ensaio, em memória). |
+| Banco | `oriens_backup_reader` ([`reader-role.sql`](reader-role.sql)): `SELECT` em `public`, sessão só leitura, sem escrita nem DDL, até 3 conexões. |
+
+Os jobs rodam como root por unidades fixas (o `pg_dump` e o ensaio usam Docker). O operador não
+altera código, unidades nem imagem: isso fica com root (o CEO), pelo `install.sh` de um SHA revisado.
+`install-secrets.sh` move os arquivos do `inbox` para uma pasta só do root antes de copiar, para não
+seguir links, e valida tudo offline (`oriens_backup.py check`). O ensaio pega a chave sem seguir
+links e apaga o nome. As credenciais chegam pelo pedido de chave do OpenBot, nunca pelo chat.
+
 ## Instalação (depende da autorização do CEO)
 
-**CEO, fora da VPS:**
-
-1. No Cloudflare (conta da FutspringV2), crie o bucket privado `oriens-backups`, sem acesso
-   público nem domínio `r2.dev`. Aplique `r2-lifecycle.example.json` (ciclo de vida) e
-   `r2-lock.example.json` (bloqueio de 7 dias).
-2. Crie um token R2 *Object Read & Write* restrito a `oriens-backups`. Anote o ID da conta.
-3. No seu computador: `age-keygen -o oriens-backup.key`. Guarde o arquivo no gerenciador de
-   senhas e numa cópia offline. A linha `public key: age1…` vai para a configuração.
-4. Atualize a reserva do Futspring (seção anterior) antes do primeiro envio.
-
-**Operador na VPS, com o acesso do CEO** (credenciais digitadas pelo CEO ou trocadas por
-canal seguro, nunca pelo chat):
-
-5. Confira o AWS CLI v2 (`aws --version`) e instale o `age`: `sudo apt-get install age`.
-   Em um checkout do SHA aprovado: `sudo ops/backup/install.sh`. Ele baixa a imagem fixada,
-   copia os scripts e as unidades e não ativa nada.
-6. Copie `config.example.json` para `/etc/oriens-backup/config.json` com o ID da conta e a
-   chave pública. Crie `r2.credentials` como em `r2.credentials.example`, o
-   `pg_service.conf` a partir de `pg_service.example.conf` e o `root.crt` (certificado SSL
-   do painel do Supabase), todos com `sudo chmod 600`.
-7. Crie o papel de leitura como `postgres`, com a senha do banco digitada no prompt, e grave a
-   nova senha no `pgpass` (`db.<PROJECT_REF>.supabase.co:5432:postgres:oriens_backup_reader:<senha>`,
-   0600). Se a conexão direta IPv6 falhar, use o session pooler indicado no exemplo.
-
-   ```sh
-   sudo docker run --rm -it --network=host -v "$PWD/ops/backup:/sql:ro" \
-     -v /etc/oriens-backup/postgres/root.crt:/pg/root.crt:ro \
-     postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73 \
-     psql "host=db.<PROJECT_REF>.supabase.co port=5432 dbname=postgres user=postgres sslmode=verify-full sslrootcert=/pg/root.crt"
-   postgres=> \i /sql/reader-role.sql
-   postgres=> \password oriens_backup_reader
-   ```
-
-8. Primeira execução: `sudo systemctl start oriens-backup.service`, depois
-   `journalctl -u oriens-backup.service -n 50` e
-   `cat /var/lib/node_exporter/textfile_collector/oriens_backup.prom`.
-9. Faça o ensaio de restauração (próxima seção) e publique os alertas na stack de observabilidade.
-10. Com o aceite do CEO: `sudo systemctl enable --now oriens-backup.timer` e
-    `systemctl list-timers oriens-backup.timer`.
+1. **CEO, no Cloudflare** (conta da FutspringV2): crie o bucket privado `oriens-backups`, sem
+   acesso público nem `r2.dev`, com `r2-lifecycle.example.json` e `r2-lock.example.json`. Crie um
+   token *Object Read & Write* restrito a ele. Atualize a reserva do Futspring (seção de custo).
+2. **CEO, no computador dele:** `age-keygen -o oriens-backup.key`. Guarde a chave no gerenciador
+   de senhas e numa cópia offline. A chave pública (`age1…`) não é segredo.
+3. **CEO, como root na VPS:** `apt-get install age`, checkout do SHA aprovado,
+   `ops/backup/install.sh` e a chave SSH pública do operador em
+   `~oriens-backup-op/.ssh/authorized_keys`. O certificado do Supabase vai para
+   `/etc/oriens-backup/postgres/root.crt`.
+4. **CEO, como root na VPS:** crie o papel com `reader-role.sql` e defina a senha com
+   `\password` (fora do histórico e dos logs).
+5. **CEO, no OpenBot:** preencha os pedidos de chave do operador: ID e segredo do token R2,
+   senha do papel e chave privada `age`.
+6. **Operador:** grava `config.json`, `r2.credentials`, `pg_service.conf` e `pgpass` no `inbox`
+   (lendo os segredos dos arquivos do OpenBot, sem argumentos de comando) e roda
+   `sudo /opt/oriens-backup/install-secrets.sh`. Se a conexão direta IPv6 falhar, usa o session
+   pooler do exemplo.
+7. **Operador:** `sudo systemctl start oriens-backup.service` e confere
+   `sudo journalctl --no-pager -n 200 -u oriens-backup.service -u oriens-backup-drill.service` e
+   `/var/lib/node_exporter/textfile_collector/oriens_backup.prom`.
+8. **Operador:** ensaio de restauração (abaixo), registro na #157 e publicação dos alertas.
+9. **Com o aceite do CEO:** `sudo systemctl enable --now oriens-backup.timer`.
 
 ## Ensaio de restauração isolado (mensal)
 
-```sh
-sudo install -m 600 /dev/stdin /run/oriens-backup.key   # o CEO cola a chave privada e tecla Ctrl-D
-sudo python3 /opt/oriens-backup/restore_drill.py --identity /run/oriens-backup.key \
-  --metrics-dir /var/lib/node_exporter/textfile_collector
-sudo shred -u /run/oriens-backup.key
-```
+O operador grava a chave privada em `/run/oriens-backup-key/oriens-backup.key` (0600) e roda
+`sudo systemctl start oriens-backup-drill.service`. O relatório sai no journal.
 
 O ensaio baixa o último manifesto e os arquivos de cada tipo. Ele confere tamanho e SHA-256 e
 decifra numa pasta privada. Depois restaura num PostgreSQL 17 descartável, sem rede, porta ou
 log, com `--single-transaction --exit-on-error`. A seguir, compara o número de tabelas e a
 versão do Flyway com o manifesto. Por fim, extrai os uploads e confere se cada anexo ativo do
 banco restaurado existe com o tamanho registrado. Ele não aceita URL de banco e nunca toca a
-produção. Contêiner e texto claro são removidos mesmo em falha. O relatório JSON traz contagens
-e duração por etapa: registre-o na tarefa e na tabela de ensaios do runbook
+produção. Contêiner, chave e texto claro são removidos mesmo em falha. O relatório JSON traz
+contagens e duração por etapa: registre-o na tarefa e na tabela de ensaios do runbook
 (`docs/runbook.md`). Restauração real em incidente: siga o runbook.
 
 ## Alertas (pasta Oriens no Grafana)

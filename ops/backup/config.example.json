@@ -3,7 +3,6 @@
   "bucket": "oriens-backups",
   "age_recipient": "age1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
   "postgres_image": "postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73",
-  "uploads_dir": "/opt/oriens-uploads",
   "max_object_bytes": 268435456,
   "max_projected_storage_bytes": 2000000000,
   "retention_days": {"database": 30, "uploads": 14}

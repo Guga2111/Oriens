@@ -11,6 +11,7 @@ import json
 import os
 import secrets
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -57,8 +58,27 @@ def fetch(args, config, work):
     return points
 
 
+def take_identity(identity, work):
+    """Move the operator-dropped key into the private work dir: no symlink, regular 0600 file only.
+
+    The original name is unlinked (never followed), so the key leaves /run as soon as the drill starts.
+    """
+    try:
+        fd = os.open(identity, os.O_RDONLY | os.O_NOFOLLOW)
+    except OSError:
+        raise backup.BackupError("a chave age precisa ser um arquivo comum com modo 0600, sem link") from None
+    with os.fdopen(fd, "rb") as source:
+        info = os.fstat(source.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077:
+            raise backup.BackupError("a chave age precisa ser um arquivo comum com modo 0600, sem link")
+        key = source.read()
+    os.unlink(identity)
+    private = work / "identity"
+    private.write_bytes(key)
+    return private
+
+
 def decrypt(identity, source, target):
-    backup.check_private(identity)
     backup.run(["age", "--decrypt", "--identity", str(identity), "--output", str(target), str(source)])
 
 
@@ -123,12 +143,13 @@ def drill(args):
     timings = {}
     work = Path(tempfile.mkdtemp(prefix="oriens-drill-", dir=args.work_parent))
     try:
+        identity = take_identity(args.identity, work)
         points = fetch(args, config, work)
         timings["fetch_verify_s"] = round(time.monotonic() - started, 1)
         step = time.monotonic()
         dump, tar = work / "oriens.dump", work / "uploads.tar"
-        decrypt(args.identity, points["database"][1], dump)
-        decrypt(args.identity, points["uploads"][1], tar)
+        decrypt(identity, points["database"][1], dump)
+        decrypt(identity, points["uploads"][1], tar)
         timings["decrypt_s"] = round(time.monotonic() - step, 1)
         step = time.monotonic()
         database = restore_database(config["postgres_image"], dump, points["database"][0])
@@ -153,7 +174,7 @@ def drill(args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--identity", required=True, help="age identity file (0600), removed after the drill")
+    parser.add_argument("--identity", required=True, help="age identity file (0600); taken and deleted")
     parser.add_argument("--config", default="/etc/oriens-backup/config.json")
     parser.add_argument("--credentials", default="/etc/oriens-backup/r2.credentials")
     parser.add_argument("--state", default="/var/lib/oriens-backup/last.json")

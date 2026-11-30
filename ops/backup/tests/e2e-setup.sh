@@ -22,7 +22,7 @@ sql() { docker exec -i oriens-backup-e2e psql -X -q -v ON_ERROR_STOP=1 -U postgr
 MIGRATIONS="$ROOT/apps/api/src/main/resources/db/migration/postgresql"
 ordered=$(cd "$MIGRATIONS" && printf '%s\n' V*__*.sql | sort -t_ -k1.2n)
 while read -r file; do
-  sql < "$MIGRATIONS/$file"
+  sql --single-transaction < "$MIGRATIONS/$file"  # Flyway runs each file in one transaction
 done <<< "$ordered"
 versions=$(sed -E 's/^V([0-9]+)__.*/\1/' <<< "$ordered" | paste -sd' ')
 sql <<SQL

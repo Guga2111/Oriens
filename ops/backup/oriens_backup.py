@@ -21,7 +21,7 @@ import uuid
 from pathlib import Path
 
 KINDS = ("database", "uploads")
-CONFIG_KEYS = {"endpoint_url", "bucket", "age_recipient", "postgres_image", "uploads_dir",
+CONFIG_KEYS = {"endpoint_url", "bucket", "age_recipient", "postgres_image",
                "max_object_bytes", "max_projected_storage_bytes", "retention_days"}
 META_SQL = ("SELECT current_setting('server_version_num'),"
             " (SELECT version FROM public.flyway_schema_history WHERE success"
@@ -131,8 +131,8 @@ def dump_database(config, pg_dir, target):
     return {"server_version_num": version, "flyway_version": flyway, "public_tables": int(tables)}
 
 
-def archive_uploads(config, target):
-    source = Path(config["uploads_dir"])
+def archive_uploads(config, source, target):
+    source = Path(source)
     files = [path for path in source.rglob("*") if path.is_file() and not path.name.endswith(".part")]
     total = sum(path.stat().st_size for path in files)
     if total > config["max_object_bytes"]:
@@ -201,7 +201,7 @@ def backup_kind(kind, config, args, bucket, staging, now, state):
     started = time.monotonic()
     target = staging / ("oriens.dump.age" if kind == "database" else "uploads.tar.age")
     source = (dump_database(config, args.pg_dir, target) if kind == "database"
-              else archive_uploads(config, target))
+              else archive_uploads(config, args.uploads_dir, target))
     size = target.stat().st_size
     if size > config["max_object_bytes"]:
         raise BackupError(f"arquivo cifrado com {size} bytes, acima de max_object_bytes")
@@ -267,18 +267,29 @@ def locked_daily(args, config, state_dir):
     return 1 if failed else 0
 
 
+def check(args):
+    """Offline validation of the installed configuration; used after the operator drops new files."""
+    load_config(args.config)
+    check_private(args.credentials)
+    check_postgres_dir(args.pg_dir)
+    print("configuração e credenciais válidas (nenhuma conexão feita)")
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["daily"])
+    parser.add_argument("command", choices=["daily", "check"])
     parser.add_argument("--config", default="/etc/oriens-backup/config.json")
     parser.add_argument("--credentials", default="/etc/oriens-backup/r2.credentials")
     parser.add_argument("--pg-dir", default="/etc/oriens-backup/postgres")
     parser.add_argument("--state-dir", default="/var/lib/oriens-backup")
     parser.add_argument("--metrics-dir", default="/var/lib/node_exporter/textfile_collector")
+    # Fixed by the unit, not by the operator-editable config: the job runs as root.
+    parser.add_argument("--uploads-dir", default="/opt/oriens-uploads")
     args = parser.parse_args(argv)
     os.umask(0o077)
     try:
-        return daily(args)
+        return check(args) if args.command == "check" else daily(args)
     except (BackupError, OSError, ValueError) as exc:
         print(f"backup recusado: {exc}", file=sys.stderr)
         return 1

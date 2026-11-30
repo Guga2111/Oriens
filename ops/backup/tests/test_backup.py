@@ -32,7 +32,7 @@ class Host:
             (self.root / name).mkdir(parents=True, mode=0o700, exist_ok=True)
         config = {"endpoint_url": "https://" + "0" * 32 + ".r2.cloudflarestorage.com",
                   "bucket": "oriens-backups", "age_recipient": RECIPIENT, "postgres_image": IMAGE,
-                  "uploads_dir": str(self.root / "uploads/oriens-uploads"), "max_object_bytes": 1 << 20,
+                  "max_object_bytes": 1 << 20,
                   "max_projected_storage_bytes": 1 << 30, "retention_days": {"database": 30, "uploads": 14}}
         config.update(overrides)
         self.write("etc/config.json", json.dumps(config))
@@ -58,7 +58,8 @@ class Host:
         return [command, "--config", str(self.root / "etc/config.json"),
                 "--credentials", str(self.root / "etc/r2.credentials"),
                 "--pg-dir", str(self.root / "etc/postgres"), "--state-dir", str(self.root / "state"),
-                "--metrics-dir", str(self.root / "metrics")]
+                "--metrics-dir", str(self.root / "metrics"),
+                "--uploads-dir", str(self.root / "uploads/oriens-uploads")]
 
     def env(self, aws_fail="", **extra):
         if aws_fail:
@@ -186,6 +187,32 @@ class BackupTest(unittest.TestCase):
             with host.env():
                 code, _ = quiet(backup.main, host.args())
             self.assertEqual(code, 1)
+
+    def test_check_validates_without_network(self):
+        host = Host(self.tmp)
+        with host.env():
+            code, _ = quiet(backup.main, host.args("check"))
+            self.assertEqual(code, 0)
+            os.chmod(host.root / "etc/postgres/pgpass", 0o640)
+            code, err = quiet(backup.main, host.args("check"))
+        self.assertEqual(code, 1)
+        self.assertEqual(host.objects(), [])
+
+    def test_drill_takes_key_without_following_links(self):
+        host = Host(self.tmp)
+        key, link, work = host.root / "etc/identity", host.root / "etc/link", host.root / "state"
+        host.write("etc/identity", "AGE-SECRET-KEY-SYNTHETIC")
+        link.symlink_to(key)
+        with self.assertRaises(backup.BackupError):
+            restore_drill.take_identity(link, work)
+        self.assertTrue(key.exists() and link.is_symlink())  # the link target is never touched
+        os.chmod(key, 0o644)
+        with self.assertRaises(backup.BackupError):
+            restore_drill.take_identity(key, work)
+        os.chmod(key, 0o600)
+        taken = restore_drill.take_identity(key, work)
+        self.assertFalse(key.exists())
+        self.assertEqual(taken.read_text(), "AGE-SECRET-KEY-SYNTHETIC")
 
     def test_concurrent_run_is_refused(self):
         host = Host(self.tmp)

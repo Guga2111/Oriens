@@ -29,13 +29,17 @@ jobs:
           persist-credentials: false
       - name: Shell, units and calendar
         run: |
-          bash -n ops/backup/install.sh ops/backup/tests/e2e-setup.sh
-          shellcheck ops/backup/install.sh ops/backup/tests/e2e-setup.sh
+          bash -n ops/backup/install.sh ops/backup/install-secrets.sh ops/backup/tests/e2e-setup.sh
+          shellcheck ops/backup/install.sh ops/backup/install-secrets.sh ops/backup/tests/e2e-setup.sh
+          install -m 440 ops/backup/sudoers /tmp/oriens-sudoers && sudo visudo -cf /tmp/oriens-sudoers
           systemd-analyze calendar '*-*-* 03:30:00 America/Recife'
           mkdir -p /tmp/units
           sed 's|ExecStart=.*|ExecStart=/usr/bin/true|' ops/backup/systemd/oriens-backup.service > /tmp/units/oriens-backup.service
+          sed 's|ExecStart=.*|ExecStart=/usr/bin/true|; s|ExecStopPost=.*|ExecStopPost=/usr/bin/true|' \
+            ops/backup/systemd/oriens-backup-drill.service > /tmp/units/oriens-backup-drill.service
           cp ops/backup/systemd/oriens-backup.timer /tmp/units/
-          systemd-analyze verify /tmp/units/oriens-backup.service /tmp/units/oriens-backup.timer
+          systemd-analyze verify /tmp/units/oriens-backup.service /tmp/units/oriens-backup.timer \
+            /tmp/units/oriens-backup-drill.service
           grep -qF "$IMAGE" ops/backup/install.sh ops/backup/config.example.json
       - name: Unit tests (fake docker, age and S3)
         run: python3 -B -m unittest discover -s ops/backup/tests -v
