@@ -2,7 +2,7 @@
 
 Backup diário cifrado do banco (Supabase Free, PostgreSQL 17) e de `/opt/oriens-uploads`,
 gravado na própria VPS em `/var/backups/oriens`, com alerta de falha e ensaio de restauração
-isolado (Oriens #157). **Estado: preparado, não instalado.**
+isolado (Oriens #157). **Estado: instalado na VPS em 2026-11-30; timer desligado até o aceite do CEO.**
 
 **Decisão do CEO (2026-11-30):** o backup fica só na VPS, sem custo e sem armazenamento externo.
 A única cópia fora da VPS é o snapshot semanal da Hostinger. Se a VPS ou o disco se perderem,
@@ -63,7 +63,7 @@ altera código, unidades nem imagem: isso fica com root (o CEO), pelo `install.s
 seguir links, e valida tudo offline (`oriens_backup.py check`). As credenciais chegam pelo pedido
 de chave do OpenBot, nunca pelo chat.
 
-## Instalação (depende da autorização do CEO)
+## Instalação (executada em 2026-11-30)
 
 1. **CEO, no computador dele:** `age-keygen -o oriens-backup.key` (operação, no gerenciador de
    senhas) e `age-keygen -o oriens-backup-recovery.key` (recuperação, só offline). As chaves

@@ -61,8 +61,8 @@ compatível. Com migração incompatível, mantenha a manutenção e corrija par
 |---|---|---|
 | Banco (Supabase Free) | **Dump diário próprio instalado em 2026-11-30** (ver abaixo); o plano Free não tem backups nem PITR. Primeiro ponto gravado e primeiro ensaio aprovados no mesmo dia. | `ops/backup/README.md`, journal da VPS |
 | VPS inteira | Snapshot semanal da Hostinger, dois retidos (21/11 e 28/11/2026, ~05h UTC). A restauração substitui a VM inteira, então não serve para restauração isolada. **É a única cópia fora da VPS** (decisão do CEO, 2026-11-30). | API da Hostinger |
-| Uploads | Só no snapshot semanal da VPS até a instalação do PR #93. | Idem |
-| Agendamento na VPS (cron/systemd) | **Não verificado:** sem acesso SSH do operador. | Pendente |
+| Uploads | Dump diário próprio do `tar` de `/opt/oriens-uploads`, cifrado, desde 2026-11-30 (RPO de 24 h); o snapshot semanal segue como cópia externa. | `ops/backup/README.md`, journal da VPS |
+| Agendamento na VPS (cron/systemd) | `oriens-backup.timer` instalado (`03:30 America/Recife`), **desligado** até o aceite do CEO; os jobs rodam manualmente. | `systemctl status oriens-backup.timer` |
 
 **Risco aceito pelo CEO (2026-11-30):** o backup diário fica só na VPS, sem cópia externa
 própria. Os uploads estão na VPS: se ela ou o disco se perderem, voltam do snapshot semanal da
@@ -75,7 +75,7 @@ dumps e estende a retenção, o que consta do inventário de dados (Iorweth).
 
 | Alvo | Proposto | Possível hoje |
 |---|---|---|
-| RPO do banco | 24 h (dump diário); até 7 dias se o Supabase perder os dados junto com a VPS | Indefinido (sem backup) |
+| RPO do banco | 24 h (dump diário); até 7 dias se o Supabase perder os dados junto com a VPS | Instalado; timer desligado até o aceite do CEO |
 | RPO dos uploads | 24 h (arquivo diário do mesmo horário); até 7 dias se a VPS se perder | Até 7 dias (snapshot da VPS) |
 | RTO (API, banco e uploads) | 4 h | Não medido |
 
