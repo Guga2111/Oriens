@@ -60,32 +60,35 @@ compatível. Com migração incompatível, mantenha a manutenção e corrija par
 | Item | Situação verificada | Fonte |
 |---|---|---|
 | Banco (Supabase Free) | **Sem backup automático** até a instalação do PR #93. O plano Free não tem backups diários nem PITR. A recomendação do Supabase é exportar com `pg_dump` e guardar fora. Nenhum dump agendado do Oriens foi encontrado nos repositórios. | API do Supabase e [docs de backup](https://supabase.com/docs/guides/platform/backups) |
-| VPS inteira | Snapshot semanal da Hostinger, dois retidos (21/11 e 28/11/2026, ~05h UTC). A restauração substitui a VM inteira, então não serve para restauração isolada. | API da Hostinger |
+| VPS inteira | Snapshot semanal da Hostinger, dois retidos (21/11 e 28/11/2026, ~05h UTC). A restauração substitui a VM inteira, então não serve para restauração isolada. **É a única cópia fora da VPS** (decisão do CEO, 2026-11-30). | API da Hostinger |
 | Uploads | Só no snapshot semanal da VPS até a instalação do PR #93. | Idem |
 | Agendamento na VPS (cron/systemd) | **Não verificado:** sem acesso SSH do operador. | Pendente |
 
-O risco aceito na D25 (backup na mesma VPS) não cobre o banco: ele fica fora da
-VPS e hoje não tem nenhuma cópia. Os dumps guardam finanças pessoais. O snapshot
-semanal da Hostinger também copia os dumps e estende a retenção além de 7 dias,
-o que precisa constar do inventário de dados (Iorweth).
+**Risco aceito pelo CEO (2026-11-30):** o backup diário fica só na VPS, sem cópia externa
+própria. Se a VPS ou o disco se perderem, a recuperação depende do snapshot semanal da
+Hostinger, com RPO de até 7 dias para banco e uploads, e de a Hostinger estar disponível.
+Os dumps guardam finanças pessoais, cifrados com `age`. O snapshot também copia os
+dumps e estende a retenção, o que consta do inventário de dados (Iorweth).
 
 ## RPO e RTO (proposta para aprovação do CEO)
 
 | Alvo | Proposto | Possível hoje |
 |---|---|---|
-| RPO do banco | 24 h (dump diário) | Indefinido (sem backup) |
-| RPO dos uploads | 24 h (arquivo diário do mesmo horário) | Até 7 dias (snapshot da VPS) |
+| RPO do banco | 24 h (dump diário); até 7 dias se a VPS se perder | Indefinido (sem backup) |
+| RPO dos uploads | 24 h (arquivo diário do mesmo horário); até 7 dias se a VPS se perder | Até 7 dias (snapshot da VPS) |
 | RTO (API, banco e uploads) | 4 h | Não medido |
 
-Backup diário decidido pelo CEO em 2026-11-30: dump a partir da VPS, sem custo, preparado
-no PR #93 (`ops/backup/README.md`), ainda **não instalado**:
+Backup diário decidido pelo CEO em 2026-11-30: dump a partir da VPS, sem custo e só local
+(`ops/backup/README.md`), ainda **não instalado**:
 
 1. Às 03:30 (Recife), `pg_dump` do `postgres:17` fixado por digest, com TLS `verify-full` e
    papel só de leitura, mais o `tar` de `/opt/oriens-uploads`. Os dois são cifrados com `age`
-   (a chave privada fica fora da VPS) e enviados ao bucket R2 privado `oriens-backups`.
-2. Retenção de 30 dias para o banco e 14 para os uploads, com bloqueio de 7 dias contra exclusão.
+   (a chave privada fica fora da VPS) e gravados em `/var/backups/oriens` (root, 0700).
+2. Retenção de 30 dias para o banco e 14 para os uploads; o ponto mais novo nunca é apagado.
+   O job recusa gravar se o disco ficar abaixo de `min_free_bytes` ou se os backups passarem
+   de `max_total_bytes`, para proteger o app.
 3. Métricas no textfile do node-exporter e alertas na pasta Oriens (FutspringV2 #156): falha,
-   atraso de 26 h, métricas ausentes, armazenamento e ensaio com mais de 31 dias.
+   atraso de 26 h, métricas ausentes, falta de espaço, disco quase cheio e ensaio com mais de 31 dias.
 
 ## Restauração isolada
 
@@ -95,7 +98,8 @@ temporária, numa rede sem notificações externas.
 1. Ensaio mensal: `sudo systemctl start oriens-backup-drill.service` (PR #93). Ele confere
    SHA-256, decifra e restaura banco e uploads num PostgreSQL 17 sem rede, e confere os anexos.
    Dumps do `db.py` (sem `age`) seguem [Inventário, backup e restore](guides/database-operations.md).
-2. Incidente real: baixe o ponto escolhido e confira o SHA-256 do manifesto. Banco, num alvo
+2. Incidente real: use o ponto em `/var/backups/oriens` ou, se a VPS se perdeu, o do snapshot
+   da Hostinger restaurado numa VM à parte. Confira o SHA-256 do manifesto. Banco, num alvo
    PostgreSQL 17 vazio (sem `public`, ou com ele removido): `age -d -i CHAVE oriens.dump.age |
    pg_restore --single-transaction --exit-on-error --no-owner --no-acl -d ALVO`. O dump não leva
    grants (`--no-acl`): reaplique `ops/backup/reader-role.sql` e não conceda nada a `anon` ou

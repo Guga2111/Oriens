@@ -1,5 +1,5 @@
 [Unit]
-Description=Daily encrypted Oriens backup (database and uploads) to R2
+Description=Daily encrypted Oriens backup (database and uploads) to /var/backups/oriens
 After=docker.service network-online.target
 Wants=network-online.target
 Requires=docker.service
@@ -15,4 +15,4 @@ PrivateTmp=true
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=read-only
-ReadWritePaths=/var/lib/oriens-backup /var/lib/node_exporter/textfile_collector
+ReadWritePaths=/var/lib/oriens-backup /var/backups/oriens /var/lib/node_exporter/textfile_collector

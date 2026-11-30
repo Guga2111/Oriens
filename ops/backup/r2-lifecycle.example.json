@@ -1,7 +1,0 @@
-{
-  "Rules": [
-    {"ID": "database-30d", "Status": "Enabled", "Filter": {"Prefix": "database/"}, "Expiration": {"Days": 30}},
-    {"ID": "uploads-14d", "Status": "Enabled", "Filter": {"Prefix": "uploads/"}, "Expiration": {"Days": 14}},
-    {"ID": "abort-multipart-1d", "Status": "Enabled", "Filter": {"Prefix": ""}, "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 1}}
-  ]
-}

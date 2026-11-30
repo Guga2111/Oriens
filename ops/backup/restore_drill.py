@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Isolated restore drill for an Oriens backup point (database + uploads).
 
-Downloads both manifests and archives (or reads --local files), checks size and SHA-256, decrypts
+Reads the latest local points (from the state file), checks size and SHA-256, decrypts
 with the offline age identity and restores into a disposable PostgreSQL 17 container with no network.
 Accepts no database URL: it can never touch production. Removes plaintext and the container at the end.
 """
@@ -21,7 +21,7 @@ from pathlib import Path
 
 import oriens_backup as backup
 
-ARCHIVES = {"database": "oriens.dump.age", "uploads": "uploads.tar.age"}
+ARCHIVES = backup.ARCHIVES
 
 
 def sha256(path):
@@ -32,34 +32,29 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def fetch(args, config, work):
-    """Return {kind: (manifest, encrypted archive path)} after integrity checks."""
-    points = {}
-    if args.local:
-        sources = {kind: (Path(args.local) / f"{kind}.manifest.json", Path(args.local) / ARCHIVES[kind])
-                   for kind in ARCHIVES}
-    else:
-        state = json.loads(Path(args.state).read_text())
-        bucket = backup.Bucket(config, args.credentials)
-        sources = {}
-        for kind in ARCHIVES:
-            manifest_path = work / f"{kind}.manifest.json"
-            bucket.get(state[kind]["manifest"], manifest_path)
-            manifest = json.loads(manifest_path.read_text())
-            # The manifest lives in the same bucket: trust only the hash kept locally by the backup job.
-            if manifest.get("sha256") != state[kind].get("sha256"):
-                raise backup.BackupError(f"{kind}: SHA-256 do manifesto difere do registro local")
-            archive = work / ARCHIVES[kind]
-            bucket.get(manifest["object"], archive)
-            sources[kind] = (manifest_path, archive)
-    for kind, (manifest_path, archive) in sources.items():
-        manifest = json.loads(Path(manifest_path).read_text())
-        if manifest["kind"] != kind or Path(manifest["object"]).name != ARCHIVES[kind]:
+def locate(args):
+    """Return {kind: (manifest, archive path)} for the latest local points, after integrity checks.
+
+    The point comes from the root-only state file, and its SHA-256 must match both that record and
+    the manifest stored next to the archive.
+    """
+    root = Path(args.backup_dir).resolve()
+    state = json.loads(Path(args.state).read_text())
+    found = {}
+    for kind, name in ARCHIVES.items():
+        entry = root / state[kind]["path"]
+        if entry.is_symlink() or entry.resolve().parent != root / kind:
+            raise backup.BackupError(f"{kind}: ponto fora de {root}")
+        manifest = json.loads((entry / "manifest.json").read_text())
+        archive = entry / name
+        if manifest["kind"] != kind or manifest["archive"] != name or archive.is_symlink():
             raise backup.BackupError(f"manifesto de {kind} não corresponde ao arquivo")
+        if manifest["sha256"] != state[kind]["sha256"]:
+            raise backup.BackupError(f"{kind}: SHA-256 do manifesto difere do registro local")
         if archive.stat().st_size != manifest["bytes"] or sha256(archive) != manifest["sha256"]:
             raise backup.BackupError(f"{kind}: tamanho ou SHA-256 difere do manifesto")
-        points[kind] = (manifest, archive)
-    return points
+        found[kind] = (manifest, archive)
+    return found
 
 
 def take_identity(identity, work):
@@ -180,10 +175,9 @@ def drill(args):
     work = Path(tempfile.mkdtemp(prefix="oriens-drill-", dir=args.work_parent))
     try:
         identity = take_identity(args.identity, work)
-        # Encrypted archives go to disk (root-only state dir); only the key and plain uploads stay in /run.
-        downloads = Path(tempfile.mkdtemp(prefix="oriens-drill-", dir=args.download_parent))
-        points = fetch(args, config, downloads)
-        timings["fetch_verify_s"] = round(time.monotonic() - started, 1)
+        # Archives are read in place (encrypted); only the key and the plain uploads go to /run.
+        points = locate(args)
+        timings["verify_s"] = round(time.monotonic() - started, 1)
         step = time.monotonic()
         database = restore_database(config["postgres_image"], identity, points["database"][1],
                                     points["database"][0])
@@ -193,8 +187,6 @@ def drill(args):
         timings["uploads_restore_s"] = round(time.monotonic() - step, 1)
     finally:
         shutil.rmtree(work, ignore_errors=True)
-        if "downloads" in locals():
-            shutil.rmtree(downloads, ignore_errors=True)
     timings["total_s"] = round(time.monotonic() - started, 1)
     report = {"database_point": points["database"][0]["created_at"],
               "uploads_point": points["uploads"][0]["created_at"],
@@ -212,12 +204,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--identity", required=True, help="age identity file (0600); taken and deleted")
     parser.add_argument("--config", default="/etc/oriens-backup/config.json")
-    parser.add_argument("--credentials", default="/etc/oriens-backup/r2.credentials")
     parser.add_argument("--state", default="/var/lib/oriens-backup/last.json")
-    parser.add_argument("--local", help="directory with *.manifest.json and archives already downloaded")
+    parser.add_argument("--backup-dir", default="/var/backups/oriens")
     # The unit passes its RuntimeDirectory (tmpfs, 0700): the key and extracted uploads stay in memory.
     parser.add_argument("--work-parent", default="/run/oriens-backup-drill")
-    parser.add_argument("--download-parent", default="/var/lib/oriens-backup")
     parser.add_argument("--metrics-dir")
     args = parser.parse_args(argv)
     os.umask(0o077)

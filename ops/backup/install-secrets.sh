@@ -14,7 +14,7 @@ if [[ -L $INBOX || ! -d $INBOX || $(stat -c %U:%G:%a "$INBOX") != root:oriens-ba
 fi
 STAGING=$(mktemp -d /var/lib/oriens-backup/inbox-XXXXXX)
 trap 'rm -rf -- "$STAGING"' EXIT
-declare -A TARGETS=([config.json]=$DEST [r2.credentials]=$DEST [pg_service.conf]=$DEST/postgres
+declare -A TARGETS=([config.json]=$DEST [pg_service.conf]=$DEST/postgres
                     [pgpass]=$DEST/postgres [root.crt]=$DEST/postgres)
 moved=0
 for name in "${!TARGETS[@]}"; do

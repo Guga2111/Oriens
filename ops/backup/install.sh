@@ -10,7 +10,6 @@ OPERATOR=oriens-backup-op
 command -v python3 >/dev/null
 command -v docker >/dev/null
 command -v age >/dev/null || { echo 'Instale o age: apt-get install age' >&2; exit 1; }
-aws --version 2>&1 | grep -q '^aws-cli/2\.' || { echo 'AWS CLI v2 ausente' >&2; exit 1; }
 # The job runs with --pull=never: stage the reviewed digest here, outside the backup window.
 docker image inspect "$IMAGE" >/dev/null 2>&1 || docker pull "$IMAGE"
 # Operator: SSH key only, no password, not in the docker/sudo/adm groups.
@@ -20,7 +19,9 @@ install -d -m 700 -o "$OPERATOR" -g "$OPERATOR" "/home/$OPERATOR/.ssh"
 # Root-owned inbox (the operator writes files, cannot swap the directory), on the same filesystem as
 # /var/lib/oriens-backup so install-secrets.sh's mv is a rename.
 install -d -m 770 -o root -g "$OPERATOR" /var/lib/oriens-backup-inbox
-install -d -m 700 /opt/oriens-backup /etc/oriens-backup /etc/oriens-backup/postgres /var/lib/oriens-backup
+# /var/backups/oriens: root-only local copies (the only off-VPS copy is the weekly Hostinger snapshot).
+install -d -m 700 /opt/oriens-backup /etc/oriens-backup /etc/oriens-backup/postgres /var/lib/oriens-backup \
+  /var/backups/oriens
 install -d -m 755 /var/lib/node_exporter/textfile_collector
 install -m 700 "$BASE/oriens_backup.py" "$BASE/restore_drill.py" "$BASE/install-secrets.sh" /opt/oriens-backup/
 install -m 644 "$BASE"/systemd/oriens-backup{,-drill}.service "$BASE/systemd/oriens-backup.timer" /etc/systemd/system/

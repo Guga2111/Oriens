@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Daily encrypted Oriens backup (database + uploads) to a private R2 bucket.
+"""Daily encrypted Oriens backup (database + uploads) to a root-only directory on the VPS.
 
-Standard library only. External tools: docker (pinned postgres:17 image), age, tar, AWS CLI v2.
-Credentials stay in root-only files; nothing secret is passed on a command line or printed.
+Standard library only. External tools: docker (pinned postgres:17 image), age and tar. Only the
+age public keys live on the VPS; credentials stay in root-only files and are never printed.
+The only copy outside the VPS is the weekly Hostinger snapshot (risk accepted by the CEO).
 """
 import argparse
-import base64
 import configparser
 import datetime as dt
 import fcntl
@@ -22,8 +22,10 @@ import uuid
 from pathlib import Path
 
 KINDS = ("database", "uploads")
-CONFIG_KEYS = {"endpoint_url", "bucket", "age_recipients", "postgres_image",
-               "max_object_bytes", "max_projected_storage_bytes", "retention_days"}
+CONFIG_KEYS = {"age_recipients", "postgres_image", "retention_days", "max_object_bytes",
+               "max_total_bytes", "min_free_bytes"}
+ARCHIVES = {"database": "oriens.dump.age", "uploads": "uploads.tar.age"}
+ENTRY = re.compile(r"(\d{8}T\d{6}Z)-[0-9a-f]{8}")
 META_SQL = ("SELECT current_setting('server_version_num'),"
             " (SELECT version FROM public.flyway_schema_history WHERE success"
             "  ORDER BY installed_rank DESC LIMIT 1),"
@@ -45,24 +47,28 @@ class BackupError(Exception):
     """Safe message: never contains credentials, connection strings or data."""
 
 
+class SpaceError(BackupError):
+    """Refused to protect the application's disk (min_free_bytes) or the backup budget."""
+
+
 def load_config(path):
     check_private(path)
     config = json.loads(Path(path).read_text())
     missing = CONFIG_KEYS - config.keys()
     if missing:
         raise BackupError(f"config sem as chaves {sorted(missing)}")
-    if not re.fullmatch(r"https://[0-9a-f]{32}\.r2\.cloudflarestorage\.com", config["endpoint_url"]):
-        raise BackupError("endpoint_url precisa ser https://<ACCOUNT_ID>.r2.cloudflarestorage.com")
-    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,61}[a-z0-9]", config["bucket"]):
-        raise BackupError("bucket inválido")
     recipients = config["age_recipients"]
     if not (isinstance(recipients, list) and 1 <= len(recipients) <= 3 and all(
             isinstance(r, str) and re.fullmatch(r"age1[02-9ac-hj-np-z]{58}", r) for r in recipients)):
         raise BackupError("age_recipients precisa ter de 1 a 3 chaves públicas age1… (operação e recuperação)")
     if not re.fullmatch(r"postgres:17[\w.-]*@sha256:[0-9a-f]{64}", config["postgres_image"]):
         raise BackupError("postgres_image precisa ser postgres:17… fixada por digest")
-    if set(config["retention_days"]) != set(KINDS):
-        raise BackupError("retention_days precisa ter database e uploads")
+    if set(config["retention_days"]) != set(KINDS) or not all(
+            isinstance(days, int) and 1 <= days <= 90 for days in config["retention_days"].values()):
+        raise BackupError("retention_days precisa ter database e uploads, de 1 a 90 dias")
+    if not all(isinstance(config[key], int) and config[key] > 0
+               for key in ("max_object_bytes", "max_total_bytes", "min_free_bytes")):
+        raise BackupError("max_object_bytes, max_total_bytes e min_free_bytes precisam ser inteiros positivos")
     return config
 
 
@@ -130,13 +136,12 @@ def pipe_to_age(producer, recipients, target, accepted=(0,)):
     return code
 
 
-def digests(path):
-    sha, md5 = hashlib.sha256(), hashlib.md5()
+def sha256_file(path):
+    sha = hashlib.sha256()
     with open(path, "rb") as source:
         for chunk in iter(lambda: source.read(1 << 20), b""):
             sha.update(chunk)
-            md5.update(chunk)
-    return sha.hexdigest(), base64.b64encode(md5.digest()).decode()
+    return sha.hexdigest()
 
 
 def dump_database(config, pg_dir, target):
@@ -165,51 +170,6 @@ def archive_uploads(config, source, target):
     return {"files": len(files), "plain_bytes": total, "changed_during_read": code == 1}
 
 
-class Bucket:
-    def __init__(self, config, credentials):
-        check_private(credentials)
-        self.base = ["aws", "s3api", "--endpoint-url", config["endpoint_url"], "--no-cli-pager",
-                     "--output", "json"]
-        self.bucket = config["bucket"]
-        # Retries are explicit and bounded here; AWS CLI retries are disabled.
-        self.env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "AWS_SHARED_CREDENTIALS_FILE": str(credentials),
-                    "AWS_CONFIG_FILE": os.devnull, "AWS_DEFAULT_REGION": "auto", "AWS_MAX_ATTEMPTS": "1",
-                    "AWS_REQUEST_CHECKSUM_CALCULATION": "when_required"}
-
-    def head_size(self, key):
-        """Remote size, or None when the object does not exist (any head-object error)."""
-        try:
-            head = run(self.base + ["head-object", "--bucket", self.bucket, "--key", key], env=self.env)
-        except BackupError:
-            return None
-        return json.loads(head.stdout).get("ContentLength")
-
-    def put(self, key, path, md5):
-        size = os.path.getsize(path)
-        for attempt in (1, 2):
-            if attempt == 2:
-                # The bucket lock refuses an overwrite: a first PUT that did land counts as done.
-                existing = self.head_size(key)
-                if existing == size:
-                    return
-                if existing is not None:
-                    raise BackupError("objeto remoto parcial ou divergente; o bloqueio impede sobrescrever")
-                time.sleep(30)
-            try:
-                run(self.base + ["put-object", "--bucket", self.bucket, "--key", key, "--body", str(path),
-                                 "--content-md5", md5], env=self.env)
-            except BackupError:
-                if attempt == 2:
-                    raise
-                continue
-            if self.head_size(key) != size:
-                raise BackupError("tamanho remoto difere do local")
-            return
-
-    def get(self, key, path):
-        run(self.base + ["get-object", "--bucket", self.bucket, "--key", key, str(path)], env=self.env)
-
-
 def write_metrics(metrics_dir, name, lines):
     target = Path(metrics_dir) / name
     fd, temporary = tempfile.mkstemp(dir=metrics_dir, prefix=".oriens-")
@@ -228,33 +188,79 @@ def atomic_json(path, data):
     os.replace(temporary, path)
 
 
-def projected_storage(config, state):
-    return sum(state[kind]["bytes"] * config["retention_days"][kind] for kind in KINDS if kind in state)
+def stored_bytes(root):
+    return sum(path.stat().st_size for path in Path(root).rglob("*") if path.is_file() and not path.is_symlink())
 
 
-def backup_kind(kind, config, args, bucket, staging, now, state):
+def free_bytes(root):
+    info = os.statvfs(root)
+    return info.f_bavail * info.f_frsize
+
+
+def points(root, kind):
+    """Completed backup points of a kind, oldest first: (created_at, directory)."""
+    found = []
+    for entry in (Path(root) / kind).iterdir():
+        match = ENTRY.fullmatch(entry.name)
+        if match and entry.is_dir() and not entry.is_symlink():
+            created = dt.datetime.strptime(match[1], "%Y%m%dT%H%M%SZ").replace(tzinfo=dt.timezone.utc)
+            found.append((created, entry))
+    return sorted(found)
+
+
+def prune(root, kind, days, now):
+    """Remove points older than the retention, but never the newest one: if backups keep failing,
+    the last good copy must survive."""
+    expired = [entry for created, entry in points(root, kind)[:-1] if now - created > dt.timedelta(days=days)]
+    for entry in expired:
+        shutil.rmtree(entry)
+    return len(expired)
+
+
+def ensure_space(config, root, needed):
+    if free_bytes(root) - needed < config["min_free_bytes"]:
+        raise SpaceError(f"o disco ficaria com menos de min_free_bytes livres ({needed} bytes previstos)")
+    if stored_bytes(root) + needed > config["max_total_bytes"]:
+        raise SpaceError(f"os backups passariam de max_total_bytes ({needed} bytes previstos)")
+
+
+def backup_kind(kind, config, args, now, state):
     started = time.monotonic()
-    target = staging / ("oriens.dump.age" if kind == "database" else "uploads.tar.age")
-    source = (dump_database(config, args.pg_dir, target) if kind == "database"
-              else archive_uploads(config, args.uploads_dir, target))
-    size = target.stat().st_size
-    if size > config["max_object_bytes"]:
-        raise BackupError(f"arquivo cifrado com {size} bytes, acima de max_object_bytes")
-    if projected_storage(config, {**state, kind: {"bytes": size}}) > config["max_projected_storage_bytes"]:
-        raise BackupError("retenção projetada passaria de max_projected_storage_bytes; nada foi enviado")
-    sha256, md5 = digests(target)
-    prefix = f"{kind}/daily/{now:%Y-%m-%d}/{uuid.uuid4()}"
-    manifest = {"kind": kind, "created_at": now.isoformat(), "object": f"{prefix}/{target.name}",
-                "bytes": size, "sha256": sha256, "encryption": "age-x25519",
-                "recipients": config["age_recipients"], "source": source, "excluded_table_data": TOKEN_TABLES
-                if kind == "database" else [],
-                "retention_days": config["retention_days"][kind]}
-    manifest_path = staging / f"{kind}.manifest.json"
-    manifest_path.write_text(json.dumps(manifest, indent=2))
-    bucket.put(manifest["object"], target, md5)
-    bucket.put(f"{prefix}/manifest.json", manifest_path, digests(manifest_path)[1])
-    # sha256 also kept locally (root-only): the drill does not trust the bucket's manifest alone.
-    return {"manifest": f"{prefix}/manifest.json", "bytes": size, "sha256": sha256, "created_at": now.timestamp(),
+    root = Path(args.backup_dir)
+    (root / kind).mkdir(mode=0o700, exist_ok=True)
+    for leftover in (root / kind).glob(".staging-*"):  # a killed run; safe under the run lock
+        shutil.rmtree(leftover, ignore_errors=True)
+    prune(root, kind, config["retention_days"][kind], now)
+    estimate = state.get(kind, {}).get("bytes", 64 << 20)
+    ensure_space(config, root, estimate)
+    # Staging inside the same directory: the final rename is atomic and never crosses filesystems.
+    staging = Path(tempfile.mkdtemp(prefix=".staging-", dir=root / kind))
+    try:
+        target = staging / ARCHIVES[kind]
+        source = (dump_database(config, args.pg_dir, target) if kind == "database"
+                  else archive_uploads(config, args.uploads_dir, target))
+        size = target.stat().st_size
+        if size > config["max_object_bytes"]:
+            raise BackupError(f"arquivo cifrado com {size} bytes, acima de max_object_bytes")
+        if free_bytes(root) < config["min_free_bytes"] or stored_bytes(root) > config["max_total_bytes"]:
+            raise SpaceError("o arquivo gravado deixaria o disco ou os backups acima do limite; descartado")
+        sha256 = sha256_file(target)
+        name = f"{now:%Y%m%dT%H%M%SZ}-{uuid.uuid4().hex[:8]}"
+        manifest = {"kind": kind, "created_at": now.isoformat(), "archive": target.name, "bytes": size,
+                    "sha256": sha256, "encryption": "age-x25519", "recipients": config["age_recipients"],
+                    "source": source, "excluded_table_data": TOKEN_TABLES if kind == "database" else [],
+                    "retention_days": config["retention_days"][kind]}
+        (staging / "manifest.json").write_text(json.dumps(manifest, indent=2))
+        for path in staging.iterdir():
+            with open(path, "rb") as written:
+                os.fsync(written.fileno())
+        os.rename(staging, root / kind / name)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+    # Again after the new point exists: the previously newest expired point can go now.
+    prune(root, kind, config["retention_days"][kind], now)
+    # sha256 also kept in the state file: the drill checks the manifest against it.
+    return {"path": f"{kind}/{name}", "bytes": size, "sha256": sha256, "created_at": now.timestamp(),
             "duration": time.monotonic() - started}
 
 
@@ -262,6 +268,7 @@ def daily(args):
     config = load_config(args.config)
     state_dir = Path(args.state_dir)
     check_private(state_dir)
+    check_private(args.backup_dir)
     with open(state_dir / "run.lock", "a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -274,45 +281,50 @@ def locked_daily(args, config, state_dir):
     state_path = state_dir / "last.json"
     state = json.loads(state_path.read_text()) if state_path.exists() else {}
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
-    failed = list(KINDS)
-    staging = Path(tempfile.mkdtemp(prefix="staging-", dir=state_dir))
+    failed, blocked = list(KINDS), []
     try:
-        bucket = Bucket(config, args.credentials)
         for kind in KINDS:
             try:
-                state[kind] = backup_kind(kind, config, args, bucket, staging, now, state)
+                state[kind] = backup_kind(kind, config, args, now, state)
                 failed.remove(kind)
-                print(f"{kind}: {state[kind]['bytes']} bytes cifrados enviados e conferidos")
+                print(f"{kind}: {state[kind]['bytes']} bytes cifrados gravados em {state[kind]['path']}")
+            except SpaceError as exc:
+                blocked.append(kind)
+                print(f"{kind}: recusado por espaço ({exc})", file=sys.stderr)
             except BackupError as exc:
                 print(f"{kind}: falhou ({exc})", file=sys.stderr)
             except Exception as exc:  # noqa: BLE001 - one kind must not hide the other or the metrics
                 print(f"{kind}: falhou (erro inesperado {type(exc).__name__})", file=sys.stderr)
     finally:
-        shutil.rmtree(staging, ignore_errors=True)
         # Always publish: a crash without metrics would only alert 26 h later through staleness.
         atomic_json(state_path, state)
-        write_metrics(args.metrics_dir, "oriens_backup.prom", metric_lines(config, state, failed, now))
+        write_metrics(args.metrics_dir, "oriens_backup.prom",
+                      metric_lines(config, args.backup_dir, state, failed, blocked, now))
     return 1 if failed else 0
 
 
-def metric_lines(config, state, failed, now):
-    lines = ["# Oriens backup: 1 = archive and manifest uploaded and size-verified."]
+def metric_lines(config, root, state, failed, blocked, now):
+    lines = ["# Oriens backup: 1 = encrypted archive and manifest written to the local backup directory."]
     for kind in KINDS:
         lines.append(f'oriens_backup_success{{kind="{kind}"}} {0 if kind in failed else 1}')
+        lines.append(f'oriens_backup_space_blocked{{kind="{kind}"}} {1 if kind in blocked else 0}')
         lines.append(f'oriens_backup_last_attempt_timestamp_seconds{{kind="{kind}"}} {now.timestamp():.0f}')
         if kind in state:
             lines.append(f'oriens_backup_last_success_timestamp_seconds{{kind="{kind}"}} '
                          f'{state[kind]["created_at"]:.0f}')
             lines.append(f'oriens_backup_size_bytes{{kind="{kind}"}} {state[kind]["bytes"]}')
             lines.append(f'oriens_backup_duration_seconds{{kind="{kind}"}} {state[kind]["duration"]:.1f}')
-    lines.append(f"oriens_backup_projected_storage_bytes {projected_storage(config, state)}")
+    lines += [f"oriens_backup_stored_bytes {stored_bytes(root)}",
+              f"oriens_backup_max_total_bytes {config['max_total_bytes']}",
+              f"oriens_backup_filesystem_avail_bytes {free_bytes(root)}",
+              f"oriens_backup_min_free_bytes {config['min_free_bytes']}"]
     return lines
 
 
 def check(args):
     """Offline validation of the installed configuration; used after the operator drops new files."""
     load_config(args.config)
-    check_private(args.credentials)
+    check_private(args.backup_dir)
     check_postgres_dir(args.pg_dir)
     print("configuração e credenciais válidas (nenhuma conexão feita)")
     return 0
@@ -322,12 +334,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["daily", "check"])
     parser.add_argument("--config", default="/etc/oriens-backup/config.json")
-    parser.add_argument("--credentials", default="/etc/oriens-backup/r2.credentials")
     parser.add_argument("--pg-dir", default="/etc/oriens-backup/postgres")
     parser.add_argument("--state-dir", default="/var/lib/oriens-backup")
     parser.add_argument("--metrics-dir", default="/var/lib/node_exporter/textfile_collector")
     # Fixed by the unit, not by the operator-editable config: the job runs as root.
     parser.add_argument("--uploads-dir", default="/opt/oriens-uploads")
+    parser.add_argument("--backup-dir", default="/var/backups/oriens")
     args = parser.parse_args(argv)
     os.umask(0o077)
     try:
