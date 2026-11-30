@@ -62,7 +62,8 @@ aplica os passos 1 a 3.
    - `Restrict deletions` e `Block force pushes`;
    - `Require a pull request before merging`, com `Required approvals` = `0`
      (a revisão independente é registrada no PR e no Oriens) e
-     `Allowed merge methods` iguais aos atuais;
+     `Allowed merge methods` = `Merge`, `Squash` e `Rebase`, os três hoje habilitados
+     no repositório (API, 2026-11-30);
    - `Require status checks to pass`. Em *Add checks*, digite cada nome da
      primeira coluna da tabela e escolha a origem **GitHub Actions**. Deixe
      `Require branches to be up to date before merging` desmarcado.
