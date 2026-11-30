@@ -95,8 +95,12 @@ temporária, numa rede sem notificações externas.
 1. Ensaio mensal: `sudo systemctl start oriens-backup-drill.service` (PR #93). Ele confere
    SHA-256, decifra e restaura banco e uploads num PostgreSQL 17 sem rede, e confere os anexos.
    Para restaurar fora do ensaio: [Inventário, backup e restore](guides/database-operations.md).
-2. Incidente real: baixe o ponto escolhido, decifre com a chave `age` do CEO
-   (`age -d -i CHAVE -o uploads.tar uploads.tar.age`) e extraia os uploads numa pasta temporária.
+2. Incidente real: baixe o ponto escolhido e confira o SHA-256 do manifesto. Banco, num alvo
+   PostgreSQL 17 vazio (sem `public`, ou com ele removido): `age -d -i CHAVE oriens.dump.age |
+   pg_restore --single-transaction --exit-on-error --no-owner --no-acl -d ALVO`. O dump não leva
+   grants (`--no-acl`): reaplique `ops/backup/reader-role.sql` e não conceda nada a `anon` ou
+   `authenticated`, porque o Oriens não usa a API REST do Supabase. As tabelas de tokens vêm
+   vazias: reautorize as conexões MCP. Uploads: `age -d` e `tar -x` numa pasta temporária.
 3. Suba a API do mesmo SHA apontando para o banco e os uploads restaurados. Valide
    login de teste, quadro, finanças e o download de um anexo.
 4. Registre na tarefa: data, origem do backup, duração de cada passo e resultado.
