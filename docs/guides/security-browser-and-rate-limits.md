@@ -19,6 +19,18 @@ na API e tem teste com navegador real, habilitado por `MCP_BROWSER_PROOF=1`.
 [Teste de navegador](../../apps/api/src/test/java/com/oriens/oriens_api/work/McpPostgresTest.java) ·
 [Operação da ponte OAuth](mcp-operations.md#configuração)
 
+## Proteção contra frames
+
+Nenhuma origem pode embutir a API. `FrameProtection` envia
+`X-Frame-Options: DENY` e `Content-Security-Policy: frame-ancestors 'none'` na
+chain REST e nas três chains do MCP. A chain do actuator fica fora, porque a
+porta de gestão não é publicada. Não abra exceção por rota ou cliente: o OAuth
+do MCP roda em janela de topo. A SPA não passa pela API: os cabeçalhos dela
+ficam no vhost do Nginx.
+[Cabeçalhos](../../apps/api/src/main/java/com/oriens/oriens_api/security/FrameProtection.java) ·
+[Teste REST e MCP desligado](../../apps/api/src/test/java/com/oriens/oriens_api/security/McpDisabledSecurityTest.java) ·
+[Teste das chains MCP](../../apps/api/src/test/java/com/oriens/oriens_api/work/McpPostgresTest.java)
+
 ## Limites de taxa
 
 `McpRateLimiter` mantém contadores no PostgreSQL. O início da autorização OAuth,

@@ -3,6 +3,7 @@ package com.oriens.oriens_api.mcp;
 import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
+import com.oriens.oriens_api.security.FrameProtection;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.*;
 import org.springframework.core.annotation.Order;
@@ -28,7 +29,7 @@ public class McpSecurity {
     private static final String[] RESERVED={"/mcp","/mcp/**","/oauth2/**","/integrations/mcp/**","/.well-known/oauth-authorization-server","/.well-known/oauth-protected-resource","/.well-known/oauth-protected-resource/**"};
     @Bean @Order(0) @ConditionalOnProperty(name="oriens.mcp.enabled",havingValue="false",matchIfMissing=true)
     SecurityFilterChain mcpDisabled(HttpSecurity http) throws Exception {
-        return http.securityMatcher(RESERVED).cors(Customizer.withDefaults()).csrf(c->c.disable()).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        return http.securityMatcher(RESERVED).headers(FrameProtection.deny()).cors(Customizer.withDefaults()).csrf(c->c.disable()).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             // Do not error-dispatch to /error: that would enter the general JWT chain
             // and turn this reserved endpoint's 404 into a 401 on a real servlet server.
             .authorizeHttpRequests(a->a.anyRequest().denyAll()).exceptionHandling(e->e.authenticationEntryPoint((r,s,x)->s.setStatus(404))).build();
@@ -41,7 +42,7 @@ public class McpSecurity {
     @Bean @Order(0) @ConditionalOnProperty(name="oriens.mcp.enabled",havingValue="true")
     SecurityFilterChain mcpOAuth(HttpSecurity http,McpProperties props,McpFlows flows,RegisteredClientRepository clients,
             McpAuthorizations auth,McpStore store,PlatformTransactionManager transactions,OAuth2AuthorizationCodeRequestAuthenticationProvider requests) throws Exception {
-        http.securityMatcher("/oauth2/**","/.well-known/oauth-authorization-server").cors(Customizer.withDefaults())
+        http.securityMatcher("/oauth2/**","/.well-known/oauth-authorization-server").headers(FrameProtection.deny()).cors(Customizer.withDefaults())
             .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .csrf(c->c.ignoringRequestMatchers("/oauth2/token","/oauth2/revoke"))
             .requestCache(c->c.disable())
@@ -89,7 +90,8 @@ public class McpSecurity {
                 }catch(com.oriens.oriens_api.exception.WorkDomainException ex){response.setStatus(ex.getCode().equals("RATE_LIMITED")?429:400);}
             }));
         // Resource indicators must match the single configured MCP audience. No untrusted Host-derived URLs.
-        http.addFilterBefore(new OncePerRequestFilter(){
+        // Runs right after the header writer so early rejections also carry the anti-framing headers.
+        http.addFilterAfter(new OncePerRequestFilter(){
             protected void doFilterInternal(HttpServletRequest request,HttpServletResponse response,FilterChain chain)throws ServletException,IOException{
                 if(request.getRequestURI().equals("/oauth2/token")) {
                     var resources=request.getParameterValues("resource");
@@ -100,13 +102,13 @@ public class McpSecurity {
                 if(request.getQueryString()!=null&&request.getQueryString().length()>8192||request.getContentLengthLong()>262144){response.sendError(413);return;}
                 chain.doFilter(request,response);
             }
-        },org.springframework.security.web.context.SecurityContextHolderFilter.class);
+        },org.springframework.security.web.header.HeaderWriterFilter.class);
         return http.build();
     }
     @Bean @Order(1) @ConditionalOnProperty(name="oriens.mcp.enabled",havingValue="true")
     SecurityFilterChain mcpResource(HttpSecurity http,McpProperties props,McpAuthorizations auth,McpRateLimiter limits) throws Exception {
         return http.securityMatcher("/mcp","/mcp/**","/.well-known/oauth-protected-resource","/.well-known/oauth-protected-resource/**")
-            .csrf(c->c.disable()).cors(Customizer.withDefaults()).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .headers(FrameProtection.deny()).csrf(c->c.disable()).cors(Customizer.withDefaults()).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .addFilterBefore(new OncePerRequestFilter(){
                 protected void doFilterInternal(HttpServletRequest request,HttpServletResponse response,FilterChain chain)throws ServletException,IOException {
                     if(request.getRequestURI().startsWith("/.well-known/")){chain.doFilter(request,response);return;}

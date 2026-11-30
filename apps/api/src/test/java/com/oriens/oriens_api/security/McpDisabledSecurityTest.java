@@ -11,8 +11,12 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.test.web.servlet.ResultMatcher;
 import org.springframework.web.bind.annotation.*;
 import java.time.Instant;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -34,6 +38,20 @@ class McpDisabledSecurityTest {
   mvc.perform(get("/mcp").header("Authorization",jwt)).andExpect(status().isNotFound());
   mvc.perform(get("/oauth2/authorize").header("Authorization",jwt)).andExpect(status().isNotFound());
   mvc.perform(get("/integrations/mcp/connections").header("Authorization",jwt)).andExpect(status().isNotFound());
+ }
+ static ResultMatcher framingDenied(){
+  return result->{
+   header().string("X-Frame-Options","DENY").match(result);
+   header().string("Content-Security-Policy","frame-ancestors 'none'").match(result);
+  };
+ }
+ @Test void restAndDisabledMcpChainsDenyFraming()throws Exception{
+  when(manager.authenticate(any())).thenThrow(new BadCredentialsException("synthetic"));
+  mvc.perform(post("/authenticate").contentType("application/json").content("{\"email\":\"synthetic@example.invalid\",\"password\":\"wrong\"}"))
+    .andExpect(status().isUnauthorized()).andExpect(framingDenied());
+  mvc.perform(get("/ordinary-proof")).andExpect(status().isUnauthorized()).andExpect(framingDenied());
+  mvc.perform(get("/mcp")).andExpect(status().isNotFound()).andExpect(framingDenied());
+  mvc.perform(get("/oauth2/authorize")).andExpect(status().isNotFound()).andExpect(framingDenied());
  }
  @Test void disabledMcpIsReadableByTheTrustedFrontendWithoutAllowingOtherOrigins()throws Exception{
   mvc.perform(options("/integrations/mcp/setup").param("client","claude-code")
