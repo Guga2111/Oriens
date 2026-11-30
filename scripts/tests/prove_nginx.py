@@ -136,9 +136,10 @@ class ProxyProof:
         assert b"SPA sint" in body and headers["X-Robots-Tag"] == "noindex"
         assert self.expect(200, "/robots.txt")[1].strip() == b"User-agent: *\nDisallow: /"
         docker("exec", self.nginx, "mv", "/var/www/oriens/index.html", "/tmp/proof-index.html")
-        self.expect(500, "/config?mcpFlow=synthetic-spa-error")
+        assert self.expect(500, "/config?mcpFlow=synthetic-spa-error")[0]["X-Robots-Tag"] == "noindex"
         docker("exec", self.nginx, "mv", "/tmp/proof-index.html", "/var/www/oriens/index.html")
-        assert self.expect(401, "/api/user/me")[0]["Content-Type"].startswith("application/json")
+        api, _ = self.expect(401, "/api/user/me")
+        assert api["Content-Type"].startswith("application/json") and api["X-Robots-Tag"] == "noindex"
         assert b"jvm_memory_used_bytes" not in self.expect(401, "/api/actuator/prometheus")[1]
         assert b"jvm_memory_used_bytes" in docker("exec", self.nginx, "curl", "-fsS", "--noproxy", "*",
                                                  "http://127.0.0.1:8081/actuator/prometheus").stdout

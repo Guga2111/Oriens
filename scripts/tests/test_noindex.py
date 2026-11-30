@@ -17,6 +17,12 @@ class NoIndexTest(unittest.TestCase):
         vhost = (ROOT / "ops/nginx/oriens.conf").read_text(encoding="utf-8")
         self.assertRegex(vhost, r'add_header\s+X-Robots-Tag\s+"noindex"\s+always;')
 
+    def test_no_location_overrides_server_headers(self):
+        # A location with its own add_header stops inheriting the server's X-Robots-Tag.
+        vhost = (ROOT / "ops/nginx/oriens.conf").read_text(encoding="utf-8").splitlines()
+        nested = [line for line in vhost if line.strip().startswith("add_header") and not line.startswith("    add_header")]
+        self.assertEqual(nested, [])
+
 
 if __name__ == "__main__":
     unittest.main()
