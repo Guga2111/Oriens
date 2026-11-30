@@ -13,7 +13,7 @@ UMask=0077
 # Work directory in memory (tmpfs, 0700, removed when the unit stops): key and extracted uploads never hit disk.
 RuntimeDirectory=oriens-backup-drill
 RuntimeDirectoryMode=0700
-ExecStart=/usr/bin/python3 /opt/oriens-backup/restore_drill.py --identity /run/oriens-backup-key/oriens-backup.key --work-parent /run/oriens-backup-drill --download-parent /var/lib/oriens-backup --metrics-dir /var/lib/node_exporter/textfile_collector
+ExecStart=/usr/bin/python3 /opt/oriens-backup/restore_drill.py --identity /run/oriens-backup-key/oriens-backup.key --work-parent /run/oriens-backup-drill --metrics-dir /var/lib/node_exporter/textfile_collector
 ExecStopPost=/usr/bin/rm --force /run/oriens-backup-key/oriens-backup.key
 TimeoutStartSec=30min
 KillMode=control-group
@@ -21,4 +21,4 @@ PrivateTmp=true
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=read-only
-ReadWritePaths=/var/lib/oriens-backup /run/oriens-backup-key /var/lib/node_exporter/textfile_collector
+ReadWritePaths=/run/oriens-backup-key /var/lib/node_exporter/textfile_collector

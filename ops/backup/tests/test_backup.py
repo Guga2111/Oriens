@@ -1,6 +1,7 @@
 """Backup and restore-drill tests. Unit tests use fake tools; ORIENS_BACKUP_DOCKER_TESTS=1 adds the
 end-to-end test with real PostgreSQL 17, age and the repository migrations (CI only; synthetic data)."""
 import contextlib
+import datetime as dt
 import io
 import json
 import os
@@ -20,34 +21,31 @@ import restore_drill  # noqa: E402
 
 RECIPIENT = "age1" + "q" * 58
 IMAGE = "postgres:17-alpine@sha256:" + "a" * 64
+SERVICE = ("[oriens]\nhost=localhost\nport=5432\ndbname=postgres\nuser=oriens_backup_reader\n"
+           "sslmode=verify-full\nsslrootcert=/pg/root.crt\n")
 
 
 class Host:
-    """Private directories and files laid out like /etc/oriens-backup and /var/lib/oriens-backup."""
+    """Private directories laid out like /etc/oriens-backup, /var/lib/oriens-backup and /var/backups/oriens."""
 
     def __init__(self, root, fake_tools=True, **overrides):
         self.root = Path(root)
-        for name in ("etc", "etc/postgres", "state", "metrics", "uploads/oriens-uploads/task-attachments",
-                     "s3", "bin"):
+        for name in ("etc", "etc/postgres", "state", "metrics", "backups",
+                     "uploads/oriens-uploads/task-attachments", "bin"):
             (self.root / name).mkdir(parents=True, mode=0o700, exist_ok=True)
-        config = {"endpoint_url": "https://" + "0" * 32 + ".r2.cloudflarestorage.com",
-                  "bucket": "oriens-backups", "age_recipients": [RECIPIENT], "postgres_image": IMAGE,
-                  "max_object_bytes": 1 << 20,
-                  "max_projected_storage_bytes": 1 << 30, "retention_days": {"database": 30, "uploads": 14}}
+        config = {"age_recipients": [RECIPIENT], "postgres_image": IMAGE,
+                  "retention_days": {"database": 30, "uploads": 14}, "max_object_bytes": 1 << 20,
+                  "max_total_bytes": 1 << 30, "min_free_bytes": 1}
         config.update(overrides)
         self.write("etc/config.json", json.dumps(config))
-        self.write("etc/r2.credentials", "[default]\n")
-        self.write("etc/postgres/pg_service.conf",
-                   "[oriens]\nhost=localhost\nport=5432\ndbname=postgres\nuser=oriens_backup_reader\n"
-                   "sslmode=verify-full\nsslrootcert=/pg/root.crt\n")
-        self.write("etc/postgres/pgpass", "localhost:5432:postgres:reader:secret\n")
+        self.write("etc/postgres/pg_service.conf", SERVICE)
+        self.write("etc/postgres/pgpass", "localhost:5432:postgres:oriens_backup_reader:secret\n")
         self.write("etc/postgres/root.crt", "synthetic\n")
         self.write("uploads/oriens-uploads/task-attachments/a1", "x" * 10)
         self.write("uploads/oriens-uploads/task-attachments/a2.part", "partial")
         if fake_tools:
-            for tool in ("docker", "age", "aws"):
-                link = self.root / "bin" / tool
-                link.symlink_to(HERE / "fakes.py")
+            for tool in ("docker", "age"):
+                (self.root / "bin" / tool).symlink_to(HERE / "fakes.py")
             os.chmod(HERE / "fakes.py", 0o755)
 
     def write(self, relative, content):
@@ -57,23 +55,28 @@ class Host:
 
     def args(self, command="daily"):
         return [command, "--config", str(self.root / "etc/config.json"),
-                "--credentials", str(self.root / "etc/r2.credentials"),
                 "--pg-dir", str(self.root / "etc/postgres"), "--state-dir", str(self.root / "state"),
-                "--metrics-dir", str(self.root / "metrics"),
+                "--metrics-dir", str(self.root / "metrics"), "--backup-dir", str(self.root / "backups"),
                 "--uploads-dir", str(self.root / "uploads/oriens-uploads")]
 
-    def env(self, aws_fail="", **extra):
-        if aws_fail:
-            (self.root / "aws-fail").write_text(aws_fail)
-        path = f"{self.root / 'bin'}:{os.environ['PATH']}"
-        return mock.patch.dict(os.environ, {"PATH": path, **extra})
+    def env(self, **extra):
+        return mock.patch.dict(os.environ, {"PATH": f"{self.root / 'bin'}:{os.environ['PATH']}", **extra})
 
     def metrics(self):
         return (self.root / "metrics/oriens_backup.prom").read_text()
 
-    def objects(self):
-        return sorted(p.relative_to(self.root / "s3").as_posix() for p in (self.root / "s3").rglob("*")
-                      if p.is_file())
+    def files(self):
+        return sorted(p.relative_to(self.root / "backups").as_posix()
+                      for p in (self.root / "backups").rglob("*") if p.is_file())
+
+    def point(self, kind, age_days):
+        """A completed point created age_days ago, as the backup job would leave it."""
+        created = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=age_days)
+        entry = self.root / "backups" / kind / f"{created:%Y%m%dT%H%M%SZ}-{os.urandom(4).hex()}"
+        entry.mkdir(parents=True, mode=0o700)
+        (entry / backup.ARCHIVES[kind]).write_bytes(b"AGE:old")
+        (entry / "manifest.json").write_text("{}")
+        return entry
 
 
 def quiet(function, *args):
@@ -85,32 +88,31 @@ class BackupTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp)
-        sleep = mock.patch("time.sleep")
-        sleep.start()
-        self.addCleanup(sleep.stop)
 
-    def test_daily_uploads_both_kinds_and_reports_success(self):
+    def test_daily_writes_both_kinds_locally_and_reports_success(self):
         host = Host(self.tmp)
         with host.env():
-            code, _ = quiet(backup.main, host.args())
-        self.assertEqual(code, 0)
-        objects = host.objects()
-        self.assertEqual(len(objects), 4)
-        self.assertTrue(any(o.startswith("database/daily/") and o.endswith("oriens.dump.age") for o in objects))
-        self.assertTrue(any(o.startswith("uploads/daily/") and o.endswith("uploads.tar.age") for o in objects))
+            code, err = quiet(backup.main, host.args())
+        self.assertEqual(code, 0, err)
+        files = host.files()
+        self.assertEqual(len(files), 4)
+        self.assertTrue(any(f.startswith("database/") and f.endswith("/oriens.dump.age") for f in files))
+        self.assertTrue(any(f.startswith("uploads/") and f.endswith("/uploads.tar.age") for f in files))
         self.assertIn('oriens_backup_success{kind="database"} 1', host.metrics())
         self.assertIn('oriens_backup_success{kind="uploads"} 1', host.metrics())
-        manifest = json.loads(next((host.root / "s3").rglob("manifest.json")).read_text())
+        manifest = json.loads(next((host.root / "backups").rglob("manifest.json")).read_text())
         self.assertEqual(manifest["encryption"], "age-x25519")
-        self.assertNotIn("staging-", " ".join(os.listdir(host.root / "state")))
-        archive = next((host.root / "s3").rglob("uploads.tar.age")).read_bytes()
+        self.assertEqual(list((host.root / "backups").rglob(".staging-*")), [])
+        archive = next((host.root / "backups").rglob("uploads.tar.age")).read_bytes()
         self.assertNotIn(b"a2.part", archive)
+        for entry in (host.root / "backups").rglob("*"):
+            self.assertEqual(stat.S_IMODE(entry.stat().st_mode) & 0o077, 0, entry)
 
-    def test_archives_are_encrypted_before_reaching_disk_or_bucket(self):
+    def test_archives_are_encrypted_before_reaching_disk(self):
         host = Host(self.tmp)
         with host.env():
             quiet(backup.main, host.args())
-        dump = next((host.root / "s3").rglob("oriens.dump.age")).read_bytes()
+        dump = next((host.root / "backups").rglob("oriens.dump.age")).read_bytes()
         self.assertTrue(dump.startswith(b"AGE:"))
 
     def test_dump_failure_alerts_without_blocking_uploads(self):
@@ -121,50 +123,44 @@ class BackupTest(unittest.TestCase):
         self.assertIn("database: falhou", err)
         self.assertIn('oriens_backup_success{kind="database"} 0', host.metrics())
         self.assertIn('oriens_backup_success{kind="uploads"} 1', host.metrics())
-        self.assertFalse(any(o.startswith("database/") for o in host.objects()))
+        self.assertFalse(any(f.startswith("database/") for f in host.files()))
+        self.assertEqual(list((host.root / "backups").rglob(".staging-*")), [])
 
-    def test_upload_failure_retries_once_then_fails(self):
+    def test_retention_removes_expired_points_only(self):
         host = Host(self.tmp)
-        with host.env(aws_fail="put"), mock.patch("subprocess.run", wraps=subprocess.run) as spy:
-            code, err = quiet(backup.main, host.args())
-        puts = [c for c in spy.call_args_list if "put-object" in c.args[0]]
-        self.assertEqual(code, 1)
-        self.assertEqual(len(puts), 4)  # two attempts per kind
-        self.assertIn("InternalError", err)
-        self.assertNotIn("oriens_backup_last_success_timestamp_seconds", host.metrics())
+        old, recent = host.point("database", 31), host.point("database", 29)
+        old_uploads = host.point("uploads", 15)
+        with host.env():
+            code, _ = quiet(backup.main, host.args())
+        self.assertEqual(code, 0)
+        self.assertFalse(old.exists())
+        self.assertTrue(recent.exists())
+        self.assertFalse(old_uploads.exists())
 
-    def test_landed_put_is_not_rewritten_under_the_bucket_lock(self):
+    def test_retention_never_removes_the_newest_point(self):
         host = Host(self.tmp)
-        with host.env(aws_fail="landed"), mock.patch("subprocess.run", wraps=subprocess.run) as spy:
-            code, err = quiet(backup.main, host.args())
-        puts = [c for c in spy.call_args_list if "put-object" in c.args[0]]
-        self.assertEqual(code, 0, err)
-        self.assertEqual(len(puts), 4)  # one PUT per object; the retry only checked head-object
-        self.assertEqual(len(host.objects()), 4)
+        only = host.point("database", 60)
+        with host.env(FAKE_DUMP_FAIL="1"):
+            quiet(backup.main, host.args())
+        self.assertTrue(only.exists())  # backups keep failing: the last good copy survives
 
-    def test_unexpected_error_in_one_kind_keeps_the_other_and_the_metrics(self):
-        host = Host(self.tmp)
-        with host.env(), mock.patch.object(backup, "archive_uploads", side_effect=RuntimeError("boom")):
-            code, err = quiet(backup.main, host.args())
-        self.assertEqual(code, 1)
-        self.assertIn("erro inesperado RuntimeError", err)
-        self.assertIn('oriens_backup_success{kind="database"} 1', host.metrics())
-        self.assertIn('oriens_backup_success{kind="uploads"} 0', host.metrics())
-
-    def test_remote_size_mismatch_is_a_failure(self):
-        host = Host(self.tmp)
-        with host.env(aws_fail="size"):
-            code, err = quiet(backup.main, host.args())
-        self.assertEqual(code, 1)
-        self.assertIn("tamanho remoto difere", err)
-
-    def test_projected_storage_cap_blocks_before_upload(self):
-        host = Host(self.tmp, max_projected_storage_bytes=100)
+    def test_low_free_space_blocks_before_writing(self):
+        host = Host(self.tmp, min_free_bytes=1 << 62)
         with host.env():
             code, err = quiet(backup.main, host.args())
         self.assertEqual(code, 1)
-        self.assertIn("nada foi enviado", err)
-        self.assertEqual(host.objects(), [])
+        self.assertIn("recusado por espaço", err)
+        self.assertIn('oriens_backup_space_blocked{kind="database"} 1', host.metrics())
+        self.assertIn("oriens_backup_min_free_bytes", host.metrics())
+        self.assertEqual(host.files(), [])
+
+    def test_total_budget_blocks_and_discards(self):
+        host = Host(self.tmp, max_total_bytes=40)
+        with host.env():
+            code, err = quiet(backup.main, host.args())
+        self.assertEqual(code, 1)
+        self.assertIn('oriens_backup_space_blocked{kind="uploads"} 1', host.metrics())
+        self.assertLessEqual(sum((host.root / "backups" / f).stat().st_size for f in host.files()), 40)
 
     def test_oversized_uploads_are_refused(self):
         host = Host(self.tmp, max_object_bytes=5)
@@ -180,7 +176,7 @@ class BackupTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("exige a major 17", err)
 
-    def test_refuses_insecure_tls_and_password_in_service_file(self):
+    def test_refuses_insecure_or_foreign_service_file(self):
         valid = "host=localhost\nport=5432\ndbname=postgres\nuser=oriens_backup_reader\nsslrootcert=/pg/root.crt\n"
         for service in (f"[oriens]\n{valid}sslmode=require\n",
                         f"[oriens]\n{valid.replace('5432', '6543')}sslmode=verify-full\n",
@@ -190,27 +186,38 @@ class BackupTest(unittest.TestCase):
             host = Host(tempfile.mkdtemp(dir=self.tmp))
             host.write("etc/postgres/pg_service.conf", service)
             with host.env():
-                code, err = quiet(backup.main, host.args())
+                code, _ = quiet(backup.main, host.args())
             self.assertEqual(code, 1)
             self.assertIn('oriens_backup_success{kind="database"} 0', host.metrics())
 
-    def test_refuses_readable_secrets(self):
-        host = Host(self.tmp)
-        os.chmod(host.root / "etc/r2.credentials", 0o644)
-        with host.env():
-            code, err = quiet(backup.main, host.args())
-        self.assertEqual(code, 1)
-        self.assertIn("0600", err)
-        self.assertEqual(host.objects(), [])
-        self.assertIn('oriens_backup_success{kind="database"} 0', host.metrics())
-        self.assertIn('oriens_backup_success{kind="uploads"} 0', host.metrics())
+    def test_refuses_readable_config_or_backup_dir(self):
+        for relative, mode in (("etc/config.json", 0o644), ("backups", 0o755)):
+            host = Host(tempfile.mkdtemp(dir=self.tmp))
+            os.chmod(host.root / relative, mode)
+            with host.env():
+                code, err = quiet(backup.main, host.args())
+            self.assertEqual(code, 1)
+            self.assertIn("0600", err)
+            self.assertEqual(host.files(), [])
 
-    def test_refuses_unpinned_image_and_plain_recipient(self):
-        for override in ({"postgres_image": "postgres:17-alpine"}, {"age_recipients": ["ssh-ed25519 AAAA"]}, {"age_recipients": RECIPIENT}):
+    def test_refuses_bad_config_values(self):
+        for override in ({"postgres_image": "postgres:17-alpine"}, {"age_recipients": ["ssh-ed25519 AAAA"]},
+                         {"age_recipients": RECIPIENT}, {"retention_days": {"database": 0, "uploads": 14}},
+                         {"min_free_bytes": -1}):
             host = Host(tempfile.mkdtemp(dir=self.tmp), **override)
             with host.env():
                 code, _ = quiet(backup.main, host.args())
-            self.assertEqual(code, 1)
+            self.assertEqual(code, 1, override)
+
+    def test_concurrent_run_is_refused(self):
+        host = Host(self.tmp)
+        import fcntl
+        with open(host.root / "state/run.lock", "a") as held:
+            fcntl.flock(held, fcntl.LOCK_EX)
+            with host.env():
+                code, err = quiet(backup.main, host.args())
+        self.assertEqual(code, 1)
+        self.assertIn("outro backup", err)
 
     def test_check_validates_without_network(self):
         host = Host(self.tmp)
@@ -218,9 +225,72 @@ class BackupTest(unittest.TestCase):
             code, _ = quiet(backup.main, host.args("check"))
             self.assertEqual(code, 0)
             os.chmod(host.root / "etc/postgres/pgpass", 0o640)
-            code, err = quiet(backup.main, host.args("check"))
+            code, _ = quiet(backup.main, host.args("check"))
         self.assertEqual(code, 1)
-        self.assertEqual(host.objects(), [])
+
+    def test_unexpected_error_in_one_kind_keeps_the_other_and_the_metrics(self):
+        host = Host(self.tmp)
+        with host.env(), mock.patch.object(backup, "archive_uploads", side_effect=RuntimeError("boom")):
+            code, err = quiet(backup.main, host.args())
+        self.assertEqual(code, 1)
+        self.assertIn("erro inesperado RuntimeError", err)
+        self.assertIn('oriens_backup_success{kind="database"} 1', host.metrics())
+        self.assertIn('oriens_backup_success{kind="uploads"} 0', host.metrics())
+
+    def test_dump_excludes_token_rows_and_state_keeps_hashes(self):
+        host = Host(self.tmp)
+        with host.env(), mock.patch("subprocess.Popen", wraps=subprocess.Popen) as spy:
+            quiet(backup.main, host.args())
+        dump = next(c.args[0] for c in spy.call_args_list if "pg_dump" in c.args[0])
+        for table in backup.TOKEN_TABLES:
+            self.assertIn(f"--exclude-table-data=public.{table}", dump)
+        state = json.loads((host.root / "state/last.json").read_text())
+        manifest = json.loads((host.root / "backups" / state["database"]["path"] / "manifest.json").read_text())
+        self.assertEqual(state["database"]["sha256"], manifest["sha256"])
+
+    def test_two_recipients_are_both_used(self):
+        host = Host(self.tmp, age_recipients=[RECIPIENT, "age1" + "p" * 58])
+        with host.env(), mock.patch("subprocess.run", wraps=subprocess.run) as spy:
+            quiet(backup.main, host.args())
+        encrypt = next(c.args[0] for c in spy.call_args_list if c.args[0][:2] == ["age", "--encrypt"])
+        self.assertEqual(encrypt.count("--recipient"), 2)
+
+    def test_metrics_are_world_readable_numbers_only(self):
+        host = Host(self.tmp)
+        with host.env():
+            quiet(backup.main, host.args())
+        path = host.root / "metrics/oriens_backup.prom"
+        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o644)
+        for line in host.metrics().splitlines():
+            if not line.startswith("#"):
+                float(line.rsplit(" ", 1)[1])
+
+    def drill_args(self, host):
+        return ["--identity", str(host.root / "etc/identity"), "--config", str(host.root / "etc/config.json"),
+                "--state", str(host.root / "state/last.json"), "--backup-dir", str(host.root / "backups"),
+                "--work-parent", self.tmp]
+
+    def test_drill_rejects_tampered_archive(self):
+        host = Host(self.tmp)
+        with host.env():
+            quiet(backup.main, host.args())
+            next((host.root / "backups").rglob("oriens.dump.age")).write_bytes(b"AGE:tampered dump!!")
+            host.write("etc/identity", "AGE-SECRET-KEY-1SYNTHETIC")
+            code, err = quiet(restore_drill.main, self.drill_args(host))
+        self.assertEqual(code, 1)
+        self.assertIn("SHA-256 difere", err)
+
+    def test_drill_rejects_point_outside_backup_dir(self):
+        host = Host(self.tmp)
+        with host.env():
+            quiet(backup.main, host.args())
+            state = json.loads((host.root / "state/last.json").read_text())
+            state["database"]["path"] = "../etc"
+            host.write("state/last.json", json.dumps(state))
+            host.write("etc/identity", "AGE-SECRET-KEY-1SYNTHETIC")
+            code, err = quiet(restore_drill.main, self.drill_args(host))
+        self.assertEqual(code, 1)
+        self.assertIn("ponto fora", err)
 
     def test_drill_takes_key_without_following_links(self):
         host = Host(self.tmp)
@@ -241,63 +311,6 @@ class BackupTest(unittest.TestCase):
         with self.assertRaises(backup.BackupError):
             restore_drill.take_identity(key, work)
 
-    def test_concurrent_run_is_refused(self):
-        host = Host(self.tmp)
-        import fcntl
-        with open(host.root / "state/run.lock", "a") as held:
-            fcntl.flock(held, fcntl.LOCK_EX)
-            with host.env():
-                code, err = quiet(backup.main, host.args())
-        self.assertEqual(code, 1)
-        self.assertIn("outro backup", err)
-
-    def test_dump_excludes_token_rows_and_state_keeps_hashes(self):
-        host = Host(self.tmp)
-        with host.env(), mock.patch("subprocess.Popen", wraps=subprocess.Popen) as spy:
-            quiet(backup.main, host.args())
-        dump = next(c.args[0] for c in spy.call_args_list if "pg_dump" in c.args[0])
-        for table in backup.TOKEN_TABLES:
-            self.assertIn(f"--exclude-table-data=public.{table}", dump)
-        state = json.loads((host.root / "state/last.json").read_text())
-        manifest = json.loads(next((host.root / "s3/database").rglob("manifest.json")).read_text())
-        self.assertEqual(state["database"]["sha256"], manifest["sha256"])
-
-    def test_two_recipients_are_both_used(self):
-        host = Host(self.tmp, age_recipients=[RECIPIENT, "age1" + "p" * 58])
-        with host.env(), mock.patch("subprocess.run", wraps=subprocess.run) as spy:
-            quiet(backup.main, host.args())
-        encrypt = next(c.args[0] for c in spy.call_args_list if c.args[0][:2] == ["age", "--encrypt"])
-        self.assertEqual(encrypt.count("--recipient"), 2)
-
-    def test_metrics_are_world_readable_numbers_only(self):
-        host = Host(self.tmp)
-        with host.env():
-            quiet(backup.main, host.args())
-        path = host.root / "metrics/oriens_backup.prom"
-        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o644)
-        for line in host.metrics().splitlines():
-            if not line.startswith("#"):
-                float(line.rsplit(" ", 1)[1])
-
-    def test_drill_rejects_tampered_archive(self):
-        host = Host(self.tmp)
-        with host.env():
-            quiet(backup.main, host.args())
-            local = host.root / "local"
-            local.mkdir()
-            for kind, name in restore_drill.ARCHIVES.items():
-                manifest = next(p for p in (host.root / "s3" / kind).rglob("manifest.json"))
-                shutil.copy(manifest, local / f"{kind}.manifest.json")
-                shutil.copy(manifest.parent / name, local / name)
-            (local / "oriens.dump.age").write_bytes(b"AGE:tampered dump!!")
-            host.write("etc/identity", "AGE-SECRET-KEY-1SYNTHETIC")
-            code, err = quiet(restore_drill.main, ["--identity", str(host.root / "etc/identity"),
-                                                   "--config", str(host.root / "etc/config.json"),
-                                                   "--local", str(local), "--work-parent", self.tmp,
-                                                   "--download-parent", self.tmp])
-        self.assertEqual(code, 1)
-        self.assertIn("SHA-256 difere", err)
-
 
 def unit_properties(unit, writable):
     """Hardening of a real unit file for systemd-run, with ReadWritePaths pointed at the test root."""
@@ -310,22 +323,21 @@ def unit_properties(unit, writable):
 
 @unittest.skipUnless(os.environ.get("ORIENS_BACKUP_DOCKER_TESTS") == "1", "needs root, systemd, Docker and age (CI)")
 class EndToEndTest(unittest.TestCase):
-    """Real pg_dump over verify-full TLS, real age, fake S3, then the isolated drill. Both run through
-    systemd-run with the hardening of their units (PrivateTmp, ProtectSystem=strict...), as on the VPS."""
+    """Real pg_dump over verify-full TLS and real age into the local backup directory, then the isolated
+    drill. Both run through systemd-run with the hardening of their units, as on the VPS."""
 
     def run_as_unit(self, unit, writable, script, *args):
         command = ["systemd-run", "--wait", "--pipe", "--collect", "--quiet",
-                   f"--setenv=PATH={self.host.root / 'bin'}:/usr/local/bin:/usr/bin:/bin",
+                   "--setenv=PATH=/usr/local/bin:/usr/bin:/bin",
                    *unit_properties(unit, writable), "/usr/bin/python3", "-B", str(HERE.parent / script), *args]
         return subprocess.run(command, capture_output=True, text=True, timeout=600)
 
     def test_backup_then_isolated_restore(self):
         image = os.environ["ORIENS_BACKUP_IMAGE"]
-        # Not /tmp (hidden by PrivateTmp) and not /home (read-only): like /var/lib/oriens-backup.
+        # Not /tmp (hidden by PrivateTmp) and not /home (read-only): like /var/backups/oriens.
         tmp = Path(tempfile.mkdtemp(dir=os.environ["ORIENS_BACKUP_E2E_ROOT"]))
         self.addCleanup(shutil.rmtree, tmp, True)
-        host = self.host = Host(tmp, fake_tools=False, postgres_image=image)
-        (host.root / "bin/aws").symlink_to(HERE / "fakes.py")
+        host = Host(tmp, fake_tools=False, postgres_image=image)
         pg = Path(os.environ["ORIENS_BACKUP_PG_DIR"])
         for name in ("pg_service.conf", "pgpass", "root.crt"):
             shutil.copy(pg / name, host.root / "etc/postgres" / name)
@@ -342,23 +354,21 @@ class EndToEndTest(unittest.TestCase):
         host.write("etc/config.json", json.dumps(config))
 
         backup_run = self.run_as_unit("oriens-backup.service", [host.root / "state", host.root / "metrics",
-                                                                host.root / "s3"],
+                                                                host.root / "backups"],
                                       "oriens_backup.py", *host.args())
         self.assertEqual(backup_run.returncode, 0, backup_run.stderr)
         self.assertIn('oriens_backup_success{kind="database"} 1', host.metrics())
-        dump = next((host.root / "s3/database").rglob("oriens.dump.age")).read_bytes()
+        dump = next((host.root / "backups/database").rglob("oriens.dump.age")).read_bytes()
         self.assertTrue(dump.startswith(b"age-encryption.org/v1"))
         self.assertNotIn(b"synthetic@example.test", dump)
 
-        # Real path: download through the bucket client, check against the local last.json hashes.
-        drill = self.run_as_unit("oriens-backup-drill.service", [host.root / "state", host.root / "key",
-                                                                 host.root / "metrics"],
+        # The drill reads the backup directory in place (read-only under ProtectSystem=strict).
+        drill = self.run_as_unit("oriens-backup-drill.service", [host.root / "key", host.root / "metrics"],
                                  "restore_drill.py", "--identity", str(identity),
                                  "--config", str(host.root / "etc/config.json"),
-                                 "--credentials", str(host.root / "etc/r2.credentials"),
                                  "--state", str(host.root / "state/last.json"),
+                                 "--backup-dir", str(host.root / "backups"),
                                  "--work-parent", "/run/oriens-backup-drill",
-                                 "--download-parent", str(host.root / "state"),
                                  "--metrics-dir", str(host.root / "metrics"))
         self.assertEqual(drill.returncode, 0, drill.stderr)
         report = json.loads(drill.stdout)
@@ -367,8 +377,6 @@ class EndToEndTest(unittest.TestCase):
         self.assertFalse(identity.exists())  # taken and deleted
         self.assertIn("oriens_backup_restore_timestamp_seconds",
                       (host.root / "metrics/oriens_backup_restore.prom").read_text())
-        self.assertEqual([p.name for p in (host.root / "state").iterdir() if p.name.startswith("oriens-drill-")],
-                         [])
 
 
 if __name__ == "__main__":
