@@ -47,3 +47,43 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+
+  # Base images of the API Dockerfile, pinned by digest; Dependabot bumps tag and digest together.
+  - package-ecosystem: docker
+    directory: /apps/api
+    target-branch: dev
+    # Java 25 is pinned with the pom (release 25); a JDK major is its own migration.
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Recife
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  # Images of the local Compose files (PostgreSQL de desenvolvimento), also pinned by digest.
+  - package-ecosystem: docker-compose
+    directory: /ops/compose
+    target-branch: dev
+    # A PostgreSQL major is a data migration (D7), not a weekly bump.
+    ignore:
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Recife
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
