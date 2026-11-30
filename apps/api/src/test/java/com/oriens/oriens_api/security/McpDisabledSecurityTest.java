@@ -50,6 +50,8 @@ class McpDisabledSecurityTest {
   mvc.perform(post("/authenticate").contentType("application/json").content("{\"email\":\"synthetic@example.invalid\",\"password\":\"wrong\"}"))
     .andExpect(status().isUnauthorized()).andExpect(framingDenied());
   mvc.perform(get("/ordinary-proof")).andExpect(status().isUnauthorized()).andExpect(framingDenied());
+  String jwt="Bearer "+JWT.create().withSubject("synthetic@example.invalid").withClaim("role","USER").withExpiresAt(Instant.now().plusSeconds(60)).sign(algorithm);
+  mvc.perform(get("/missing-proof").header("Authorization",jwt)).andExpect(status().isNotFound()).andExpect(framingDenied());
   mvc.perform(get("/mcp")).andExpect(status().isNotFound()).andExpect(framingDenied());
   mvc.perform(get("/oauth2/authorize")).andExpect(status().isNotFound()).andExpect(framingDenied());
  }
