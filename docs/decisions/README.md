@@ -5,7 +5,8 @@ guias vinculados para procedimentos e contratos atuais.
 
 A partir do ADR 008, cada registro traz status, data, tarefa e decisores, conforme
 a decisão 81 do padrão SaaS. Os ADRs 008 a 013 registram desvios do padrão
-aprovados pelo CEO. Um ADR aceito não é editado: um novo ADR o substitui.
+aprovados pelo CEO, e o ADR 014 registra o caminho desta pasta. Um ADR aceito
+não é editado: um novo ADR o substitui.
 
 | ADR | Decisão |
 |---|---|
@@ -22,3 +23,4 @@ aprovados pelo CEO. Um ADR aceito não é editado: um novo ADR o substitui.
 | [011](011-fuso-do-produto.md) | Fuso `America/Recife` no relógio do produto (desvio da D104) |
 | [012](012-mcp-no-lugar-de-api-publica.md) | MCP no lugar de API pública (desvio da D106) |
 | [013](013-login-proprio-temporario.md) | Login próprio, temporário até a fase 3 (desvio da D13) |
+| [014](014-caminho-dos-adrs.md) | Caminho e numeração dos ADRs (desvio da D81) |

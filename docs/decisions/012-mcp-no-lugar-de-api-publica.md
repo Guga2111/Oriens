@@ -1,10 +1,10 @@
 # ADR 012 · MCP no lugar de API pública
 
-- **Status:** proposto
+- **Status:** aceito
 - **Substitui:** — | **Substituído por:** —
 - **Data:** 2026-11-30
 - **Tarefa:** [Oriens #159](https://oriens.luisgosampaio.com/tasks?task=159)
-- **Decisores:** CEO (desvio aprovado em 2026-11-30); Vesemir (aprovação técnica pendente no PR)
+- **Decisores:** CEO (desvio aprovado em 2026-11-30); Vesemir (aprovação técnica em 2026-11-30)
 
 ## Contexto
 

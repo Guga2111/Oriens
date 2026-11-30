@@ -1,10 +1,10 @@
 # ADR 011 · Fuso America/Recife no relógio do produto
 
-- **Status:** proposto
+- **Status:** aceito
 - **Substitui:** — | **Substituído por:** —
 - **Data:** 2026-11-30
 - **Tarefa:** [Oriens #159](https://oriens.luisgosampaio.com/tasks?task=159)
-- **Decisores:** CEO (desvio aprovado em 2026-11-30); Vesemir (aprovação técnica pendente no PR)
+- **Decisores:** CEO (desvio aprovado em 2026-11-30); Vesemir (aprovação técnica em 2026-11-30)
 
 ## Contexto
 
@@ -38,3 +38,7 @@ desvio.
 - Todos os usuários veem datas e agendamentos pelo relógio do produto.
 - Testes que comparam datas com o domínio usam o fuso do produto.
 - Se o produto passar a ter fuso por usuário, um novo ADR substitui este.
+- As outras lacunas da decisão 104 continuam abertas: ShedLock, métricas de
+  duração, última execução e falhas, e alerta no Telegram. O diagnóstico #152
+  classifica a D104 como parcial, mas nenhum item das fases cobre essas lacunas.
+  Elas precisam de um item próprio no plano da migração.

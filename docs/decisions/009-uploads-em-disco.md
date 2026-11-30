@@ -1,10 +1,10 @@
 # ADR 009 · Uploads no disco do host
 
-- **Status:** proposto
+- **Status:** aceito
 - **Substitui:** — | **Substituído por:** —
 - **Data:** 2026-11-30
 - **Tarefa:** [Oriens #159](https://oriens.luisgosampaio.com/tasks?task=159)
-- **Decisores:** CEO (desvio aprovado em 2026-11-30); Vesemir (aprovação técnica pendente no PR)
+- **Decisores:** CEO (desvio aprovado em 2026-11-30); Vesemir (aprovação técnica em 2026-11-30)
 
 ## Contexto
 
@@ -37,5 +37,9 @@ restauração.
 - O bind mount local prende a API a uma instância. Escalar na horizontal exige
   armazenamento compartilhado.
 - O backup dos arquivos passa a ser requisito de operação, junto com o do banco.
+  Hoje a condição não está cumprida: o
+  [guia de backup e restore](../guides/database-operations.md) cobre só o
+  PostgreSQL. Até o item 1.6, uma falha do disco pode perder os arquivos. O risco
+  fica aceito até lá.
 - Revisar quando a API precisar de mais de uma instância ou quando os anexos
   pressionarem o disco da VPS.
