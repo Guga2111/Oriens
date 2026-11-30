@@ -255,6 +255,11 @@ def backup_kind(kind, config, args, now, state):
             with open(path, "rb") as written:
                 os.fsync(written.fileno())
         os.rename(staging, root / kind / name)
+        directory = os.open(root / kind, os.O_RDONLY | os.O_DIRECTORY)  # persist the rename itself
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
     # Again after the new point exists: the previously newest expired point can go now.

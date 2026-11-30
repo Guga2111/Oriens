@@ -65,8 +65,9 @@ compatível. Com migração incompatível, mantenha a manutenção e corrija par
 | Agendamento na VPS (cron/systemd) | **Não verificado:** sem acesso SSH do operador. | Pendente |
 
 **Risco aceito pelo CEO (2026-11-30):** o backup diário fica só na VPS, sem cópia externa
-própria. Se a VPS ou o disco se perderem, a recuperação depende do snapshot semanal da
-Hostinger, com RPO de até 7 dias para banco e uploads, e de a Hostinger estar disponível.
+própria. Os uploads estão na VPS: se ela ou o disco se perderem, voltam do snapshot semanal da
+Hostinger (RPO de até 7 dias). O banco fica no Supabase: perder a VPS leva só os dumps, não os
+dados; o RPO de até 7 dias do banco só vale se o Supabase também perder os dados.
 Os dumps guardam finanças pessoais, cifrados com `age`. O snapshot também copia os
 dumps e estende a retenção, o que consta do inventário de dados (Iorweth).
 
@@ -74,7 +75,7 @@ dumps e estende a retenção, o que consta do inventário de dados (Iorweth).
 
 | Alvo | Proposto | Possível hoje |
 |---|---|---|
-| RPO do banco | 24 h (dump diário); até 7 dias se a VPS se perder | Indefinido (sem backup) |
+| RPO do banco | 24 h (dump diário); até 7 dias se o Supabase perder os dados junto com a VPS | Indefinido (sem backup) |
 | RPO dos uploads | 24 h (arquivo diário do mesmo horário); até 7 dias se a VPS se perder | Até 7 dias (snapshot da VPS) |
 | RTO (API, banco e uploads) | 4 h | Não medido |
 
