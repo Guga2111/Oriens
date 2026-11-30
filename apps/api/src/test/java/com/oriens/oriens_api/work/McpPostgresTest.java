@@ -342,6 +342,7 @@ class McpPostgresTest {
   mvc.perform(post("/oauth2/token").contentType("application/x-www-form-urlencoded").param("client_id","oriens-codex").param("grant_type","authorization_code")
       .param("resource","https://other.example.invalid/mcp"))
     .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("invalid_target")).andExpect(denied);
+  mvc.perform(get("/oauth2/authorize").queryParam("padding","a".repeat(8200))).andExpect(status().isPayloadTooLarge()).andExpect(denied);
   mvc.perform(get("/.well-known/oauth-protected-resource/mcp")).andExpect(status().isOk()).andExpect(denied);
   mvc.perform(post("/mcp").contentType("application/json").content("{}")).andExpect(status().isUnauthorized()).andExpect(denied);
   var token=grant(Set.of("mcp:context"));
