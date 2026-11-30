@@ -106,6 +106,8 @@ def restore_database(image, dump, manifest):
             time.sleep(0.5)
         else:
             raise backup.BackupError("PostgreSQL descartável não ficou pronto")
+        # The dump (--schema=public) recreates the schema; the brand-new database already has an empty one.
+        psql(container, "DROP SCHEMA public")
         backup.run(["docker", "exec", container, "pg_restore", "-U", "postgres", "-d", "drill",
                     "--single-transaction", "--exit-on-error", "--no-owner", "--no-acl", "/drill/oriens.dump"])
         source = manifest["source"]
