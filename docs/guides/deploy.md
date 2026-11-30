@@ -22,10 +22,11 @@ CEO faz o merge), `Allow administrators to bypass configured protection rules`
 desmarcado e `Deployment branches and tags` = `Selected branches and tags`: `main`.
 
 **Emergência (D23 e D72).** O rollback automático do script roda dentro do job
-já aprovado. A reversão manual para a release anterior validada não passa pelo
-GitHub: segue [Falha e rollback](#falha-e-rollback) direto na VPS, com aviso
-imediato ao CEO no Telegram e registro na tarefa do incidente. Uma versão nova
-ou correção em produção sempre espera a aprovação.
+já aprovado. Regis pode reverter sem aprovação prévia para a release anterior
+validada, identificada pelo SHA e pelo ID da imagem registrados (`previous`), seguindo
+[Falha e rollback](#falha-e-rollback) direto na VPS. Ele avisa o CEO no Telegram na hora e
+registra o comando na tarefa do incidente. Versão nova sempre espera a aprovação.
+Tags `v*`, homologação e promoção por digest (D23) ficam para a fase 2.
 
 ## Destinos
 
