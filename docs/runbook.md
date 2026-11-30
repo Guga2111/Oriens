@@ -94,7 +94,7 @@ temporária, numa rede sem notificações externas.
 
 1. Ensaio mensal: `sudo systemctl start oriens-backup-drill.service` (PR #93). Ele confere
    SHA-256, decifra e restaura banco e uploads num PostgreSQL 17 sem rede, e confere os anexos.
-   Para restaurar fora do ensaio: [Inventário, backup e restore](guides/database-operations.md).
+   Dumps do `db.py` (sem `age`) seguem [Inventário, backup e restore](guides/database-operations.md).
 2. Incidente real: baixe o ponto escolhido e confira o SHA-256 do manifesto. Banco, num alvo
    PostgreSQL 17 vazio (sem `public`, ou com ele removido): `age -d -i CHAVE oriens.dump.age |
    pg_restore --single-transaction --exit-on-error --no-owner --no-acl -d ALVO`. O dump não leva
