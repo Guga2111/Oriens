@@ -68,6 +68,7 @@ class ProxyProof:
         setup = '''
             mkdir -p /var/www/oriens "$1"
             printf '<html>SPA sintética</html>' > /var/www/oriens/index.html
+            cp /proof/robots.txt /var/www/oriens/robots.txt
             printf 'ssl_protocols TLSv1.2 TLSv1.3;\n' > /etc/letsencrypt/options-ssl-nginx.conf
             openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=$2" \
                 -addext "subjectAltName=DNS:$2" -keyout "$1/privkey.pem" -out "$1/fullchain.pem"
@@ -79,7 +80,8 @@ class ProxyProof:
         '''
         docker("run", "-d", "--name", self.nginx, "--network", f"container:{self.api}", "--memory", "160m",
                "--mount", mount("scripts/install-nginx.sh", INSTALLER),
-               "--mount", mount("ops/nginx/oriens.conf", VHOST), self.nginx_image,
+               "--mount", mount("ops/nginx/oriens.conf", VHOST),
+               "--mount", mount("apps/client/public/robots.txt", "/proof/robots.txt"), self.nginx_image,
                "bash", "-ec", setup, "_", TLS, HOST, ACTIVE, ORIGINAL)
         wait_until(lambda: self.request("/", tls=False)[0] == 200)
         assert b"nginx/1.24.0 (Ubuntu)" in docker("exec", self.nginx, "nginx", "-v").stderr
@@ -130,7 +132,9 @@ class ProxyProof:
         wait_until(lambda: self.request("/", tls=False)[0] == 301)
         redirect, _ = self.expect(301, "/config?mcpFlow=synthetic-http-query", tls=False)
         assert redirect["Location"] == ORIGIN + "/config?mcpFlow=synthetic-http-query"
-        assert b"SPA sint" in self.expect(200, "/deep/link")[1]
+        headers, body = self.expect(200, "/deep/link")
+        assert b"SPA sint" in body and headers["X-Robots-Tag"] == "noindex"
+        assert self.expect(200, "/robots.txt")[1].strip() == b"User-agent: *\nDisallow: /"
         docker("exec", self.nginx, "mv", "/var/www/oriens/index.html", "/tmp/proof-index.html")
         self.expect(500, "/config?mcpFlow=synthetic-spa-error")
         docker("exec", self.nginx, "mv", "/tmp/proof-index.html", "/var/www/oriens/index.html")
