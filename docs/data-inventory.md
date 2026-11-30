@@ -38,14 +38,14 @@ Fonte: migrations V1 a V16 e [entidades JPA](../apps/api/src/main/java/com/orien
 
 | Local | Conteúdo | Observações |
 | --- | --- | --- |
-| PostgreSQL | todas as tabelas da seção 1 | versão e agenda de dumps ainda não conferidas na VPS (ver pendências) |
+| PostgreSQL | todas as tabelas da seção 1 | Supabase, plano Free, PostgreSQL 17.6 (informação de OPS, fora do repositório); operador terceirizado, região e contrato não verificados |
 | `/opt/oriens-uploads/profile-pictures` | avatares | leitura pública por URL (`permitAll` em `/profile-pictures/**`) |
 | `/opt/oriens-uploads/projects-pictures` | capas de projeto | leitura pública por URL (`/projects-pictures/**`) |
 | `/opt/oriens-uploads/task-attachments` | anexos privados | fora do diretório estático; download só com link assinado de 5 minutos |
 | Tokens e fluxos OAuth do MCP | valor cifrado em `encrypted_value` e `encrypted_request` | `mcp_oauth_token_lookup` guarda só o hash do token |
 | Navegador do usuário | JWT em `localStorage` (`authToken`) | expira em 16 horas |
 | Logs do Nginx | IP, data, método, caminho (`$uri`) e user-agent | sem query string nem `Referer` |
-| Backups | dump do PostgreSQL e cópia de `/opt/oriens-uploads` | processo manual documentado; agenda e retenção não estão no repositório |
+| Backups | **hoje não há backup**: o plano Free do Supabase não tem backup automático (OPS) | proposta pendente do CEO: dump diário da VPS (0600, 7 dias) e `tar` diário de `/opt/oriens-uploads`; o snapshot semanal da Hostinger (2 retidos) copia a VPS inteira, inclusive esses arquivos |
 
 Fontes: [deploy](guides/deploy.md#anexos-privados-de-tarefas) ·
 [uploads](guides/security-uploads.md) · [compose de produção](../ops/compose/docker-compose-prod.yml) ·
@@ -90,11 +90,11 @@ pelo Oriens, exceto pelo MCP quando o usuário autoriza.
 | Contadores de limite de uso | cerca de 1 minuto | `McpMaintenance` |
 | Anexo removido ou envio pendente | 24 horas; também recolhe anexos de tarefas excluídas | [deploy](guides/deploy.md#anexos-privados-de-tarefas) |
 | Link assinado de anexo | 5 minutos | [uploads](guides/security-uploads.md) |
-| Backups | **não definida no repositório**; os dumps devem ter retenção aprovada | [backup](guides/database-operations.md) |
+| Backups | hoje nenhuma. Proposta de OPS: 7 dias para dumps e `tar`; o snapshot semanal da Hostinger (2 retidos) estenderia a retenção além disso | [backup](guides/database-operations.md) · OPS, aguarda o CEO |
 | Chamados, notificações, recibos de idempotência, logs do Nginx | **sem rotina de expiração encontrada** no código ou na configuração | [`entity`](../apps/api/src/main/java/com/oriens/oriens_api/entity) · [vhost](../ops/nginx/oriens.conf) |
 
-Os backups expiram pela retenção que o operador definir. Até a definição, um dado
-excluído pode continuar nos dumps por tempo indeterminado.
+Os backups expiram pela retenção definida. Com a proposta de OPS, um dado excluído
+pode continuar em dumps por 7 dias e em snapshots da Hostinger por mais tempo.
 
 ## 5. Riscos e lacunas
 
@@ -102,7 +102,7 @@ excluído pode continuar nos dumps por tempo indeterminado.
 | --- | --- | --- | --- |
 | 1 | Sem exportação de dados da conta, e a exclusão tende a falhar para toda conta (análise estática, **não testada em execução**). O cadastro cria tags padrão (`UserCreatedListener`) e `tags.user_id` é `ON DELETE RESTRICT`. `deleteUser` só chama `userRepository.delete`, e o JPA só cascateia `tasks`. Tabelas com `RESTRICT` para `users`: `password_reset_token`, `tags`, `financial_entry`, `notifications`, `support_tickets`, `project`, `tasks`, `creation_receipts` (V1), `task_labels` (V2), `habits` (V3) e `investments` (V15). Também não há rotina que apague os arquivos de `/opt/oriens-uploads`. LGPD, art. 18 (acesso e eliminação) | alta | teste de exclusão ponta a ponta, migration de cascata ou rotina de exclusão que apague também os arquivos; criar a exportação |
 | 2 | Cadastro público sem verificação de e-mail (`/user/register`) | importante | decisão D17; limite de taxa no login e no cadastro (fase 2) |
-| 3 | Backups sem retenção ou agenda documentadas | importante | OPS define RPO, RTO e retenção no `docs/runbook.md` (item 1.6) |
+| 3 | Sem backup do banco nem dos uploads: perda total dos dados se o projeto Supabase Free falhar. Os dumps propostos conteriam finanças e anexos | alta | CEO decide a proposta de OPS; dumps 0600 e cifrados; RPO e RTO no `docs/runbook.md` (item 1.6) |
 | 4 | Avatares e capas têm leitura pública por URL | menor | manter só imagens; avaliar link assinado se a capa tiver dado sensível |
 | 5 | JWT em `localStorage` sofre exfiltração por XSS | importante | cookie `HttpOnly` com CSRF (fase 3) |
 | 6 | Dados financeiros e de localização podem ir a provedores de IA pelo MCP | importante | manter o consentimento por escopo; informar o usuário (`docs/mcp.md`) |
@@ -110,14 +110,15 @@ excluído pode continuar nos dumps por tempo indeterminado.
 | 8 | Tabelas sem expiração (chamados, notificações, recibos) crescem sem limite | menor | definir prazo de retenção por tabela |
 | 9 | Termos de uso e política de privacidade não constam no repositório | importante | encaminhar à revisão jurídica |
 | 10 | Logs do Nginx guardam IP e user-agent sem prazo de rotação documentado | menor | definir a rotação (logrotate) e registrá-la |
+| 11 | Supabase opera o banco com dados financeiros. A região do projeto e o contrato (LGPD, arts. 33 e 39) não foram conferidos | importante | confirmar a região e as condições do plano Free; registrar o fornecedor como operador |
 
 Classificação: gravidade é julgamento de Segurança, sem fonte oficial. A base
 legal é a Lei 13.709/2018 (LGPD).
 
 ## 6. Pendências fora do repositório
 
-1. Regis confere na VPS a versão do PostgreSQL, o agendamento dos dumps, a
-   retenção e o backup de `/opt/oriens-uploads` (D7, D25).
+1. O CEO decide a proposta de backup de OPS; Regis confere o backup de
+   `/opt/oriens-uploads` e a região do projeto Supabase (D7, D25).
 2. Confirmar a retenção real dos logs do Nginx e do journal do host.
 3. Revisão jurídica da política de privacidade e dos termos (D54).
 
