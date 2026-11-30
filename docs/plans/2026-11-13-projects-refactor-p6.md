@@ -90,7 +90,7 @@ instalação separada/idempotente, primeira conta, rotação JWT, smoke tests e 
 antes/depois de novas escritas. A entrega é revisável sem identificar ou destruir
 um banco por suposição. A SPEC permanece com a liberação operacional em aberto.
 
-[Capturas, matriz, crítica, exceções e reprodução](../screenshots/projects-refactor/README.md#p6--inspeção-e-preparação-de-liberação).
+[Capturas, matriz, crítica, exceções e reprodução](../screenshots/projects-refactor/p6.md#p6--inspeção-e-preparação-de-liberação).
 Não houve comparação nova com screenshot privado externo ausente deste checkout;
 referência rastreável usada foi a timeline preservada em P5. Upload/mapas externos,
 email real e infraestrutura pública não foram exercitados. A regressão de API cobre
