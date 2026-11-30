@@ -12,8 +12,14 @@ segredos de produção ou merge automático.
 | `security-secrets` | Histórico Git alcançável por `HEAD`, com Gitleaks | Há candidato a segredo ou erro de execução |
 | `security-dependencies-front` | Lockfile npm, dependências diretas/transitivas e desenvolvimento | Há severidade alta/crítica ou erro operacional |
 | `security-dependencies-api` | Dependências Maven, incluindo testes | Há CVSS >= 7 ou erro operacional |
+| `security-image-api` | Imagem Docker da API (pacotes do SO e o jar), com Trivy | Há vulnerabilidade alta/crítica com correção, relatório ausente ou a prova do gate não reprova |
 | `security-codeql (java-kotlin)` | Código Java da API | Há achado com `security-severity >= 7`, relatório inválido/ausente ou análise incompleta |
 | `security-codeql (javascript-typescript)` | JavaScript/TypeScript do repositório | Mesma política do Java |
+
+O Trivy roda da imagem `aquasec/trivy` fixada por digest, sem a `trivy-action`, cujas tags foram
+atacadas em março de 2026 (D51). Antes da varredura, o job prova que as mesmas opções reprovam um
+lockfile sintético com lodash 4.17.15. Exceções vão em `.github/security/trivyignore.yaml`, com
+justificativa, responsável e `expired_at`. Atualize versão e digest do Trivy juntos, em PR revisado.
 
 Médias e baixas ficam nos relatórios de dependências. Achados antigos, suprimidos ou fora das linhas
 alteradas pelo PR também contam no verificador CodeQL; a análise por diferenças está desabilitada.
@@ -67,7 +73,7 @@ contagens e diagnóstico fixo; não reproduzem mensagens/trechos do SARIF.
 
 ## Relatórios, cache e credenciais
 
-- Os relatórios `npm-audit`, `dependency-check` (HTML/JSON) e `codeql-<linguagem>` ficam nos artefatos
+- Os relatórios `npm-audit`, `dependency-check` (HTML/JSON), `trivy-api-image` e `codeql-<linguagem>` ficam nos artefatos
   do workflow por sete dias, inclusive quando achados reprovam. Relatório obrigatório ausente é erro.
 - Gitleaks só apresenta valores ocultos nos logs. Não gera artefato de segredos no CI.
 - `.gitleaks.toml` estende as regras padrão com `spring-mail-password`, porque a regra genérica não
@@ -101,13 +107,15 @@ não remove a exposição anterior. Não reescreva o histórico sem autorizaçã
 
 ## Dependabot e ativação no GitHub
 
-`.github/dependabot.yml` configura Maven, npm e GitHub Actions para segunda-feira, 09h de Recife,
+`.github/dependabot.yml` configura Maven, npm, GitHub Actions, as imagens base do `Dockerfile`
+da API (`docker`) e as do Compose local (`docker-compose`) para segunda-feira, 09h de Recife,
 com até cinco PRs abertos por ecossistema. Atualizações minor/patch podem ser agrupadas; majors
 permanecem em PRs separados. Nada é mesclado automaticamente.
 
 PRs de **versão** miram `dev`. PRs automáticos de **segurança** sempre miram a branch padrão, hoje
 `main`. Com `target-branch: dev`, as opções dos três blocos se aplicam aos PRs de versão. O YAML já
-está na branch padrão. Dependabot acompanha as referências Maven/Actions; a versão e o
+está na branch padrão. As imagens ficam fixadas por tag e digest, e o Dependabot troca os dois; majors do JDK e do
+PostgreSQL são ignorados, porque exigem migração própria. Dependabot acompanha as referências Maven/Actions; a versão e o
 checksum do binário Gitleaks, instalados por URL no shell, precisam de manutenção explícita.
 
 Em 2026-11-26, o grafo, os alertas e as atualizações de segurança estavam
@@ -130,4 +138,5 @@ do dono do repositório.
 - [Gitleaks](https://github.com/gitleaks/gitleaks)
 - [CodeQL: resultados no PR](https://docs.github.com/en/code-security/how-tos/manage-security-alerts/manage-code-scanning-alerts/triage-alerts-in-pull-requests)
 - [Dependabot e branch de destino](https://docs.github.com/en/code-security/tutorials/secure-your-dependencies/customizing-dependabot-prs)
+- [Trivy: image](https://trivy.dev/latest/docs/target/container_image/)
 - [Dependabot no Actions](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-on-actions)
