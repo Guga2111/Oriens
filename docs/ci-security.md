@@ -20,6 +20,9 @@ O Trivy roda da imagem `aquasec/trivy` fixada por digest, sem a `trivy-action`, 
 atacadas em março de 2026 (D51). Antes da varredura, o job prova que as mesmas opções reprovam um
 lockfile sintético com lodash 4.17.15. Exceções vão em `.github/security/trivyignore.yaml`, com
 justificativa, responsável e `expired_at`. Atualize versão e digest do Trivy juntos, em PR revisado.
+Uma CVE nova também bloqueia o deploy, que reutiliza os checks: corrija a imagem base ou a
+dependência, ou registre a exceção com validade. A reversão de emergência (D23) não depende do CI.
+A imagem varrida é reconstruída no deploy; varrer o artefato publicado por digest é da fase 2 (D20, D22).
 
 Médias e baixas ficam nos relatórios de dependências. Achados antigos, suprimidos ou fora das linhas
 alteradas pelo PR também contam no verificador CodeQL; a análise por diferenças está desabilitada.
