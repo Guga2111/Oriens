@@ -13,7 +13,7 @@ Decisão do CEO em 2026-11-30: dump diário a partir da VPS, sem custo (Oriens #
 | Banco | `pg_dump -Fc --schema=public --no-owner --no-acl` no `postgres:17-alpine` fixado por digest, rede do host (IPv6), TLS `verify-full`, papel só de leitura. Sem as linhas das tabelas de tokens (`TOKEN_TABLES`): uma restauração não revive tokens, e as conexões MCP são reautorizadas. |
 | Uploads | `tar` de `/opt/oriens-uploads`, sem os `*.part` em gravação. |
 | Cifra | Os dois fluxos vão direto para o `age` (X25519), para cada destinatário de `age_recipients`. O texto claro não toca o disco. A VPS só tem as chaves públicas. |
-| Envio | `put-object` com `Content-MD5` e conferência por `head-object`. A segunda tentativa só reenvia se o objeto não existir (o bloqueio do bucket recusa sobrescrita). Sem LIST nem DELETE. Chaves únicas por data e UUID. O SHA-256 fica também em `last.json` (local). |
+| Envio | `put-object` com `Content-MD5` e conferência por `head-object`. A segunda tentativa só reenvia se o objeto não existir (o bloqueio do bucket recusa sobrescrita). O script não usa LIST nem DELETE (o token permite; o bloqueio do bucket protege). Chaves únicas por data e UUID. O SHA-256 fica também em `last.json` (local). |
 | Métricas | `oriens_backup.prom` no textfile do node-exporter: sucesso, horário, tamanho, duração e armazenamento projetado. |
 
 O banco e os uploads falham de forma independente, inclusive por erro inesperado, e as métricas
@@ -112,7 +112,8 @@ o manifesto e contra o `last.json` local. Decifra em fluxo direto para o `pg_res
 PostgreSQL 17 descartável sem rede, porta, log nem volume, com `--single-transaction
 --exit-on-error`. Compara tabelas e Flyway com o manifesto. Extrai os uploads com o filtro `data`
 do `tarfile` (sem links para fora, caminhos absolutos ou dispositivos) num tmpfs da unidade e
-confere cada anexo ativo do banco restaurado. Ele não aceita URL de banco e nunca toca a
+confere cada anexo ativo do banco restaurado. Os arquivos baixados, ainda cifrados, ficam em
+`/var/lib/oriens-backup`; em `/run` ficam só a chave e os uploads extraídos (confira `df -h /run`). Ele não aceita URL de banco e nunca toca a
 produção. Contêiner, chave e texto claro são removidos mesmo em falha. O relatório JSON traz
 contagens e duração por etapa: registre-o na tarefa e na tabela de ensaios do runbook
 (`docs/runbook.md`). Restauração real em incidente: siga o runbook.

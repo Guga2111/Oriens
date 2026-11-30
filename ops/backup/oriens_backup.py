@@ -34,6 +34,7 @@ STEP_TIMEOUT = 20 * 60
 TOKEN_TABLES = ("password_reset_token", "mcp_oauth_authorizations", "mcp_oauth_token_lookup",
                 "mcp_authorization_flows", "mcp_rate_windows")
 SERVICE_RULES = {
+    # localhost only serves the CI end-to-end test (synthetic PostgreSQL with its own CA).
     "host": r"db\.[a-z0-9]{20}\.supabase\.co|aws-\d+-[a-z0-9-]+\.pooler\.supabase\.com|localhost",
     "port": r"5432", "dbname": r"postgres", "user": r"oriens_backup_reader(\.[a-z0-9]{20})?",
     "sslmode": r"verify-full", "sslrootcert": r"/pg/root\.crt",

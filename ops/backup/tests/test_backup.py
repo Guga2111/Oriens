@@ -293,14 +293,16 @@ class BackupTest(unittest.TestCase):
             host.write("etc/identity", "AGE-SECRET-KEY-1SYNTHETIC")
             code, err = quiet(restore_drill.main, ["--identity", str(host.root / "etc/identity"),
                                                    "--config", str(host.root / "etc/config.json"),
-                                                   "--local", str(local), "--work-parent", self.tmp])
+                                                   "--local", str(local), "--work-parent", self.tmp,
+                                                   "--download-parent", self.tmp])
         self.assertEqual(code, 1)
         self.assertIn("SHA-256 difere", err)
 
 
 def unit_properties(unit, writable):
     """Hardening of a real unit file for systemd-run, with ReadWritePaths pointed at the test root."""
-    keep = ("PrivateTmp", "NoNewPrivileges", "ProtectSystem", "ProtectHome", "UMask", "KillMode")
+    keep = ("PrivateTmp", "NoNewPrivileges", "ProtectSystem", "ProtectHome", "UMask", "KillMode",
+            "RuntimeDirectory", "RuntimeDirectoryMode")
     props = [f"--property={line.strip()}" for line in (HERE.parent / "systemd" / unit).read_text().splitlines()
              if line.split("=", 1)[0] in keep]
     return props + [f"--property=ReadWritePaths={' '.join(map(str, writable))}"]
@@ -355,7 +357,8 @@ class EndToEndTest(unittest.TestCase):
                                  "--config", str(host.root / "etc/config.json"),
                                  "--credentials", str(host.root / "etc/r2.credentials"),
                                  "--state", str(host.root / "state/last.json"),
-                                 "--work-parent", str(host.root / "state"),
+                                 "--work-parent", "/run/oriens-backup-drill",
+                                 "--download-parent", str(host.root / "state"),
                                  "--metrics-dir", str(host.root / "metrics"))
         self.assertEqual(drill.returncode, 0, drill.stderr)
         report = json.loads(drill.stdout)

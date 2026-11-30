@@ -180,7 +180,9 @@ def drill(args):
     work = Path(tempfile.mkdtemp(prefix="oriens-drill-", dir=args.work_parent))
     try:
         identity = take_identity(args.identity, work)
-        points = fetch(args, config, work)
+        # Encrypted archives go to disk (root-only state dir); only the key and plain uploads stay in /run.
+        downloads = Path(tempfile.mkdtemp(prefix="oriens-drill-", dir=args.download_parent))
+        points = fetch(args, config, downloads)
         timings["fetch_verify_s"] = round(time.monotonic() - started, 1)
         step = time.monotonic()
         database = restore_database(config["postgres_image"], identity, points["database"][1],
@@ -191,6 +193,8 @@ def drill(args):
         timings["uploads_restore_s"] = round(time.monotonic() - step, 1)
     finally:
         shutil.rmtree(work, ignore_errors=True)
+        if "downloads" in locals():
+            shutil.rmtree(downloads, ignore_errors=True)
     timings["total_s"] = round(time.monotonic() - started, 1)
     report = {"database_point": points["database"][0]["created_at"],
               "uploads_point": points["uploads"][0]["created_at"],
@@ -213,6 +217,7 @@ def main(argv=None):
     parser.add_argument("--local", help="directory with *.manifest.json and archives already downloaded")
     # The unit passes its RuntimeDirectory (tmpfs, 0700): the key and extracted uploads stay in memory.
     parser.add_argument("--work-parent", default="/run/oriens-backup-drill")
+    parser.add_argument("--download-parent", default="/var/lib/oriens-backup")
     parser.add_argument("--metrics-dir")
     args = parser.parse_args(argv)
     os.umask(0o077)
