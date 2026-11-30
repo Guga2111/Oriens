@@ -59,9 +59,9 @@ compatível. Com migração incompatível, mantenha a manutenção e corrija par
 
 | Item | Situação verificada | Fonte |
 |---|---|---|
-| Banco (Supabase Free) | **Sem backup automático.** O plano Free não tem backups diários nem PITR. A recomendação do Supabase é exportar com `pg_dump` e guardar fora. Nenhum dump agendado do Oriens foi encontrado nos repositórios. | API do Supabase e [docs de backup](https://supabase.com/docs/guides/platform/backups) |
+| Banco (Supabase Free) | **Sem backup automático** até a instalação do PR #93. O plano Free não tem backups diários nem PITR. A recomendação do Supabase é exportar com `pg_dump` e guardar fora. Nenhum dump agendado do Oriens foi encontrado nos repositórios. | API do Supabase e [docs de backup](https://supabase.com/docs/guides/platform/backups) |
 | VPS inteira | Snapshot semanal da Hostinger, dois retidos (21/11 e 28/11/2026, ~05h UTC). A restauração substitui a VM inteira, então não serve para restauração isolada. | API da Hostinger |
-| Uploads | Só no snapshot semanal da VPS. Não há cópia própria de `/opt/oriens-uploads`. | Idem |
+| Uploads | Só no snapshot semanal da VPS até a instalação do PR #93. | Idem |
 | Agendamento na VPS (cron/systemd) | **Não verificado:** sem acesso SSH do operador. | Pendente |
 
 O risco aceito na D25 (backup na mesma VPS) não cobre o banco: ele fica fora da
@@ -77,33 +77,33 @@ o que precisa constar do inventário de dados (Iorweth).
 | RPO dos uploads | 24 h (arquivo diário do mesmo horário) | Até 7 dias (snapshot da VPS) |
 | RTO (API, banco e uploads) | 4 h | Não medido |
 
-Para atingir a proposta (mudança em produção, depende de aprovação):
+Backup diário decidido pelo CEO em 2026-11-30: dump a partir da VPS, sem custo, preparado
+no PR #93 (`ops/backup/README.md`), ainda **não instalado**:
 
-1. Dump diário a partir da VPS, num diretório fora dos volumes, com retenção de
-   7 dias, permissão 0600 e sidecar SHA-256 (`scripts/projects-refactor/db.py backup`).
-   Rode `pg_dump` do contêiner `postgres:17` fixado por digest, porque o `pg_dump`
-   não exporta servidor de major mais nova que a dele. Use a conexão direta (IPv6 no
-   plano Free; a VPS tem IPv6). Se falhar, use o session pooler.
-2. `tar` diário de `/opt/oriens-uploads` no mesmo horário, com a mesma retenção.
-3. Métrica de sucesso no textfile do node-exporter e alerta de atraso, como já
-   existe para o Futspring na stack compartilhada.
+1. Às 03:30 (Recife), `pg_dump` do `postgres:17` fixado por digest, com TLS `verify-full` e
+   papel só de leitura, mais o `tar` de `/opt/oriens-uploads`. Os dois são cifrados com `age`
+   (a chave privada fica fora da VPS) e enviados ao bucket R2 privado `oriens-backups`.
+2. Retenção de 30 dias para o banco e 14 para os uploads, com bloqueio de 7 dias contra exclusão.
+3. Métricas no textfile do node-exporter e alertas na pasta Oriens (FutspringV2 #156): falha,
+   atraso de 26 h, métricas ausentes, armazenamento e ensaio com mais de 31 dias.
 
 ## Restauração isolada
 
 Nunca restaure direto em produção. Use um PostgreSQL 17 descartável e uma pasta
 temporária, numa rede sem notificações externas.
 
-1. Banco: siga [Inventário, backup e restore](guides/database-operations.md). O
-   `db.py restore` confere o checksum, exige banco vazio e confirma as contagens.
-2. Uploads: `tar -xpf uploads-AAAAMMDD.tar -C /tmp/restore` e confira, por amostra,
-   se os arquivos existem para as referências de anexos do banco restaurado.
+1. Ensaio mensal: `sudo systemctl start oriens-backup-drill.service` (PR #93). Ele confere
+   SHA-256, decifra e restaura banco e uploads num PostgreSQL 17 sem rede, e confere os anexos.
+   Para restaurar fora do ensaio: [Inventário, backup e restore](guides/database-operations.md).
+2. Incidente real: baixe o ponto escolhido, decifre com a chave `age` do CEO
+   (`age -d -i CHAVE -o uploads.tar uploads.tar.age`) e extraia os uploads numa pasta temporária.
 3. Suba a API do mesmo SHA apontando para o banco e os uploads restaurados. Valide
    login de teste, quadro, finanças e o download de um anexo.
 4. Registre na tarefa: data, origem do backup, duração de cada passo e resultado.
 
 | Data | Backup usado | Duração | Resultado |
 |---|---|---|---|
-| — | — | — | Pendente: não há backup de banco nem acesso do operador à VPS. |
+| — | — | — | Pendente: instalação do backup e acesso do operador (#157). |
 
 ## Verificação pós-recuperação
 
