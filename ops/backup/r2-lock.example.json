@@ -1,0 +1,6 @@
+{
+  "rules": [
+    {"id": "database-29d", "enabled": true, "prefix": "database/", "condition": {"type": "Age", "maxAgeSeconds": 2505600}},
+    {"id": "uploads-13d", "enabled": true, "prefix": "uploads/", "condition": {"type": "Age", "maxAgeSeconds": 1123200}}
+  ]
+}
