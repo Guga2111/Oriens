@@ -13,17 +13,23 @@ FRAMES = ("Content-Security-Policy \"frame-ancestors 'none'\" always", 'X-Frame-
 def https_locations():
     """Map each location of the HTTPS server to its own add_header values."""
     vhost = (ROOT / "ops/nginx/oriens.conf").read_text(encoding="utf-8")
-    server = vhost.split("server {")[1]
+    server = re.sub(r"#[^\n]*", "", vhost.split("server {")[1])
+    # Split on braces and semicolons so one-line blocks parse like multi-line ones.
     stack, headers = [], {}
-    for line in server.splitlines():
-        line = line.split("#")[0].strip()
-        if line.startswith("location") and line.endswith("{"):
-            stack.append(line.removesuffix("{").strip())
-            headers[stack[-1]] = []
-        elif line.startswith("add_header") and stack:
-            headers[stack[-1]].append(re.sub(r"^add_header\s+|;$", "", line))
-        if line.endswith("}") and stack:
+    for token in re.findall(r"[^{};]+[{;]|}", server):
+        statement = " ".join(token.split())
+        if statement == "}":
+            if not stack:
+                break
             stack.pop()
+        elif statement.startswith("location") and statement.endswith("{"):
+            stack.append(statement.removesuffix("{").strip())
+            headers[stack[-1]] = []
+        elif statement.startswith("add_header") and stack:
+            headers[stack[-1]].append(statement.removeprefix("add_header ").removesuffix(";"))
+        elif statement.startswith("include") and stack:
+            # An included file may hold add_header; the guard cannot see it, so it fails.
+            headers[stack[-1]].append(statement)
     return headers
 
 
