@@ -32,7 +32,7 @@ são lançamentos digitados pelo usuário.
 | MCP | conexões, escopos, projetos autorizados, tokens e auditoria | `mcp_connections`, `mcp_connection_scopes`, `mcp_connection_projects`, `mcp_oauth_authorizations`, `mcp_oauth_token_lookup`, `mcp_authorization_flows`, `mcp_audit_events`, `mcp_rate_windows` (V4) | alta |
 | Redefinição de senha | token e validade | `password_reset_token` (V1) | alta; sem uso no código (ver riscos) |
 
-Fonte: migrations V1 a V16 e [entidades JPA](../apps/api/src/main/java/com/oriens/oriens_api/entity).
+Fonte: migrations V1 a V16 e [entidades JPA](../apps/api/src/main/java/com/oriens/oriens_api/entity). `statistics_coverage` (V3) fica fora: guarda só uma data global, sem dado pessoal.
 
 ## 2. Armazenamento
 
@@ -84,7 +84,7 @@ pelo Oriens, exceto pelo MCP quando o usuário autoriza.
 | Dado | Retenção | Fonte |
 | --- | --- | --- |
 | Conta e dados de uso | enquanto a conta existir; exclusão em `DELETE /user/{id}` | `UserServiceImpl.deleteUser` |
-| Auditoria do MCP | 90 dias, apagada a cada 5 minutos em lotes de 1.000 | `McpMaintenance` |
+| Auditoria do MCP | 90 dias, apagada a cada 5 minutos em lotes de 1.000; a exclusão da conta apaga a auditoria na hora (`ON DELETE CASCADE`, V4), antes dos 90 dias, junto com conexões e fluxos | `McpMaintenance` · V4 |
 | Fluxo de consentimento MCP | 10 minutos | `McpFlows` |
 | Autorização e tokens MCP | até `expires_at`; apagados depois | `McpMaintenance` |
 | Contadores de limite de uso | cerca de 1 minuto | `McpMaintenance` |
@@ -100,7 +100,7 @@ excluído pode continuar nos dumps por tempo indeterminado.
 
 | # | Risco | Gravidade | Ação sugerida |
 | --- | --- | --- | --- |
-| 1 | Sem exportação de dados da conta, e a exclusão não foi provada com dados reais. Várias chaves estrangeiras usam `ON DELETE RESTRICT` (`project`, `financial_entry`, `tags` e outras), e `deleteUser` só chama `userRepository.delete`. Pode falhar ou deixar arquivos órfãos em `/opt/oriens-uploads`. Direitos de acesso e eliminação: LGPD, art. 18 | importante | teste de exclusão ponta a ponta e rotina que apague os arquivos do dono; criar a exportação |
+| 1 | Sem exportação de dados da conta, e a exclusão tende a falhar para toda conta (análise estática, **não testada em execução**). O cadastro cria tags padrão (`UserCreatedListener`) e `tags.user_id` é `ON DELETE RESTRICT`. `deleteUser` só chama `userRepository.delete`, e o JPA só cascateia `tasks`. Tabelas com `RESTRICT` para `users`: `password_reset_token`, `tags`, `financial_entry`, `notifications`, `support_tickets`, `project`, `tasks`, `creation_receipts` (V1), `task_labels` (V2), `habits` (V3) e `investments` (V15). Também não há rotina que apague os arquivos de `/opt/oriens-uploads`. LGPD, art. 18 (acesso e eliminação) | alta | teste de exclusão ponta a ponta, migration de cascata ou rotina de exclusão que apague também os arquivos; criar a exportação |
 | 2 | Cadastro público sem verificação de e-mail (`/user/register`) | importante | decisão D17; limite de taxa no login e no cadastro (fase 2) |
 | 3 | Backups sem retenção ou agenda documentadas | importante | OPS define RPO, RTO e retenção no `docs/runbook.md` (item 1.6) |
 | 4 | Avatares e capas têm leitura pública por URL | menor | manter só imagens; avaliar link assinado se a capa tiver dado sensível |
@@ -121,4 +121,4 @@ legal é a Lei 13.709/2018 (LGPD).
 2. Confirmar a retenção real dos logs do Nginx e do journal do host.
 3. Revisão jurídica da política de privacidade e dos termos (D54).
 
-[Segurança do Oriens](../SECURITY.md) · [Dívida conhecida](conventions/debt.md)
+[Segurança do Oriens](../SECURITY.md) · [Dívida conhecida](conventions/backend/security.md)
