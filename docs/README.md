@@ -33,6 +33,7 @@ da entrega segue em vigor.
 
 ## Operação e segurança
 
+- [Runbook de produção](runbook.md): incidentes, backups, RPO/RTO e restauração
 - [Deploy](guides/deploy.md), [instalação e rollback do Nginx](../ops/nginx/README.md)
   e [checks de segurança do CI](ci-security.md).
 - [Inventário, backup e restore](guides/database-operations.md),
