@@ -1,0 +1,41 @@
+name: Nginx proof (temporário)
+
+# Prova descartável do PR #78: não fazer merge deste workflow.
+on:
+  pull_request:
+    branches: [fix/154-noindex]
+
+permissions:
+  contents: read
+
+jobs:
+  prove-nginx:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Construir as imagens da prova
+        run: |
+          docker build -t oriens-api:proxy-proof apps/api
+          printf '%s\n' 'FROM ubuntu:24.04' \
+            'RUN apt-get update && apt-get install -y --no-install-recommends nginx openssl curl' \
+            | docker build -t oriens-nginx:proxy-proof -
+      - name: Rodar prove_nginx.py
+        run: |
+          set -o pipefail
+          echo "head=$(git rev-parse HEAD)"
+          docker run --rm oriens-nginx:proxy-proof nginx -v
+          python3 -B scripts/tests/prove_nginx.py oriens-api:proxy-proof oriens-nginx:proxy-proof 2>&1 | tee "$RUNNER_TEMP/proof.log"
+      - name: Resumo
+        if: ${{ always() }}
+        run: |
+          {
+            echo '### prove_nginx.py'
+            echo '```'
+            tail -n 40 "$RUNNER_TEMP/proof.log" 2>/dev/null || echo 'sem log'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          last=$(tail -n 1 "$RUNNER_TEMP/proof.log" 2>/dev/null | tr -d '\r' | cut -c1-300)
+          echo "::notice title=prove_nginx::${last:-sem saída}"
