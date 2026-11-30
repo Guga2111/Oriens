@@ -25,9 +25,12 @@ def https_locations():
         elif statement.startswith("location") and statement.endswith("{"):
             stack.append(statement.removesuffix("{").strip())
             headers[stack[-1]] = []
-        elif statement.startswith("add_header") and stack:
+        elif statement.endswith("{"):
+            # Other blocks (if, limit_except) count toward the enclosing location.
+            stack.append(stack[-1] if stack else None)
+        elif statement.startswith("add_header") and stack and stack[-1]:
             headers[stack[-1]].append(statement.removeprefix("add_header ").removesuffix(";"))
-        elif statement.startswith("include") and stack:
+        elif statement.startswith("include") and stack and stack[-1]:
             # An included file may hold add_header; the guard cannot see it, so it fails.
             headers[stack[-1]].append(statement)
     return headers
