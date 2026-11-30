@@ -121,4 +121,4 @@ legal é a Lei 13.709/2018 (LGPD).
 2. Confirmar a retenção real dos logs do Nginx e do journal do host.
 3. Revisão jurídica da política de privacidade e dos termos (D54).
 
-[Segurança do Oriens](../SECURITY.md) · [Dívida conhecida](conventions/backend/security.md)
+[Segurança do Oriens](../SECURITY.md) · [Dívida conhecida](conventions/debt.md)
