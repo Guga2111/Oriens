@@ -327,6 +327,29 @@ class McpPostgresTest {
   mvc.perform(post("/oauth2/revoke").contentType("application/x-www-form-urlencoded").param("client_id","oriens-codex").param("token",next.path("refresh_token").asText())).andExpect(status().isOk());
   rpc("Bearer "+next.path("access_token").asText(),"tools/list","{}",401);
  }
+ @Test void everyEnabledMcpChainDeniesFramingWithoutChangingTheFlow()throws Exception{
+  org.springframework.test.web.servlet.ResultMatcher denied=result->{
+   header().string("X-Frame-Options","DENY").match(result);
+   header().string("Content-Security-Policy","frame-ancestors 'none'").match(result);
+  };
+  mvc.perform(get("/.well-known/oauth-authorization-server")).andExpect(status().isOk()).andExpect(denied);
+  String verifier="synthetic-verifier-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789";
+  String challenge=Base64.getUrlEncoder().withoutPadding().encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
+  mvc.perform(authorize(Set.of("mcp:context"),"oriens-codex","http://127.0.0.1:54321/callback",challenge)).andExpect(status().is3xxRedirection()).andExpect(denied);
+  mvc.perform(post("/oauth2/token").contentType("application/x-www-form-urlencoded").param("client_id","oriens-codex").param("grant_type","authorization_code")
+      .param("resource",properties.resource()).param("redirect_uri","http://127.0.0.1:54321/callback").param("code_verifier",verifier).param("code","synthetic-unknown-code"))
+    .andExpect(status().isBadRequest()).andExpect(denied);
+  mvc.perform(post("/oauth2/token").contentType("application/x-www-form-urlencoded").param("client_id","oriens-codex").param("grant_type","authorization_code")
+      .param("resource","https://other.example.invalid/mcp"))
+    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("invalid_target")).andExpect(denied);
+  mvc.perform(get("/oauth2/authorize").queryParam("padding","a".repeat(8200))).andExpect(status().isPayloadTooLarge()).andExpect(denied);
+  mvc.perform(get("/.well-known/oauth-protected-resource/mcp")).andExpect(status().isOk()).andExpect(denied);
+  mvc.perform(post("/mcp").contentType("application/json").content("{}")).andExpect(status().isUnauthorized()).andExpect(denied);
+  var token=grant(Set.of("mcp:context"));
+  var listed=rpc("Bearer "+token.path("access_token").asText(),"tools/list","{}",200);
+  assertThat(listed.getResponse().getHeader("X-Frame-Options")).isEqualTo("DENY");
+  assertThat(listed.getResponse().getHeader("Content-Security-Policy")).isEqualTo("frame-ancestors 'none'");
+ }
  @Test @EnabledIfEnvironmentVariable(named="MCP_BROWSER_PROOF",matches="1")
  void realBrowserCrossOriginBridge()throws Exception{
   var command=new ProcessBuilder("node","../../scripts/mcp-account/browser_proof.mjs");

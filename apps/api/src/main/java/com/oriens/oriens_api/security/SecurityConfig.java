@@ -87,7 +87,7 @@ public class SecurityConfig {
                 .addFilterAfter(new JWTAuthorizationFilter(jwtAlgorithm), AuthenticationFilter.class)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
-        http.headers(headers -> headers.frameOptions(frameOptionsConfig -> frameOptionsConfig.disable()));
+        http.headers(FrameProtection.deny());
         return http.build();
     }
 }
