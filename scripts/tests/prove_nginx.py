@@ -35,6 +35,19 @@ def wait_until(predicate):
     raise RuntimeError("Tempo esgotado aguardando o ambiente descartável.")
 
 
+def spa_headers(headers):
+    return (headers.get_all("X-Robots-Tag") == ["noindex"]
+            and headers.get_all("Content-Security-Policy") == ["frame-ancestors 'none'"]
+            and headers.get_all("X-Frame-Options") == ["DENY"])
+
+
+def proxied_headers(headers):
+    # Frame protection on proxied routes belongs to the API; Nginx must not add a second copy.
+    return (headers.get_all("X-Robots-Tag") == ["noindex"]
+            and len(headers.get_all("Content-Security-Policy", [])) <= 1
+            and len(headers.get_all("X-Frame-Options", [])) <= 1)
+
+
 def mount(path, destination):
     return f"type=bind,src={ROOT / path},dst={destination},readonly"
 
@@ -66,7 +79,7 @@ class ProxyProof:
                "-e", f"ORIENS_MCP_ENCRYPTIONSALT={'ab' * 16}", self.api_image)
         wait_until(self.api_ready)
         setup = '''
-            mkdir -p /var/www/oriens "$1"
+            mkdir -p /var/www/oriens/assets "$1"
             printf '<html>SPA sintética</html>' > /var/www/oriens/index.html
             cp /proof/robots.txt /var/www/oriens/robots.txt
             printf 'ssl_protocols TLSv1.2 TLSv1.3;\n' > /etc/letsencrypt/options-ssl-nginx.conf
@@ -133,13 +146,14 @@ class ProxyProof:
         redirect, _ = self.expect(301, "/config?mcpFlow=synthetic-http-query", tls=False)
         assert redirect["Location"] == ORIGIN + "/config?mcpFlow=synthetic-http-query"
         headers, body = self.expect(200, "/deep/link")
-        assert b"SPA sint" in body and headers["X-Robots-Tag"] == "noindex"
+        assert b"SPA sint" in body and spa_headers(headers)
+        assert spa_headers(self.expect(403, "/assets/")[0])
         assert self.expect(200, "/robots.txt")[1].strip() == b"User-agent: *\nAllow: /"
         docker("exec", self.nginx, "mv", "/var/www/oriens/index.html", "/tmp/proof-index.html")
-        assert self.expect(500, "/config?mcpFlow=synthetic-spa-error")[0]["X-Robots-Tag"] == "noindex"
+        assert spa_headers(self.expect(500, "/config?mcpFlow=synthetic-spa-error")[0])
         docker("exec", self.nginx, "mv", "/tmp/proof-index.html", "/var/www/oriens/index.html")
         api, _ = self.expect(401, "/api/user/me")
-        assert api["Content-Type"].startswith("application/json") and api["X-Robots-Tag"] == "noindex"
+        assert api["Content-Type"].startswith("application/json") and proxied_headers(api)
         assert b"jvm_memory_used_bytes" not in self.expect(401, "/api/actuator/prometheus")[1]
         assert b"jvm_memory_used_bytes" in docker("exec", self.nginx, "curl", "-fsS", "--noproxy", "*",
                                                  "http://127.0.0.1:8081/actuator/prometheus").stdout
@@ -212,7 +226,7 @@ class ProxyProof:
         assert body == video[:16], (len(body), body[:24].hex())
         assert headers["Content-Range"] == f"bytes 0-15/{VIDEO_LIMIT}", headers["Content-Range"]
         assert headers["Content-Type"] == "video/webm" and headers["Cache-Control"] == "no-store"
-        self.expect(404, urlsplit(url).path)
+        assert proxied_headers(self.expect(404, urlsplit(url).path)[0])
         logs = self.logs()
         for field in (b"signature=", b"expires=", b"owner="):
             assert field not in logs
