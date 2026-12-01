@@ -32,7 +32,7 @@ são lançamentos digitados pelo usuário.
 | MCP | conexões, escopos, projetos autorizados, tokens e auditoria | `mcp_connections`, `mcp_connection_scopes`, `mcp_connection_projects`, `mcp_oauth_authorizations`, `mcp_oauth_token_lookup`, `mcp_authorization_flows`, `mcp_audit_events`, `mcp_rate_windows` (V4) | alta |
 | Redefinição de senha | token e validade | `password_reset_token` (V1) | alta; sem uso no código (ver riscos) |
 
-Fonte: migrations V1 a V16 e [entidades JPA](../apps/api/src/main/java/com/oriens/oriens_api/entity). `statistics_coverage` (V3) fica fora: guarda só uma data global, sem dado pessoal.
+Fonte: migrations V1 a V17 e [entidades JPA](../apps/api/src/main/java/com/oriens/oriens_api/entity). `statistics_coverage` (V3) e `shedlock` (V17) ficam fora: guardam só uma data global e as travas dos agendamentos, sem dado pessoal.
 
 ## 2. Armazenamento
 

@@ -30,6 +30,7 @@
 		<java.version>25</java.version>
 		<commonmark.version>0.33.0</commonmark.version>
 		<springdoc.version>3.2.1</springdoc.version>
+		<shedlock.version>7.12.0</shedlock.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -56,6 +57,17 @@
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
 			<version>${springdoc.version}</version>
+		</dependency>
+		<!-- D104: scheduled jobs never run on two instances at once; the lock lives in PostgreSQL. -->
+		<dependency>
+			<groupId>net.javacrumbs.shedlock</groupId>
+			<artifactId>shedlock-spring</artifactId>
+			<version>${shedlock.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>net.javacrumbs.shedlock</groupId>
+			<artifactId>shedlock-provider-jdbc-template</artifactId>
+			<version>${shedlock.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
