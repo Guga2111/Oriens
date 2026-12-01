@@ -7,10 +7,13 @@
   "servers" : [ {
     "url" : "/api"
   } ],
+  "security" : [ {
+    "bearerAuth" : [ ]
+  } ],
   "paths" : {
     "/.well-known/oauth-protected-resource" : {
       "get" : {
-        "operationId" : "resource_1",
+        "operationId" : "McpController_resource_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -24,12 +27,16 @@
             "description" : "OK"
           }
         },
+        "security" : [ ],
         "tags" : [ "mcp-controller" ]
-      }
+      },
+      "servers" : [ {
+        "url" : "/"
+      } ]
     },
     "/.well-known/oauth-protected-resource/mcp" : {
       "get" : {
-        "operationId" : "resource",
+        "operationId" : "McpController_resource",
         "responses" : {
           "200" : {
             "content" : {
@@ -43,8 +50,12 @@
             "description" : "OK"
           }
         },
+        "security" : [ ],
         "tags" : [ "mcp-controller" ]
-      }
+      },
+      "servers" : [ {
+        "url" : "/"
+      } ]
     },
     "/authenticate" : {
       "post" : {
@@ -83,12 +94,13 @@
             "description" : "Credenciais inválidas."
           }
         },
+        "security" : [ ],
         "tags" : [ "authentication" ]
       }
     },
     "/financial/user/{userId}/entries" : {
       "get" : {
-        "operationId" : "getAllEntries",
+        "operationId" : "FinancialEntryController_getAllEntries",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -178,7 +190,7 @@
         "tags" : [ "financial-entry-controller" ]
       },
       "post" : {
-        "operationId" : "createEntry",
+        "operationId" : "FinancialEntryController_createEntry",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -222,7 +234,7 @@
     },
     "/financial/user/{userId}/entries/count" : {
       "get" : {
-        "operationId" : "countEntries",
+        "operationId" : "FinancialEntryController_countEntries",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -250,7 +262,7 @@
     },
     "/financial/user/{userId}/entries/recurring" : {
       "get" : {
-        "operationId" : "getRecurringEntries",
+        "operationId" : "FinancialEntryController_getRecurringEntries",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -280,7 +292,7 @@
     },
     "/financial/user/{userId}/entries/{id}" : {
       "delete" : {
-        "operationId" : "deleteEntry",
+        "operationId" : "FinancialEntryController_deleteEntry",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -320,7 +332,7 @@
         "tags" : [ "financial-entry-controller" ]
       },
       "get" : {
-        "operationId" : "getEntry",
+        "operationId" : "FinancialEntryController_getEntry",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -353,7 +365,7 @@
         "tags" : [ "financial-entry-controller" ]
       },
       "put" : {
-        "operationId" : "updateEntry",
+        "operationId" : "FinancialEntryController_updateEntry",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -412,7 +424,7 @@
     },
     "/financial/user/{userId}/investments" : {
       "get" : {
-        "operationId" : "list_2",
+        "operationId" : "InvestmentController_list",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -455,7 +467,7 @@
         "tags" : [ "investment-controller" ]
       },
       "post" : {
-        "operationId" : "create_5",
+        "operationId" : "InvestmentController_create",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -499,7 +511,7 @@
     },
     "/financial/user/{userId}/investments/movements" : {
       "get" : {
-        "operationId" : "movements",
+        "operationId" : "InvestmentController_movements",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -576,7 +588,7 @@
     },
     "/financial/user/{userId}/investments/summary" : {
       "get" : {
-        "operationId" : "summary_3",
+        "operationId" : "InvestmentController_summary",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -603,7 +615,7 @@
     },
     "/financial/user/{userId}/investments/{id}" : {
       "delete" : {
-        "operationId" : "delete_4",
+        "operationId" : "InvestmentController_delete",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -643,7 +655,7 @@
         "tags" : [ "investment-controller" ]
       },
       "get" : {
-        "operationId" : "get_2",
+        "operationId" : "InvestmentController_get",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -676,7 +688,7 @@
         "tags" : [ "investment-controller" ]
       },
       "patch" : {
-        "operationId" : "patch_3",
+        "operationId" : "InvestmentController_patch",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -735,7 +747,7 @@
     },
     "/financial/user/{userId}/investments/{id}/movements" : {
       "post" : {
-        "operationId" : "addMovement",
+        "operationId" : "InvestmentController_addMovement",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -787,7 +799,7 @@
     },
     "/financial/user/{userId}/investments/{id}/movements/{movementId}" : {
       "delete" : {
-        "operationId" : "deleteMovement",
+        "operationId" : "InvestmentController_deleteMovement",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -835,7 +847,7 @@
         "tags" : [ "investment-controller" ]
       },
       "put" : {
-        "operationId" : "replaceMovement",
+        "operationId" : "InvestmentController_replaceMovement",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -902,7 +914,7 @@
     },
     "/financial/user/{userId}/investments/{id}/valuations" : {
       "get" : {
-        "operationId" : "valuations",
+        "operationId" : "InvestmentController_valuations",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -953,7 +965,7 @@
         "tags" : [ "investment-controller" ]
       },
       "post" : {
-        "operationId" : "addValuation",
+        "operationId" : "InvestmentController_addValuation",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -1005,7 +1017,7 @@
     },
     "/financial/user/{userId}/investments/{id}/valuations/{valuationId}" : {
       "delete" : {
-        "operationId" : "deleteValuation",
+        "operationId" : "InvestmentController_deleteValuation",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -1053,7 +1065,7 @@
         "tags" : [ "investment-controller" ]
       },
       "put" : {
-        "operationId" : "replaceValuation",
+        "operationId" : "InvestmentController_replaceValuation",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -1120,7 +1132,7 @@
     },
     "/financial/user/{userId}/tags" : {
       "get" : {
-        "operationId" : "getAllTags",
+        "operationId" : "TagController_getAllTags",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -1148,7 +1160,7 @@
         "tags" : [ "tag-controller" ]
       },
       "post" : {
-        "operationId" : "createTag",
+        "operationId" : "TagController_createTag",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -1185,7 +1197,7 @@
     },
     "/financial/user/{userId}/tags/custom" : {
       "get" : {
-        "operationId" : "getCustomTags",
+        "operationId" : "TagController_getCustomTags",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -1215,7 +1227,7 @@
     },
     "/financial/user/{userId}/tags/default" : {
       "get" : {
-        "operationId" : "getDefaultTags",
+        "operationId" : "TagController_getDefaultTags",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -1245,7 +1257,7 @@
     },
     "/financial/user/{userId}/tags/{id}" : {
       "delete" : {
-        "operationId" : "deleteTag",
+        "operationId" : "TagController_deleteTag",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -1271,7 +1283,7 @@
         "tags" : [ "tag-controller" ]
       },
       "get" : {
-        "operationId" : "getTag",
+        "operationId" : "TagController_getTag",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -1304,7 +1316,7 @@
         "tags" : [ "tag-controller" ]
       },
       "put" : {
-        "operationId" : "updateTag",
+        "operationId" : "TagController_updateTag",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -1349,7 +1361,7 @@
     },
     "/habits/user/{userId}" : {
       "get" : {
-        "operationId" : "summary",
+        "operationId" : "HabitController_summary",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -1390,7 +1402,7 @@
         "tags" : [ "habit-controller" ]
       },
       "post" : {
-        "operationId" : "create_4",
+        "operationId" : "HabitController_create",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -1434,7 +1446,7 @@
     },
     "/habits/user/{userId}/{id}" : {
       "put" : {
-        "operationId" : "update_1",
+        "operationId" : "HabitController_update",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -1479,7 +1491,7 @@
     },
     "/habits/user/{userId}/{id}/archive" : {
       "post" : {
-        "operationId" : "archive",
+        "operationId" : "HabitController_archive",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -1524,7 +1536,7 @@
     },
     "/habits/user/{userId}/{id}/executions/{date}" : {
       "put" : {
-        "operationId" : "execution",
+        "operationId" : "HabitController_execution",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -1577,7 +1589,7 @@
     },
     "/habits/user/{userId}/{id}/pauses" : {
       "post" : {
-        "operationId" : "pause",
+        "operationId" : "HabitController_pause",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -1622,7 +1634,7 @@
     },
     "/integrations/mcp/authorization-requests/{id}" : {
       "get" : {
-        "operationId" : "summary_2",
+        "operationId" : "McpController_summary",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1649,7 +1661,7 @@
     },
     "/integrations/mcp/authorization-requests/{id}/decision" : {
       "post" : {
-        "operationId" : "decision",
+        "operationId" : "McpController_decision",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1689,7 +1701,7 @@
     },
     "/integrations/mcp/connections" : {
       "get" : {
-        "operationId" : "list_4",
+        "operationId" : "McpController_list",
         "parameters" : [ {
           "in" : "query",
           "name" : "page",
@@ -1726,7 +1738,7 @@
     },
     "/integrations/mcp/connections/{id}" : {
       "get" : {
-        "operationId" : "detail",
+        "operationId" : "McpController_detail",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1751,7 +1763,7 @@
         "tags" : [ "mcp-controller" ]
       },
       "patch" : {
-        "operationId" : "patch_2",
+        "operationId" : "McpController_patch",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1788,7 +1800,7 @@
     },
     "/integrations/mcp/connections/{id}/events" : {
       "get" : {
-        "operationId" : "events",
+        "operationId" : "McpController_events",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1856,7 +1868,7 @@
     },
     "/integrations/mcp/connections/{id}/revoke" : {
       "post" : {
-        "operationId" : "revoke",
+        "operationId" : "McpController_revoke",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1893,7 +1905,7 @@
     },
     "/integrations/mcp/setup" : {
       "get" : {
-        "operationId" : "setup",
+        "operationId" : "McpController_setup",
         "parameters" : [ {
           "in" : "query",
           "name" : "client",
@@ -1920,7 +1932,7 @@
     },
     "/notifications/user/{userId}" : {
       "delete" : {
-        "operationId" : "clearAll",
+        "operationId" : "NotificationController_clearAll",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -1945,7 +1957,7 @@
         "tags" : [ "notification-controller" ]
       },
       "get" : {
-        "operationId" : "getNotifications",
+        "operationId" : "NotificationController_getNotifications",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -1975,7 +1987,7 @@
     },
     "/notifications/user/{userId}/last-notifications" : {
       "get" : {
-        "operationId" : "getLast5Notifications",
+        "operationId" : "NotificationController_getLast5Notifications",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -2005,7 +2017,7 @@
     },
     "/notifications/user/{userId}/read-all" : {
       "patch" : {
-        "operationId" : "markAllNotificationAsRead",
+        "operationId" : "NotificationController_markAllNotificationAsRead",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -2032,7 +2044,7 @@
     },
     "/notifications/{notificationId}/read" : {
       "post" : {
-        "operationId" : "markAsRead",
+        "operationId" : "NotificationController_markAsRead",
         "parameters" : [ {
           "in" : "path",
           "name" : "notificationId",
@@ -2052,7 +2064,7 @@
     },
     "/project/user/{userId}" : {
       "get" : {
-        "operationId" : "list_1",
+        "operationId" : "ProjectController_list",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -2143,7 +2155,7 @@
         "tags" : [ "project-controller" ]
       },
       "post" : {
-        "operationId" : "create_3",
+        "operationId" : "ProjectController_create",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -2187,7 +2199,7 @@
     },
     "/project/user/{userId}/all" : {
       "get" : {
-        "operationId" : "list_3",
+        "operationId" : "ProjectController_list_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -2280,7 +2292,7 @@
     },
     "/project/user/{userId}/sidebar" : {
       "get" : {
-        "operationId" : "sidebar",
+        "operationId" : "ProjectController_sidebar",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -2310,7 +2322,7 @@
     },
     "/project/user/{userId}/summary" : {
       "get" : {
-        "operationId" : "summary_1",
+        "operationId" : "ProjectController_summary",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -2337,7 +2349,7 @@
     },
     "/project/{id}" : {
       "delete" : {
-        "operationId" : "delete_2",
+        "operationId" : "ProjectController_delete",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2362,7 +2374,7 @@
         "tags" : [ "project-controller" ]
       },
       "get" : {
-        "operationId" : "get_1",
+        "operationId" : "ProjectController_get",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2387,7 +2399,7 @@
         "tags" : [ "project-controller" ]
       },
       "patch" : {
-        "operationId" : "patch_1",
+        "operationId" : "ProjectController_patch",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2429,7 +2441,7 @@
         "tags" : [ "project-controller" ]
       },
       "put" : {
-        "operationId" : "retiredPut_1",
+        "operationId" : "ProjectController_retiredPut",
         "responses" : {
           "200" : {
             "description" : "OK"
@@ -2440,7 +2452,7 @@
     },
     "/project/{id}/activity" : {
       "get" : {
-        "operationId" : "activity_1",
+        "operationId" : "ProjectController_activity",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2485,7 +2497,7 @@
     },
     "/project/{id}/archive" : {
       "patch" : {
-        "operationId" : "archive_1",
+        "operationId" : "ProjectController_archive",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2528,7 +2540,7 @@
     },
     "/project/{id}/board" : {
       "get" : {
-        "operationId" : "board",
+        "operationId" : "ProjectController_board",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2648,7 +2660,7 @@
     },
     "/project/{id}/board-defaults" : {
       "patch" : {
-        "operationId" : "defaults",
+        "operationId" : "ProjectController_defaults",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2692,7 +2704,7 @@
     },
     "/project/{id}/columns" : {
       "post" : {
-        "operationId" : "column",
+        "operationId" : "ProjectController_column",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2736,7 +2748,7 @@
     },
     "/project/{id}/columns/order" : {
       "put" : {
-        "operationId" : "order",
+        "operationId" : "ProjectController_order",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2780,7 +2792,7 @@
     },
     "/project/{id}/columns/{columnId}" : {
       "patch" : {
-        "operationId" : "patchColumn",
+        "operationId" : "ProjectController_patchColumn",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2832,7 +2844,7 @@
     },
     "/project/{id}/columns/{columnId}/remove" : {
       "post" : {
-        "operationId" : "removeColumn",
+        "operationId" : "ProjectController_removeColumn",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2884,7 +2896,7 @@
     },
     "/project/{id}/deletion-preview" : {
       "get" : {
-        "operationId" : "preview",
+        "operationId" : "ProjectController_preview",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2911,7 +2923,7 @@
     },
     "/project/{id}/favorite" : {
       "patch" : {
-        "operationId" : "favorite",
+        "operationId" : "ProjectController_favorite",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2954,7 +2966,7 @@
     },
     "/project/{id}/mode" : {
       "patch" : {
-        "operationId" : "mode",
+        "operationId" : "ProjectController_mode",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2998,7 +3010,7 @@
     },
     "/project/{id}/objective" : {
       "delete" : {
-        "operationId" : "retired_2",
+        "operationId" : "ProjectController_retired_2",
         "responses" : {
           "200" : {
             "description" : "OK"
@@ -3007,7 +3019,7 @@
         "tags" : [ "project-controller" ]
       },
       "patch" : {
-        "operationId" : "retired_3",
+        "operationId" : "ProjectController_retired_3",
         "responses" : {
           "200" : {
             "description" : "OK"
@@ -3016,7 +3028,7 @@
         "tags" : [ "project-controller" ]
       },
       "post" : {
-        "operationId" : "retired",
+        "operationId" : "ProjectController_retired",
         "responses" : {
           "200" : {
             "description" : "OK"
@@ -3025,7 +3037,7 @@
         "tags" : [ "project-controller" ]
       },
       "put" : {
-        "operationId" : "retired_1",
+        "operationId" : "ProjectController_retired_1",
         "responses" : {
           "200" : {
             "description" : "OK"
@@ -3036,7 +3048,7 @@
     },
     "/project/{id}/objective/{index}" : {
       "delete" : {
-        "operationId" : "retired_10",
+        "operationId" : "ProjectController_retired_10",
         "responses" : {
           "200" : {
             "description" : "OK"
@@ -3045,7 +3057,7 @@
         "tags" : [ "project-controller" ]
       },
       "patch" : {
-        "operationId" : "retired_11",
+        "operationId" : "ProjectController_retired_11",
         "responses" : {
           "200" : {
             "description" : "OK"
@@ -3054,7 +3066,7 @@
         "tags" : [ "project-controller" ]
       },
       "post" : {
-        "operationId" : "retired_8",
+        "operationId" : "ProjectController_retired_8",
         "responses" : {
           "200" : {
             "description" : "OK"
@@ -3063,7 +3075,7 @@
         "tags" : [ "project-controller" ]
       },
       "put" : {
-        "operationId" : "retired_9",
+        "operationId" : "ProjectController_retired_9",
         "responses" : {
           "200" : {
             "description" : "OK"
@@ -3074,7 +3086,7 @@
     },
     "/project/{id}/objectives" : {
       "post" : {
-        "operationId" : "objective",
+        "operationId" : "ProjectController_objective",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -3118,7 +3130,7 @@
     },
     "/project/{id}/objectives/{objectiveId}" : {
       "delete" : {
-        "operationId" : "deleteObjective",
+        "operationId" : "ProjectController_deleteObjective",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -3166,7 +3178,7 @@
         "tags" : [ "project-controller" ]
       },
       "patch" : {
-        "operationId" : "patchObjective",
+        "operationId" : "ProjectController_patchObjective",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -3218,7 +3230,7 @@
     },
     "/project/{id}/picture" : {
       "put" : {
-        "operationId" : "picture",
+        "operationId" : "ProjectController_picture",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -3268,7 +3280,7 @@
     },
     "/project/{id}/unarchive" : {
       "delete" : {
-        "operationId" : "retired_6",
+        "operationId" : "ProjectController_retired_6",
         "responses" : {
           "200" : {
             "description" : "OK"
@@ -3277,7 +3289,7 @@
         "tags" : [ "project-controller" ]
       },
       "patch" : {
-        "operationId" : "retired_7",
+        "operationId" : "ProjectController_retired_7",
         "responses" : {
           "200" : {
             "description" : "OK"
@@ -3286,7 +3298,7 @@
         "tags" : [ "project-controller" ]
       },
       "post" : {
-        "operationId" : "retired_4",
+        "operationId" : "ProjectController_retired_4",
         "responses" : {
           "200" : {
             "description" : "OK"
@@ -3295,7 +3307,7 @@
         "tags" : [ "project-controller" ]
       },
       "put" : {
-        "operationId" : "retired_5",
+        "operationId" : "ProjectController_retired_5",
         "responses" : {
           "200" : {
             "description" : "OK"
@@ -3306,7 +3318,7 @@
     },
     "/statistics/user/{userId}/activity" : {
       "get" : {
-        "operationId" : "activity",
+        "operationId" : "StatisticsController_activity",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -3349,7 +3361,7 @@
     },
     "/statistics/user/{userId}/dashboard" : {
       "get" : {
-        "operationId" : "getStatistics",
+        "operationId" : "StatisticsController_getStatistics",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -3376,7 +3388,7 @@
     },
     "/statistics/user/{userId}/finance" : {
       "get" : {
-        "operationId" : "finance",
+        "operationId" : "StatisticsController_finance",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -3419,7 +3431,7 @@
     },
     "/statistics/user/{userId}/planning" : {
       "get" : {
-        "operationId" : "planning",
+        "operationId" : "StatisticsController_planning",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -3462,7 +3474,7 @@
     },
     "/statistics/user/{userId}/streak" : {
       "get" : {
-        "operationId" : "streak",
+        "operationId" : "StatisticsController_streak",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -3489,7 +3501,7 @@
     },
     "/statistics/user/{userId}/tasks" : {
       "get" : {
-        "operationId" : "tasks",
+        "operationId" : "StatisticsController_tasks",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -3573,7 +3585,7 @@
     },
     "/support/admin/stats" : {
       "get" : {
-        "operationId" : "getDashboardStats",
+        "operationId" : "SupportController_getDashboardStats",
         "responses" : {
           "200" : {
             "content" : {
@@ -3591,7 +3603,7 @@
     },
     "/support/admin/tickets" : {
       "get" : {
-        "operationId" : "getAllTicketsAdmin",
+        "operationId" : "SupportController_getAllTicketsAdmin",
         "responses" : {
           "200" : {
             "content" : {
@@ -3612,7 +3624,7 @@
     },
     "/support/admin/tickets/status/{status}" : {
       "get" : {
-        "operationId" : "getTicketsByStatusAdmin",
+        "operationId" : "SupportController_getTicketsByStatusAdmin",
         "parameters" : [ {
           "in" : "path",
           "name" : "status",
@@ -3642,7 +3654,7 @@
     },
     "/support/ticket/{ticketId}" : {
       "get" : {
-        "operationId" : "getTicketById",
+        "operationId" : "SupportController_getTicketById",
         "parameters" : [ {
           "in" : "path",
           "name" : "ticketId",
@@ -3669,7 +3681,7 @@
     },
     "/support/ticket/{ticketId}/priority" : {
       "patch" : {
-        "operationId" : "updateTicketPriority",
+        "operationId" : "SupportController_updateTicketPriority",
         "parameters" : [ {
           "in" : "path",
           "name" : "ticketId",
@@ -3704,7 +3716,7 @@
     },
     "/support/ticket/{ticketId}/status" : {
       "patch" : {
-        "operationId" : "updateTicketStatus",
+        "operationId" : "SupportController_updateTicketStatus",
         "parameters" : [ {
           "in" : "path",
           "name" : "ticketId",
@@ -3739,7 +3751,7 @@
     },
     "/support/tickets/admin" : {
       "get" : {
-        "operationId" : "getAllTickets",
+        "operationId" : "SupportController_getAllTickets",
         "responses" : {
           "200" : {
             "content" : {
@@ -3760,7 +3772,7 @@
     },
     "/support/user/{userId}/ticket" : {
       "post" : {
-        "operationId" : "createSupportTicket",
+        "operationId" : "SupportController_createSupportTicket",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -3797,7 +3809,7 @@
     },
     "/support/user/{userId}/tickets" : {
       "get" : {
-        "operationId" : "getUserTickets",
+        "operationId" : "SupportController_getUserTickets",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -3827,7 +3839,7 @@
     },
     "/support/user/{userId}/tickets/count/open" : {
       "get" : {
-        "operationId" : "countOpenTickets",
+        "operationId" : "SupportController_countOpenTickets",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -3855,7 +3867,7 @@
     },
     "/support/user/{userId}/tickets/status/{status}" : {
       "get" : {
-        "operationId" : "getUserTicketsByStatus",
+        "operationId" : "SupportController_getUserTicketsByStatus",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -3893,7 +3905,7 @@
     },
     "/task-labels/user/{userId}" : {
       "get" : {
-        "operationId" : "list",
+        "operationId" : "TaskLabelController_list",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -3921,7 +3933,7 @@
         "tags" : [ "task-label-controller" ]
       },
       "post" : {
-        "operationId" : "create_2",
+        "operationId" : "TaskLabelController_create",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -3965,7 +3977,7 @@
     },
     "/task-labels/{id}" : {
       "delete" : {
-        "operationId" : "delete_1",
+        "operationId" : "TaskLabelController_delete",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -3990,7 +4002,7 @@
         "tags" : [ "task-label-controller" ]
       },
       "put" : {
-        "operationId" : "update",
+        "operationId" : "TaskLabelController_update",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4034,7 +4046,7 @@
     },
     "/task/attachments/content/{taskId}/{id}" : {
       "get" : {
-        "operationId" : "download",
+        "operationId" : "TaskAttachmentController_download",
         "parameters" : [ {
           "in" : "path",
           "name" : "taskId",
@@ -4088,12 +4100,13 @@
             "description" : "OK"
           }
         },
+        "security" : [ ],
         "tags" : [ "task-attachment-controller" ]
       }
     },
     "/task/user/{userId}" : {
       "get" : {
-        "operationId" : "day",
+        "operationId" : "TaskController_day",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -4126,7 +4139,7 @@
         "tags" : [ "task-controller" ]
       },
       "post" : {
-        "operationId" : "create_1",
+        "operationId" : "TaskController_create",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -4170,7 +4183,7 @@
     },
     "/task/user/{userId}/all" : {
       "get" : {
-        "operationId" : "all",
+        "operationId" : "TaskController_all",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -4302,7 +4315,7 @@
     },
     "/task/user/{userId}/planning-count" : {
       "get" : {
-        "operationId" : "planningCount",
+        "operationId" : "TaskController_planningCount",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -4345,7 +4358,7 @@
     },
     "/task/user/{userId}/range" : {
       "get" : {
-        "operationId" : "range",
+        "operationId" : "TaskController_range",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -4388,7 +4401,7 @@
     },
     "/task/user/{userId}/summary/weekly-counts" : {
       "get" : {
-        "operationId" : "weekly",
+        "operationId" : "TaskController_weekly",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -4431,7 +4444,7 @@
     },
     "/task/{id}" : {
       "delete" : {
-        "operationId" : "delete",
+        "operationId" : "TaskController_delete",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4471,7 +4484,7 @@
         "tags" : [ "task-controller" ]
       },
       "get" : {
-        "operationId" : "get",
+        "operationId" : "TaskController_get",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4496,7 +4509,7 @@
         "tags" : [ "task-controller" ]
       },
       "patch" : {
-        "operationId" : "patch",
+        "operationId" : "TaskController_patch",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4538,7 +4551,7 @@
         "tags" : [ "task-controller" ]
       },
       "put" : {
-        "operationId" : "retiredPut",
+        "operationId" : "TaskController_retiredPut",
         "responses" : {
           "200" : {
             "description" : "OK"
@@ -4549,7 +4562,7 @@
     },
     "/task/{taskId}/attachments" : {
       "post" : {
-        "operationId" : "upload",
+        "operationId" : "TaskAttachmentController_upload",
         "parameters" : [ {
           "in" : "path",
           "name" : "taskId",
@@ -4583,7 +4596,7 @@
     },
     "/task/{taskId}/attachments/{id}" : {
       "get" : {
-        "operationId" : "link",
+        "operationId" : "TaskAttachmentController_link",
         "parameters" : [ {
           "in" : "path",
           "name" : "taskId",
@@ -4618,7 +4631,7 @@
     },
     "/user" : {
       "get" : {
-        "operationId" : "getUserByEmail",
+        "operationId" : "UserController_getUserByEmail",
         "parameters" : [ {
           "in" : "query",
           "name" : "email",
@@ -4644,7 +4657,7 @@
     },
     "/user/admin/all-users" : {
       "get" : {
-        "operationId" : "getAllUsers",
+        "operationId" : "UserController_getAllUsers",
         "responses" : {
           "200" : {
             "content" : {
@@ -4665,7 +4678,7 @@
     },
     "/user/admin/{userId}/role/{role}" : {
       "patch" : {
-        "operationId" : "updateUserRole",
+        "operationId" : "UserController_updateUserRole",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -4697,27 +4710,9 @@
         "tags" : [ "user-controller" ]
       }
     },
-    "/user/init-admin" : {
-      "post" : {
-        "operationId" : "initFirstAdmin",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "object"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "user-controller" ]
-      }
-    },
     "/user/register" : {
       "post" : {
-        "operationId" : "saveUser",
+        "operationId" : "UserController_saveUser",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4740,12 +4735,13 @@
             "description" : "OK"
           }
         },
+        "security" : [ ],
         "tags" : [ "user-controller" ]
       }
     },
     "/user/{id}" : {
       "delete" : {
-        "operationId" : "deleteUser",
+        "operationId" : "UserController_deleteUser",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4763,7 +4759,7 @@
         "tags" : [ "user-controller" ]
       },
       "get" : {
-        "operationId" : "getUserById",
+        "operationId" : "UserController_getUserById",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4788,7 +4784,7 @@
         "tags" : [ "user-controller" ]
       },
       "patch" : {
-        "operationId" : "updatePhoneNumber",
+        "operationId" : "UserController_updatePhoneNumber",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4826,7 +4822,7 @@
     },
     "/user/{id}/avatar" : {
       "put" : {
-        "operationId" : "uploadProfileAvatar",
+        "operationId" : "UserController_uploadProfileAvatar",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4869,7 +4865,7 @@
     },
     "/user/{id}/preferences" : {
       "get" : {
-        "operationId" : "getUserPreferences",
+        "operationId" : "UserController_getUserPreferences",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4894,7 +4890,7 @@
         "tags" : [ "user-controller" ]
       },
       "patch" : {
-        "operationId" : "updateUserPreferences",
+        "operationId" : "UserController_updateUserPreferences",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4931,7 +4927,7 @@
     },
     "/work/home/quick-links" : {
       "get" : {
-        "operationId" : "links",
+        "operationId" : "WorkHomeController_links",
         "responses" : {
           "200" : {
             "content" : {
@@ -4950,7 +4946,7 @@
         "tags" : [ "work-home-controller" ]
       },
       "post" : {
-        "operationId" : "create",
+        "operationId" : "WorkHomeController_create",
         "parameters" : [ {
           "in" : "header",
           "name" : "Idempotency-Key",
@@ -4986,7 +4982,7 @@
     },
     "/work/home/quick-links/{id}" : {
       "delete" : {
-        "operationId" : "delete_3",
+        "operationId" : "WorkHomeController_delete",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -5011,7 +5007,7 @@
         "tags" : [ "work-home-controller" ]
       },
       "patch" : {
-        "operationId" : "update_2",
+        "operationId" : "WorkHomeController_update",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -5055,7 +5051,7 @@
     },
     "/work/home/recents" : {
       "get" : {
-        "operationId" : "recents",
+        "operationId" : "WorkHomeController_recents",
         "responses" : {
           "200" : {
             "content" : {
@@ -5074,7 +5070,7 @@
         "tags" : [ "work-home-controller" ]
       },
       "post" : {
-        "operationId" : "visit",
+        "operationId" : "WorkHomeController_visit",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -7873,6 +7869,13 @@
             "format" : "int64"
           }
         }
+      }
+    },
+    "securitySchemes" : {
+      "bearerAuth" : {
+        "bearerFormat" : "JWT",
+        "scheme" : "bearer",
+        "type" : "http"
       }
     }
   }
