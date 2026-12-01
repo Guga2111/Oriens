@@ -33,8 +33,9 @@ public class NotificationScheduler {
                 reminders.emit(id, false);
         });
     }
+    // Cron fires by each instance's clock; 15 minutes absorbs clock skew between instances.
     @Scheduled(cron = "0 0 8 * * ?", zone = "America/Recife")
-    @SchedulerLock(name = "notification-overdue-reminders", lockAtLeastFor = "PT1M", lockAtMostFor = "PT30M")
+    @SchedulerLock(name = "notification-overdue-reminders", lockAtLeastFor = "PT15M", lockAtMostFor = "PT30M")
     public void createOverdueTaskReminders() {
         overdue.run(() -> {
             for (Long id : taskRepository.findOverdueCandidates(LocalDate.now(clock.withZone(ProductClockConfiguration.ZONE))))
