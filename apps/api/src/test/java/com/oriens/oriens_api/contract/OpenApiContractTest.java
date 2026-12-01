@@ -40,7 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc(addFilters = false)
 class OpenApiContractTest {
-    static final Path CONTRACT = Path.of("../../docs/contracts/openapi.json");
+    static final Path CONTRACT = ContractFile.path();
 
     @MockitoBean FileStorageProjectService projectFiles;
     @MockitoBean FileStorageService profileFiles;

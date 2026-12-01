@@ -3,6 +3,7 @@ package com.oriens.oriens_api.work;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.oriens.oriens_api.configuration.ProductClockConfiguration;
+import com.oriens.oriens_api.contract.ContractFile;
 import com.oriens.oriens_api.entity.Notification;
 import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.repository.NotificationRepository;
@@ -19,7 +20,6 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.regex.Matcher;
@@ -30,8 +30,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 /**
  * Task #179: spring.jpa.open-in-view is off, so no Hibernate session is open while a response is written. The full
- * application on PostgreSQL, with data created through the API, answers every GET route of the contract without a
- * 500; a LazyInitializationException would surface as one.
+ * application on PostgreSQL, with data created through the API (including a task with labels and a habit with an
+ * execution), answers every GET route of the contract it can resolve with 2xx, except the MCP routes listed below; a
+ * LazyInitializationException would surface as a 500.
  */
 @SpringBootTest(properties = {
     "JWT_SECRET=synthetic-open-in-view-only-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789",
@@ -44,6 +45,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @EnabledIfEnvironmentVariable(named = "P2_JDBC_URL", matches = "jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/oriens_(p2|mcp)_proof")
 class OpenInViewPostgresTest {
     private static final Pattern VARIABLE = Pattern.compile("\\{(\\w+)}");
+
+    /** The only GET routes allowed to answer something other than 2xx: MCP is off here (McpPostgresTest covers it on). */
+    private static final Map<String, Integer> EXPECTED_NOT_OK = Map.of(
+        "/.well-known/oauth-protected-resource", 404, "/.well-known/oauth-protected-resource/mcp", 404,
+        "/integrations/mcp/connections", 404, "/integrations/mcp/setup", 404);
 
     @Autowired MockMvc mvc;
     @Autowired JsonMapper json;
@@ -67,8 +73,17 @@ class OpenInViewPostgresTest {
         String today = LocalDate.now(ProductClockConfiguration.ZONE).toString();
 
         JsonNode project = send(post("/project/user/" + user), "{\"title\":\"Site\",\"mode\":\"DEVELOPMENT\"}", token);
+        JsonNode label = send(post("/task-labels/user/" + user), "{\"name\":\"Site\",\"color\":\"BLUE\"}", token);
         JsonNode task = send(post("/task/user/" + user), "{\"title\":\"Formulário\",\"plannedDate\":\"" + today + "\",\"dueDate\":\""
-            + today + "\",\"projectId\":" + project.path("id") + ",\"projectVersion\":" + project.path("version") + "}", token).path("task");
+            + today + "\",\"projectId\":" + project.path("id") + ",\"projectVersion\":" + project.path("version")
+            + ",\"labelIds\":[" + label.path("id") + "]}", token).path("task");
+        assertThat(task.path("labels")).as("the task carries a non-empty lazy label collection").isNotEmpty();
+        JsonNode habit = send(post("/habits/user/" + user), "{\"name\":\"Ler\",\"weekdays\":[" + LocalDate.parse(today).getDayOfWeek().getValue()
+            + "],\"startDate\":\"" + today + "\"}", token);
+        var execution = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/habits/user/" + user + "/" + habit.path("id")
+            + "/executions/" + today).header("Authorization", token).contentType("application/json")
+            .content("{\"version\":" + habit.path("version") + ",\"completed\":true}")).andReturn().getResponse();
+        assertThat(execution.getStatus()).as(execution.getContentAsString()).isEqualTo(200);
         send(post("/task/user/" + user), "{\"title\":\"Avulsa\",\"dueDate\":\"" + today + "\"}", token);
         JsonNode tag = send(post("/financial/user/" + user + "/tags"), "{\"name\":\"Mercado\",\"color\":\"#112233\"}", token);
         JsonNode entry = send(post("/financial/user/" + user + "/entries"), "{\"amount\":12.5,\"tagId\":" + tag.path("id")
@@ -81,8 +96,9 @@ class OpenInViewPostgresTest {
         Map<String, String> ids = Map.of("project", project.path("id").asString(), "task", task.path("id").asString(),
             "tag", tag.path("id").asString(), "entry", entry.path("id").asString(), "ticket", ticket.path("id").asString(),
             "investment", investment.path("id").asString());
-        JsonNode contract = json.readTree(Files.readString(Path.of("../../docs/contracts/openapi.json")));
-        List<String> called = new ArrayList<>(), skipped = new ArrayList<>(), failures = new ArrayList<>();
+        JsonNode contract = json.readTree(Files.readString(ContractFile.path()));
+        List<String> called = new ArrayList<>(), skipped = new ArrayList<>(), serverErrors = new ArrayList<>();
+        Map<String, Integer> notOk = new TreeMap<>();
         for (var route : contract.get("paths").properties()) {
             JsonNode operation = route.getValue().get("get");
             if (operation == null) continue;
@@ -101,10 +117,13 @@ class OpenInViewPostgresTest {
             }
             var response = mvc.perform(request).andReturn().getResponse();
             called.add(path + " " + response.getStatus());
-            if (response.getStatus() >= 500) failures.add(path + " -> " + response.getStatus() + " " + response.getContentAsString());
+            if (response.getStatus() >= 300) notOk.put(route.getKey(), response.getStatus());
+            if (response.getStatus() >= 500) serverErrors.add(path + " -> " + response.getContentAsString());
         }
         System.out.println("open-in-view sweep: " + called.size() + " GET routes called, skipped " + skipped);
-        assertThat(failures).isEmpty();
+        assertThat(serverErrors).isEmpty();
+        // Every other route reached its controller and serialized a body: a 4xx would hide a missed serialization.
+        assertThat(notOk).isEqualTo(new TreeMap<>(EXPECTED_NOT_OK));
         assertThat(called).hasSizeGreaterThan(50);
     }
 
