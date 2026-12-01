@@ -102,6 +102,10 @@ long done = taskRepository.findByUserId(owner).stream().filter(t -> t.getStatus(
    que serializa pela linha do usuário e devolve o mesmo resultado em reenvio. Não crie outro mecanismo.
 6. **Jobs agendados** (`controller/scheduler/`) processam por ID com lock e flag
    (`reminderSent`, `overdueNotificationSent`) para não duplicar efeito se rodarem em paralelo.
+   Cada job tem `@SchedulerLock` (ShedLock, tabela `shedlock`, D104), para rodar em uma instância por vez,
+   e passa o corpo por `ScheduledJobMetrics`, que publica por `job` `oriens_scheduler_duration_seconds`
+   (por `outcome`), `oriens_scheduler_last_success_seconds` e `oriens_scheduler_failures_total`.
+   `SchedulerLockPostgresTest` prova os dois. O alerta no Telegram ainda não existe (#172).
 
 ❌ **Antipadrões**
 - `@Transactional` em métodos `private` ou chamados de dentro da mesma classe (o proxy do Spring é ignorado).

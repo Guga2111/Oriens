@@ -38,7 +38,6 @@ desvio.
 - Todos os usuários veem datas e agendamentos pelo relógio do produto.
 - Testes que comparam datas com o domínio usam o fuso do produto.
 - Se o produto passar a ter fuso por usuário, um novo ADR substitui este.
-- As outras lacunas da decisão 104 continuam abertas: ShedLock, métricas de
-  duração, última execução e falhas, e alerta no Telegram. O diagnóstico #152
-  classifica a D104 como parcial, mas nenhum item das fases cobre essas lacunas.
-  Elas precisam de um item próprio no plano da migração.
+- As outras lacunas da decisão 104 ficaram com a tarefa #172: ShedLock e as
+  métricas de duração, última execução e falhas entraram na API; o alerta no
+  Telegram segue aberto, na observabilidade compartilhada.
