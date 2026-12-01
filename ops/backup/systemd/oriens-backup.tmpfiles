@@ -1,0 +1,2 @@
+# /etc/tmpfiles.d/oriens-backup.conf: memory-only drop point for the age key during a restore drill.
+d /run/oriens-backup-key 0700 oriens-backup-op oriens-backup-op -

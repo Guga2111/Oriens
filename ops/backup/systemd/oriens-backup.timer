@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Oriens backup at 03:30 Recife (after the Futspring backup at 03:00)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 America/Recife
+Persistent=true
+AccuracySec=1min
+Unit=oriens-backup.service
+
+[Install]
+WantedBy=timers.target

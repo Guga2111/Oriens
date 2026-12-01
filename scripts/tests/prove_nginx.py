@@ -35,6 +35,13 @@ def wait_until(predicate):
     raise RuntimeError("Tempo esgotado aguardando o ambiente descartável.")
 
 
+def app_headers(headers):
+    # Exactly one copy each: Nginx sends them on the SPA, the API on proxied routes (#155).
+    return (headers.get_all("X-Robots-Tag") == ["noindex"]
+            and headers.get_all("Content-Security-Policy") == ["frame-ancestors 'none'"]
+            and headers.get_all("X-Frame-Options") == ["DENY"])
+
+
 def mount(path, destination):
     return f"type=bind,src={ROOT / path},dst={destination},readonly"
 
@@ -66,8 +73,9 @@ class ProxyProof:
                "-e", f"ORIENS_MCP_ENCRYPTIONSALT={'ab' * 16}", self.api_image)
         wait_until(self.api_ready)
         setup = '''
-            mkdir -p /var/www/oriens "$1"
+            mkdir -p /var/www/oriens/assets "$1"
             printf '<html>SPA sintética</html>' > /var/www/oriens/index.html
+            cp /proof/robots.txt /var/www/oriens/robots.txt
             printf 'ssl_protocols TLSv1.2 TLSv1.3;\n' > /etc/letsencrypt/options-ssl-nginx.conf
             openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=$2" \
                 -addext "subjectAltName=DNS:$2" -keyout "$1/privkey.pem" -out "$1/fullchain.pem"
@@ -79,7 +87,8 @@ class ProxyProof:
         '''
         docker("run", "-d", "--name", self.nginx, "--network", f"container:{self.api}", "--memory", "160m",
                "--mount", mount("scripts/install-nginx.sh", INSTALLER),
-               "--mount", mount("ops/nginx/oriens.conf", VHOST), self.nginx_image,
+               "--mount", mount("ops/nginx/oriens.conf", VHOST),
+               "--mount", mount("apps/client/public/robots.txt", "/proof/robots.txt"), self.nginx_image,
                "bash", "-ec", setup, "_", TLS, HOST, ACTIVE, ORIGINAL)
         wait_until(lambda: self.request("/", tls=False)[0] == 200)
         assert b"nginx/1.24.0 (Ubuntu)" in docker("exec", self.nginx, "nginx", "-v").stderr
@@ -130,11 +139,15 @@ class ProxyProof:
         wait_until(lambda: self.request("/", tls=False)[0] == 301)
         redirect, _ = self.expect(301, "/config?mcpFlow=synthetic-http-query", tls=False)
         assert redirect["Location"] == ORIGIN + "/config?mcpFlow=synthetic-http-query"
-        assert b"SPA sint" in self.expect(200, "/deep/link")[1]
+        headers, body = self.expect(200, "/deep/link")
+        assert b"SPA sint" in body and app_headers(headers)
+        assert app_headers(self.expect(403, "/assets/")[0])
+        assert self.expect(200, "/robots.txt")[1].strip() == b"User-agent: *\nAllow: /"
         docker("exec", self.nginx, "mv", "/var/www/oriens/index.html", "/tmp/proof-index.html")
-        self.expect(500, "/config?mcpFlow=synthetic-spa-error")
+        assert app_headers(self.expect(500, "/config?mcpFlow=synthetic-spa-error")[0])
         docker("exec", self.nginx, "mv", "/tmp/proof-index.html", "/var/www/oriens/index.html")
-        assert self.expect(401, "/api/user/me")[0]["Content-Type"].startswith("application/json")
+        api, _ = self.expect(401, "/api/user/me")
+        assert api["Content-Type"].startswith("application/json") and app_headers(api)
         assert b"jvm_memory_used_bytes" not in self.expect(401, "/api/actuator/prometheus")[1]
         assert b"jvm_memory_used_bytes" in docker("exec", self.nginx, "curl", "-fsS", "--noproxy", "*",
                                                  "http://127.0.0.1:8081/actuator/prometheus").stdout
@@ -151,13 +164,14 @@ class ProxyProof:
         return {"Authorization": jwt}, owner
 
     def oauth(self, jwt):
-        issuer = self.expect(200, "/.well-known/oauth-authorization-server")[1]
-        resource = self.expect(200, "/.well-known/oauth-protected-resource/mcp")[1]
+        issuer_headers, issuer = self.expect(200, "/.well-known/oauth-authorization-server")
+        resource_headers, resource = self.expect(200, "/.well-known/oauth-protected-resource/mcp")
+        assert app_headers(issuer_headers) and app_headers(resource_headers)
         assert json.loads(issuer)["issuer"] == ORIGIN
         assert json.loads(resource)["resource"] == ORIGIN + "/mcp"
         for path in ("/mcp", "/mcp/"):
             headers, _ = self.expect(401, path)
-            assert "oauth-protected-resource/mcp" in headers["WWW-Authenticate"]
+            assert "oauth-protected-resource/mcp" in headers["WWW-Authenticate"] and app_headers(headers)
         callback = "http://127.0.0.1:54321/callback"
         verifier = "a" * 64
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
@@ -165,7 +179,7 @@ class ProxyProof:
                                scope="mcp:context", state="synthetic-oauth-state", resource=ORIGIN + "/mcp",
                                code_challenge=challenge, code_challenge_method="S256"))
         headers, _ = self.expect(302, "/oauth2/authorize?" + query)
-        assert "; Path=/api/integrations/mcp/" in headers["Set-Cookie"]
+        assert "; Path=/api/integrations/mcp/" in headers["Set-Cookie"] and app_headers(headers)
         flow = urlsplit(headers["Location"])
         assert flow.path == "/config"
         self.expect(200, flow.path + "?" + flow.query)
@@ -179,15 +193,16 @@ class ProxyProof:
         code = parse_qs(urlsplit(json.loads(decision)["redirectUrl"]).query)["code"][0]
         form = urlencode(dict(client_id="oriens-codex", grant_type="authorization_code", redirect_uri=callback,
                               resource=ORIGIN + "/mcp", code_verifier=verifier, code=code))
-        _, token = self.expect(200, "/oauth2/token", method="POST", data=form.encode(),
-                               headers={"Content-Type": "application/x-www-form-urlencoded"})
+        token_headers, token = self.expect(200, "/oauth2/token", method="POST", data=form.encode(),
+                                           headers={"Content-Type": "application/x-www-form-urlencoded"})
+        assert app_headers(token_headers)
         headers, body = self.expect(200, "/mcp", method="POST",
                                     headers={"Accept": "application/json, text/event-stream",
                                              "Authorization": "Bearer " + json.loads(token)["access_token"]},
                                     data=dict(jsonrpc="2.0", id=1, method="initialize",
                                               params=dict(protocolVersion="2025-03-26", capabilities={},
                                                           clientInfo=dict(name="proxy-proof", version="1"))))
-        assert headers["Content-Type"].startswith(("application/json", "text/event-stream"))
+        assert headers["Content-Type"].startswith(("application/json", "text/event-stream")) and app_headers(headers)
         assert b"protocolVersion" in body and b"serverInfo" in body
         assert b"synthetic-oauth-state" not in self.logs() and challenge.encode() not in self.logs()
 
@@ -207,7 +222,7 @@ class ProxyProof:
         assert body == video[:16], (len(body), body[:24].hex())
         assert headers["Content-Range"] == f"bytes 0-15/{VIDEO_LIMIT}", headers["Content-Range"]
         assert headers["Content-Type"] == "video/webm" and headers["Cache-Control"] == "no-store"
-        self.expect(404, urlsplit(url).path)
+        assert app_headers(self.expect(404, urlsplit(url).path)[0])
         logs = self.logs()
         for field in (b"signature=", b"expires=", b"owner="):
             assert field not in logs

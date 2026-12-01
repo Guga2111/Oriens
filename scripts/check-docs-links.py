@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check repository Markdown links and the active guide line limit, offline."""
+"""Check repository Markdown links and the 150-line document limit, offline."""
 
 from collections import Counter
 from functools import cache
@@ -11,12 +11,15 @@ import subprocess
 import sys
 from urllib.parse import unquote, urlsplit
 
-MAX_GUIDE_LINES = 200
-ACTIVE_FILES = {
-    "AGENTS.md", "CLAUDE.md", "README.md", "apps/client/README.md", "docs/README.md",
-    "docs/mcp.md", "docs/ci-security.md", "docs/brand/GUIA-DE-USO.md",
-}
-ACTIVE_DIRECTORIES = ("docs/conventions/", "docs/guides/", ".agents/skills/")
+# D82: every Markdown document has at most 150 lines. Exempt from the limit (links still
+# checked): generated changelogs and, by a deviation approved by the CTO (ADR 015), dated
+# records in plans/ and specs/ (AAAA-MM-DD-*.md). No other path without a new ADR.
+MAX_LINES = 150
+LIMIT_EXEMPT_DIRECTORIES = ("docs/plans/", "docs/specs/")
+LIMIT_EXEMPT_NAMES = {"CHANGELOG.md"}
+DATED_RECORD = re.compile(r"\d{4}-\d{2}-\d{2}-.+\.md")
+# Undated spec written before ADR 015; do not add entries.
+LEGACY_UNDATED_RECORDS = {"docs/specs/oriens-frontend-refactor.md"}
 FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})(.*)$")
 INLINE_CODE = re.compile(r"(?<![`\\])(`+)(?!`).*?(?<!`)\1(?!`)", re.DOTALL)
 HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
@@ -114,6 +117,13 @@ def issue_for(root, snapshot, source, destination):
     return None
 
 
+def limit_exempt(path):
+    name = path.as_posix()
+    if path.name in LIMIT_EXEMPT_NAMES or name in LEGACY_UNDATED_RECORDS:
+        return True
+    return name.startswith(LIMIT_EXEMPT_DIRECTORIES) and DATED_RECORD.fullmatch(path.name) is not None
+
+
 def main():
     root = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
     paths = subprocess.check_output(
@@ -124,15 +134,14 @@ def main():
     snapshot = files | {parent for path in files for parent in path.parents}
     markdown = sorted(path for path in files if path.suffix.lower() == ".md")
     errors = []
-    guides = 0
+    limited = 0
     for path in markdown:
         content = (root / path).read_text(encoding="utf-8")
-        name = path.as_posix()
-        if name in ACTIVE_FILES or name.startswith(ACTIVE_DIRECTORIES):
-            guides += 1
+        if not limit_exempt(path):
+            limited += 1
             lines = len(content.splitlines())
-            if lines > MAX_GUIDE_LINES:
-                errors.append(f"{path}: {lines} linhas; máximo de {MAX_GUIDE_LINES}")
+            if lines > MAX_LINES:
+                errors.append(f"{path}: {lines} linhas; máximo de {MAX_LINES}")
         for number, destination in destinations(content):
             issue = issue_for(root, snapshot, path, destination)
             if issue:
@@ -140,7 +149,7 @@ def main():
 
     for error in errors:
         print(error, file=sys.stderr)
-    print(f"{len(markdown)} arquivos Markdown, {guides} guias vigentes, {len(errors)} erro(s).")
+    print(f"{len(markdown)} arquivos Markdown, {limited} com limite de linhas, {len(errors)} erro(s).")
     return 1 if errors else 0
 
 

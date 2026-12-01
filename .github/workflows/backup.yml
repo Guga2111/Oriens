@@ -1,0 +1,61 @@
+name: Backup
+
+# Daily backup tooling (ops/backup). Synthetic data only: no provider credentials, no artifacts.
+on:
+  pull_request:
+    branches: [dev, main]
+    paths: [ops/backup/**, .github/workflows/backup.yml]
+  push:
+    branches: [dev, main]
+    paths: [ops/backup/**, .github/workflows/backup.yml]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  IMAGE: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Shell, units and calendar
+        run: |
+          bash -n ops/backup/install.sh ops/backup/install-secrets.sh ops/backup/tests/e2e-setup.sh
+          shellcheck ops/backup/install.sh ops/backup/install-secrets.sh ops/backup/tests/e2e-setup.sh
+          install -m 440 ops/backup/sudoers /tmp/oriens-sudoers && sudo visudo -cf /tmp/oriens-sudoers
+          systemd-analyze calendar '*-*-* 03:30:00 America/Recife'
+          mkdir -p /tmp/units
+          sed 's|ExecStart=.*|ExecStart=/usr/bin/true|' ops/backup/systemd/oriens-backup.service > /tmp/units/oriens-backup.service
+          sed 's|ExecStart=.*|ExecStart=/usr/bin/true|; s|ExecStopPost=.*|ExecStopPost=/usr/bin/true|' \
+            ops/backup/systemd/oriens-backup-drill.service > /tmp/units/oriens-backup-drill.service
+          cp ops/backup/systemd/oriens-backup.timer /tmp/units/
+          systemd-analyze verify /tmp/units/oriens-backup.service /tmp/units/oriens-backup.timer \
+            /tmp/units/oriens-backup-drill.service
+          grep -qF "$IMAGE" ops/backup/install.sh ops/backup/config.example.json
+      - name: Unit tests (fake docker and age)
+        run: python3 -B -m unittest discover -s ops/backup/tests -v
+      - name: End-to-end dump over TLS, encryption to the local directory and isolated restore
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq age
+          docker pull "$IMAGE" >/dev/null
+          attachment=$(python3 -c 'import uuid; print(uuid.uuid4())')
+          ops/backup/tests/e2e-setup.sh "$IMAGE" "$RUNNER_TEMP/e2e" "$attachment"
+          # Root, as on the VPS: the secrets are root-only and the dump container has no capabilities.
+          # The jobs themselves run through systemd-run with their units' hardening (PrivateTmp etc.).
+          sudo install -d -m 700 /var/lib/oriens-backup-e2e
+          sudo env "PATH=$PATH" ORIENS_BACKUP_DOCKER_TESTS=1 ORIENS_BACKUP_IMAGE="$IMAGE" \
+            ORIENS_BACKUP_PG_DIR="$RUNNER_TEMP/e2e/pg" ORIENS_BACKUP_ATTACHMENT_ID="$attachment" \
+            ORIENS_BACKUP_E2E_ROOT=/var/lib/oriens-backup-e2e \
+            python3 -B -m unittest discover -s ops/backup/tests -k EndToEndTest -v
+      - name: Remove the synthetic database
+        if: always()
+        run: docker rm --force oriens-backup-e2e >/dev/null 2>&1 || true

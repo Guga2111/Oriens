@@ -33,14 +33,17 @@ da entrega segue em vigor.
 
 ## Operação e segurança
 
+- [Runbook de produção](runbook.md): incidentes, backups, RPO/RTO e restauração
 - [Deploy](guides/deploy.md), [instalação e rollback do Nginx](../ops/nginx/README.md)
   e [checks de segurança do CI](ci-security.md).
-- [Inventário, backup e restore](guides/database-operations.md) e
+- [Inventário, backup e restore](guides/database-operations.md),
+  [backup diário cifrado e ensaio de restauração](../ops/backup/README.md) e
   [operação do MCP](guides/mcp-operations.md).
 - [Política de segurança e reporte privado](../SECURITY.md), com os guias de
   [JWT e posse](conventions/backend/security.md), [uploads](guides/security-uploads.md),
   [CORS e limites de taxa](guides/security-browser-and-rate-limits.md) e
-  [segredos e logs](guides/security-secrets-and-logs.md).
+  [segredos e logs](guides/security-secrets-and-logs.md). O
+  [inventário de dados pessoais](data-inventory.md) lista dados, locais, acessos e retenção.
 
 ## Decisões e histórico
 
@@ -59,11 +62,11 @@ O [check de documentação](../scripts/check-docs-links.py) verifica links e
 âncoras relativos em Markdown versionado ou novo no repositório. As referências
 externas ficam disponíveis para consulta manual.
 
-A meta editorial é **150 linhas** por guia vigente, com **teto de 200**. O check
-aplica o teto aos Markdown em `docs/conventions/` e `docs/guides/`, aos índices
-de entrada, aos guias de acesso MCP, segurança do CI e marca e aos arquivos em
-`.agents/skills/`. Contratos, specs, planos, provas e runbooks históricos
-seguem a validação de links e âncoras.
+Todo Markdown versionado tem no máximo **150 linhas** (D82). Divida por assunto
+o arquivo que crescer. Só ficam fora do limite os `CHANGELOG.md` gerados e, por
+desvio aprovado pelo CTO (ADR 015), os registros datados (`AAAA-MM-DD-*.md`) de
+`docs/plans/` e `docs/specs/`. Os links e âncoras deles continuam validados.
+Guias não remetem a esses registros como regra vigente. Nova exclusão exige ADR.
 
 Execute os dois comandos na raiz antes de abrir o PR.
 

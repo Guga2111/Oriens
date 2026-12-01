@@ -1,0 +1,8 @@
+{
+  "age_recipients": ["age1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq", "age1pppppppppppppppppppppppppppppppppppppppppppppppppppppppp"],
+  "postgres_image": "postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73",
+  "retention_days": {"database": 30, "uploads": 14},
+  "max_object_bytes": 268435456,
+  "max_total_bytes": 2000000000,
+  "min_free_bytes": 5000000000
+}

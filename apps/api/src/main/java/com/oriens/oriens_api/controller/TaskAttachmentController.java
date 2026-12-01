@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.controller;
 
+import com.oriens.oriens_api.security.FrameProtection;
 import com.oriens.oriens_api.security.WorkOwner;
 import com.oriens.oriens_api.service.TaskAttachmentService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -47,7 +48,7 @@ public class TaskAttachmentController {
             @RequestParam(required = false) Long expires, @RequestParam(required = false) String signature) {
         var download = attachments.download(owner, taskId, id, expires, signature);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-            .header("Content-Security-Policy", "default-src 'none'; sandbox")
+            .header("Content-Security-Policy", "default-src 'none'; sandbox; " + FrameProtection.POLICY)
             .header("Referrer-Policy", "no-referrer")
             .contentType(MediaType.parseMediaType(download.contentType()))
             .body(download.resource());

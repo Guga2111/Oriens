@@ -1,0 +1,9 @@
+# Exceções do Trivy (D51). Cada entrada exige justificativa, responsável e validade:
+# depois de expired_at o achado volta a reprovar. Achado real se corrige; não entra aqui.
+#
+# vulnerabilities:
+#   - id: CVE-AAAA-NNNNN
+#     paths: ["app/app.jar"]        # opcional; limite ao pacote afetado
+#     statement: "Justificativa revisada — responsável: <nome> — tarefa: #<id>"
+#     expired_at: AAAA-MM-DD
+vulnerabilities: []

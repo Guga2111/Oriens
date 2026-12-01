@@ -15,7 +15,7 @@
   [Configuração JWT](../../apps/api/src/main/java/com/oriens/oriens_api/security/JwtConfiguration.java) ·
   [Assinatura dos anexos](../../apps/api/src/main/java/com/oriens/oriens_api/service/TaskAttachmentService.java) ·
   [Teste JWT](../../apps/api/src/test/java/com/oriens/oriens_api/security/JwtConfigurationTest.java) ·
-  [Rotação da chave MCP](mcp-operations.md#rotação-da-chave-de-proteção)
+  [Rotação da chave MCP](mcp-operations-publication.md#rotação-da-chave-de-proteção)
 - Se um segredo real for exposto, reporte pelo canal privado, revogue ou
   rotacione o valor e remova a ocorrência do código. O CI verifica o histórico
   alcançável com Gitleaks, com valores ocultos no resultado.
