@@ -42,6 +42,8 @@ class ControllerContractTest {
         "TaskController#create", "TaskLabelController#create", "WorkHomeController#create",
         // Audit rows read with JDBC into maps; no entity involved.
         "McpController#events",
+        // OAuth protected-resource metadata and the client setup document are built as JSON maps.
+        "McpController#resource", "McpController#setup",
         // Success is {"profileImageUrl"}; a storage failure answers a plain-text 500. Typing it would change that
         // error body, which waits for the Problem Details change (task #178, G2).
         "UserController#uploadProfileAvatar");
@@ -89,6 +91,8 @@ class ControllerContractTest {
     private static List<String> violations() throws ClassNotFoundException {
         var scanner = new ClassPathScanningCandidateComponentProvider(false);
         scanner.addIncludeFilter(new AnnotationTypeFilter(RestController.class));
+        // Conditional controllers (MCP) are skipped unless their condition matches in the scanner's environment.
+        scanner.setEnvironment(new org.springframework.mock.env.MockEnvironment().withProperty("oriens.mcp.enabled", "true"));
         List<String> found = new ArrayList<>();
         for (var candidate : scanner.findCandidateComponents(ROOT)) {
             Class<?> controller = ClassUtils.forName(candidate.getBeanClassName(), null);
