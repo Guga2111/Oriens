@@ -15,6 +15,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Controllers used to return Spring's Page, serialized as-is. PageResponse must write the same fields and values
@@ -50,5 +51,12 @@ class PageResponseWireTest {
             assertThat((JsonNode) mapper.valueToTree(PageResponse.of(page.getContent(), page.getPageable(), page.getTotalElements())))
                 .isEqualTo(before);
         }
+    }
+
+    @Test
+    void unpagedRequestsAreRejected() {
+        Page<Item> unpaged = new PageImpl<>(List.of(new Item(1, "a")));
+        assertThat(((JsonNode) mapper.valueToTree(unpaged)).get("pageable").asString()).isEqualTo("INSTANCE");
+        assertThatThrownBy(() -> PageResponse.of(unpaged)).isInstanceOf(IllegalArgumentException.class);
     }
 }

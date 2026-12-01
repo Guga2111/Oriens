@@ -8,7 +8,8 @@ import java.util.List;
 
 /**
  * Paginated response body. Spring's {@link Page} has no stable JSON contract, so controllers return this
- * record instead; its fields reproduce the JSON the client already reads, in the same order.
+ * record instead; its fields reproduce the JSON the client already reads. Only paged requests are accepted:
+ * Page wrote an unpaged request as the string "INSTANCE", which this shape cannot express.
  */
 public record PageResponse<T>(List<T> content, PageableView pageable, boolean last, int totalPages, long totalElements,
                               int size, int number, boolean first, SortView sort, int numberOfElements, boolean empty) {
@@ -25,6 +26,7 @@ public record PageResponse<T>(List<T> content, PageableView pageable, boolean la
 
     public static <T> PageResponse<T> of(Page<T> page) {
         Pageable pageable = page.getPageable();
+        if (pageable.isUnpaged()) throw new IllegalArgumentException("PageResponse needs a paged request");
         var request = new PageableView(pageable.getPageNumber(), pageable.getPageSize(), SortView.of(pageable.getSort()),
             pageable.getOffset(), false, true);
         return new PageResponse<>(page.getContent(), request, page.isLast(), page.getTotalPages(), page.getTotalElements(),

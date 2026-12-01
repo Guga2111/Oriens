@@ -1,7 +1,9 @@
 package com.oriens.oriens_api;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.MappedSuperclass;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.BeanUtils;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.MethodParameter;
 import org.springframework.core.ResolvableType;
@@ -67,9 +69,9 @@ class ControllerContractTest {
     @Test
     void detectsPagesEntitiesAndUntypedValuesAtAnyDepth() throws Exception {
         List<String> problems = new ArrayList<>();
-        for (String sample : List.of("page", "nested", "untyped"))
+        for (String sample : List.of("page", "nested", "untyped", "computed"))
             walk(ResolvableType.forMethodReturnType(Samples.class.getDeclaredMethod(sample)), new HashSet<>(), problems);
-        assertThat(problems).containsExactly("PageImpl", "Task", "untyped");
+        assertThat(problems).containsExactly("PageImpl", "Task", "untyped", "Project");
     }
 
     @SuppressWarnings("unused")
@@ -78,6 +80,12 @@ class ControllerContractTest {
         org.springframework.http.ResponseEntity<Map<String, List<org.springframework.data.domain.PageImpl<String>>>> page() { return null; }
         Optional<Holder> nested() { return null; }
         Map<String, Object> untyped() { return null; }
+        Computed computed() { return null; }
+    }
+
+    @SuppressWarnings("unused")
+    static class Computed {
+        public com.oriens.oriens_api.entity.Project getProject() { return null; }
     }
 
     private static List<String> violations() throws ClassNotFoundException {
@@ -111,7 +119,8 @@ class ControllerContractTest {
     private static void walk(ResolvableType type, Set<String> seen, List<String> problems) {
         Class<?> raw = type.resolve();
         if (raw == null || raw == Object.class) { problems.add("untyped"); return; }
-        if (raw.isAnnotationPresent(Entity.class)) { problems.add(raw.getSimpleName()); return; }
+        // @Embeddable values (Location) have no identity or lazy state and are part of the work views by design.
+        if (raw.isAnnotationPresent(Entity.class) || raw.isAnnotationPresent(MappedSuperclass.class)) { problems.add(raw.getSimpleName()); return; }
         if (Slice.class.isAssignableFrom(raw)) { problems.add(raw.getSimpleName()); return; }
         if (raw.isArray()) { walk(type.getComponentType(), seen, problems); return; }
         if (!seen.add(type.toString())) return;
@@ -121,6 +130,12 @@ class ControllerContractTest {
             for (var field : c.getDeclaredFields()) {
                 if (!Modifier.isStatic(field.getModifiers())) walk(ResolvableType.forField(field, type), seen, problems);
             }
+        }
+        // Getters serialize too, including computed ones with no backing field.
+        for (var property : BeanUtils.getPropertyDescriptors(raw)) {
+            Method getter = property.getReadMethod();
+            if (getter != null && getter.getDeclaringClass() != Object.class)
+                walk(ResolvableType.forType(getter.getGenericReturnType(), type), seen, problems);
         }
     }
 }
