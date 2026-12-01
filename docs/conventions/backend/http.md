@@ -13,7 +13,9 @@ Os endpoints do domínio work usam os contratos e envelopes abaixo. Consulte o
   novos do domínio entram na lista `assignableTypes` dele e do `WorkExceptionHandler`.
 - Paginação, ordenação e filtros validados no limite (`WorkPagination`, listas permitidas de `dateField`).
   Listas paginadas devolvem `PageResponse`, nunca o `Page` do Spring. `ControllerContractTest` falha quando um
-  controller devolve ou recebe entidade JPA, `Page`/`Slice` ou valor sem tipo; a lista `LEGACY` registra a dívida.
+  controller devolve ou recebe entidade JPA, `Page`/`Slice` ou valor sem tipo; a lista `UNTYPED` registra as
+  exceções justificadas. `OpenApiContractTest` também falha se dois tipos Java gerarem o mesmo nome de schema:
+  dê nomes únicos com `@Schema(name = ...)`.
 - Rotas aposentadas respondem `410 CLIENT_UPGRADE_REQUIRED` (`WorkHttp.retired()`) em vez de sumir sem aviso.
 - Mudança de contrato consumido pelo front ou MCP é **aditiva**; remoção ou renome exige spec e versão.
 - O [contrato OpenAPI](../../contracts/openapi.json) sai do springdoc. `OpenApiContractTest` falha quando
