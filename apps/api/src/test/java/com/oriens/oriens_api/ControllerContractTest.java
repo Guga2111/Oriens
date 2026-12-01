@@ -1,5 +1,6 @@
 package com.oriens.oriens_api;
 
+import jakarta.persistence.Embeddable;
 import jakarta.persistence.Entity;
 import jakarta.persistence.MappedSuperclass;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Controllers exchange DTOs and records only: no JPA entity and no Spring Data Page/Slice in a response or
  * request body, at any depth. Untyped bodies (Object or wildcard) hide what is serialized, so each one must be
  * justified below.
+ *
+ * <p>Limits: only methods declared on @RestController classes; only return values and @RequestBody (not
+ * @ModelAttribute or @RequestPart); UNTYPED matches by method name, so an overload shares the exemption.
  */
 class ControllerContractTest {
     private static final String ROOT = "com.oriens.oriens_api";
@@ -36,6 +40,12 @@ class ControllerContractTest {
         "TaskController#create", "TaskLabelController#create", "WorkHomeController#create",
         // Audit rows read with JDBC into maps; no entity involved.
         "McpController#events");
+
+    /**
+     * Embeddables allowed in views and commands: value objects with no identity or lazy state. Location is part of
+     * the work views and commands by design. Any other @Embeddable must be mapped to a view first.
+     */
+    private static final Set<Class<?>> VALUE_EMBEDDABLES = Set.of(com.oriens.oriens_api.entity.embeddable.Location.class);
 
     /** Legacy endpoints still exposing entities (debt.md). Each later slice of task #179 removes its entries. */
     private static final Set<String> LEGACY = Set.of(
@@ -69,9 +79,9 @@ class ControllerContractTest {
     @Test
     void detectsPagesEntitiesAndUntypedValuesAtAnyDepth() throws Exception {
         List<String> problems = new ArrayList<>();
-        for (String sample : List.of("page", "nested", "untyped", "computed"))
+        for (String sample : List.of("page", "nested", "untyped", "computed", "sealed", "embedded", "location"))
             walk(ResolvableType.forMethodReturnType(Samples.class.getDeclaredMethod(sample)), new HashSet<>(), problems);
-        assertThat(problems).containsExactly("PageImpl", "Task", "untyped", "Project");
+        assertThat(problems.stream().distinct()).containsExactly("PageImpl", "Task", "untyped", "Project", "Objective", "UserPreferences");
     }
 
     @SuppressWarnings("unused")
@@ -81,7 +91,14 @@ class ControllerContractTest {
         Optional<Holder> nested() { return null; }
         Map<String, Object> untyped() { return null; }
         Computed computed() { return null; }
+        Choice sealed() { return null; }
+        com.oriens.oriens_api.entity.embeddable.UserPreferences embedded() { return null; }
+        com.oriens.oriens_api.entity.embeddable.Location location() { return null; }
     }
+
+    sealed interface Choice permits Plain, WithObjective {}
+    record Plain(String name) implements Choice {}
+    record WithObjective(com.oriens.oriens_api.entity.Objective objective) implements Choice {}
 
     @SuppressWarnings("unused")
     static class Computed {
@@ -119,13 +136,15 @@ class ControllerContractTest {
     private static void walk(ResolvableType type, Set<String> seen, List<String> problems) {
         Class<?> raw = type.resolve();
         if (raw == null || raw == Object.class) { problems.add("untyped"); return; }
-        // @Embeddable values (Location) have no identity or lazy state and are part of the work views by design.
-        if (raw.isAnnotationPresent(Entity.class) || raw.isAnnotationPresent(MappedSuperclass.class)) { problems.add(raw.getSimpleName()); return; }
+        if (raw.isAnnotationPresent(Entity.class) || raw.isAnnotationPresent(MappedSuperclass.class)
+            || (raw.isAnnotationPresent(Embeddable.class) && !VALUE_EMBEDDABLES.contains(raw))) { problems.add(raw.getSimpleName()); return; }
         if (Slice.class.isAssignableFrom(raw)) { problems.add(raw.getSimpleName()); return; }
         if (raw.isArray()) { walk(type.getComponentType(), seen, problems); return; }
         if (!seen.add(type.toString())) return;
         for (ResolvableType generic : type.getGenerics()) walk(generic, seen, problems);
         if (!raw.getName().startsWith(ROOT) || raw.isEnum()) return;
+        // A sealed type serializes as one of its permitted subtypes.
+        if (raw.isSealed()) for (Class<?> subtype : raw.getPermittedSubclasses()) walk(ResolvableType.forClass(subtype), seen, problems);
         for (Class<?> c = raw; c != null && c != Object.class; c = c.getSuperclass()) {
             for (var field : c.getDeclaredFields()) {
                 if (!Modifier.isStatic(field.getModifiers())) walk(ResolvableType.forField(field, type), seen, problems);
