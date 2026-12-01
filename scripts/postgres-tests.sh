@@ -13,5 +13,14 @@ cd "$(dirname "$0")/../apps/api"
 tests=("$@")
 [ ${#tests[@]} -eq 0 ] && tests=(McpP2PostgresTest McpP3PostgresTest McpP4PostgresTest)
 selection=$(IFS=,; echo "${tests[*]}")
+rm -rf target/surefire-reports
 ./mvnw -B test -Dtest="$selection" -Dsurefire.failIfNoSpecifiedTests=false
+# A misspelled class name matches nothing and Maven still succeeds: require a report for each named class.
+for test in "${tests[@]}"; do
+  [[ "$test" == *[*?!]* ]] && continue
+  if ! compgen -G "target/surefire-reports/TEST-*.${test}.xml" >/dev/null; then
+    echo "No tests ran for ${test}: check the class name." >&2
+    exit 1
+  fi
+done
 echo "PostgreSQL tests passed: ${tests[*]}"

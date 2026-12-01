@@ -17,6 +17,7 @@ IDOR), porque muda contrato com o front.
 | `ProjectServiceImpl` | Implementação legada sem consumidores na API. Contém consultas `findById` sem filtro por dono | Médio |
 | `UserCommands.Register` | `phoneNumber` sem a validação E.164 que o PATCH exige; sem `@Email` nem senha mínima (anterior à #179) | Baixo |
 | Suíte H2 da API | Classes com `@SpringBootTest` em H2 e três `@DataJpaTest` com banco embutido ainda não usam o PostgreSQL 17 (#187, próximo PR) | Médio |
+| CI `test-api` e `postgres-tests.sh` | A lista das classes `McpP2/P3/P4PostgresTest` fica em dois lugares (exclusão em `checks.yml:45`, inclusão no script), e os comentários de `checks.yml:44` e `:47-48` ainda falam de H2 e `docker run`. Corrigir na próxima mudança de workflow, que depende do CEO | Baixo |
 
 **Resolvido em 2026-12-01** (tarefa #179, PRs #102 a #104): nenhum controller devolve ou recebe entidade JPA
 nem `Page`; `ControllerContractTest` falha se isso voltar. Duas **quebras intencionais de contrato**, aprovadas
