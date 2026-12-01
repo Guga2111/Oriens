@@ -21,8 +21,11 @@ import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 /** Contract metadata. The login is a security filter, so springdoc cannot find it and it is described here. */
 @Configuration(proxyBeanMethods = false)
@@ -58,6 +61,27 @@ public class OpenApiConfiguration {
     @Bean
     OperationCustomizer stableOperationIds() {
         return (operation, handler) -> operation.operationId(handler.getBeanType().getSimpleName() + "_" + handler.getMethod().getName());
+    }
+
+    /**
+     * A handler mapped to several paths gets one id per path. springdoc numbers the extra ones (list_1); the shortest
+     * path keeps the plain id and the others take the rest of their path as suffix (list_all).
+     */
+    @Bean
+    OpenApiCustomizer sharedHandlerIds() {
+        return openApi -> {
+            Map<String, Map<String, Operation>> byId = new TreeMap<>();
+            openApi.getPaths().forEach((path, item) -> item.readOperations().forEach(operation -> byId
+                .computeIfAbsent(operation.getOperationId().replaceFirst("_\\d+$", ""), id -> new TreeMap<>()).put(path, operation)));
+            byId.forEach((id, operations) -> {
+                if (operations.size() < 2) return;
+                String base = operations.keySet().stream().min(Comparator.comparingInt(String::length)).orElseThrow();
+                operations.forEach((path, operation) -> {
+                    if (path.equals(base)) operation.operationId(id);
+                    else if (path.startsWith(base + "/")) operation.operationId(id + path.substring(base.length()).replaceAll("[^A-Za-z0-9]+", "_"));
+                });
+            });
+        };
     }
 
     @Bean

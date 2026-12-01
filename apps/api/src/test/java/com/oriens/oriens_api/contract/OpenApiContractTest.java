@@ -8,11 +8,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -56,5 +58,14 @@ class OpenApiContractTest {
         assertThat(committed)
             .withFailMessage("docs/contracts/openapi.json estava desatualizado e foi regerado. Revise o diff e faça commit.")
             .isEqualTo(expected);
+    }
+
+    /** Generated clients name methods after operation ids, so they must be unique and not depend on scan order. */
+    @Test
+    void operationIdsAreUniqueAndNotNumbered() throws Exception {
+        var ids = new ArrayList<String>();
+        new ObjectMapper().readTree(Files.readString(CONTRACT)).get("paths")
+            .forEach(item -> item.forEach(operation -> { if (operation.has("operationId")) ids.add(operation.get("operationId").asString()); }));
+        assertThat(ids).doesNotHaveDuplicates().noneMatch(id -> id.matches(".*_\\d+"));
     }
 }

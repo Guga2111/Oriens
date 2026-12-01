@@ -13,7 +13,7 @@
   "paths" : {
     "/.well-known/oauth-protected-resource" : {
       "get" : {
-        "operationId" : "McpController_resource_1",
+        "operationId" : "McpController_resource",
         "responses" : {
           "200" : {
             "content" : {
@@ -36,7 +36,7 @@
     },
     "/.well-known/oauth-protected-resource/mcp" : {
       "get" : {
-        "operationId" : "McpController_resource",
+        "operationId" : "McpController_resource_mcp",
         "responses" : {
           "200" : {
             "content" : {
@@ -2199,7 +2199,7 @@
     },
     "/project/user/{userId}/all" : {
       "get" : {
-        "operationId" : "ProjectController_list_1",
+        "operationId" : "ProjectController_list_all",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -2435,15 +2435,6 @@
                 }
               }
             },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "project-controller" ]
-      },
-      "put" : {
-        "operationId" : "ProjectController_retiredPut",
-        "responses" : {
-          "200" : {
             "description" : "OK"
           }
         },
@@ -3008,82 +2999,6 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/objective" : {
-      "delete" : {
-        "operationId" : "ProjectController_retired_2",
-        "responses" : {
-          "200" : {
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "project-controller" ]
-      },
-      "patch" : {
-        "operationId" : "ProjectController_retired_3",
-        "responses" : {
-          "200" : {
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "project-controller" ]
-      },
-      "post" : {
-        "operationId" : "ProjectController_retired",
-        "responses" : {
-          "200" : {
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "project-controller" ]
-      },
-      "put" : {
-        "operationId" : "ProjectController_retired_1",
-        "responses" : {
-          "200" : {
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "project-controller" ]
-      }
-    },
-    "/project/{id}/objective/{index}" : {
-      "delete" : {
-        "operationId" : "ProjectController_retired_10",
-        "responses" : {
-          "200" : {
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "project-controller" ]
-      },
-      "patch" : {
-        "operationId" : "ProjectController_retired_11",
-        "responses" : {
-          "200" : {
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "project-controller" ]
-      },
-      "post" : {
-        "operationId" : "ProjectController_retired_8",
-        "responses" : {
-          "200" : {
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "project-controller" ]
-      },
-      "put" : {
-        "operationId" : "ProjectController_retired_9",
-        "responses" : {
-          "200" : {
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "project-controller" ]
-      }
-    },
     "/project/{id}/objectives" : {
       "post" : {
         "operationId" : "ProjectController_objective",
@@ -3272,44 +3187,6 @@
                 }
               }
             },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "project-controller" ]
-      }
-    },
-    "/project/{id}/unarchive" : {
-      "delete" : {
-        "operationId" : "ProjectController_retired_6",
-        "responses" : {
-          "200" : {
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "project-controller" ]
-      },
-      "patch" : {
-        "operationId" : "ProjectController_retired_7",
-        "responses" : {
-          "200" : {
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "project-controller" ]
-      },
-      "post" : {
-        "operationId" : "ProjectController_retired_4",
-        "responses" : {
-          "200" : {
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "project-controller" ]
-      },
-      "put" : {
-        "operationId" : "ProjectController_retired_5",
-        "responses" : {
-          "200" : {
             "description" : "OK"
           }
         },
