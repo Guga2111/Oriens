@@ -29,6 +29,7 @@ public class McpFlows {
     }
     record Request(String client,String redirect,String state,Set<String> scopes,Map<String,Object> additional) {}
     public record Decision(Long version,Boolean approve,String name,Set<String> scopes,Set<Long> allowedProjectIds,Boolean allowStandaloneTasks) {}
+    @io.swagger.v3.oas.annotations.media.Schema(name = "McpAuthorizationRequest")
     public record Summary(UUID id,long version,String clientId,String clientName,Set<String> requestedScopes,Instant expiresAt) {}
     private static String cookie(HttpServletRequest request,UUID id) {
         if(request.getCookies()!=null) for(var c:request.getCookies()) if(c.getName().equals(COOKIE+"_"+id))return c.getValue();
