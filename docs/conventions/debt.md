@@ -11,11 +11,20 @@ IDOR), porque muda contrato com o front.
 |---|---|---|
 | `exception/config/GlobalExceptionHandler` + `ErrorResponse` | Formata `Instant` com padrão sem fuso: o Jackson falha ao serializar e a exceção original vaza como erro do servlet em todos os controllers legados | Alto |
 | JWT | Papel lido do *claim*: admin rebaixado mantém acesso até o token expirar; `updateUserRole` não impede remover o último admin | Médio |
-| `UserController`, `NotificationController` | Entidade JPA na resposta (`getNotifications` inclui o usuário) e `@RequestBody User`; `clearAll` responde 204 com corpo. Baseline `LEGACY` do `ControllerContractTest` | Médio (vazamento / mass assignment) |
+| `NotificationController.clearAll` | Responde 204 com corpo (`deletedCount`) | Baixo |
+| `UserController.uploadProfileAvatar` | Falha de armazenamento responde 500 com texto puro, fora do formato de erro; isenta no `ControllerContractTest` até o Problem Details (#178, G2) | Baixo |
 | `SupportTicketServiceImpl` | `getTicketsByStatus` e `getDashboardStats` carregam todos os chamados para filtrar ou calcular contagens em Java | Médio |
 | `ProjectServiceImpl` | Implementação legada sem consumidores na API. Contém consultas `findById` sem filtro por dono | Médio |
 | `application-*.properties` | `spring.jpa.open-in-view` não desligado em dev/prod | Médio (N+1 escondido) |
 | `McpP2/P3/P4PostgresTest` | Não usam `@EnabledIfEnvironmentVariable`: sem `MCP_JDBC_URL`, `./mvnw test` falha com 113 erros | Médio (suíte sempre vermelha) |
+
+**Resolvido em 2026-12-01** (tarefa #179, PRs #102 a #104): nenhum controller devolve ou recebe entidade JPA
+nem `Page`; `ControllerContractTest` falha se isso voltar. Duas **quebras intencionais de contrato**, aprovadas
+pelo COO, porque expunham dados pessoais e tarefas de outros usuários: os itens de `GET /notifications/user/{id}`
+perderam `user` (o usuário inteiro, com e-mail, telefone, role e preferências), e as respostas de usuário
+(`GET /user/{id}`, `GET /user?email=`, `PATCH /user/{id}`, `GET /user/admin/all-users` e a troca de role)
+perderam `tasks` (todas as tarefas do usuário; na lista de admin, as de todos). Os demais campos mantêm nome,
+valor e ordem. Nenhum consumidor do client ou do MCP lia esses campos.
 
 **Resolvido em 2026-11-16** (branch `fix/security-and-ui-conventions`): IDOR em `UserController`
 (perfil, preferências, avatar, exclusão e busca por e-mail), `NotificationController` e `SupportController`,

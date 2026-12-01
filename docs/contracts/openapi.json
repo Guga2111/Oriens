@@ -4522,7 +4522,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/User"
+                  "$ref" : "#/components/schemas/UserView"
                 }
               }
             },
@@ -4542,7 +4542,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/User"
+                    "$ref" : "#/components/schemas/UserView"
                   }
                 }
               }
@@ -4577,7 +4577,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/User"
+                  "$ref" : "#/components/schemas/UserView"
                 }
               }
             },
@@ -4594,7 +4594,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/User"
+                "$ref" : "#/components/schemas/Register"
               }
             }
           },
@@ -4602,13 +4602,6 @@
         },
         "responses" : {
           "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/User"
-                }
-              }
-            },
             "description" : "OK"
           }
         },
@@ -4651,7 +4644,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/User"
+                  "$ref" : "#/components/schemas/UserView"
                 }
               }
             },
@@ -4675,8 +4668,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "type" : "object",
-                "additionalProperties" : { }
+                "$ref" : "#/components/schemas/PhoneNumberChange"
               }
             }
           },
@@ -4687,7 +4679,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/User"
+                  "$ref" : "#/components/schemas/UserView"
                 }
               }
             },
@@ -6884,6 +6876,14 @@
           }
         }
       },
+      "PhoneNumberChange" : {
+        "type" : "object",
+        "properties" : {
+          "phoneNumber" : {
+            "type" : "string"
+          }
+        }
+      },
       "PlanCounts" : {
         "type" : "object",
         "properties" : {
@@ -6935,6 +6935,23 @@
           "date" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "Preferences" : {
+        "type" : "object",
+        "properties" : {
+          "notifications" : {
+            "type" : "boolean"
+          },
+          "sound" : {
+            "type" : "boolean"
+          },
+          "taskView" : {
+            "type" : "string"
+          },
+          "theme" : {
+            "type" : "string"
           }
         }
       },
@@ -7205,6 +7222,29 @@
             "format" : "date-time"
           }
         }
+      },
+      "Register" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "maxLength" : 255,
+            "minLength" : 1
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 255,
+            "minLength" : 1
+          },
+          "password" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "phoneNumber" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "name", "password" ]
       },
       "RemoveColumn" : {
         "type" : "object",
@@ -7535,84 +7575,6 @@
           }
         }
       },
-      "Task" : {
-        "type" : "object",
-        "properties" : {
-          "columnId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "completedAt" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "description" : {
-            "type" : "string"
-          },
-          "descriptionDoc" : {
-            "type" : "string"
-          },
-          "dueDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "location" : {
-            "$ref" : "#/components/schemas/Location"
-          },
-          "objectiveId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "overdueNotificationSent" : {
-            "type" : "boolean"
-          },
-          "plannedDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "position" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "priority" : {
-            "type" : "string",
-            "enum" : [ "LOW", "MEDIUM", "HIGH", "URGENT", "NONE" ]
-          },
-          "projectId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "reminderSent" : {
-            "type" : "boolean"
-          },
-          "startTime" : {
-            "type" : "string",
-            "format" : "time-local"
-          },
-          "status" : {
-            "type" : "string",
-            "enum" : [ "BACKLOG", "PENDING", "ON_DOING", "CANCELLED", "CONCLUDED" ]
-          },
-          "title" : {
-            "type" : "string"
-          },
-          "user" : {
-            "$ref" : "#/components/schemas/User"
-          },
-          "version" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        }
-      },
       "TaskCounts" : {
         "type" : "object",
         "properties" : {
@@ -7875,7 +7837,24 @@
           }
         }
       },
-      "User" : {
+      "UserPreferencesDTO" : {
+        "type" : "object",
+        "properties" : {
+          "notifications" : {
+            "type" : "boolean"
+          },
+          "sound" : {
+            "type" : "boolean"
+          },
+          "taskView" : {
+            "type" : "string"
+          },
+          "theme" : {
+            "type" : "string"
+          }
+        }
+      },
+      "UserView" : {
         "type" : "object",
         "properties" : {
           "createdAt" : {
@@ -7892,10 +7871,6 @@
           "name" : {
             "type" : "string"
           },
-          "password" : {
-            "type" : "string",
-            "writeOnly" : true
-          },
           "phoneNumber" : {
             "type" : "string"
           },
@@ -7906,49 +7881,8 @@
             "type" : "string",
             "enum" : [ "USER", "ADMIN" ]
           },
-          "tasks" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/Task"
-            },
-            "uniqueItems" : true
-          },
           "userPreferences" : {
-            "$ref" : "#/components/schemas/UserPreferences"
-          }
-        }
-      },
-      "UserPreferences" : {
-        "type" : "object",
-        "properties" : {
-          "notifications" : {
-            "type" : "boolean"
-          },
-          "sound" : {
-            "type" : "boolean"
-          },
-          "taskView" : {
-            "type" : "string"
-          },
-          "theme" : {
-            "type" : "string"
-          }
-        }
-      },
-      "UserPreferencesDTO" : {
-        "type" : "object",
-        "properties" : {
-          "notifications" : {
-            "type" : "boolean"
-          },
-          "sound" : {
-            "type" : "boolean"
-          },
-          "taskView" : {
-            "type" : "string"
-          },
-          "theme" : {
-            "type" : "string"
+            "$ref" : "#/components/schemas/Preferences"
           }
         }
       },
