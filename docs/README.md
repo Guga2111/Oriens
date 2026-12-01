@@ -42,7 +42,8 @@ da entrega segue em vigor.
 - [Política de segurança e reporte privado](../SECURITY.md), com os guias de
   [JWT e posse](conventions/backend/security.md), [uploads](guides/security-uploads.md),
   [CORS e limites de taxa](guides/security-browser-and-rate-limits.md) e
-  [segredos e logs](guides/security-secrets-and-logs.md).
+  [segredos e logs](guides/security-secrets-and-logs.md). O
+  [inventário de dados pessoais](data-inventory.md) lista dados, locais, acessos e retenção.
 
 ## Decisões e histórico
 
