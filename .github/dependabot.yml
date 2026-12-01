@@ -1,11 +1,11 @@
 version: 2
 
-# Version updates target dev. Security updates always target the default branch
-# (main), and require Dependabot alerts/security updates enabled in GitHub.
+# Trunk-based (Oriens #177): version and security updates both target main, the default
+# branch. Security updates require Dependabot alerts/security updates enabled in GitHub.
 updates:
   - package-ecosystem: maven
     directory: /apps/api
-    target-branch: dev
+    target-branch: main
     schedule:
       interval: weekly
       day: monday
@@ -20,7 +20,7 @@ updates:
 
   - package-ecosystem: npm
     directory: /apps/client
-    target-branch: dev
+    target-branch: main
     schedule:
       interval: weekly
       day: monday
@@ -35,7 +35,7 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
-    target-branch: dev
+    target-branch: main
     schedule:
       interval: weekly
       day: monday
@@ -51,7 +51,7 @@ updates:
   # Base images of the API Dockerfile, pinned by digest; Dependabot bumps tag and digest together.
   - package-ecosystem: docker
     directory: /apps/api
-    target-branch: dev
+    target-branch: main
     # Java 25 is pinned with the pom (release 25); a JDK major is its own migration.
     ignore:
       - dependency-name: eclipse-temurin
@@ -71,7 +71,7 @@ updates:
   # Images of the local Compose files (PostgreSQL de desenvolvimento), also pinned by digest.
   - package-ecosystem: docker-compose
     directory: /ops/compose
-    target-branch: dev
+    target-branch: main
     # A PostgreSQL major is a data migration (D7), not a weekly bump.
     ignore:
       - dependency-name: postgres

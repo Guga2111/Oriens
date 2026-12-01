@@ -1,10 +1,10 @@
 name: Checks
 
-# Runs on every PR to dev/main and is reused by the deploy, so what gates a merge is exactly
+# Runs on every PR to main (trunk) and is reused by the deploy, so what gates a merge is exactly
 # what gates production. No path filter: a required check must always report, even on docs-only PRs.
 on:
   pull_request:
-    branches: [dev, main, 'refac/**']
+    branches: [main]
   workflow_call:
 
 permissions:

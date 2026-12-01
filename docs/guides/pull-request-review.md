@@ -8,7 +8,7 @@ impacto persistir ou for incerto, siga as fronteiras e os chamadores afetados.
 A [política de segurança](../../SECURITY.md) reúne os guias por fronteira e
 indica o canal privado para relatar vulnerabilidades.
 Os [checks de CI](../ci-security.md) são evidência complementar. Consulte a
-[política de merge](merge-policy.md) para os checks previstos em `dev` e `main`.
+[política de merge](merge-policy.md) para os checks previstos na `main`.
 
 ## Fixar o diff
 

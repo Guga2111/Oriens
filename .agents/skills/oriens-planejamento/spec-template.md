@@ -61,15 +61,15 @@ _Os critérios de aceite ficam na descrição de cada tarefa, que começa com o 
 
 ## Fluxo de entrega
 
-- Branch base e alvo dos PRs: <`dev` | branch de integração `refac/<slug>`>. _Com
-  integração, cada tarefa parte dela e abre o PR contra ela, nunca contra `dev`._
-- Branch da tarefa: `<tipo>/<slug>-<tarefa>-<resumo>`. _Os checks do CI rodam para PRs
-  com destino `dev`, `main` ou `refac/**`._
+- Branch base e alvo dos PRs: `main`. _Cada tarefa parte da `main` e abre o PR contra ela.
+  Partes inacabadas entram desligadas por variável de ambiente ou em PRs pequenos e completos._
+- Branch da tarefa: `<tipo>/<slug>-<tarefa>-<resumo>`. _Os checks do CI rodam só para PRs
+  com destino `main`._
 - Antes de abrir o PR, rode `code-review` e `security-review` sobre o diff contra a base
   e registre o resultado na descrição, conforme `docs/guides/pull-request-review.md`.
 - Portões de aprovação: <tarefa e decisão da tabela acima, ou “nenhum”>.
-- Encerramento: <com integração, um PR leva a branch para `dev` com revisão de todo o
-  intervalo; sem integração, “cada PR vai direto para `dev`”>.
+- Encerramento: <“cada PR vai para a `main` por squash” ou a variável que liga a
+  funcionalidade>.
 
 ## Validação e evidência
 

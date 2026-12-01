@@ -1,7 +1,7 @@
 # Deploy do Oriens
 
-O [workflow Deploy](../../.github/workflows/deploy.yml) executa em pushes para
-`main` que passam pelo filtro de caminhos ou por disparo manual em `main`. Ele serializa
+O [workflow Deploy](../../.github/workflows/deploy.yml) executa em pushes para a `main`, o tronco
+([política de merge](merge-policy.md)), que passam pelo filtro de caminhos ou por disparo manual. Ele serializa
 a publicação no ambiente `production` e aguarda todos os
 [checks](../../.github/workflows/checks.yml).
 

@@ -54,7 +54,7 @@ API de teste conforme o [setup](setup.md#cliente).
 ## CI e proteção de branches
 
 O [workflow visual](../../.github/workflows/visual.yml) roda em todo PR para
-`dev` e `main`, inclusive documentação. O job publica diffs quando falha. A
+a `main`, inclusive documentação. O job publica diffs quando falha. A
 #56 deve confirmar o nome exibido, a estabilidade nas execuções remotas e o
 bloqueio de merge antes de dar o aceite da proteção. O deploy segue o workflow
 reutilizado de checks descrito no [guia de deploy](deploy.md).
