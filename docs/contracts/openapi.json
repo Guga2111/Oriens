@@ -180,7 +180,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PageEntryDTO"
+                  "$ref" : "#/components/schemas/PageResponseEntryDTO"
                 }
               }
             },
@@ -457,7 +457,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PageInvestment"
+                  "$ref" : "#/components/schemas/PageResponseInvestment"
                 }
               }
             },
@@ -576,7 +576,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PageMovement"
+                  "$ref" : "#/components/schemas/PageResponseMovement"
                 }
               }
             },
@@ -955,7 +955,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PageValuation"
+                  "$ref" : "#/components/schemas/PageResponseValuation"
                 }
               }
             },
@@ -2145,7 +2145,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PageProjectView"
+                  "$ref" : "#/components/schemas/PageResponseProjectView"
                 }
               }
             },
@@ -2280,7 +2280,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PageProjectView"
+                  "$ref" : "#/components/schemas/PageResponseProjectView"
                 }
               }
             },
@@ -3226,7 +3226,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "object"
+                  "$ref" : "#/components/schemas/Activity"
                 }
               }
             },
@@ -3296,7 +3296,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "object"
+                  "$ref" : "#/components/schemas/Finance"
                 }
               }
             },
@@ -3339,7 +3339,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "object"
+                  "$ref" : "#/components/schemas/Planning"
                 }
               }
             },
@@ -3450,7 +3450,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "object"
+                  "$ref" : "#/components/schemas/PageResponseTaskEvidence"
                 }
               }
             },
@@ -4180,7 +4180,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PageTaskView"
+                  "$ref" : "#/components/schemas/PageResponseTaskView"
                 }
               }
             },
@@ -4969,6 +4969,38 @@
   },
   "components" : {
     "schemas" : {
+      "Activity" : {
+        "type" : "object",
+        "properties" : {
+          "coverageFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "days" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DayCount"
+            }
+          },
+          "period" : {
+            "$ref" : "#/components/schemas/Period"
+          },
+          "previousDays" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DayCount"
+            }
+          },
+          "previousTotal" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "ArchiveChange" : {
         "type" : "object",
         "properties" : {
@@ -5092,6 +5124,25 @@
           },
           "visible" : {
             "$ref" : "#/components/schemas/TaskCounts"
+          }
+        }
+      },
+      "Category" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "entries" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "tagId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -5400,6 +5451,19 @@
           }
         }
       },
+      "DayCount" : {
+        "type" : "object",
+        "properties" : {
+          "completed" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
       "DayResponse" : {
         "type" : "object",
         "properties" : {
@@ -5589,6 +5653,36 @@
           "version" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }
+      },
+      "Finance" : {
+        "type" : "object",
+        "properties" : {
+          "automaticEntries" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Category"
+            }
+          },
+          "current" : {
+            "$ref" : "#/components/schemas/Money"
+          },
+          "days" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MoneyDay"
+            }
+          },
+          "period" : {
+            "$ref" : "#/components/schemas/Period"
+          },
+          "previous" : {
+            "$ref" : "#/components/schemas/Money"
           }
         }
       },
@@ -5854,6 +5948,42 @@
           }
         }
       },
+      "Money" : {
+        "type" : "object",
+        "properties" : {
+          "entries" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expenses" : {
+            "type" : "number"
+          },
+          "income" : {
+            "type" : "number"
+          },
+          "investmentTransfers" : {
+            "type" : "number"
+          },
+          "result" : {
+            "type" : "number"
+          }
+        }
+      },
+      "MoneyDay" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "expenses" : {
+            "type" : "number"
+          },
+          "income" : {
+            "type" : "number"
+          }
+        }
+      },
       "Movement" : {
         "type" : "object",
         "properties" : {
@@ -6102,6 +6232,22 @@
           }
         }
       },
+      "OverdueGroup" : {
+        "type" : "object",
+        "properties" : {
+          "projectId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "PageConnection" : {
         "type" : "object",
         "properties" : {
@@ -6125,98 +6271,6 @@
           "totalElements" : {
             "type" : "integer",
             "format" : "int64"
-          }
-        }
-      },
-      "PageEntryDTO" : {
-        "type" : "object",
-        "properties" : {
-          "content" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/EntryDTO"
-            }
-          },
-          "empty" : {
-            "type" : "boolean"
-          },
-          "first" : {
-            "type" : "boolean"
-          },
-          "last" : {
-            "type" : "boolean"
-          },
-          "number" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "numberOfElements" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "pageable" : {
-            "$ref" : "#/components/schemas/PageableObject"
-          },
-          "size" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "sort" : {
-            "$ref" : "#/components/schemas/SortObject"
-          },
-          "totalElements" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "totalPages" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        }
-      },
-      "PageInvestment" : {
-        "type" : "object",
-        "properties" : {
-          "content" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/Investment"
-            }
-          },
-          "empty" : {
-            "type" : "boolean"
-          },
-          "first" : {
-            "type" : "boolean"
-          },
-          "last" : {
-            "type" : "boolean"
-          },
-          "number" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "numberOfElements" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "pageable" : {
-            "$ref" : "#/components/schemas/PageableObject"
-          },
-          "size" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "sort" : {
-            "$ref" : "#/components/schemas/SortObject"
-          },
-          "totalElements" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "totalPages" : {
-            "type" : "integer",
-            "format" : "int32"
           }
         }
       },
@@ -6247,7 +6301,99 @@
           }
         }
       },
-      "PageMovement" : {
+      "PageResponseEntryDTO" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntryDTO"
+            }
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numberOfElements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageable" : {
+            "$ref" : "#/components/schemas/PageableView"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortView"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PageResponseInvestment" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Investment"
+            }
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numberOfElements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageable" : {
+            "$ref" : "#/components/schemas/PageableView"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortView"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PageResponseMovement" : {
         "type" : "object",
         "properties" : {
           "content" : {
@@ -6274,14 +6420,14 @@
             "format" : "int32"
           },
           "pageable" : {
-            "$ref" : "#/components/schemas/PageableObject"
+            "$ref" : "#/components/schemas/PageableView"
           },
           "size" : {
             "type" : "integer",
             "format" : "int32"
           },
           "sort" : {
-            "$ref" : "#/components/schemas/SortObject"
+            "$ref" : "#/components/schemas/SortView"
           },
           "totalElements" : {
             "type" : "integer",
@@ -6293,7 +6439,7 @@
           }
         }
       },
-      "PageProjectView" : {
+      "PageResponseProjectView" : {
         "type" : "object",
         "properties" : {
           "content" : {
@@ -6320,14 +6466,14 @@
             "format" : "int32"
           },
           "pageable" : {
-            "$ref" : "#/components/schemas/PageableObject"
+            "$ref" : "#/components/schemas/PageableView"
           },
           "size" : {
             "type" : "integer",
             "format" : "int32"
           },
           "sort" : {
-            "$ref" : "#/components/schemas/SortObject"
+            "$ref" : "#/components/schemas/SortView"
           },
           "totalElements" : {
             "type" : "integer",
@@ -6339,7 +6485,53 @@
           }
         }
       },
-      "PageTaskView" : {
+      "PageResponseTaskEvidence" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TaskEvidence"
+            }
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numberOfElements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageable" : {
+            "$ref" : "#/components/schemas/PageableView"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortView"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PageResponseTaskView" : {
         "type" : "object",
         "properties" : {
           "content" : {
@@ -6366,14 +6558,14 @@
             "format" : "int32"
           },
           "pageable" : {
-            "$ref" : "#/components/schemas/PageableObject"
+            "$ref" : "#/components/schemas/PageableView"
           },
           "size" : {
             "type" : "integer",
             "format" : "int32"
           },
           "sort" : {
-            "$ref" : "#/components/schemas/SortObject"
+            "$ref" : "#/components/schemas/SortView"
           },
           "totalElements" : {
             "type" : "integer",
@@ -6385,7 +6577,7 @@
           }
         }
       },
-      "PageValuation" : {
+      "PageResponseValuation" : {
         "type" : "object",
         "properties" : {
           "content" : {
@@ -6412,14 +6604,14 @@
             "format" : "int32"
           },
           "pageable" : {
-            "$ref" : "#/components/schemas/PageableObject"
+            "$ref" : "#/components/schemas/PageableView"
           },
           "size" : {
             "type" : "integer",
             "format" : "int32"
           },
           "sort" : {
-            "$ref" : "#/components/schemas/SortObject"
+            "$ref" : "#/components/schemas/SortView"
           },
           "totalElements" : {
             "type" : "integer",
@@ -6431,7 +6623,7 @@
           }
         }
       },
-      "PageableObject" : {
+      "PageableView" : {
         "type" : "object",
         "properties" : {
           "offset" : {
@@ -6450,7 +6642,7 @@
             "type" : "boolean"
           },
           "sort" : {
-            "$ref" : "#/components/schemas/SortObject"
+            "$ref" : "#/components/schemas/SortView"
           },
           "unpaged" : {
             "type" : "boolean"
@@ -6663,6 +6855,74 @@
           }
         },
         "required" : [ "endDate", "startDate", "version" ]
+      },
+      "Period" : {
+        "type" : "object",
+        "properties" : {
+          "endDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "partial" : {
+            "type" : "boolean"
+          },
+          "previousEndDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "previousStartDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "timezone" : {
+            "type" : "string"
+          },
+          "today" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "PlanCounts" : {
+        "type" : "object",
+        "properties" : {
+          "completed" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "planned" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "Planning" : {
+        "type" : "object",
+        "properties" : {
+          "current" : {
+            "$ref" : "#/components/schemas/PlanCounts"
+          },
+          "overdue" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "overdueByProject" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OverdueGroup"
+            }
+          },
+          "period" : {
+            "$ref" : "#/components/schemas/Period"
+          },
+          "previous" : {
+            "$ref" : "#/components/schemas/PlanCounts"
+          }
+        }
       },
       "PlanningCount" : {
         "type" : "object",
@@ -7039,7 +7299,7 @@
           }
         }
       },
-      "SortObject" : {
+      "SortView" : {
         "type" : "object",
         "properties" : {
           "empty" : {
@@ -7405,6 +7665,43 @@
           "schemaVersion" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "TaskEvidence" : {
+        "type" : "object",
+        "properties" : {
+          "completedAt" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "plannedDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "projectId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "projectImageUrl" : {
+            "type" : "string"
+          },
+          "projectTitle" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
           }
         }
       },

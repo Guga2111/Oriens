@@ -6,7 +6,7 @@ import com.oriens.oriens_api.service.InvestmentService;
 import com.oriens.oriens_api.service.WorkCreationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
+import com.oriens.oriens_api.entity.dto.PageResponse;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -21,19 +21,19 @@ public class InvestmentController {
     private final InvestmentService investments;
     private final WorkOwner owner;
 
-    @GetMapping public Page<Investment> list(Authentication auth, @PathVariable Long userId,
+    @GetMapping public PageResponse<Investment> list(Authentication auth, @PathVariable Long userId,
             @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="50") int size) {
-        return investments.page(owner.matching(auth, userId), pageable(page, size));
+        return PageResponse.of(investments.page(owner.matching(auth, userId), pageable(page, size)));
     }
     @GetMapping("/summary") public Summary summary(Authentication auth, @PathVariable Long userId) {
         return investments.summary(owner.matching(auth, userId));
     }
-    @GetMapping("/movements") public Page<Movement> movements(Authentication auth, @PathVariable Long userId,
+    @GetMapping("/movements") public PageResponse<Movement> movements(Authentication auth, @PathVariable Long userId,
             @RequestParam(required=false) Long investmentId, @RequestParam(required=false) MovementType type,
             @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate endDate,
             @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="50") int size) {
-        return investments.movements(owner.matching(auth, userId), investmentId, type, startDate, endDate, pageable(page, size));
+        return PageResponse.of(investments.movements(owner.matching(auth, userId), investmentId, type, startDate, endDate, pageable(page, size)));
     }
     @GetMapping("/{id}") public ResponseEntity<Investment> get(Authentication auth, @PathVariable Long userId, @PathVariable Long id) {
         Investment view = investments.get(owner.matching(auth, userId), id);
@@ -54,9 +54,9 @@ public class InvestmentController {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/{id}/valuations") public Page<Valuation> valuations(Authentication auth, @PathVariable Long userId, @PathVariable Long id,
+    @GetMapping("/{id}/valuations") public PageResponse<Valuation> valuations(Authentication auth, @PathVariable Long userId, @PathVariable Long id,
             @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="50") int size) {
-        return investments.valuations(owner.matching(auth, userId), id, pageable(page, size));
+        return PageResponse.of(investments.valuations(owner.matching(auth, userId), id, pageable(page, size)));
     }
     @PostMapping("/{id}/valuations") public ResponseEntity<Object> addValuation(Authentication auth, @PathVariable Long userId, @PathVariable Long id,
             @RequestHeader(value="Idempotency-Key", required=false) String key, @Valid @RequestBody ValuationInput input) {
