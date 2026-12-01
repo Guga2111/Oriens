@@ -3,6 +3,7 @@
 # (TestDatabase, D33) and every @PostgresTest class gets its own empty database migrated by Flyway.
 #
 # Usage (from anywhere):  scripts/postgres-tests.sh [TestClass ...]
+# Name classes simply (WorkApiPostgresTest), qualified, or as Class#method.
 # Without arguments it runs McpP2/P3/P4PostgresTest: the CI test-api job (./mvnw test) runs every other class,
 # so together the two jobs run each test once. Pass class names (or '*PostgresTest') to choose others.
 # Without Docker, point ORIENS_TEST_POSTGRES_URL at a loopback server (jdbc:postgresql://127.0.0.1:PORT/postgres).
@@ -18,7 +19,8 @@ rm -rf target/surefire-reports
 # A misspelled class name matches nothing and Maven still succeeds: require a report for each named class.
 for test in "${tests[@]}"; do
   [[ "$test" == *[*?!]* ]] && continue
-  if ! compgen -G "target/surefire-reports/TEST-*.${test}.xml" >/dev/null; then
+  class="${test%%#*}"; class="${class##*.}" # accepts Class, package.Class and Class#method
+  if ! compgen -G "target/surefire-reports/TEST-*.${class}.xml" >/dev/null; then
     echo "No tests ran for ${test}: check the class name." >&2
     exit 1
   fi
