@@ -39,9 +39,13 @@ case "$command:$*" in
     "docker:image inspect --format {{index .Config.Labels "*)
         if [[ "$5" == 'candidate image' ]]; then
             printf '%s' "$IMAGE_TAG"
-        else
-            [[ "$5" == 'original image' ]]
+        elif [[ "$5" == 'original image' ]]; then
+            if [[ "${MISSING_REVISION:-0}" == 1 ]]; then
+                exit 0
+            fi
             printf '%s' "${PREVIOUS_REVISION:-$PREVIOUS_TAG}"
+        else
+            exit 1
         fi
         ;;
     "docker:image inspect --format {{if .Config.Healthcheck}}"*)
@@ -318,12 +322,27 @@ class DeployTest(unittest.TestCase):
         self.assertFalse(any(" up -d" in command for command in commands))
         self.assertEqual((prior / ".env").read_text(encoding="utf-8"), "original environment")
 
+    def test_image_without_revision_label_reports_unknown(self):
+        running = self.remote / "running"
+        running.write_text("different image", encoding="utf-8")
+        result, commands = self.deploy("publish", MISSING_REVISION="1")
+        self.assertNotEqual(result.returncode, 0)
+        # `index` on a missing label is empty with exit 0, never a blank revision.
+        self.assertIn("tag latest: original image (revisão <sem imagem ou sem rótulo>)",
+                      result.stdout)
+        self.assertNotIn("(revisão )", result.stdout)
+        self.assertFalse(any(" up -d" in command for command in commands))
+
     def test_running_image_must_match_latest_to_start_replacement(self):
         running = self.remote / "running"
         running.write_text("different image", encoding="utf-8")
         result, commands = self.deploy("publish")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("imagem em execução diverge da tag latest", result.stdout)
+        self.assertIn(f"candidata:  candidate image (revisão {IMAGE_TAG})", result.stdout)
+        self.assertIn(f"tag latest: original image (revisão {PREVIOUS_TAG})", result.stdout)
+        self.assertIn("executando: different image (revisão <sem imagem ou sem rótulo>)",
+                      result.stdout)
         self.assertFalse(any(" up -d" in command for command in commands))
         self.assertEqual(running.read_text(encoding="utf-8"), "different image")
 
