@@ -324,6 +324,10 @@ class DeployTest(unittest.TestCase):
         result, commands = self.deploy("publish")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("imagem em execução diverge da tag latest", result.stdout)
+        self.assertIn(f"candidata:  candidate image (revisão {IMAGE_TAG})", result.stdout)
+        self.assertIn(f"tag latest: original image (revisão {PREVIOUS_TAG})", result.stdout)
+        self.assertIn("executando: different image (revisão <sem imagem ou sem rótulo>)",
+                      result.stdout)
         self.assertFalse(any(" up -d" in command for command in commands))
         self.assertEqual(running.read_text(encoding="utf-8"), "different image")
 

@@ -74,6 +74,13 @@ image_revision() {
     docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$1"
 }
 
+# Prints the OCI revision label of an image reference, or why it is unknown.
+# Used by the divergence guard so the log alone is enough for a diagnosis.
+revision_or_unknown() {
+    [[ -n "$1" ]] || { printf '<sem referência>'; return 0; }
+    image_revision "$1" 2>/dev/null || printf '<sem imagem ou sem rótulo>'
+}
+
 has_healthcheck() {
     [[ "$(docker image inspect --format '{{if .Config.Healthcheck}}{{index .Config.Healthcheck.Test 0}}{{end}}' "$1")" == CMD ]]
 }
@@ -118,6 +125,9 @@ previous_id=$(docker image inspect --format '{{.Id}}' oriens-api:latest 2>/dev/n
 running_id=$(docker container inspect --format '{{if .State.Running}}{{.Image}}{{end}}' oriens-api 2>/dev/null || true)
 if [[ -n "$running_id" && "$running_id" != "$previous_id" ]]; then
     echo "::error::A imagem em execução diverge da tag latest. Confira a versão ativa antes de publicar."
+    echo "candidata:  ${candidate_id} (revisão ${IMAGE_TAG})"
+    echo "tag latest: ${previous_id:-<tag ausente>} (revisão $(revision_or_unknown "$previous_id"))"
+    echo "executando: ${running_id:-<container sem imagem em execução>} (revisão $(revision_or_unknown "$running_id"))"
     exit 1
 fi
 if [[ "$ORIENS_NGINX_APPLY" == true ]]; then
