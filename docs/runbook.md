@@ -55,6 +55,17 @@ Reversão: siga [Falha e rollback](guides/deploy.md#falha-e-rollback). Aponte
 `oriens-api:latest` para o SHA anterior validado e recrie só `api` com o `.env`
 compatível. Com migração incompatível, mantenha a manutenção e corrija para frente.
 
+## Limpeza de imagens da VPS
+
+A VPS remove imagens sem uso todo dia às 00:11 UTC (`/etc/cron.d/docker-image-prune`); com `-a` o prune apaga também imagens etiquetadas sem container — `oriens-api:latest`, `oriens-api:previous` e os SHAs antigos, que o rollback e o guarda de [`scripts/deploy.sh`](../scripts/deploy.sh) precisam.
+
+| Item | Situação em 2026-12-01 |
+|---|---|
+| Arquivo canônico | [`ops/vps/docker-image-prune`](../ops/vps/docker-image-prune) — sem `-a`, remove só imagens pendentes (sem tag) |
+| Na VPS | `11 0 * * * root docker image prune -af --filter "until=24h"` — **ainda com `-a`** |
+| Troca pendente | Com aprovação do CEO: copiar o canônico para `/etc/cron.d/docker-image-prune` (root, 0644). **Nada foi alterado na VPS.** |
+| SHAs antigos | Sem `-a` acumulam; remova à mão (`docker image rm oriens-api:<sha>`), mantendo `latest` e `previous`. |
+
 ## Backups: estado em 2026-11-30
 
 | Item | Situação verificada | Fonte |
