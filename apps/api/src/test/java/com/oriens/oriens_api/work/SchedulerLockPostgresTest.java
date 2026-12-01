@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.work;
 
+import com.oriens.oriens_api.support.PostgresTest;
 import com.oriens.oriens_api.controller.scheduler.RecurringFinancialScheduler;
 import com.oriens.oriens_api.service.FileStorageProjectService;
 import com.oriens.oriens_api.service.FileStorageService;
@@ -8,7 +9,6 @@ import net.javacrumbs.shedlock.core.LockConfiguration;
 import net.javacrumbs.shedlock.provider.jdbctemplate.JdbcTemplateLockProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -39,11 +39,10 @@ import static org.mockito.Mockito.when;
 @AutoConfigureMetrics
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "JWT_SECRET=synthetic-scheduler-lock-only-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789",
-    "spring.datasource.url=${P2_JDBC_URL}", "spring.datasource.username=postgres", "spring.datasource.password=",
     "spring.jpa.hibernate.ddl-auto=validate", "management.server.port=0",
     "file.upload-dir=${java.io.tmpdir}/oriens-lock-profile", "file.upload-project-dir=${java.io.tmpdir}/oriens-lock-project"
 })
-@EnabledIfEnvironmentVariable(named = "P2_JDBC_URL", matches = "jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/oriens_(p2|mcp)_proof")
+@PostgresTest
 class SchedulerLockPostgresTest {
     private static final String JOB = "financial-recurring-entries";
 

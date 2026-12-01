@@ -1,15 +1,15 @@
 package com.oriens.oriens_api.work;
 
+import com.oriens.oriens_api.support.TestDatabase;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.*;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import static org.assertj.core.api.Assertions.*;
 
 /** V15 on accounts made before it: built at V13, then V15 runs in a schema of its own. */
-@EnabledIfEnvironmentVariable(named = "P1_JDBC_URL", matches = "jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/oriens_(p1|mcp)_proof")
 class InvestmentMigrationPostgresTest {
+    static final TestDatabase.Database DATABASE = TestDatabase.create();
     DriverManagerDataSource source;
     JdbcTemplate db;
     String schema;
@@ -20,8 +20,8 @@ class InvestmentMigrationPostgresTest {
 
     @BeforeEach void schemaAtV13() {
         schema = "v15_proof_" + System.nanoTime();
-        source = new DriverManagerDataSource(System.getenv("P1_JDBC_URL"), "postgres", "");
-        db = new JdbcTemplate(new DriverManagerDataSource(System.getenv("P1_JDBC_URL") + "?currentSchema=" + schema, "postgres", ""));
+        source = new DriverManagerDataSource(DATABASE.url(), DATABASE.username(), DATABASE.password());
+        db = new JdbcTemplate(new DriverManagerDataSource(DATABASE.url() + "?currentSchema=" + schema, DATABASE.username(), DATABASE.password()));
         flyway("13").migrate();
     }
 

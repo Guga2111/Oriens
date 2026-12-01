@@ -1,37 +1,17 @@
 #!/usr/bin/env bash
-# Runs the PostgreSQL integration tests against a disposable PostgreSQL 15 container.
-# Each test class gets its own empty database; Flyway installs the schema when the test context starts.
-# The container listens only on loopback and is removed on exit. Never point these tests at a shared DB.
+# Runs PostgreSQL integration tests through Maven. Testcontainers starts one PostgreSQL 17 container per run
+# (TestDatabase, D33) and every @PostgresTest class gets its own empty database migrated by Flyway.
 #
 # Usage (from anywhere):  scripts/postgres-tests.sh [TestClass ...]
-# Without arguments every *PostgresTest runs. Browser/client proofs keep their own opt-in variables
-# (e.g. P5_BROWSER_PROOF=1, MCP_CLIENT_PROOF=1), which pass through unchanged.
+# Without arguments it runs McpP2/P3/P4PostgresTest: the CI test-api job (./mvnw test) runs every other class,
+# so together the two jobs run each test once. Pass class names (or '*PostgresTest') to choose others.
+# Without Docker, point ORIENS_TEST_POSTGRES_URL at a loopback server (jdbc:postgresql://127.0.0.1:PORT/postgres).
+# Browser/client proofs keep their own opt-in variables (e.g. P5_BROWSER_PROOF=1, MCP_CLIENT_PROOF=1).
 set -euo pipefail
 cd "$(dirname "$0")/../apps/api"
 
 tests=("$@")
-if [ ${#tests[@]} -eq 0 ]; then
-  tests=(ProjectWorkPostgresTest WorkApiPostgresTest StatisticsPostgresTest InvestmentPostgresTest InvestmentMigrationPostgresTest
-         McpPostgresTest McpP2PostgresTest McpP3PostgresTest McpP4PostgresTest OpenInViewPostgresTest SchedulerLockPostgresTest)
-fi
-
-name="oriens-pg-tests-$(date +%s)-$$"
-docker run --detach --name "$name" --publish 127.0.0.1::5432 --tmpfs /var/lib/postgresql/data \
-  -e POSTGRES_HOST_AUTH_METHOD=trust postgres:15-alpine >/dev/null
-trap 'docker rm --force "$name" >/dev/null' EXIT
-
-for _ in $(seq 120); do
-  docker exec "$name" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
-  sleep 0.5
-done
-port=$(docker port "$name" 5432 | head -n1 | sed 's/.*://')
-
-for test in "${tests[@]}"; do
-  # The tests' safety guard only accepts loopback databases named oriens_*_proof.
-  docker exec "$name" psql -X -q -U postgres \
-    -c "DROP DATABASE IF EXISTS oriens_mcp_proof" -c "CREATE DATABASE oriens_mcp_proof"
-  url="jdbc:postgresql://127.0.0.1:${port}/oriens_mcp_proof"
-  echo "== $test"
-  P1_JDBC_URL="$url" P2_JDBC_URL="$url" MCP_JDBC_URL="$url" ./mvnw -q test -Dtest="$test"
-done
+[ ${#tests[@]} -eq 0 ] && tests=(McpP2PostgresTest McpP3PostgresTest McpP4PostgresTest)
+selection=$(IFS=,; echo "${tests[*]}")
+./mvnw -B test -Dtest="$selection" -Dsurefire.failIfNoSpecifiedTests=false
 echo "PostgreSQL tests passed: ${tests[*]}"

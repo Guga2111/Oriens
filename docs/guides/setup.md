@@ -39,14 +39,21 @@ Em `apps/api/`, use o Maven Wrapper.
 ./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-Essa execução usa H2. As três classes MCP excluídas precisam de PostgreSQL
-descartável. Na raiz, rode o script para as suítes PostgreSQL ou passe as
-classes relevantes como argumentos. O Flyway aplica o schema na inicialização.
+As classes `*PostgresTest` rodam em PostgreSQL 17 pelo Testcontainers, que
+precisa de Docker: um contêiner por execução, e cada classe ganha um banco
+vazio com o schema do Flyway (`@PostgresTest`). As demais classes ainda usam
+H2. As três classes MCP excluídas rodam pelo script, que é o que o job
+`test-postgres` do CI chama. Passe classes como argumentos para escolher outras.
 
 ```sh
 scripts/postgres-tests.sh
 scripts/postgres-tests.sh WorkApiPostgresTest
 ```
+
+Sem Docker, suba um PostgreSQL 17 em loopback e aponte
+`ORIENS_TEST_POSTGRES_URL=jdbc:postgresql://127.0.0.1:PORTA/postgres` (usuário
+`postgres`; `ORIENS_TEST_POSTGRES_USER` e `ORIENS_TEST_POSTGRES_PASSWORD`
+mudam isso). Os testes criam e usam bancos `oriens_*_proof` nesse servidor.
 
 Se a suíte H2 regravar `docs/contracts/openapi.json`, o contrato HTTP mudou.
 Confira o diff e faça commit dele junto com a mudança

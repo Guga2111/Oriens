@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.work;
 
+import com.oriens.oriens_api.support.PostgresTest;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.oriens.oriens_api.configuration.ProductClockConfiguration;
@@ -9,7 +10,6 @@ import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.repository.NotificationRepository;
 import com.oriens.oriens_api.repository.UserRepository;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -36,13 +36,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  */
 @SpringBootTest(properties = {
     "JWT_SECRET=synthetic-open-in-view-only-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789",
-    "spring.datasource.url=${P2_JDBC_URL}", "spring.datasource.username=postgres", "spring.datasource.password=",
     "spring.jpa.hibernate.ddl-auto=validate", "spring.task.scheduling.enabled=false",
     "file.upload-dir=${java.io.tmpdir}/oriens-oiv-profile", "file.upload-project-dir=${java.io.tmpdir}/oriens-oiv-project",
     "file.upload-task-dir=${java.io.tmpdir}/oriens-oiv-task"
 })
 @AutoConfigureMockMvc
-@EnabledIfEnvironmentVariable(named = "P2_JDBC_URL", matches = "jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/oriens_(p2|mcp)_proof")
+@PostgresTest
 class OpenInViewPostgresTest {
     private static final Pattern VARIABLE = Pattern.compile("\\{(\\w+)}");
 

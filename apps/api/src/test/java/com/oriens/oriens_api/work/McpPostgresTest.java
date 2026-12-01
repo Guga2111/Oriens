@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.work;
 
+import com.oriens.oriens_api.support.PostgresTest;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import tools.jackson.databind.*;
@@ -37,7 +38,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(classes=McpPostgresTest.App.class,webEnvironment=SpringBootTest.WebEnvironment.DEFINED_PORT,properties={
  "JWT_SECRET=synthetic-mcp-only-not-a-production-secret-0123456789-abcdefghijklmnopqrstuvwxyz",
- "spring.datasource.url=${MCP_JDBC_URL}","spring.datasource.username=postgres","spring.datasource.password=",
  "spring.jpa.hibernate.ddl-auto=validate","spring.jpa.open-in-view=false","spring.jpa.show-sql=false",
  "server.port=${MCP_HTTP_PORT:8764}","management.server.port=0","oriens.mcp.enabled=true","oriens.mcp.issuer=http://127.0.0.1:${MCP_HTTP_PORT:8764}","oriens.mcp.frontend=http://127.0.0.1:${MCP_FRONTEND_PORT:5173}",
  "oriens.mcp.encryption-password=synthetic-encryption-password-only-1234567890","oriens.mcp.encryption-salt=0123456789abcdef0123456789abcdef",
@@ -45,7 +45,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  "oriens.mcp.openbot-enabled=true",
  "spring.task.scheduling.enabled=false"})
 @AutoConfigureMockMvc
-@EnabledIfEnvironmentVariable(named="MCP_JDBC_URL",matches="jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/oriens_mcp_proof")
+@PostgresTest
 class McpPostgresTest {
  private static final String OPENBOT = "oriens-openbot";
  private static final String OPENBOT_CALLBACK = "http://127.0.0.1:28417/mcp-auth";
