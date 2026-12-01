@@ -1,11 +1,12 @@
+import type { Schema } from '@/api/schema';
 import type { Page, EntryDTO } from './financial';
 
 export interface Interval { startDate: string; endDate: string }
-export interface AnalysisPeriod extends Interval { previousStartDate: string; previousEndDate: string; today: string; timezone: string; partial: boolean }
-export interface DayCount { date: string; completed: number }
-export interface ActivityStreakData { today: string; days: number | null; startDate: string | null; throughDate: string | null; lowerBound: boolean; coverageFrom: string }
+export type AnalysisPeriod = Schema<'Period'>;
+export type DayCount = Schema<'DayCount'>;
+export type ActivityStreakData = Schema<'Streak'>;
 export interface ActivityData { period: AnalysisPeriod; coverageFrom: string; total: number; previousTotal: number; days: DayCount[]; previousDays: DayCount[] }
-export interface PlanCounts { planned: number; completed: number }
+export type PlanCounts = Schema<'PlanCounts'>;
 export interface PlanningData { period: AnalysisPeriod; current: PlanCounts; previous: PlanCounts; overdue: number; overdueByProject: { projectId: number | null; title: string; total: number }[] }
 export interface TaskEvidence { id: number; title: string; completedAt: string | null; plannedDate: string | null; dueDate: string | null; status: string; projectId: number | null; projectTitle: string | null; projectImageUrl?: string | null }
 export type MoneyAmount = string;

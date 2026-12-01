@@ -1,3 +1,4 @@
+import type { Schema } from '@/api/schema';
 import type { TaskLabel } from './task-label';
 import type { LocationDTO, TaskPriority, TaskStatus } from './task';
 
@@ -22,9 +23,7 @@ export interface WorkObjective {
   favorite: boolean;
   nonCancelledTasks: number | null; completedTasks: number | null; cancelledTasks: number | null;
 }
-export interface WorkColumn {
-  id: number; projectId: number; name: string; kind: TaskStatus; position: number; version: number;
-}
+export type WorkColumn = Schema<'ColumnView'>;
 export interface ProjectSummary {
   totalObjectives: number; completedObjectives: number; totalTasks: number | null;
   nonCancelledTasks: number | null; completedTasks: number | null; cancelledTasks: number | null;
@@ -44,8 +43,8 @@ export interface DayResponse {
   deadlineAttention: WorkTask[]; completed: WorkTask[];
 }
 export interface RangeResponse { startDate: string; endDate: string; timezone: string; tasks: WorkTask[] }
-export interface PlanningCount { date: string; activeCount: number; completedCount: number }
-export interface TaskCounts { totalTasks: number; nonCancelledTasks: number; completedTasks: number; cancelledTasks: number }
+export type PlanningCount = Schema<'PlanningCount'>;
+export type TaskCounts = Schema<'TaskCounts'>;
 export interface BoardResponse {
   projectId: number; projectVersion: number; filtered: boolean;
   columns: (WorkColumn & { totalCount: number; visibleCount: number })[];
@@ -54,7 +53,7 @@ export interface BoardResponse {
 export interface TaskMutation {
   task: WorkTask; affectedProjectIds: number[]; previousPlannedDate: string | null; plannedDate: string | null;
 }
-export interface TaskDeletion { id: number; affectedProjectIds: number[]; previousPlannedDate: string | null }
+export type TaskDeletion = Schema<'TaskDeletion'>;
 export interface TaskPatch {
   labelIds?: number[];
   version: number; projectVersion?: number; targetProjectVersion?: number;
@@ -65,26 +64,18 @@ export interface TaskPatch {
 }
 export type TaskCreation = Omit<TaskPatch, 'version' | 'targetProjectVersion' | 'beforeTaskId' | 'status'> & { title: string };
 
-export interface WeeklyResponse { startDate: string; endDate: string; timezone: string; completedTasks: number; totalTasks: number }
+export type WeeklyResponse = Schema<'WeeklyResponse'>;
 export type SidebarProject = Pick<WorkProject, 'id' | 'title' | 'color' | 'mode' | 'favorite' | 'archived' | 'lastAccessed' | 'version'> &
   { imageUrl?: string | null };
 
-export type ProjectActivityKind =
-  | 'PROJECT_CREATED' | 'PROJECT_UPDATED' | 'DESCRIPTION_UPDATED' | 'COVER_UPDATED'
-  | 'OBJECTIVE_CREATED' | 'OBJECTIVE_UPDATED' | 'OBJECTIVE_REMOVED'
-  | 'TASK_CREATED' | 'TASK_ADDED' | 'TASK_MOVED' | 'TASK_COMPLETED' | 'TASK_REMOVED';
-export interface ProjectActivityPage {
-  page: number;
-  hasNext: boolean;
-  actor: string;
-  items: { id: number; kind: ProjectActivityKind; occurredAt: string; subjectId: number | null; subjectTitle: string | null }[];
-}
+export type ProjectActivityPage = Schema<'ProjectActivityPage'>;
+export type ProjectActivityKind = Schema<'ProjectActivityView'>['kind'];
 
 export interface ProjectCreation {
   title: string; mode: WorkProject['mode']; description?: string | null; color?: string | null;
   objectives?: { title: string; dueDate: string | null }[];
 }
-export interface DeletionPreview { projectVersion: number; objectiveCount: number; columnCount: number; taskCount: number }
+export type DeletionPreview = Schema<'DeletionPreview'>;
 export type ProjectWrite =
   | { action: 'create'; body: ProjectCreation; key: string }
   | { action: 'metadata'; id: number; body: { version: number; title?: string; description?: string | null; color: string | null } }

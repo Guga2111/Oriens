@@ -1,3 +1,4 @@
+import type { Schema } from '@/api/schema';
 export interface McpPage<T> { items: T[]; page: number; pageSize: number; totalElements: number; hasNext: boolean }
 export interface McpProject { id: number; title: string; archived: boolean; imageUrl?: string | null }
 export interface McpConnection {
@@ -10,9 +11,7 @@ export interface McpSetup {
   client: McpClient; resource: string; issuer: string; clientId?: string;
   redirectUris: string[]; scopes: string[]; auditRetentionDays: number; registrationRequired?: boolean;
 }
-export interface McpAuthorization {
-  id: string; version: number; clientId: string; clientName: string; requestedScopes: string[]; expiresAt: string;
-}
+export type McpAuthorization = Schema<'Summary'>;
 export interface McpPermissions { scopes: string[]; allowedProjectIds: number[]; allowStandaloneTasks: boolean }
 export interface McpEvent {
   id: string; occurred_at: string; action: string; result: string; request_id: string;

@@ -55,6 +55,7 @@ outro motivo, não amplie o problema.
 | `services/settingsService.ts`, `TaskRow`, `FinancialPage`, `SignLoginPage`, contextos | `console.error` deixado no código |
 | `components/statistics/ActivityStreak.tsx` | `title=""` usado como tooltip → `Tooltip` |
 | `tsconfig.app.json` | `strict: false`, `noImplicitAny: false` |
+| `src/__tests__/` (10 arquivos, 33 erros em 2026-12-01) | Fixtures fora dos tipos; por isso o `tsc` do `lint` exclui os testes |
 | `src/__tests__/task-labels.test.tsx`, `project-detail-a9-dialogs.test.tsx` | Instáveis sob carga (timeout de 5 s) |
 
 **Resolvido em 2026-11-16** (branch `fix/security-and-ui-conventions`): regras de [ESLint](frontend/design-tokens.md#cores-só-tokens-semânticos); migração de

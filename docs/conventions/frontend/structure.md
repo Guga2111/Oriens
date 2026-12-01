@@ -14,6 +14,7 @@ src/
   pages/                  Uma por rota; compõe componentes, não contém regra de negócio extensa
   hooks/                  useWork, useStatistics, useTaskLabels…: queries, mutações e estado derivado
   services/               Chamadas HTTP (axios, `services/api.ts`); sem estado nem React
+  api/                    Tipos gerados do contrato OpenAPI (`schema.gen.ts`, não edite) e o helper `Schema`
   lib/                    Funções puras: datas, dinheiro, formatação, validação de formulário, rótulos
   types/                  Tipos dos contratos da API
   context/                Auth e Settings (estado global mínimo)
@@ -53,5 +54,8 @@ por todos. Componente nunca importa `axios` nem `services/api` diretamente.
 O `tsconfig` ainda é permissivo (`strict: false`) por histórico. **Código novo escreve como se fosse strict**:
 - Sem `any` (use `unknown` + estreitamento); sem `as` para silenciar o compilador.
 - Tipos de contrato da API em `types/` e reaproveitados (não redeclare `Task` dentro do componente).
+  Quando o schema gerado tem o mesmo formato, o tipo é um alias dele: `type TaskLabel = Schema<'LabelView'>`.
+- `npm run lint` roda o `tsc` no código de produção (`tsconfig.typecheck.json`); os testes ficam fora até
+  a [dívida de tipos](../debt.md#cliente) deles ser paga.
 - Uniões literais para estados (`'PENDING' | 'ON_DOING' | …`), não `string`.
 - Não use `!` (non-null) fora do padrão `enabled: userId !== null` + `userId!` no `queryFn`.

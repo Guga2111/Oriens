@@ -1,3 +1,4 @@
+import type { Schema } from '@/api/schema';
 /** Manual portfolio contract (`/financial/user/{userId}/investments`). Money arrives as decimal strings. */
 export type AssetClass = "FIXED_INCOME" | "STOCKS" | "REAL_ESTATE_FUNDS" | "OTHER";
 export type MovementType = "CONTRIBUTION" | "WITHDRAWAL" | "INCOME";
@@ -64,17 +65,9 @@ export interface InvestmentPatch {
   assetClass?: AssetClass;
 }
 
-export interface ValuationInput {
-  amount: number;
-  valuedOn: string;
-}
+export type ValuationInput = Schema<'ValuationInput'>;
 
-export interface MovementInput {
-  type: MovementType;
-  amount: number;
-  occurredOn: string;
-  description: string | null;
-}
+export type MovementInput = Schema<'MovementInput'>;
 
 export interface MovementFilters {
   investmentId?: number;
