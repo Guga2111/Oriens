@@ -14,6 +14,9 @@ Os endpoints do domínio work usam os contratos e envelopes abaixo. Consulte o
 - Paginação, ordenação e filtros validados no limite (`WorkPagination`, listas permitidas de `dateField`).
 - Rotas aposentadas respondem `410 CLIENT_UPGRADE_REQUIRED` (`WorkHttp.retired()`) em vez de sumir sem aviso.
 - Mudança de contrato consumido pelo front ou MCP é **aditiva**; remoção ou renome exige spec e versão.
+- O [contrato OpenAPI](../../contracts/openapi.json) sai do springdoc. `OpenApiContractTest` falha quando
+  uma rota, um campo ou um tipo muda e regrava o arquivo. Revise o diff e faça commit dele no mesmo PR.
+  O `/v3/api-docs` só existe no perfil `dev`; produção não o publica (`OpenApiProductionTest`).
 
 ❌ **Antipadrões**
 - Retornar ou receber **entidade JPA** (`ResponseEntity<User>`, `@RequestBody User`): vaza campos internos,

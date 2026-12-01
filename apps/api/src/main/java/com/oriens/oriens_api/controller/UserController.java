@@ -7,6 +7,7 @@ import com.oriens.oriens_api.exception.WorkDomainException;
 import com.oriens.oriens_api.security.WorkOwner;
 import com.oriens.oriens_api.service.FileStorageService;
 import com.oriens.oriens_api.service.UserServiceImpl;
+import io.swagger.v3.oas.annotations.Hidden;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -134,7 +135,8 @@ public class UserController {
         }
     }
 
-    // Retired: provisioning an administrator is a maintenance operation.
+    // Retired: provisioning an administrator is a maintenance operation. Denied in SecurityConfig, so not in the contract.
+    @Hidden
     @PostMapping("/init-admin")
     public ResponseEntity<?> initFirstAdmin() {
         return ResponseEntity.status(HttpStatus.GONE).build();

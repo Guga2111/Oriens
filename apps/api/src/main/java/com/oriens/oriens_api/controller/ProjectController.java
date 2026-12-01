@@ -10,6 +10,7 @@ import com.oriens.oriens_api.entity.enums.Status;
 import com.oriens.oriens_api.repository.*;
 import com.oriens.oriens_api.security.WorkOwner;
 import com.oriens.oriens_api.service.*;
+import io.swagger.v3.oas.annotations.Hidden;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.*;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -199,8 +200,11 @@ public class ProjectController {
             return project(work.setImage(user, id, version, url));
         } catch (RuntimeException e) { files.discard(filename); throw e; }
     }
+    // Retired routes answer 410 Gone and stay out of the contract.
+    @Hidden
     @RequestMapping(value={"/{id}/objective", "/{id}/objective/{index}", "/{id}/unarchive"}, method={RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH, RequestMethod.DELETE})
     public void retired() { throw WorkHttp.retired(); }
+    @Hidden
     @PutMapping("/{id}") public void retiredPut() { throw WorkHttp.retired(); }
     private ResponseEntity<BoardConfigMutation> config(Long user, Long id) {
         BoardConfigMutation result = read.config(user, id); return WorkHttp.ok(result, result.projectVersion());

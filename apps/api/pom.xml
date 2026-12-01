@@ -29,6 +29,7 @@
 	<properties>
 		<java.version>25</java.version>
 		<commonmark.version>0.33.0</commonmark.version>
+		<springdoc.version>3.2.1</springdoc.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -50,6 +51,11 @@
 			<groupId>org.commonmark</groupId>
 			<artifactId>commonmark-ext-task-list-items</artifactId>
 			<version>${commonmark.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+			<version>${springdoc.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
