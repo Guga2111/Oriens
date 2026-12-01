@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
+import { apiError } from '@/lib/api-error';
 
 /** Retain the exact payload and key for an uncertain mutation, including its original versions. */
 export function useCreationAttempt() {
@@ -17,7 +18,7 @@ export function useCreationAttempt() {
     },
     failed(error: unknown) {
       const status = isAxiosError(error) ? error.response?.status : undefined;
-      const code = isAxiosError(error) ? error.response?.data?.code : undefined;
+      const { code } = apiError(error);
       if (status && status < 500 && !['RESOURCE_GONE', 'IDEMPOTENCY_CONFLICT'].includes(code) && ![408, 425, 429].includes(status)) { attempt.current = null; setUncertain(false); }
       else setUncertain(true);
     },
