@@ -26,7 +26,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * justified below.
  *
  * <p>Limits: only methods declared on @RestController classes; only return values and @RequestBody (not
- * @ModelAttribute or @RequestPart); UNTYPED matches by method name, so an overload shares the exemption.
+ * @ModelAttribute or @RequestPart); UNTYPED matches by method name, so an overload shares the exemption; a generic
+ * permitted subtype of a sealed type is read without its type arguments (reported as untyped); interfaces and
+ * abstract classes that are not sealed are checked only through their own getters.
  */
 class ControllerContractTest {
     private static final String ROOT = "com.oriens.oriens_api";
@@ -39,7 +41,10 @@ class ControllerContractTest {
         "ProjectController#create", "ProjectController#objective", "ProjectController#column",
         "TaskController#create", "TaskLabelController#create", "WorkHomeController#create",
         // Audit rows read with JDBC into maps; no entity involved.
-        "McpController#events");
+        "McpController#events",
+        // Success is {"profileImageUrl"}; a storage failure answers a plain-text 500. Typing it would change that
+        // error body, which waits for the Problem Details change (task #178, G2).
+        "UserController#uploadProfileAvatar");
 
     /**
      * Embeddables allowed in views and commands: value objects with no identity or lazy state. Location is part of
@@ -47,23 +52,9 @@ class ControllerContractTest {
      */
     private static final Set<Class<?>> VALUE_EMBEDDABLES = Set.of(com.oriens.oriens_api.entity.embeddable.Location.class);
 
-    /** Legacy endpoints still exposing entities (debt.md). Each later slice of task #179 removes its entries. */
-    private static final Set<String> LEGACY = Set.of(
-        "NotificationController#getNotifications returns Notification",
-        "UserController#getUserById returns User",
-        "UserController#updatePhoneNumber returns User",
-        "UserController#updatePhoneNumber receives untyped",
-        "UserController#getUserByEmail returns User",
-        "UserController#saveUser returns User",
-        "UserController#saveUser receives User",
-        "UserController#getAllUsers returns User",
-        "UserController#updateUserRole returns User",
-        "UserController#uploadProfileAvatar returns untyped",
-        "UserController#initFirstAdmin returns untyped");
-
     @Test
     void controllersNeitherExposeNorReceiveEntitiesOrPages() throws Exception {
-        assertThat(violations()).containsExactlyInAnyOrderElementsOf(LEGACY);
+        assertThat(violations()).isEmpty();
     }
 
     @Test

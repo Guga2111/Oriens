@@ -1,13 +1,16 @@
 package com.oriens.oriens_api.controller;
 
 import com.oriens.oriens_api.entity.User;
+import com.oriens.oriens_api.entity.dto.UserCommands;
 import com.oriens.oriens_api.entity.dto.UserPreferencesDTO;
+import com.oriens.oriens_api.entity.dto.UserView;
 import com.oriens.oriens_api.entity.enums.UserRole;
 import com.oriens.oriens_api.exception.WorkDomainException;
 import com.oriens.oriens_api.security.WorkOwner;
 import com.oriens.oriens_api.service.FileStorageService;
 import com.oriens.oriens_api.service.UserServiceImpl;
 import io.swagger.v3.oas.annotations.Hidden;
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,31 +35,31 @@ public class UserController {
     private final WorkOwner owner;
 
     @GetMapping("/{id}")
-    public ResponseEntity<User> getUserById (Authentication auth, @PathVariable Long id) {
-        return new ResponseEntity<>(userService.getUser(owner.matching(auth, id)), HttpStatus.OK);
+    public ResponseEntity<UserView> getUserById (Authentication auth, @PathVariable Long id) {
+        return new ResponseEntity<>(UserView.of(userService.getUser(owner.matching(auth, id))), HttpStatus.OK);
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<User> updatePhoneNumber(Authentication auth, @PathVariable Long id, @RequestBody Map<String, Object> body) {
+    public ResponseEntity<UserView> updatePhoneNumber(Authentication auth, @PathVariable Long id, @RequestBody UserCommands.PhoneNumberChange body) {
         Long ownerId = owner.matching(auth, id);
-        if (!body.containsKey("phoneNumber")) {
+        if (!body.has("phoneNumber")) {
             return ResponseEntity.badRequest().build();
         }
-        Object value = body.get("phoneNumber");
-        if (value != null && (!(value instanceof String phone) || !phone.matches("\\+[1-9][0-9]{1,14}"))) {
+        String value = body.getPhoneNumber();
+        if (value != null && !value.matches("\\+[1-9][0-9]{1,14}")) {
             return ResponseEntity.badRequest().build();
         }
-        return ResponseEntity.ok(userService.updatePhoneNumber(ownerId, (String) value));
+        return ResponseEntity.ok(UserView.of(userService.updatePhoneNumber(ownerId, value)));
     }
 
     // Only resolves the caller's own account: looking up other users by e-mail would allow enumeration.
     @GetMapping
-    public ResponseEntity<User> getUserByEmail (Authentication auth, @RequestParam String email) {
+    public ResponseEntity<UserView> getUserByEmail (Authentication auth, @RequestParam String email) {
         User user = userService.getUser(owner.id(auth));
         if (!user.getEmail().equalsIgnoreCase(email.trim())) {
             throw new WorkDomainException("NOT_FOUND", null, "Recurso não encontrado.");
         }
-        return new ResponseEntity<>(user, HttpStatus.OK);
+        return new ResponseEntity<>(UserView.of(user), HttpStatus.OK);
     }
 
     @GetMapping("/{id}/preferences")
@@ -70,12 +73,12 @@ public class UserController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<User> saveUser (@RequestBody User user) {
+    public ResponseEntity<Void> saveUser (@Valid @RequestBody UserCommands.Register user) {
         User registration = new User();
-        registration.setName(user.getName());
-        registration.setEmail(user.getEmail());
-        registration.setPassword(user.getPassword());
-        registration.setPhoneNumber(user.getPhoneNumber());
+        registration.setName(user.name());
+        registration.setEmail(user.email());
+        registration.setPassword(user.password());
+        registration.setPhoneNumber(user.phoneNumber());
         userService.saveUser(registration);
         return new ResponseEntity<>(HttpStatus.CREATED);
     }
@@ -116,19 +119,19 @@ public class UserController {
     // Admin endpoints
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/admin/all-users")
-    public ResponseEntity<List<User>> getAllUsers () {
-        List<User> users = userService.getUsers();
+    public ResponseEntity<List<UserView>> getAllUsers () {
+        List<UserView> users = userService.getUsers().stream().map(UserView::of).toList();
         return new ResponseEntity<>(users, HttpStatus.OK);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/admin/{userId}/role/{role}")
-    public ResponseEntity<User> updateUserRole (
+    public ResponseEntity<UserView> updateUserRole (
             @PathVariable Long userId,
             @PathVariable String role) {
         try {
             UserRole userRole = UserRole.valueOf(role.toUpperCase());
-            User updatedUser = userService.updateUserRole(userId, userRole);
+            UserView updatedUser = UserView.of(userService.updateUserRole(userId, userRole));
             return new ResponseEntity<>(updatedUser, HttpStatus.OK);
         } catch (IllegalArgumentException e) {
             return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
@@ -138,7 +141,7 @@ public class UserController {
     // Retired: provisioning an administrator is a maintenance operation. Denied in SecurityConfig, so not in the contract.
     @Hidden
     @PostMapping("/init-admin")
-    public ResponseEntity<?> initFirstAdmin() {
+    public ResponseEntity<Void> initFirstAdmin() {
         return ResponseEntity.status(HttpStatus.GONE).build();
     }
 
