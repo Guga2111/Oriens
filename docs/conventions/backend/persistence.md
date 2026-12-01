@@ -26,9 +26,9 @@ laço explícito ou por *lazy loading* de associação). 50 tarefas viram 51+ id
    que valida `size` (1–100), restringe `sortBy` a campos permitidos e adiciona `id` como desempate estável.
 8. **Filtros opcionais em JPQL** seguem o padrão `(:param is null or …)` com `cast(:param as …)` quando o
    tipo for ambíguo no PostgreSQL. Nada de concatenar strings para montar consulta.
-9. **Sem `open-in-view`.** Os testes de integração rodam com `spring.jpa.open-in-view=false`; código novo
-   não pode depender de *lazy loading* fora da transação do serviço. (A configuração de produção ainda
-   usa o padrão do Spring — consulte a [dívida conhecida](../debt.md#api).)
+9. **Sem `open-in-view`.** `spring.jpa.open-in-view=false` vale em todos os perfis (`application.properties`);
+   código não pode depender de *lazy loading* fora da transação do serviço. `OpenInViewPostgresTest` chama
+   todas as rotas GET do contrato com dados reais e falha se alguma responder 500.
 
 ### Exemplos
 
