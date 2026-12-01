@@ -91,10 +91,11 @@ public class McpSecurity {
                 }catch(com.oriens.oriens_api.exception.WorkDomainException ex){response.setStatus(ex.getCode().equals("RATE_LIMITED")?429:400);}
             }));
         // Resource indicators must match the single configured MCP audience. No untrusted Host-derived URLs.
-        // Runs right after the header writer so early rejections also carry the anti-framing headers.
+        // Runs right after the header writer so early rejections also carry the anti-framing headers. A CORS
+        // preflight carries no form parameters: it goes on to the CORS filter, which answers it or refuses the origin.
         http.addFilterAfter(new OncePerRequestFilter(){
             protected void doFilterInternal(HttpServletRequest request,HttpServletResponse response,FilterChain chain)throws ServletException,IOException{
-                if(request.getRequestURI().equals("/oauth2/token")) {
+                if(request.getRequestURI().equals("/oauth2/token")&&!org.springframework.web.cors.CorsUtils.isPreFlightRequest(request)) {
                     var resources=request.getParameterValues("resource");
                     if(resources==null||resources.length!=1||!props.resource().equals(resources[0])) {
                         response.setStatus(400);response.setContentType("application/json");response.getWriter().write("{\"error\":\"invalid_target\"}");return;
