@@ -31,6 +31,7 @@ import { CreateEntryDialog } from "@/components/financial/CreateEntryDialog";
 import { EditEntryDialog } from "@/components/financial/EditEntryDialog";
 import { TagManagementDialog } from "@/components/financial/TagManagementDialog";
 import { RecurringManagementDialog } from "@/components/financial/RecurringManagementDialog";
+import { apiError } from "@/lib/api-error";
 
 const HISTORY_PAGE_SIZE = 20;
 
@@ -98,7 +99,7 @@ export default function FinancialEntriesPage() {
         if (requestId !== tableRequestId.current) return;
         toast.error("Erro ao carregar histórico", {
           description:
-            error.response?.data?.message ||
+            apiError(error).message ||
             "Não foi possível carregar o histórico.",
         });
       } finally {
