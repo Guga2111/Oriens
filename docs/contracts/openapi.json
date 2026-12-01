@@ -211,7 +211,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/Input"
+                "$ref" : "#/components/schemas/FinancialEntryInput"
               }
             }
           },
@@ -401,7 +401,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/Input"
+                "$ref" : "#/components/schemas/FinancialEntryInput"
               }
             }
           },
@@ -603,7 +603,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Summary"
+                  "$ref" : "#/components/schemas/InvestmentSummary"
                 }
               }
             },
@@ -724,7 +724,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/Patch"
+                "$ref" : "#/components/schemas/InvestmentPatch"
               }
             }
           },
@@ -1392,7 +1392,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Summary"
+                  "$ref" : "#/components/schemas/HabitSummary"
                 }
               }
             },
@@ -1423,7 +1423,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/Input"
+                "$ref" : "#/components/schemas/HabitInput"
               }
             }
           },
@@ -1649,7 +1649,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Summary"
+                  "$ref" : "#/components/schemas/McpAuthorizationRequest"
                 }
               }
             },
@@ -1777,7 +1777,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/Patch"
+                "$ref" : "#/components/schemas/McpConnectionPatch"
               }
             }
           },
@@ -5149,6 +5149,22 @@
           }
         }
       },
+      "ClassTotal" : {
+        "type" : "object",
+        "properties" : {
+          "assetClass" : {
+            "type" : "string",
+            "enum" : [ "FIXED_INCOME", "STOCKS", "REAL_ESTATE_FUNDS", "OTHER" ]
+          },
+          "investments" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "total" : {
+            "type" : "number"
+          }
+        }
+      },
       "ColumnLink" : {
         "type" : "object",
         "properties" : {
@@ -5678,6 +5694,42 @@
           }
         }
       },
+      "FinancialEntryInput" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "number",
+            "maximum" : 9.99999999999E9,
+            "minimum" : -9.99999999999E9
+          },
+          "description" : {
+            "type" : "string",
+            "maxLength" : 255,
+            "minLength" : 0
+          },
+          "entryDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "isRecurring" : {
+            "type" : "boolean"
+          },
+          "recurrenceEndDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "recurrencePattern" : {
+            "type" : "string",
+            "enum" : [ "DAILY", "WEEKLY", "BIWEEKLY", "MONTHLY", "QUARTERLY", "SEMIANNUALLY", "YEARLY" ]
+          },
+          "tagId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        },
+        "required" : [ "amount", "entryDate", "isRecurring", "tagId" ]
+      },
       "Habit" : {
         "type" : "object",
         "properties" : {
@@ -5744,41 +5796,85 @@
           }
         }
       },
-      "Input" : {
+      "HabitInput" : {
         "type" : "object",
         "properties" : {
-          "amount" : {
-            "type" : "number",
-            "maximum" : 9.99999999999E9,
-            "minimum" : -9.99999999999E9
-          },
-          "description" : {
+          "endDate" : {
             "type" : "string",
-            "maxLength" : 255,
+            "format" : "date"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
             "minLength" : 0
           },
-          "entryDate" : {
+          "startDate" : {
             "type" : "string",
             "format" : "date"
           },
-          "isRecurring" : {
-            "type" : "boolean"
+          "weekdays" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32",
+              "maximum" : 7,
+              "minimum" : 1
+            }
           },
-          "recurrenceEndDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "recurrencePattern" : {
-            "type" : "string",
-            "enum" : [ "DAILY", "WEEKLY", "BIWEEKLY", "MONTHLY", "QUARTERLY", "SEMIANNUALLY", "YEARLY" ]
-          },
-          "tagId" : {
+          "weeklyTarget" : {
             "type" : "integer",
-            "format" : "int64",
-            "exclusiveMinimum" : 0
+            "format" : "int32",
+            "maximum" : 7,
+            "minimum" : 1
           }
         },
-        "required" : [ "amount", "entryDate", "isRecurring", "tagId" ]
+        "required" : [ "name", "startDate" ]
+      },
+      "HabitSummary" : {
+        "type" : "object",
+        "properties" : {
+          "completed" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "coverageFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "days" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DayCount"
+            }
+          },
+          "expected" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "habits" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Habit"
+            }
+          },
+          "period" : {
+            "$ref" : "#/components/schemas/Period"
+          },
+          "previousCompleted" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "previousDays" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DayCount"
+            }
+          },
+          "previousExpected" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
       },
       "Investment" : {
         "type" : "object",
@@ -5811,6 +5907,48 @@
           "version" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }
+      },
+      "InvestmentPatch" : {
+        "type" : "object",
+        "properties" : {
+          "assetClass" : {
+            "type" : "string",
+            "enum" : [ "FIXED_INCOME", "STOCKS", "REAL_ESTATE_FUNDS", "OTHER" ]
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          }
+        }
+      },
+      "InvestmentSummary" : {
+        "type" : "object",
+        "properties" : {
+          "composition" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ClassTotal"
+            }
+          },
+          "covered" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "incomeReceived" : {
+            "type" : "number"
+          },
+          "investments" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "netContributions" : {
+            "type" : "number"
+          },
+          "total" : {
+            "type" : "number"
           }
         }
       },
@@ -5924,6 +6062,66 @@
           "longitude" : {
             "type" : "number",
             "format" : "double"
+          }
+        }
+      },
+      "McpAuthorizationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "clientId" : {
+            "type" : "string"
+          },
+          "clientName" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "requestedScopes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            },
+            "uniqueItems" : true
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "McpConnectionPatch" : {
+        "type" : "object",
+        "properties" : {
+          "allowStandaloneTasks" : {
+            "type" : "boolean"
+          },
+          "allowedProjectIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            },
+            "uniqueItems" : true
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "scopes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            },
+            "uniqueItems" : true
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -6635,36 +6833,6 @@
           },
           "unpaged" : {
             "type" : "boolean"
-          }
-        }
-      },
-      "Patch" : {
-        "type" : "object",
-        "properties" : {
-          "allowStandaloneTasks" : {
-            "type" : "boolean"
-          },
-          "allowedProjectIds" : {
-            "type" : "array",
-            "items" : {
-              "type" : "integer",
-              "format" : "int64"
-            },
-            "uniqueItems" : true
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "scopes" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
-            },
-            "uniqueItems" : true
-          },
-          "version" : {
-            "type" : "integer",
-            "format" : "int64"
           }
         }
       },
@@ -7386,36 +7554,6 @@
           "today" : {
             "type" : "string",
             "format" : "date"
-          }
-        }
-      },
-      "Summary" : {
-        "type" : "object",
-        "properties" : {
-          "clientId" : {
-            "type" : "string"
-          },
-          "clientName" : {
-            "type" : "string"
-          },
-          "expiresAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "requestedScopes" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
-            },
-            "uniqueItems" : true
-          },
-          "version" : {
-            "type" : "integer",
-            "format" : "int64"
           }
         }
       },

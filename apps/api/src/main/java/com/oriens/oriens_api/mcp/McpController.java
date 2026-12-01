@@ -33,6 +33,7 @@ public class McpController {
     public McpStore.Page<McpStore.Connection> list(Authentication auth,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int pageSize){return store.list(owner.id(auth),page,pageSize);}
     @GetMapping("/integrations/mcp/connections/{id}")
     public McpStore.Connection detail(Authentication auth,@PathVariable UUID id){return store.owned(owner.id(auth),id,false);}
+    @io.swagger.v3.oas.annotations.media.Schema(name = "McpConnectionPatch")
     public static class Patch {
         private Long version;private String name;private Set<String> scopes;private Set<Long> allowedProjectIds;private Boolean allowStandaloneTasks;
         public Long getVersion(){return version;}public void setVersion(Long v){version=v;}
