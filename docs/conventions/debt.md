@@ -11,7 +11,7 @@ IDOR), porque muda contrato com o front.
 |---|---|---|
 | `exception/config/GlobalExceptionHandler` + `ErrorResponse` | Formata `Instant` com padrão sem fuso: o Jackson falha ao serializar e a exceção original vaza como erro do servlet em todos os controllers legados | Alto |
 | JWT | Papel lido do *claim*: admin rebaixado mantém acesso até o token expirar; `updateUserRole` não impede remover o último admin | Médio |
-| `UserController`, `NotificationController`, `SupportController` | Entidade JPA na resposta e `@RequestBody User`/`SupportTicketDTO` sem validação; `clearAll` responde 204 com corpo | Médio (vazamento / mass assignment) |
+| `UserController`, `NotificationController` | Entidade JPA na resposta (`getNotifications` inclui o usuário) e `@RequestBody User`; `clearAll` responde 204 com corpo. Baseline `LEGACY` do `ControllerContractTest` | Médio (vazamento / mass assignment) |
 | `SupportTicketServiceImpl` | `getTicketsByStatus` e `getDashboardStats` carregam todos os chamados para filtrar ou calcular contagens em Java | Médio |
 | `ProjectServiceImpl` | Implementação legada sem consumidores na API. Contém consultas `findById` sem filtro por dono | Médio |
 | `application-*.properties` | `spring.jpa.open-in-view` não desligado em dev/prod | Médio (N+1 escondido) |

@@ -50,16 +50,6 @@ class ControllerContractTest {
     /** Legacy endpoints still exposing entities (debt.md). Each later slice of task #179 removes its entries. */
     private static final Set<String> LEGACY = Set.of(
         "NotificationController#getNotifications returns Notification",
-        "SupportController#createSupportTicket returns SupportTicket",
-        "SupportController#getTicketById returns SupportTicket",
-        "SupportController#getUserTickets returns SupportTicket",
-        "SupportController#getUserTicketsByStatus returns SupportTicket",
-        "SupportController#updateTicketStatus returns SupportTicket",
-        "SupportController#updateTicketPriority returns SupportTicket",
-        "SupportController#getAllTickets returns SupportTicket",
-        "SupportController#getAllTicketsAdmin returns SupportTicket",
-        "SupportController#getTicketsByStatusAdmin returns SupportTicket",
-        "TagController#createTag returns Tag",
         "UserController#getUserById returns User",
         "UserController#updatePhoneNumber returns User",
         "UserController#updatePhoneNumber receives untyped",

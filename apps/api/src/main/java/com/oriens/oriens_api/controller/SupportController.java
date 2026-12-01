@@ -1,11 +1,12 @@
 package com.oriens.oriens_api.controller;
 
-import com.oriens.oriens_api.entity.SupportTicket;
 import com.oriens.oriens_api.entity.dto.SupportDashboardStatsDTO;
 import com.oriens.oriens_api.entity.dto.SupportTicketDTO;
+import com.oriens.oriens_api.entity.dto.SupportTicketView;
 import com.oriens.oriens_api.entity.enums.TicketStatus;
 import com.oriens.oriens_api.security.WorkOwner;
 import com.oriens.oriens_api.service.SupportTicketService;
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,60 +25,60 @@ public class SupportController {
     private final WorkOwner owner;
 
     @PostMapping("/user/{userId}/ticket")
-    public ResponseEntity<SupportTicket> createSupportTicket(
+    public ResponseEntity<SupportTicketView> createSupportTicket(
             Authentication auth,
             @PathVariable Long userId,
-            @RequestBody SupportTicketDTO supportTicketDTO) {
+            @Valid @RequestBody SupportTicketDTO supportTicketDTO) {
         Long ownerId = owner.matching(auth, userId);
-        SupportTicket ticket = supportTicketService.createTicket(ownerId, supportTicketDTO);
+        SupportTicketView ticket = SupportTicketView.of(supportTicketService.createTicket(ownerId, supportTicketDTO));
         return new ResponseEntity<>(ticket, HttpStatus.CREATED);
     }
 
     @GetMapping("/ticket/{ticketId}")
-    public ResponseEntity<SupportTicket> getTicketById(Authentication auth, @PathVariable Long ticketId) {
-        SupportTicket ticket = supportTicketService.getTicketById(owner.id(auth), ticketId);
+    public ResponseEntity<SupportTicketView> getTicketById(Authentication auth, @PathVariable Long ticketId) {
+        SupportTicketView ticket = SupportTicketView.of(supportTicketService.getTicketById(owner.id(auth), ticketId));
         return new ResponseEntity<>(ticket, HttpStatus.OK);
     }
 
     @GetMapping("/user/{userId}/tickets")
-    public ResponseEntity<List<SupportTicket>> getUserTickets(Authentication auth, @PathVariable Long userId) {
+    public ResponseEntity<List<SupportTicketView>> getUserTickets(Authentication auth, @PathVariable Long userId) {
         Long ownerId = owner.matching(auth, userId);
-        List<SupportTicket> tickets = supportTicketService.getTicketsByUserId(ownerId);
+        List<SupportTicketView> tickets = supportTicketService.getTicketsByUserId(ownerId).stream().map(SupportTicketView::of).toList();
         return new ResponseEntity<>(tickets, HttpStatus.OK);
     }
 
     @GetMapping("/user/{userId}/tickets/status/{status}")
-    public ResponseEntity<List<SupportTicket>> getUserTicketsByStatus(
+    public ResponseEntity<List<SupportTicketView>> getUserTicketsByStatus(
             Authentication auth,
             @PathVariable Long userId,
             @PathVariable TicketStatus status) {
         Long ownerId = owner.matching(auth, userId);
-        List<SupportTicket> tickets = supportTicketService.getTicketsByUserIdAndStatus(ownerId, status);
+        List<SupportTicketView> tickets = supportTicketService.getTicketsByUserIdAndStatus(ownerId, status).stream().map(SupportTicketView::of).toList();
         return new ResponseEntity<>(tickets, HttpStatus.OK);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/ticket/{ticketId}/status")
-    public ResponseEntity<SupportTicket> updateTicketStatus(
+    public ResponseEntity<SupportTicketView> updateTicketStatus(
             @PathVariable Long ticketId,
             @RequestParam TicketStatus status) {
-        SupportTicket ticket = supportTicketService.updateTicketStatus(ticketId, status);
+        SupportTicketView ticket = SupportTicketView.of(supportTicketService.updateTicketStatus(ticketId, status));
         return new ResponseEntity<>(ticket, HttpStatus.OK);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/ticket/{ticketId}/priority")
-    public ResponseEntity<SupportTicket> updateTicketPriority(
+    public ResponseEntity<SupportTicketView> updateTicketPriority(
             @PathVariable Long ticketId,
             @RequestParam Integer priority) {
-        SupportTicket ticket = supportTicketService.updateTicketPriority(ticketId, priority);
+        SupportTicketView ticket = SupportTicketView.of(supportTicketService.updateTicketPriority(ticketId, priority));
         return new ResponseEntity<>(ticket, HttpStatus.OK);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/tickets/admin")
-    public ResponseEntity<List<SupportTicket>> getAllTickets() {
-        List<SupportTicket> tickets = supportTicketService.getAllTickets();
+    public ResponseEntity<List<SupportTicketView>> getAllTickets() {
+        List<SupportTicketView> tickets = supportTicketService.getAllTickets().stream().map(SupportTicketView::of).toList();
         return new ResponseEntity<>(tickets, HttpStatus.OK);
     }
 
@@ -91,15 +92,15 @@ public class SupportController {
     // Admin endpoints
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/admin/tickets")
-    public ResponseEntity<List<SupportTicket>> getAllTicketsAdmin() {
-        List<SupportTicket> tickets = supportTicketService.getAllTickets();
+    public ResponseEntity<List<SupportTicketView>> getAllTicketsAdmin() {
+        List<SupportTicketView> tickets = supportTicketService.getAllTickets().stream().map(SupportTicketView::of).toList();
         return new ResponseEntity<>(tickets, HttpStatus.OK);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/admin/tickets/status/{status}")
-    public ResponseEntity<List<SupportTicket>> getTicketsByStatusAdmin(@PathVariable TicketStatus status) {
-        List<SupportTicket> tickets = supportTicketService.getTicketsByStatus(status);
+    public ResponseEntity<List<SupportTicketView>> getTicketsByStatusAdmin(@PathVariable TicketStatus status) {
+        List<SupportTicketView> tickets = supportTicketService.getTicketsByStatus(status).stream().map(SupportTicketView::of).toList();
         return new ResponseEntity<>(tickets, HttpStatus.OK);
     }
 
