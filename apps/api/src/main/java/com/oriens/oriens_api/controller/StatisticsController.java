@@ -1,6 +1,8 @@
 package com.oriens.oriens_api.controller;
 
+import com.oriens.oriens_api.entity.dto.PageResponse;
 import com.oriens.oriens_api.entity.dto.statistics.StatisticsDashboardDTO;
+import com.oriens.oriens_api.entity.dto.statistics.StatisticsViews;
 import com.oriens.oriens_api.service.StatisticsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -27,25 +29,25 @@ public class StatisticsController {
     }
 
     @GetMapping("/user/{userId}/activity")
-    public Object activity(org.springframework.security.core.Authentication auth, @PathVariable Long userId,
+    public StatisticsViews.Activity activity(org.springframework.security.core.Authentication auth, @PathVariable Long userId,
             @org.springframework.web.bind.annotation.RequestParam @org.springframework.format.annotation.DateTimeFormat(iso=org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate startDate,
             @org.springframework.web.bind.annotation.RequestParam @org.springframework.format.annotation.DateTimeFormat(iso=org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate endDate) {
         return read.activity(owner.matching(auth,userId),startDate,endDate);
     }
     @GetMapping("/user/{userId}/planning")
-    public Object planning(org.springframework.security.core.Authentication auth, @PathVariable Long userId,
+    public StatisticsViews.Planning planning(org.springframework.security.core.Authentication auth, @PathVariable Long userId,
             @org.springframework.web.bind.annotation.RequestParam @org.springframework.format.annotation.DateTimeFormat(iso=org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate startDate,
             @org.springframework.web.bind.annotation.RequestParam @org.springframework.format.annotation.DateTimeFormat(iso=org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate endDate) {
         return read.planning(owner.matching(auth,userId),startDate,endDate);
     }
     @GetMapping("/user/{userId}/finance")
-    public Object finance(org.springframework.security.core.Authentication auth, @PathVariable Long userId,
+    public StatisticsViews.Finance finance(org.springframework.security.core.Authentication auth, @PathVariable Long userId,
             @org.springframework.web.bind.annotation.RequestParam @org.springframework.format.annotation.DateTimeFormat(iso=org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate startDate,
             @org.springframework.web.bind.annotation.RequestParam @org.springframework.format.annotation.DateTimeFormat(iso=org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate endDate) {
         return finance.summary(owner.matching(auth,userId),startDate,endDate);
     }
     @GetMapping("/user/{userId}/tasks")
-    public Object tasks(org.springframework.security.core.Authentication auth, @PathVariable Long userId,
+    public PageResponse<StatisticsViews.TaskEvidence> tasks(org.springframework.security.core.Authentication auth, @PathVariable Long userId,
             @org.springframework.web.bind.annotation.RequestParam String kind,
             @org.springframework.web.bind.annotation.RequestParam @org.springframework.format.annotation.DateTimeFormat(iso=org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate startDate,
             @org.springframework.web.bind.annotation.RequestParam @org.springframework.format.annotation.DateTimeFormat(iso=org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate endDate,
@@ -53,7 +55,7 @@ public class StatisticsController {
             @org.springframework.web.bind.annotation.RequestParam(defaultValue="false") boolean unassigned,
             @org.springframework.web.bind.annotation.RequestParam(defaultValue="0") int page,
             @org.springframework.web.bind.annotation.RequestParam(defaultValue="20") int size) {
-        return read.evidence(owner.matching(auth,userId),kind,startDate,endDate,projectId,unassigned,page,size);
+        return PageResponse.of(read.evidence(owner.matching(auth,userId),kind,startDate,endDate,projectId,unassigned,page,size));
     }
 
     @GetMapping("/user/{userId}/dashboard")

@@ -1,6 +1,7 @@
 package com.oriens.oriens_api.controller;
 
 import com.oriens.oriens_api.entity.*;
+import com.oriens.oriens_api.entity.dto.PageResponse;
 import com.oriens.oriens_api.entity.dto.work.*;
 import com.oriens.oriens_api.entity.dto.work.WorkCommands.*;
 import com.oriens.oriens_api.entity.dto.work.WorkResponses.*;
@@ -44,7 +45,7 @@ public class ProjectController {
 
     @GetMapping({"/user/{userId}", "/user/{userId}/all"})
     @Transactional(readOnly = true)
-    public Page<ProjectView> list(Authentication auth, @PathVariable Long userId,
+    public PageResponse<ProjectView> list(Authentication auth, @PathVariable Long userId,
             @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="20") int size,
             @RequestParam(defaultValue="id") String sortBy, @RequestParam(defaultValue="DESC") Sort.Direction direction,
             @RequestParam(defaultValue="false") boolean includeArchived, @RequestParam(required=false) String search,
@@ -52,7 +53,7 @@ public class ProjectController {
         Long user = owner.matching(auth, userId);
         Page<Project> result = projects.findAllFiltered(user, includeArchived, search, favorite, mode, WorkPagination.of(page, size, sortBy, direction,
             "id", "title", "description", "lastAccessed", "favorite", "archived"));
-        return new PageImpl<>(read.projectViews(user, result.getContent(), false), result.getPageable(), result.getTotalElements());
+        return PageResponse.of(read.projectViews(user, result.getContent(), false), result.getPageable(), result.getTotalElements());
     }
     @GetMapping("/user/{userId}/summary")
     public ProjectTotals summary(Authentication auth, @PathVariable Long userId) {

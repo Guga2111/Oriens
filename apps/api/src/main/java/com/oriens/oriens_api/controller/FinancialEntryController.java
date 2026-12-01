@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.controller;
 
+import com.oriens.oriens_api.entity.dto.PageResponse;
 import com.oriens.oriens_api.entity.dto.financial.EntryDTO;
 import com.oriens.oriens_api.entity.dto.financial.FinancialCommands.*;
 import com.oriens.oriens_api.service.FinancialEntryServiceImpl;
@@ -40,7 +41,7 @@ public class FinancialEntryController {
     }
 
     @GetMapping("/user/{userId}/entries")
-    public ResponseEntity<Page<EntryDTO>> getAllEntries(
+    public ResponseEntity<PageResponse<EntryDTO>> getAllEntries(
             org.springframework.security.core.Authentication auth, @PathVariable Long userId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
@@ -60,7 +61,7 @@ public class FinancialEntryController {
         Pageable pageable=WorkPagination.of(page,size,sortBy,sortDirection,500,"id","entryDate","amount","description","createdAt","updatedAt");
         Page<EntryDTO> entries=financialEntryService.filtered(userId,startDate,endDate,tagId,search,pageable);
 
-        return ResponseEntity.ok(entries);
+        return ResponseEntity.ok(PageResponse.of(entries));
     }
 
     @PutMapping("/user/{userId}/entries/{id}")
