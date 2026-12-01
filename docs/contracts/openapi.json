@@ -1974,7 +1974,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/Notification"
+                    "$ref" : "#/components/schemas/NotificationView"
                   }
                 }
               }
@@ -6059,31 +6059,6 @@
           }
         }
       },
-      "Notification" : {
-        "type" : "object",
-        "properties" : {
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "linkTo" : {
-            "type" : "string"
-          },
-          "message" : {
-            "type" : "string"
-          },
-          "read" : {
-            "type" : "boolean"
-          },
-          "user" : {
-            "$ref" : "#/components/schemas/User"
-          }
-        }
-      },
       "NotificationDTO" : {
         "type" : "object",
         "properties" : {
@@ -6118,6 +6093,28 @@
           "updatedCount" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "NotificationView" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "linkTo" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "read" : {
+            "type" : "boolean"
           }
         }
       },

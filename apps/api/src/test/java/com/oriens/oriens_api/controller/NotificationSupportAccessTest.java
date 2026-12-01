@@ -114,6 +114,19 @@ class NotificationSupportAccessTest {
         assertThat(notifications.findById(foreign.getId())).get().extracting(Notification::isRead).isEqualTo(false);
     }
 
+    /** Task #179: the list used to embed the whole owning user (email, phone, role). Only intentional contract break. */
+    @Test
+    void ownerListsNotificationsWithoutTheUser() throws Exception {
+        notification(owner);
+
+        String body = mvc.perform(as(get("/notifications/user/" + owner.getId()), owner))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        var names = new java.util.ArrayList<String>();
+        new tools.jackson.databind.ObjectMapper().readTree(body).get(0).propertyNames().forEach(names::add);
+        assertThat(names).containsExactly("id", "message", "linkTo", "createdAt", "read");
+        assertThat(body).doesNotContain(owner.getEmail());
+    }
+
     // ----------------------------------------------------------------- support tickets
 
     @Test
