@@ -13,9 +13,12 @@ acesso pelo navegador. A API continua validando autenticação e posse.
 
 Ao mudar uma origem, confira o preflight da interface autorizada e a recusa
 de uma origem fora da lista. `McpDisabledSecurityTest` cobre ambos os casos
-com a integração desligada. A ponte OAuth também valida a origem do frontend
+com a integração desligada, e `McpTokenPreflightTest` cobre `/oauth2/token` com
+ela ligada: o filtro do indicador de recurso deixa o preflight seguir para o
+CORS. A ponte OAuth também valida a origem do frontend
 na API e tem teste com navegador real, habilitado por `MCP_BROWSER_PROOF=1`.
 [Teste de preflight](../../apps/api/src/test/java/com/oriens/oriens_api/security/McpDisabledSecurityTest.java) ·
+[Preflight do token](../../apps/api/src/test/java/com/oriens/oriens_api/security/McpTokenPreflightTest.java) ·
 [Teste de navegador](../../apps/api/src/test/java/com/oriens/oriens_api/work/McpPostgresTest.java) ·
 [Operação da ponte OAuth](mcp-operations.md#configuração)
 
