@@ -15,7 +15,7 @@ IDOR), porque muda contrato com o front.
 | `UserController.uploadProfileAvatar` | Falha de armazenamento responde 500 com texto puro, fora do formato de erro; isenta no `ControllerContractTest` até o Problem Details (#178, G2) | Baixo |
 | `SupportTicketServiceImpl` | `getTicketsByStatus` e `getDashboardStats` carregam todos os chamados para filtrar ou calcular contagens em Java | Médio |
 | `ProjectServiceImpl` | Implementação legada sem consumidores na API. Contém consultas `findById` sem filtro por dono | Médio |
-| `application-*.properties` | `spring.jpa.open-in-view` não desligado em dev/prod | Médio (N+1 escondido) |
+| `UserCommands.Register` | `phoneNumber` sem a validação E.164 que o PATCH exige; sem `@Email` nem senha mínima (anterior à #179) | Baixo |
 | `McpP2/P3/P4PostgresTest` | Não usam `@EnabledIfEnvironmentVariable`: sem `MCP_JDBC_URL`, `./mvnw test` falha com 113 erros | Médio (suíte sempre vermelha) |
 
 **Resolvido em 2026-12-01** (tarefa #179, PRs #102 a #104): nenhum controller devolve ou recebe entidade JPA
@@ -24,7 +24,8 @@ pelo COO, porque expunham dados pessoais e tarefas de outros usuários: os itens
 perderam `user` (o usuário inteiro, com e-mail, telefone, role e preferências), e as respostas de usuário
 (`GET /user/{id}`, `GET /user?email=`, `PATCH /user/{id}`, `GET /user/admin/all-users` e a troca de role)
 perderam `tasks` (todas as tarefas do usuário; na lista de admin, as de todos). Os demais campos mantêm nome,
-valor e ordem. Nenhum consumidor do client ou do MCP lia esses campos.
+valor e ordem. Nenhum consumidor do client ou do MCP lia esses campos. `spring.jpa.open-in-view=false` em todos
+os perfis, com `OpenInViewPostgresTest` chamando as rotas GET do contrato sem sessão aberta.
 
 **Resolvido em 2026-11-16** (branch `fix/security-and-ui-conventions`): IDOR em `UserController`
 (perfil, preferências, avatar, exclusão e busca por e-mail), `NotificationController` e `SupportController`,

@@ -12,7 +12,7 @@ cd "$(dirname "$0")/../apps/api"
 tests=("$@")
 if [ ${#tests[@]} -eq 0 ]; then
   tests=(ProjectWorkPostgresTest WorkApiPostgresTest StatisticsPostgresTest InvestmentPostgresTest InvestmentMigrationPostgresTest
-         McpPostgresTest McpP2PostgresTest McpP3PostgresTest McpP4PostgresTest)
+         McpPostgresTest McpP2PostgresTest McpP3PostgresTest McpP4PostgresTest OpenInViewPostgresTest)
 fi
 
 name="oriens-pg-tests-$(date +%s)-$$"
