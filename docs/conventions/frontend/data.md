@@ -32,7 +32,8 @@ Regras:
   **preserva o rascunho** do usuário.
 - **Criação** usa `useCreationAttempt` (mesma `Idempotency-Key` em reenvio).
 - **Erros de API** passam por `workError` (`lib/work-form.ts`) e aparecem com `WorkFeedback` ou no `FieldError`
-  do campo indicado por `fieldErrors`.
+  do campo indicado. Leia o corpo do erro com `apiError` (`lib/api-error.ts`), que aceita o formato atual
+  (`message`, `fieldErrors`) e o Problem Details (`detail`, `errors`, `traceId`); não leia `response.data` direto.
 - Respostas de `/task` e `/project` são verificadas por `assertWorkIdentity` no interceptor; não remova.
 
 ❌ **Antipadrões**

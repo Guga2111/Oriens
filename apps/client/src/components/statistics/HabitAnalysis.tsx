@@ -19,6 +19,7 @@ import { formatRate, fullDate, intervalDays, rate, shortDate } from '@/lib/stati
 import { cn } from '@/lib/utils';
 import type { Habit, HabitCommand, HabitSchedule, HabitState, Interval } from '@/types/statistics';
 import { toast } from 'sonner';
+import { apiError } from '@/lib/api-error';
 
 const states: Record<HabitState, string> = { DONE: 'Realizado', PENDING: 'Hoje em andamento', MISSED: 'Não realizado', OPTIONAL: 'Dia livre', OFF: 'Não programado', PAUSED: 'Em pausa', OUTSIDE: 'Fora da vigência' };
 const executable: HabitState[] = ['DONE', 'PENDING', 'MISSED', 'OPTIONAL'];
@@ -27,7 +28,7 @@ const matrixRow = 'border-0 hover:bg-transparent';
 const matrixCell = 'h-auto p-px';
 const weekdays = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 const frequency = (schedule?: HabitSchedule) => schedule?.weeklyTarget ? `${schedule.weeklyTarget}x por semana, em qualquer dia` : schedule?.weekdays.map(d => weekdays[d - 1].slice(0, 3)).join(' · ');
-const errorText = (error: unknown) => (error as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Não foi possível salvar. Tente novamente.';
+const errorText = (error: unknown) => apiError(error).message ?? 'Não foi possível salvar. Tente novamente.';
 
 export function HabitMatrix({ habits, period, today, onManage, compact = false }: { habits: Habit[]; period: Interval; today: string; onManage: () => void; compact?: boolean }) {
   const write = useHabitWrites(), allDates = intervalDays(period), matrix = useRef<HTMLDivElement>(null);

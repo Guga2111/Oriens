@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Loader2, Pencil, Trash2, Plus, X, Check } from 'lucide-react';
+import { apiError } from '@/lib/api-error';
 import {
   Dialog,
   DialogContent,
@@ -157,7 +158,7 @@ export function TagManagementDialog({
       onTagsChange();
     } catch (error) {
       toast.error('Erro ao excluir tag', {
-        description: error.response?.data?.message || 'Ocorreu um erro ao excluir a tag.',
+        description: apiError(error).message || 'Ocorreu um erro ao excluir a tag.',
       });
     } finally {
       setIsLoading(false);
