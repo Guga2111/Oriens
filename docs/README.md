@@ -29,7 +29,8 @@ explica a organização.
 
 O [contrato de Projetos v2](contracts/projects-v2.md) documenta a interface HTTP
 do domínio de projetos e tarefas. Os guias apontam para specs quando uma decisão
-da entrega segue em vigor.
+da entrega segue em vigor. O [contrato OpenAPI](contracts/openapi.json) descreve
+todas as rotas da API e é gerado a partir do código.
 
 ## Operação e segurança
 

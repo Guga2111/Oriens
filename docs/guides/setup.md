@@ -48,6 +48,10 @@ scripts/postgres-tests.sh
 scripts/postgres-tests.sh WorkApiPostgresTest
 ```
 
+Se a suíte H2 regravar `docs/contracts/openapi.json`, o contrato HTTP mudou.
+Confira o diff e faça commit dele junto com a mudança
+([contrato HTTP](../conventions/backend/http.md#contrato-http-dtos-e-validação)).
+
 Leia os [padrões de testes da API](../conventions/backend/tests.md).
 
 ## Cliente
