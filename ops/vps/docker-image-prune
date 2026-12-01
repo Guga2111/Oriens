@@ -1,0 +1,15 @@
+# Limpeza diária de imagens da VPS — arquivo canônico versionado aqui.
+#
+# Instalado em /etc/cron.d/docker-image-prune na VPS (instalação pendente de
+# aprovação do CEO; ver docs/runbook.md). Sem o -a o prune remove só imagens
+# pendentes (sem tag), então nenhuma release é apagada: `oriens-api:latest`,
+# `oriens-api:previous` e os SHAs antigos precisam sobreviver para o rollback
+# e para o guarda de `scripts/deploy.sh`, que compara a imagem em execução
+# com a tag `latest`. O -a anterior apagava imagens etiquetadas sem container,
+# justamente as que a recuperação usa.
+#
+# Imagens pendentes continuam sendo removidas com -f. Imagens de release antigas
+# acumulam; remova à mão as que não interessam mais, por exemplo
+#   docker image rm oriens-api:<sha>
+# mantendo pelo menos a `latest` e a `previous`.
+11 0 * * * root docker image prune -f --filter "until=24h" > /dev/null 2>&1
