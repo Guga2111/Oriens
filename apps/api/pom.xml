@@ -175,8 +175,8 @@
 							<failOnError>true</failOnError>
 							<skipTestScope>false</skipTestScope>
 							<ossIndexAnalyzerEnabled>false</ossIndexAnalyzerEnabled>
-							<!-- Official feeds avoid API keys and anonymous API rate limits on PRs. -->
-							<nvdDatafeedUrl>https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-{0}.json.gz</nvdDatafeedUrl>
+							<!-- OWASP mirror of the NVD JSON 2.0 feeds: nvd.nist.gov answers 404 intermittently from CI runners. Feeds still avoid API keys and anonymous API rate limits on PRs. -->
+							<nvdDatafeedUrl>https://dependency-check.github.io/DependencyCheck_Builder/nvd_cache/nvdcve-{0}.json.gz</nvdDatafeedUrl>
 							<dataDirectory>${project.build.directory}/dependency-check-data</dataDirectory>
 							<suppressionFile>${project.basedir}/dependency-check-suppressions.xml</suppressionFile>
 							<formats>
