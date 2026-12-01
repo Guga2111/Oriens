@@ -56,6 +56,8 @@ outro motivo, não amplie o problema.
 | `components/statistics/ActivityStreak.tsx` | `title=""` usado como tooltip → `Tooltip` |
 | `tsconfig.app.json` | `strict: false`, `noImplicitAny: false` |
 | `src/__tests__/` (10 arquivos, 33 erros em 2026-12-01) | Fixtures fora dos tipos; por isso o `tsc` do `lint` exclui os testes |
+| `api/schema.ts` (`Schema<'X'>`) | O contrato não marca `nullable`, e o `Required` apaga o `\| null` em `Streak`, `TaskDeletion.previousPlannedDate`, `ProjectActivityView` e `MovementInput.description`; vale ao ligar `strictNullChecks` |
+| `docs/contracts/openapi.json` | Records homônimos colapsam num schema só (`Summary`, `Patch`, `Input`); não use esses nomes como alias no cliente |
 | `src/__tests__/task-labels.test.tsx`, `project-detail-a9-dialogs.test.tsx` | Instáveis sob carga (timeout de 5 s) |
 
 **Resolvido em 2026-11-16** (branch `fix/security-and-ui-conventions`): regras de [ESLint](frontend/design-tokens.md#cores-só-tokens-semânticos); migração de
