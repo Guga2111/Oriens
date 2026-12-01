@@ -76,9 +76,13 @@ image_revision() {
 
 # Prints the OCI revision label of an image reference, or why it is unknown.
 # Used by the divergence guard so the log alone is enough for a diagnosis.
+# `index` on a missing label prints nothing with exit 0, so empty is unknown too.
 revision_or_unknown() {
     [[ -n "$1" ]] || { printf '<sem referência>'; return 0; }
-    image_revision "$1" 2>/dev/null || printf '<sem imagem ou sem rótulo>'
+    local revision
+    revision=$(image_revision "$1" 2>/dev/null || true)
+    [[ -n "$revision" ]] || { printf '<sem imagem ou sem rótulo>'; return 0; }
+    printf '%s' "$revision"
 }
 
 has_healthcheck() {
