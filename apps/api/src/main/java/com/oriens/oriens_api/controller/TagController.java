@@ -1,7 +1,7 @@
 package com.oriens.oriens_api.controller;
 
-import com.oriens.oriens_api.entity.Tag;
 import com.oriens.oriens_api.entity.dto.financial.TagDTO;
+import com.oriens.oriens_api.entity.dto.financial.TagView;
 import com.oriens.oriens_api.service.TagServiceImpl;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
@@ -20,9 +20,9 @@ public class TagController {
     private final com.oriens.oriens_api.security.WorkOwner owner;
 
     @PostMapping("/user/{userId}/tags")
-    public ResponseEntity<Tag> createTag(org.springframework.security.core.Authentication auth, @PathVariable Long userId, @Valid @RequestBody TagDTO dto) {
+    public ResponseEntity<TagView> createTag(org.springframework.security.core.Authentication auth, @PathVariable Long userId, @Valid @RequestBody TagDTO dto) {
         userId = owner.matching(auth,userId);
-        return new ResponseEntity<>(tagService.createTag(dto, userId), HttpStatus.CREATED);
+        return new ResponseEntity<>(TagView.of(tagService.createTag(dto, userId)), HttpStatus.CREATED);
     }
 
     @GetMapping("/user/{userId}/tags/{id}")

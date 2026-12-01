@@ -1185,7 +1185,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Tag"
+                  "$ref" : "#/components/schemas/TagView"
                 }
               }
             },
@@ -3488,7 +3488,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/SupportTicket"
+                    "$ref" : "#/components/schemas/SupportTicketView"
                   }
                 }
               }
@@ -3518,7 +3518,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/SupportTicket"
+                    "$ref" : "#/components/schemas/SupportTicketView"
                   }
                 }
               }
@@ -3546,7 +3546,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/SupportTicket"
+                  "$ref" : "#/components/schemas/SupportTicketView"
                 }
               }
             },
@@ -3581,7 +3581,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/SupportTicket"
+                  "$ref" : "#/components/schemas/SupportTicketView"
                 }
               }
             },
@@ -3616,7 +3616,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/SupportTicket"
+                  "$ref" : "#/components/schemas/SupportTicketView"
                 }
               }
             },
@@ -3636,7 +3636,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/SupportTicket"
+                    "$ref" : "#/components/schemas/SupportTicketView"
                   }
                 }
               }
@@ -3674,7 +3674,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/SupportTicket"
+                  "$ref" : "#/components/schemas/SupportTicketView"
                 }
               }
             },
@@ -3703,7 +3703,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/SupportTicket"
+                    "$ref" : "#/components/schemas/SupportTicketView"
                   }
                 }
               }
@@ -3769,7 +3769,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/SupportTicket"
+                    "$ref" : "#/components/schemas/SupportTicketView"
                   }
                 }
               }
@@ -7407,43 +7407,6 @@
           }
         }
       },
-      "SupportTicket" : {
-        "type" : "object",
-        "properties" : {
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "message" : {
-            "type" : "string"
-          },
-          "priority" : {
-            "type" : "string",
-            "enum" : [ "LOW", "MEDIUM", "HIGH", "URGENT", "NONE" ]
-          },
-          "status" : {
-            "type" : "string",
-            "enum" : [ "OPEN", "IN_PROGRESS", "CLOSED" ]
-          },
-          "subject" : {
-            "type" : "string"
-          },
-          "updatedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "user" : {
-            "$ref" : "#/components/schemas/User"
-          },
-          "userEmail" : {
-            "type" : "string"
-          }
-        }
-      },
       "SupportTicketDTO" : {
         "type" : "object",
         "properties" : {
@@ -7456,6 +7419,44 @@
             "format" : "int64"
           },
           "message" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "priority" : {
+            "type" : "string",
+            "enum" : [ "LOW", "MEDIUM", "HIGH", "URGENT", "NONE" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "IN_PROGRESS", "CLOSED" ]
+          },
+          "subject" : {
+            "type" : "string",
+            "maxLength" : 255,
+            "minLength" : 0
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "userEmail" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "message", "subject" ]
+      },
+      "SupportTicketView" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "message" : {
             "type" : "string"
           },
           "priority" : {
@@ -7478,7 +7479,34 @@
           }
         }
       },
-      "Tag" : {
+      "TagDTO" : {
+        "type" : "object",
+        "properties" : {
+          "color" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^#[0-9A-Fa-f]{6}$"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "isDefault" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 50,
+            "minLength" : 2
+          }
+        },
+        "required" : [ "color", "name" ]
+      },
+      "TagView" : {
         "type" : "object",
         "properties" : {
           "allowNegative" : {
@@ -7509,33 +7537,6 @@
             "format" : "int64"
           }
         }
-      },
-      "TagDTO" : {
-        "type" : "object",
-        "properties" : {
-          "color" : {
-            "type" : "string",
-            "minLength" : 1,
-            "pattern" : "^#[0-9A-Fa-f]{6}$"
-          },
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "isDefault" : {
-            "type" : "boolean"
-          },
-          "name" : {
-            "type" : "string",
-            "maxLength" : 50,
-            "minLength" : 2
-          }
-        },
-        "required" : [ "color", "name" ]
       },
       "Task" : {
         "type" : "object",
