@@ -18,6 +18,8 @@ Os endpoints do domínio work usam os contratos e envelopes abaixo. Consulte o
 - Mudança de contrato consumido pelo front ou MCP é **aditiva**; remoção ou renome exige spec e versão.
 - O [contrato OpenAPI](../../contracts/openapi.json) sai do springdoc. `OpenApiContractTest` falha quando
   uma rota, um campo ou um tipo muda e regrava o arquivo. Revise o diff e faça commit dele no mesmo PR.
+  O cliente gera `apps/client/src/api/schema.gen.ts` a partir dele com `npm run api:types`, e o `npm test`
+  falha quando esse arquivo está desatualizado.
   O `/v3/api-docs` só existe no perfil `dev`; produção não o publica (`OpenApiProductionTest`).
 
 ❌ **Antipadrões**

@@ -51,6 +51,7 @@ scripts/postgres-tests.sh WorkApiPostgresTest
 Se a suíte H2 regravar `docs/contracts/openapi.json`, o contrato HTTP mudou.
 Confira o diff e faça commit dele junto com a mudança
 ([contrato HTTP](../conventions/backend/http.md#contrato-http-dtos-e-validação)).
+Depois rode `npm run api:types` em `apps/client` para regerar os tipos do cliente.
 
 Leia os [padrões de testes da API](../conventions/backend/tests.md).
 
