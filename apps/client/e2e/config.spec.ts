@@ -36,7 +36,8 @@ test("WhatsApp mostra apenas o estado, sem botão de conexão", async ({
 
   await expect(page.getByText("Não conectado")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: /Conectar|Desconectar|Alterar/ })
+    // "Conectar via MCP" pertence ao cartão de clientes de IA, não ao WhatsApp.
+    page.getByRole("button", { name: /^(?!.*MCP).*(Conectar|Desconectar|Alterar)/ })
   ).toHaveCount(0);
 });
 
