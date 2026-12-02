@@ -46,10 +46,12 @@ test("semana em 1024: a grade cabe na largura sem rolar a página", async ({
   const region = page.getByRole("region", { name: "Grade semanal" });
   await expect(region).toBeVisible();
 
-  const pageOverflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth
-  );
-  expect(pageOverflow).toBeLessThanOrEqual(0);
+  // A página não rola na horizontal.
+  const pageScroll = await page.evaluate(() => {
+    const root = document.scrollingElement!;
+    return { scrollWidth: root.scrollWidth, clientWidth: root.clientWidth };
+  });
+  expect(pageScroll.scrollWidth).toBeLessThanOrEqual(pageScroll.clientWidth);
 
   const scroll = await region.evaluate((element) => ({
     scrollWidth: element.scrollWidth,

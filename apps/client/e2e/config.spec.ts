@@ -34,10 +34,17 @@ test("WhatsApp mostra apenas o estado, sem botão de conexão", async ({
   await login(page);
   await page.goto("/config");
 
-  await expect(page.getByText("Não conectado")).toBeVisible();
+  // A linha do WhatsApp não tem landmark: é o bloco com o rótulo e o estado, sem os títulos
+  // do cartão de clientes de IA, que tem o próprio "Conectar via MCP".
+  const whatsapp = page
+    .getByRole("region", { name: "Integrações" })
+    .locator("div")
+    .filter({ has: page.getByText("WhatsApp", { exact: true }), hasText: "Não conectado" })
+    .filter({ hasNot: page.getByRole("heading") });
+  await expect(whatsapp).toHaveCount(1);
+  await expect(whatsapp.getByText("Não conectado")).toBeVisible();
   await expect(
-    // "Conectar via MCP" pertence ao cartão de clientes de IA, não ao WhatsApp.
-    page.getByRole("button", { name: /^(?!.*MCP).*(Conectar|Desconectar|Alterar)/ })
+    whatsapp.getByRole("button", { name: /Conectar|Desconectar|Alterar/ })
   ).toHaveCount(0);
 });
 

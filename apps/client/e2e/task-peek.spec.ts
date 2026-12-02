@@ -26,7 +26,7 @@ async function createTodayTask(title: string) {
 
 // The whole row opens the panel (a press transform once shrank the stretched target mid-click),
 // and closing it (a click outside on desktop, the close control on a phone) clears ?task.
-test("abre o painel pela linha da tarefa e fecha ao clicar fora", async ({ page }, testInfo) => {
+test("abre o painel pela linha da tarefa e fecha (fora no desktop, pelo controle no celular)", async ({ page }, testInfo) => {
   // Desktop and mobile share the account and run in parallel, so the title must be unique per run.
   const title = `Painel E2E ${testInfo.project.name} ${randomUUID().slice(0, 8)}`;
   await createTodayTask(title);
