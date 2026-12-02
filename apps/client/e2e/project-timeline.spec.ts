@@ -76,6 +76,9 @@ test("timeline: escala, Hoje, ‹ ›, detalhe pela barra e deep link", async ({
   await expect(barButton).toHaveCount(0);
   await page.getByRole("button", { name: "Período anterior" }).click();
   await expect(page).toHaveURL(new RegExp(`[?&]anchor=${today}`));
+  // The URL moves before the period re-renders; until the bar is back, the empty period's own
+  // "Hoje" button is still on screen next to the toolbar's.
+  await expect(barButton).toBeVisible();
   await page.getByRole("button", { name: "Hoje", exact: true }).click();
   await expect(page).not.toHaveURL(/[?&]anchor=/);
   await expect(page).toHaveURL(/[?&]scale=month/);
