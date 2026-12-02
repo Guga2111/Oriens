@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.contract;
 
+import com.oriens.oriens_api.support.PostgresTest;
 import com.oriens.oriens_api.service.FileStorageProjectService;
 import com.oriens.oriens_api.service.FileStorageService;
 import org.junit.jupiter.api.Test;
@@ -23,11 +24,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Keeps docs/contracts/openapi.json equal to the contract the API serves. A route, field or type change
  * fails here; the test rewrites the file so the diff can be reviewed and committed with the change.
  */
+@PostgresTest
 @SpringBootTest(properties = {
     "JWT_SECRET=synthetic-contract-test-only-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789",
-    "spring.datasource.url=jdbc:h2:mem:contractproof;DB_CLOSE_DELAY=-1",
-    "spring.datasource.username=sa", "spring.datasource.password=",
-    "spring.jpa.hibernate.ddl-auto=create-drop",
     "file.upload-dir=${java.io.tmpdir}/oriens-contract-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-contract-project",
     "springdoc.api-docs.enabled=true",

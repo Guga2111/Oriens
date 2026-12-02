@@ -4,7 +4,7 @@ Use Make, Java 25, Docker com Compose, Node 22, npm e Python 3 para as rotinas
 documentais e operacionais. As aplicações mantêm seus manifests e lockfiles.
 
 Na raiz, `make help` lista os atalhos. `make test` combina a suíte Maven
-com H2 e a suíte Vitest. Use `make test-postgres` para a suíte isolada,
+(PostgreSQL 17 pelo Testcontainers) e a suíte Vitest. Use `make test-postgres` para a suíte isolada,
 `make lint` para ESLint, `make build` para gerar o JAR e a SPA, e `make e2e`
 com Chromium instalado e a API de teste iniciada. Os comandos abaixo descrevem
 cada aplicação. Consulte o [pre-commit local](pre-commit.md) para verificações
@@ -39,11 +39,11 @@ Em `apps/api/`, use o Maven Wrapper.
 ./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-As classes `*PostgresTest` rodam em PostgreSQL 17 pelo Testcontainers, que
-precisa de Docker: um contêiner por execução, e cada classe ganha um banco
-vazio com o schema do Flyway (`@PostgresTest`). As demais classes ainda usam
-H2. As três classes MCP excluídas rodam pelo script, que é o que o job
-`test-postgres` do CI chama. Passe classes como argumentos para escolher outras.
+Os testes com banco rodam em PostgreSQL 17 pelo Testcontainers, que precisa
+de Docker: um contêiner por execução, e cada classe com `@PostgresTest` ganha
+um banco vazio com o schema do Flyway. Não há H2. As três classes MCP excluídas
+rodam pelo script, que é o que o job `test-postgres` do CI chama. Passe classes
+como argumentos para escolher outras.
 
 ```sh
 scripts/postgres-tests.sh
@@ -55,7 +55,7 @@ Sem Docker, suba um PostgreSQL 17 em loopback e aponte
 `postgres`; `ORIENS_TEST_POSTGRES_USER` e `ORIENS_TEST_POSTGRES_PASSWORD`
 mudam isso). Os testes criam e usam bancos `oriens_*_proof` nesse servidor.
 
-Se a suíte H2 regravar `docs/contracts/openapi.json`, o contrato HTTP mudou.
+Se a suíte Maven regravar `docs/contracts/openapi.json`, o contrato HTTP mudou.
 Confira o diff e faça commit dele junto com a mudança
 ([contrato HTTP](../conventions/backend/http.md#contrato-http-dtos-e-validação)).
 Depois rode `npm run api:types` em `apps/client` para regerar os tipos do cliente.

@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.security;
 
+import com.oriens.oriens_api.support.PostgresTest;
 import com.oriens.oriens_api.service.FileStorageProjectService;
 import com.oriens.oriens_api.service.FileStorageService;
 import org.junit.jupiter.api.Test;
@@ -20,11 +21,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * filter, so an allowed origin gets the preflight response and any other origin stays refused. Real token requests
  * keep the 400 invalid_target, and every answer keeps the anti-framing headers of task #155.
  */
+@PostgresTest
 @SpringBootTest(properties = {
     "JWT_SECRET=synthetic-preflight-test-only-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789",
-    "spring.datasource.url=jdbc:h2:mem:tokenpreflight;DB_CLOSE_DELAY=-1",
-    "spring.datasource.username=sa", "spring.datasource.password=",
-    "spring.jpa.hibernate.ddl-auto=create-drop", "spring.task.scheduling.enabled=false",
+    "spring.task.scheduling.enabled=false",
     "file.upload-dir=${java.io.tmpdir}/oriens-preflight-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-preflight-project",
     "oriens.mcp.enabled=true", "oriens.mcp.issuer=https://oriens.example.invalid",

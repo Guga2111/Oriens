@@ -49,7 +49,6 @@ que converte entre Markdown e o formato estruturado da descrição.
 | `spring-boot-starter-webmvc-test` | MockMvc e slices MVC, como em [`McpDisabledSecurityTest`](../../../apps/api/src/test/java/com/oriens/oriens_api/security/McpDisabledSecurityTest.java). |
 | `spring-boot-starter-data-jpa-test` | Slices `@DataJpaTest`, como em [`TaskRepositoryTest`](../../../apps/api/src/test/java/com/oriens/oriens_api/repository/TaskRepositoryTest.java). |
 | `spring-boot-starter-actuator-test` | Suporte de teste ao Actuator e às métricas, incluindo `@AutoConfigureMetrics` em [`ActuatorExposureTest`](../../../apps/api/src/test/java/com/oriens/oriens_api/security/ActuatorExposureTest.java). |
-| `h2` | Banco em memória no [perfil de teste](../../../apps/api/src/main/resources/application-test.properties) e em testes de integração locais. |
 
 ## Declarações sem uso localizado
 
