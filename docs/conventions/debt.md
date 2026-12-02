@@ -11,11 +11,22 @@ IDOR), porque muda contrato com o front.
 |---|---|---|
 | `exception/config/GlobalExceptionHandler` + `ErrorResponse` | Formata `Instant` com padrão sem fuso: o Jackson falha ao serializar e a exceção original vaza como erro do servlet em todos os controllers legados | Alto |
 | JWT | Papel lido do *claim*: admin rebaixado mantém acesso até o token expirar; `updateUserRole` não impede remover o último admin | Médio |
-| `UserController`, `NotificationController`, `SupportController` | Entidade JPA na resposta e `@RequestBody User`/`SupportTicketDTO` sem validação; `clearAll` responde 204 com corpo | Médio (vazamento / mass assignment) |
+| `NotificationController.clearAll` | Responde 204 com corpo (`deletedCount`) | Baixo |
+| `UserController.uploadProfileAvatar` | Falha de armazenamento responde 500 com texto puro, fora do formato de erro; isenta no `ControllerContractTest` até o Problem Details (#178, G2) | Baixo |
 | `SupportTicketServiceImpl` | `getTicketsByStatus` e `getDashboardStats` carregam todos os chamados para filtrar ou calcular contagens em Java | Médio |
 | `ProjectServiceImpl` | Implementação legada sem consumidores na API. Contém consultas `findById` sem filtro por dono | Médio |
-| `application-*.properties` | `spring.jpa.open-in-view` não desligado em dev/prod | Médio (N+1 escondido) |
-| `McpP2/P3/P4PostgresTest` | Não usam `@EnabledIfEnvironmentVariable`: sem `MCP_JDBC_URL`, `./mvnw test` falha com 113 erros | Médio (suíte sempre vermelha) |
+| `UserCommands.Register` | `phoneNumber` sem a validação E.164 que o PATCH exige; sem `@Email` nem senha mínima (anterior à #179) | Baixo |
+| `apps/api/dependency-check-suppressions.xml` | Quatro CVEs reais (CVE-2026-71290, CVE-2026-64607, CVE-2026-54399, CVE-2026-54428) em `httpclient5` 5.5.1, `httpcore5` 5.3.6 e `httpcore5-h2` 5.3.6 (seis entradas), embutidos no `docker-java-transport-zerodep` 3.7.1 que o Testcontainers usa só em teste, aceitos por decisão de Security ([#115](https://github.com/Guga2111/Oriens/pull/115#issuecomment-7333464436)) até 2027-01-31. Dono: Geralt; revisão em 2027-01-15. Remover quando o docker-java ou o Testcontainers trouxer `httpclient5` ≥ 5.6.4 e `httpcore5` corrigido | Baixo (só teste, socket local) |
+| CI `test-api` e `postgres-tests.sh` | A lista das classes `McpP2/P3/P4PostgresTest` fica em dois lugares (exclusão em `checks.yml:45`, inclusão no script), e os comentários de `checks.yml:44` e `:47-48` ainda falam de H2 e `docker run`. Corrigir na próxima mudança de workflow, que depende do CEO | Baixo |
+
+**Resolvido em 2026-12-01** (tarefa #179, PRs #102 a #104): nenhum controller devolve ou recebe entidade JPA
+nem `Page`; `ControllerContractTest` falha se isso voltar. Duas **quebras intencionais de contrato**, aprovadas
+pelo COO, porque expunham dados pessoais e tarefas de outros usuários: os itens de `GET /notifications/user/{id}`
+perderam `user` (o usuário inteiro, com e-mail, telefone, role e preferências), e as respostas de usuário
+(`GET /user/{id}`, `GET /user?email=`, `PATCH /user/{id}`, `GET /user/admin/all-users` e a troca de role)
+perderam `tasks` (todas as tarefas do usuário; na lista de admin, as de todos). Os demais campos mantêm nome,
+valor e ordem. Nenhum consumidor do client ou do MCP lia esses campos. `spring.jpa.open-in-view=false` em todos
+os perfis, com `OpenInViewPostgresTest` chamando as rotas GET do contrato sem sessão aberta.
 
 **Resolvido em 2026-11-16** (branch `fix/security-and-ui-conventions`): IDOR em `UserController`
 (perfil, preferências, avatar, exclusão e busca por e-mail), `NotificationController` e `SupportController`,
@@ -45,6 +56,9 @@ outro motivo, não amplie o problema.
 | `services/settingsService.ts`, `TaskRow`, `FinancialPage`, `SignLoginPage`, contextos | `console.error` deixado no código |
 | `components/statistics/ActivityStreak.tsx` | `title=""` usado como tooltip → `Tooltip` |
 | `tsconfig.app.json` | `strict: false`, `noImplicitAny: false` |
+| `src/__tests__/` (10 arquivos, 33 erros em 2026-12-01) | Fixtures fora dos tipos; por isso o `tsc` do `lint` exclui os testes |
+| `api/schema.ts` (`Schema<'X'>`) | O contrato não marca `nullable`, e o `Required` apaga o `\| null` em `Streak`, `TaskDeletion.previousPlannedDate`, `ProjectActivityView` e `MovementInput.description`; vale ao ligar `strictNullChecks` |
+| `docs/contracts/openapi.json` | Records homônimos colapsam num schema só (`Summary`, `Patch`, `Input`); não use esses nomes como alias no cliente |
 | `src/__tests__/task-labels.test.tsx`, `project-detail-a9-dialogs.test.tsx` | Instáveis sob carga (timeout de 5 s) |
 
 **Resolvido em 2026-11-16** (branch `fix/security-and-ui-conventions`): regras de [ESLint](frontend/design-tokens.md#cores-só-tokens-semânticos); migração de

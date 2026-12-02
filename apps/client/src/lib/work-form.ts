@@ -1,5 +1,6 @@
 import { isValid, parse, format } from 'date-fns';
 import { isAxiosError } from 'axios';
+import { apiError } from '@/lib/api-error';
 import { TASK_STATUS } from '@/lib/labels';
 import type { TaskStatus } from '@/types/task';
 
@@ -16,9 +17,9 @@ export function workError(error: unknown): string {
   if (isAxiosError(error)) {
     if (error.response?.status === 409) return 'Os dados mudaram em outra sessão. Seu rascunho foi mantido. Recarregue os dados antes de tentar salvar novamente.';
     if (error.response?.status === 404) return 'Recurso indisponível ou sem acesso.';
-    const data = error.response?.data;
-    if (data?.fieldErrors?.length) return data.fieldErrors.map((e: { message: string }) => e.message).join(' ');
-    if (data?.message) return data.message;
+    const { fieldErrors, message } = apiError(error);
+    if (fieldErrors.length) return fieldErrors.map(e => e.message).join(' ');
+    if (message) return message;
   }
   return 'Não foi possível salvar. Seu rascunho foi mantido. Tente novamente.';
 }

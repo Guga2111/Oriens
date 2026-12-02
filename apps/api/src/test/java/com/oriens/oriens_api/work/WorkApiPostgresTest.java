@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.work;
 
+import com.oriens.oriens_api.support.PostgresTest;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import tools.jackson.databind.*;
@@ -36,12 +37,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Real JWT filter, MVC binding, principal lookup, transaction services and baseline PostgreSQL. */
 @SpringBootTest(classes=WorkApiPostgresTest.App.class, webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties={
-    "JWT_SECRET=synthetic-p6-only-not-a-production-secret-0123456789-abcdefghijklmnop", "spring.datasource.url=${P2_JDBC_URL}", "spring.datasource.username=postgres", "spring.datasource.password=",
-    "spring.jpa.hibernate.ddl-auto=validate", "spring.jpa.open-in-view=false", "spring.jpa.show-sql=false",
+    "JWT_SECRET=synthetic-p6-only-not-a-production-secret-0123456789-abcdefghijklmnop", "spring.jpa.hibernate.ddl-auto=validate", "spring.jpa.open-in-view=false", "spring.jpa.show-sql=false",
     "spring.jpa.properties.hibernate.jdbc.time_zone=UTC", "spring.task.scheduling.enabled=false"
 })
 @AutoConfigureMockMvc
-@EnabledIfEnvironmentVariable(named="P2_JDBC_URL", matches="jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/oriens_(p2|mcp)_proof")
+@PostgresTest
 class WorkApiPostgresTest {
     @org.junit.jupiter.api.io.TempDir static java.nio.file.Path attachmentDirectory;
     @org.springframework.test.context.DynamicPropertySource

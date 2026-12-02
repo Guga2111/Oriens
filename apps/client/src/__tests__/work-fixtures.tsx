@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import { render } from '@testing-library/react';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { BoardResponse, WorkProject, WorkTask } from '@/types/work';

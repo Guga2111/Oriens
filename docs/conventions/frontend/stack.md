@@ -3,8 +3,7 @@
 O [`package.json`](../../../apps/client/package.json) declara as dependências
 diretas. O [`package-lock.json`](../../../apps/client/package-lock.json) fixa as
 versões instaladas por `npm ci` no setup e no CI. Em `apps/client/`, consulte a
-instalação com `npm ls --depth=0`. O [`bun.lockb`](../../../apps/client/bun.lockb)
-também está versionado.
+instalação com `npm ls --depth=0`.
 
 ## Aplicação, dados e interações
 
@@ -12,7 +11,7 @@ também está versionado.
 |---|---|
 | `react` | Componentes, hooks e contextos na [SPA](../../../apps/client/src/App.tsx). |
 | `react-dom` | Monta a SPA em [`main.tsx`](../../../apps/client/src/main.tsx) e cria portais em [`HeaderActions`](../../../apps/client/src/components/common/HeaderActions.tsx). |
-| `react-router-dom` | Roteamento, links e navegação iniciados em [`App.tsx`](../../../apps/client/src/App.tsx). |
+| `react-router` | Roteamento, links e navegação (v7, modo biblioteca) iniciados em [`App.tsx`](../../../apps/client/src/App.tsx). |
 | `@tanstack/react-query` | Cache, consultas e mutações de servidor em [`useWork`](../../../apps/client/src/hooks/useWork.ts). |
 | `axios` | Cliente HTTP e interceptores em [`services/api.ts`](../../../apps/client/src/services/api.ts). |
 | `jwt-decode` | Leitura dos dados do token para a sessão em [`AuthContext`](../../../apps/client/src/context/AuthContext.tsx). |

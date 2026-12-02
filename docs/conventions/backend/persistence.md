@@ -26,9 +26,9 @@ laço explícito ou por *lazy loading* de associação). 50 tarefas viram 51+ id
    que valida `size` (1–100), restringe `sortBy` a campos permitidos e adiciona `id` como desempate estável.
 8. **Filtros opcionais em JPQL** seguem o padrão `(:param is null or …)` com `cast(:param as …)` quando o
    tipo for ambíguo no PostgreSQL. Nada de concatenar strings para montar consulta.
-9. **Sem `open-in-view`.** Os testes de integração rodam com `spring.jpa.open-in-view=false`; código novo
-   não pode depender de *lazy loading* fora da transação do serviço. (A configuração de produção ainda
-   usa o padrão do Spring — consulte a [dívida conhecida](../debt.md#api).)
+9. **Sem `open-in-view`.** `spring.jpa.open-in-view=false` vale em todos os perfis (`application.properties`);
+   código não pode depender de *lazy loading* fora da transação do serviço. `OpenInViewPostgresTest` chama
+   todas as rotas GET do contrato com dados reais e falha se alguma responder 500.
 
 ### Exemplos
 
@@ -102,6 +102,10 @@ long done = taskRepository.findByUserId(owner).stream().filter(t -> t.getStatus(
    que serializa pela linha do usuário e devolve o mesmo resultado em reenvio. Não crie outro mecanismo.
 6. **Jobs agendados** (`controller/scheduler/`) processam por ID com lock e flag
    (`reminderSent`, `overdueNotificationSent`) para não duplicar efeito se rodarem em paralelo.
+   Cada job tem `@SchedulerLock` (ShedLock, tabela `shedlock`, D104), para rodar em uma instância por vez,
+   e passa o corpo por `ScheduledJobMetrics`, que publica por `job` `oriens_scheduler_duration_seconds`
+   (por `outcome`), `oriens_scheduler_last_success_seconds` e `oriens_scheduler_failures_total`.
+   `SchedulerLockPostgresTest` prova os dois. O alerta no Telegram ainda não existe (#172).
 
 ❌ **Antipadrões**
 - `@Transactional` em métodos `private` ou chamados de dentro da mesma classe (o proxy do Spring é ignorado).
@@ -118,7 +122,7 @@ long done = taskRepository.findByUserId(owner).stream().filter(t -> t.getStatus(
    uma migração já aplicada** — crie a próxima. Para rollback de aplicação, comprove a compatibilidade
    da versão anterior com o schema e os dados escritos pela versão atual. Remoções exigem migração
    própria em entrega posterior. [Falha e rollback](../../guides/deploy.md#falha-e-rollback)
-   O diretório `{vendor}` mantém o SQL PostgreSQL fora dos testes H2. Bancos instalados pelos antigos
+   Os testes também rodam no PostgreSQL, com o mesmo Flyway (`@PostgresTest`). Bancos instalados pelos antigos
    runners de migração são adotados por `LegacySchemaSeal` (versão de `oriens_schema_baseline` → baseline).
 3. **Restrições no banco, não só no Java**: `NOT NULL`, `CHECK`, `UNIQUE`, FKs (inclusive compostas com
    `user_id` para garantir que filho e pai têm o mesmo dono).

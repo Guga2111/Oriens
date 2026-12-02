@@ -1,0 +1,2 @@
+org.springframework.test.context.ContextCustomizerFactory=com.oriens.oriens_api.support.PostgresTestContextCustomizerFactory
+org.springframework.test.context.TestExecutionListener=com.oriens.oriens_api.support.PostgresTestContextCloser

@@ -245,10 +245,12 @@ test('atalho da sidebar cria projeto mesmo com o grupo recolhido', async ({ page
   await group.click();
   await expect(group).toHaveAttribute('aria-expanded', 'false');
   const create = page.getByRole('button', { name: 'Criar projeto', exact: true });
-  const geometry = await create.evaluate(button => {
+  const geometry = await create.evaluate(async button => {
     const trigger = button.parentElement?.querySelector('[data-sidebar="group-label"]');
     const arrow = trigger?.querySelector('svg');
     if (!trigger || !arrow) throw new Error('Cabeçalho de projetos incompleto');
+    // The arrow rotates -90° on collapse; mid-rotation its bounding box grows and can reach the action.
+    await Promise.all(arrow.getAnimations().map(animation => animation.finished));
     const action = button.getBoundingClientRect();
     const row = trigger.getBoundingClientRect();
     return {

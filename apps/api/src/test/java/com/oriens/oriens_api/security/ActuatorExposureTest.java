@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.security;
 
+import com.oriens.oriens_api.support.PostgresTest;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.oriens.oriens_api.service.FileStorageProjectService;
@@ -23,12 +24,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Metrics are served only on the internal management port; the public port never returns them. */
 // Tests disable metrics export by default; without this the Prometheus endpoint would not exist at all.
 @AutoConfigureMetrics
+@PostgresTest
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "JWT_SECRET=synthetic-actuator-test-only-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789",
     "management.server.port=0",
-    "spring.datasource.url=jdbc:h2:mem:actuatorproof;DB_CLOSE_DELAY=-1",
-    "spring.datasource.username=sa", "spring.datasource.password=",
-    "spring.jpa.hibernate.ddl-auto=create-drop",
     "file.upload-dir=${java.io.tmpdir}/oriens-actuator-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-actuator-project"
 })

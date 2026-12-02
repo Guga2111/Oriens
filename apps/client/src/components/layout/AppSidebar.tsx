@@ -1,5 +1,5 @@
 import { useEffect, type CSSProperties } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import {
   ChevronDown, ChevronRight, Circle, PanelLeftClose, Pin, PinOff, Plus,
 } from 'lucide-react';

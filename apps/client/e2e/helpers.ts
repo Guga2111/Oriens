@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type Response } from "@playwright/test";
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -16,6 +16,31 @@ export async function login(page: Page, credentials?: { email: string; password:
   await page.getByRole("button", { name: "Entrar" }).click();
   await page.waitForURL("**/tasks");
   await expect(page.getByRole("heading", { level: 2, name: "Manhã" })).toBeVisible();
+}
+
+/**
+ * Cria uma tarefa pelo editor da tela Hoje, com horário e prioridade Média.
+ * O botão fica no `main`, porque a sidebar tem o atalho "Nova tarefa" com o mesmo nome.
+ */
+export async function createTaskFromToday(page: Page, title: string): Promise<Response> {
+  const dialog = page.getByRole("dialog", { name: "Nova tarefa" });
+  await page.getByRole("main").getByRole("button", { name: "Nova Tarefa", exact: true }).click();
+  await expect(dialog).toBeVisible();
+
+  await dialog.getByRole("textbox", { name: "Título" }).fill(title);
+  // O dia planejado já vem preenchido com o dia visível (P1.1).
+  await expect(dialog.getByRole("button", { name: /^Dia planejado: \d{2}\/\d{2}\/\d{4}$/ })).toBeVisible();
+  await dialog.getByRole("textbox", { name: "Horário (HH:mm)" }).fill("09:00");
+  await dialog.getByRole("combobox", { name: "Prioridade" }).click();
+  await page.getByRole("option", { name: "Média" }).click();
+
+  const [created] = await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/task/user/")),
+    dialog.getByRole("button", { name: "Salvar tarefa" }).click(),
+  ]);
+  expect(created.ok()).toBe(true);
+  await expect(dialog).toBeHidden();
+  return created;
 }
 
 /** Explorar usa Popover no desktop e Sheet em telas estreitas. */

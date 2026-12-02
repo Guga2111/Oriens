@@ -1,5 +1,9 @@
 package com.oriens.oriens_api.security;
 
+import com.oriens.oriens_api.support.PostgresTest;
+import com.oriens.oriens_api.entity.dto.UserView;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.oriens.oriens_api.entity.User;
@@ -36,11 +40,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Real security chain and JWT filter over H2: user routes must be scoped to the token owner. */
+@PostgresTest
 @SpringBootTest(properties = {
     "JWT_SECRET=synthetic-user-ownership-test-only-0123456789-abcdefghijklmnopqrstuvwxyz",
-    "spring.datasource.url=jdbc:h2:mem:userownership;DB_CLOSE_DELAY=-1",
-    "spring.datasource.username=sa", "spring.datasource.password=",
-    "spring.jpa.hibernate.ddl-auto=create-drop",
     "spring.task.scheduling.enabled=false",
     "file.upload-dir=${java.io.tmpdir}/oriens-ownership-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-ownership-project"
@@ -52,6 +54,7 @@ class UserControllerOwnershipTest {
     @Autowired MockMvc mvc;
     @Autowired UserRepository users;
     @Autowired Algorithm jwtAlgorithm;
+    @Autowired JsonMapper mapper;
 
     User owner, stranger;
     String ownerToken, strangerToken;
@@ -182,6 +185,60 @@ class UserControllerOwnershipTest {
 
         String adminToken = jwt(user(UserRole.ADMIN, null));
         mvc.perform(as(get("/user/admin/all-users"), adminToken)).andExpect(status().isOk());
+    }
+
+    /** Task #179: user responses used to embed every task of the user (and of every user in the admin list). */
+    @Test
+    void userResponsesCarryTheAccountFieldsWithoutTasks() throws Exception {
+        List<String> fields = List.of("id", "name", "email", "profileImageUrl", "phoneNumber", "userPreferences", "createdAt", "role");
+        String base = "/user/" + owner.getId();
+        String adminToken = jwt(user(UserRole.ADMIN, null));
+        List<JsonNode> bodies = List.of(
+            read(as(get(base), ownerToken)),
+            read(as(get("/user").param("email", owner.getEmail()), ownerToken)),
+            read(as(patch(base).contentType(MediaType.APPLICATION_JSON).content("{\"phoneNumber\":null}"), ownerToken)),
+            read(as(patch("/user/admin/" + stranger.getId() + "/role/USER"), adminToken)),
+            read(as(get("/user/admin/all-users"), adminToken)).get(0));
+        for (JsonNode body : bodies) {
+            assertThat(names(body)).containsExactlyElementsOf(fields);
+            assertThat(names(body.get("userPreferences"))).containsExactly("notifications", "sound", "theme", "taskView");
+        }
+        assertThat(bodies.get(2).get("phoneNumber").isNull()).isTrue();
+    }
+
+    @Test
+    void userViewWritesTheEntityJsonWithoutTasks() {
+        User entity = users.findById(owner.getId()).orElseThrow();
+        entity.setTasks(new java.util.HashSet<>());
+        var before = (tools.jackson.databind.node.ObjectNode) mapper.valueToTree(entity);
+        assertThat(before.has("tasks")).isTrue();
+        before.remove("tasks");
+        assertThat(mapper.writeValueAsString(UserView.of(entity))).isEqualTo(mapper.writeValueAsString(before));
+    }
+
+    @Test
+    void registrationRequiresNameEmailAndPassword() throws Exception {
+        for (String[] attempt : new String[][] {
+                {"{\"email\":\"a@example.invalid\",\"password\":\"synthetic\"}", "name"},
+                {"{\"name\":\" \",\"email\":\"a@example.invalid\",\"password\":\"synthetic\"}", "name"},
+                {"{\"name\":\"Nova\",\"password\":\"synthetic\"}", "email"},
+                {"{\"name\":\"Nova\",\"email\":\"a@example.invalid\"}", "password"}}) {
+            mvc.perform(post("/user/register").contentType(MediaType.APPLICATION_JSON).content(attempt[0]))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value(attempt[1]));
+        }
+        assertThat(users.findByEmail("a@example.invalid")).isEmpty();
+    }
+
+    private JsonNode read(org.springframework.test.web.servlet.RequestBuilder request) throws Exception {
+        return mapper.readTree(mvc.perform(request).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+
+    private static List<String> names(JsonNode node) {
+        List<String> names = new java.util.ArrayList<>();
+        node.propertyNames().forEach(names::add);
+        return names;
     }
 
     private User user(UserRole role, String phoneNumber) {

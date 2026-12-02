@@ -6,7 +6,7 @@ import api from '@/services/api';
 import { productNow } from '@/lib/product-time';
 import type { DayResponse, TaskPatch } from '@/types/work';
 import { board, renderWork, task } from './work-fixtures';
-import { useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router';
 
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ userId: 7 }) }));
 vi.mock('@/hooks/useSound', () => ({ useSound: () => vi.fn() }));

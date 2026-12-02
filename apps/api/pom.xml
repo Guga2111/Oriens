@@ -29,6 +29,8 @@
 	<properties>
 		<java.version>25</java.version>
 		<commonmark.version>0.33.0</commonmark.version>
+		<springdoc.version>3.2.1</springdoc.version>
+		<shedlock.version>7.12.0</shedlock.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -50,6 +52,22 @@
 			<groupId>org.commonmark</groupId>
 			<artifactId>commonmark-ext-task-list-items</artifactId>
 			<version>${commonmark.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+			<version>${springdoc.version}</version>
+		</dependency>
+		<!-- D104: scheduled jobs never run on two instances at once; the lock lives in PostgreSQL. -->
+		<dependency>
+			<groupId>net.javacrumbs.shedlock</groupId>
+			<artifactId>shedlock-spring</artifactId>
+			<version>${shedlock.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>net.javacrumbs.shedlock</groupId>
+			<artifactId>shedlock-provider-jdbc-template</artifactId>
+			<version>${shedlock.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -103,10 +121,6 @@
 			<optional>true</optional>
 		</dependency>
 		<dependency>
-			<groupId>com.h2database</groupId>
-			<artifactId>h2</artifactId>
-			<scope>test</scope> </dependency>
-		<dependency>
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>
 			<scope>runtime</scope>
@@ -143,6 +157,12 @@
 			<artifactId>spring-boot-starter-actuator-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<!-- D33: integration tests run against PostgreSQL 17 in one container per test run (TestDatabase). -->
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>testcontainers-postgresql</artifactId>
+			<scope>test</scope>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.security</groupId>
 			<artifactId>spring-security-test</artifactId>
@@ -169,8 +189,8 @@
 							<failOnError>true</failOnError>
 							<skipTestScope>false</skipTestScope>
 							<ossIndexAnalyzerEnabled>false</ossIndexAnalyzerEnabled>
-							<!-- Official feeds avoid API keys and anonymous API rate limits on PRs. -->
-							<nvdDatafeedUrl>https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-{0}.json.gz</nvdDatafeedUrl>
+							<!-- OWASP mirror of the NVD JSON 2.0 feeds: nvd.nist.gov answers 404 intermittently from CI runners. Feeds still avoid API keys and anonymous API rate limits on PRs. -->
+							<nvdDatafeedUrl>https://dependency-check.github.io/DependencyCheck_Builder/nvd_cache/nvdcve-{0}.json.gz</nvdDatafeedUrl>
 							<dataDirectory>${project.build.directory}/dependency-check-data</dataDirectory>
 							<suppressionFile>${project.basedir}/dependency-check-suppressions.xml</suppressionFile>
 							<formats>

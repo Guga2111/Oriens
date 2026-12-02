@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router";
 import { mcpFlow } from '@/lib/mcp';
 import { useAuth } from "@/context/AuthContext";
 import { Loader2 } from "lucide-react";

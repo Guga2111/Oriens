@@ -7,6 +7,7 @@ import java.util.List;
 public final class HabitViews {
     private HabitViews() {}
     /** Frequency is either fixed {@code weekdays} or {@code weeklyTarget} executions per week on any day, never both. */
+    @io.swagger.v3.oas.annotations.media.Schema(name = "HabitInput")
     public record Input(@NotBlank @Size(max=100) String name, List<@Min(1) @Max(7) Integer> weekdays,
                         @Min(1) @Max(7) Integer weeklyTarget, @NotNull LocalDate startDate, LocalDate endDate) {}
     public record Update(@NotNull Long version, @NotBlank @Size(max=100) String name,
@@ -20,6 +21,7 @@ public final class HabitViews {
     public record Habit(Long id, String name, LocalDate createdOn, LocalDate startDate, LocalDate endDate,
                         LocalDate archivedOn, long version, List<Schedule> schedules, List<Pause> pauses,
                         List<Day> days, long completed, long expected, long previousCompleted, long previousExpected) {}
+    @io.swagger.v3.oas.annotations.media.Schema(name = "HabitSummary")
     public record Summary(StatisticsViews.Period period, LocalDate coverageFrom, List<Habit> habits,
                           List<StatisticsViews.DayCount> days, List<StatisticsViews.DayCount> previousDays,
                           long completed, long expected, long previousCompleted, long previousExpected) {}

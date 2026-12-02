@@ -1,0 +1,5841 @@
+// Generated from docs/contracts/openapi.json by `npm run api:types`. Do not edit.
+
+export interface paths {
+    "/.well-known/oauth-protected-resource": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["McpController_resource"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/.well-known/oauth-protected-resource/mcp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["McpController_resource_mcp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/authenticate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["authenticate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial/user/{userId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinancialEntryController_getAllEntries"];
+        put?: never;
+        post: operations["FinancialEntryController_createEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial/user/{userId}/entries/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinancialEntryController_countEntries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial/user/{userId}/entries/recurring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinancialEntryController_getRecurringEntries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial/user/{userId}/entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinancialEntryController_getEntry"];
+        put: operations["FinancialEntryController_updateEntry"];
+        post?: never;
+        delete: operations["FinancialEntryController_deleteEntry"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial/user/{userId}/investments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["InvestmentController_list"];
+        put?: never;
+        post: operations["InvestmentController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial/user/{userId}/investments/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["InvestmentController_movements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial/user/{userId}/investments/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["InvestmentController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial/user/{userId}/investments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["InvestmentController_get"];
+        put?: never;
+        post?: never;
+        delete: operations["InvestmentController_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["InvestmentController_patch"];
+        trace?: never;
+    };
+    "/financial/user/{userId}/investments/{id}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["InvestmentController_addMovement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial/user/{userId}/investments/{id}/movements/{movementId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["InvestmentController_replaceMovement"];
+        post?: never;
+        delete: operations["InvestmentController_deleteMovement"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial/user/{userId}/investments/{id}/valuations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["InvestmentController_valuations"];
+        put?: never;
+        post: operations["InvestmentController_addValuation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial/user/{userId}/investments/{id}/valuations/{valuationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["InvestmentController_replaceValuation"];
+        post?: never;
+        delete: operations["InvestmentController_deleteValuation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial/user/{userId}/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TagController_getAllTags"];
+        put?: never;
+        post: operations["TagController_createTag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial/user/{userId}/tags/custom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TagController_getCustomTags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial/user/{userId}/tags/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TagController_getDefaultTags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial/user/{userId}/tags/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TagController_getTag"];
+        put: operations["TagController_updateTag"];
+        post?: never;
+        delete: operations["TagController_deleteTag"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/habits/user/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HabitController_summary"];
+        put?: never;
+        post: operations["HabitController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/habits/user/{userId}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["HabitController_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/habits/user/{userId}/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["HabitController_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/habits/user/{userId}/{id}/executions/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["HabitController_execution"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/habits/user/{userId}/{id}/pauses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["HabitController_pause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/mcp/authorization-requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["McpController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/mcp/authorization-requests/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["McpController_decision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/mcp/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["McpController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/mcp/connections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["McpController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["McpController_patch"];
+        trace?: never;
+    };
+    "/integrations/mcp/connections/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["McpController_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/mcp/connections/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["McpController_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/mcp/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["McpController_setup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/user/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NotificationController_getNotifications"];
+        put?: never;
+        post?: never;
+        delete: operations["NotificationController_clearAll"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/user/{userId}/last-notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NotificationController_getLast5Notifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/user/{userId}/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["NotificationController_markAllNotificationAsRead"];
+        trace?: never;
+    };
+    "/notifications/{notificationId}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NotificationController_markAsRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/project/user/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProjectController_list"];
+        put?: never;
+        post: operations["ProjectController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/project/user/{userId}/all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProjectController_list_all"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/project/user/{userId}/sidebar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProjectController_sidebar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/project/user/{userId}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProjectController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/project/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProjectController_get"];
+        put?: never;
+        post?: never;
+        delete: operations["ProjectController_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["ProjectController_patch"];
+        trace?: never;
+    };
+    "/project/{id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProjectController_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/project/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["ProjectController_archive"];
+        trace?: never;
+    };
+    "/project/{id}/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProjectController_board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/project/{id}/board-defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["ProjectController_defaults"];
+        trace?: never;
+    };
+    "/project/{id}/columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProjectController_column"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/project/{id}/columns/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ProjectController_order"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/project/{id}/columns/{columnId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["ProjectController_patchColumn"];
+        trace?: never;
+    };
+    "/project/{id}/columns/{columnId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProjectController_removeColumn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/project/{id}/deletion-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProjectController_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/project/{id}/favorite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["ProjectController_favorite"];
+        trace?: never;
+    };
+    "/project/{id}/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["ProjectController_mode"];
+        trace?: never;
+    };
+    "/project/{id}/objectives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProjectController_objective"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/project/{id}/objectives/{objectiveId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["ProjectController_deleteObjective"];
+        options?: never;
+        head?: never;
+        patch: operations["ProjectController_patchObjective"];
+        trace?: never;
+    };
+    "/project/{id}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ProjectController_picture"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/statistics/user/{userId}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StatisticsController_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/statistics/user/{userId}/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StatisticsController_getStatistics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/statistics/user/{userId}/finance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StatisticsController_finance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/statistics/user/{userId}/planning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StatisticsController_planning"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/statistics/user/{userId}/streak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StatisticsController_streak"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/statistics/user/{userId}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StatisticsController_tasks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/admin/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupportController_getDashboardStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/admin/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupportController_getAllTicketsAdmin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/admin/tickets/status/{status}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupportController_getTicketsByStatusAdmin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/ticket/{ticketId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupportController_getTicketById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/ticket/{ticketId}/priority": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["SupportController_updateTicketPriority"];
+        trace?: never;
+    };
+    "/support/ticket/{ticketId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["SupportController_updateTicketStatus"];
+        trace?: never;
+    };
+    "/support/tickets/admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupportController_getAllTickets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/user/{userId}/ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SupportController_createSupportTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/user/{userId}/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupportController_getUserTickets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/user/{userId}/tickets/count/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupportController_countOpenTickets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/user/{userId}/tickets/status/{status}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupportController_getUserTicketsByStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/task-labels/user/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TaskLabelController_list"];
+        put?: never;
+        post: operations["TaskLabelController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/task-labels/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["TaskLabelController_update"];
+        post?: never;
+        delete: operations["TaskLabelController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/task/attachments/content/{taskId}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TaskAttachmentController_download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/task/user/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TaskController_day"];
+        put?: never;
+        post: operations["TaskController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/task/user/{userId}/all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TaskController_all"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/task/user/{userId}/planning-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TaskController_planningCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/task/user/{userId}/range": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TaskController_range"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/task/user/{userId}/summary/weekly-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TaskController_weekly"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/task/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TaskController_get"];
+        put: operations["TaskController_retiredPut"];
+        post?: never;
+        delete: operations["TaskController_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["TaskController_patch"];
+        trace?: never;
+    };
+    "/task/{taskId}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TaskAttachmentController_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/task/{taskId}/attachments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TaskAttachmentController_link"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["UserController_getUserByEmail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/user/admin/all-users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["UserController_getAllUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/user/admin/{userId}/role/{role}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["UserController_updateUserRole"];
+        trace?: never;
+    };
+    "/user/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["UserController_saveUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/user/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["UserController_getUserById"];
+        put?: never;
+        post?: never;
+        delete: operations["UserController_deleteUser"];
+        options?: never;
+        head?: never;
+        patch: operations["UserController_updatePhoneNumber"];
+        trace?: never;
+    };
+    "/user/{id}/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UserController_uploadProfileAvatar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/user/{id}/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["UserController_getUserPreferences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["UserController_updateUserPreferences"];
+        trace?: never;
+    };
+    "/work/home/quick-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkHomeController_links"];
+        put?: never;
+        post: operations["WorkHomeController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/work/home/quick-links/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["WorkHomeController_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["WorkHomeController_update"];
+        trace?: never;
+    };
+    "/work/home/recents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkHomeController_recents"];
+        put?: never;
+        post: operations["WorkHomeController_visit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+}
+export type webhooks = Record<string, never>;
+export interface components {
+    schemas: {
+        Activity: {
+            /** Format: date */
+            coverageFrom?: string;
+            days?: components["schemas"]["DayCount"][];
+            period?: components["schemas"]["Period"];
+            previousDays?: components["schemas"]["DayCount"][];
+            /** Format: int64 */
+            previousTotal?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        ArchiveChange: {
+            archived?: boolean;
+            /** Format: int64 */
+            version?: number;
+        };
+        BoardColumn: {
+            /** Format: int64 */
+            id?: number;
+            /** @enum {string} */
+            kind?: "BACKLOG" | "PENDING" | "ON_DOING" | "CANCELLED" | "CONCLUDED";
+            name?: string;
+            /** Format: int32 */
+            position?: number;
+            /** Format: int64 */
+            projectId?: number;
+            /** Format: int64 */
+            totalCount?: number;
+            /** Format: int64 */
+            version?: number;
+            /** Format: int64 */
+            visibleCount?: number;
+        };
+        BoardConfigMutation: {
+            columns?: components["schemas"]["ColumnView"][];
+            /** Format: int64 */
+            defaultCompletedColumnId?: number;
+            /** Format: int64 */
+            defaultPendingColumnId?: number;
+            /** Format: int64 */
+            projectId?: number;
+            /** Format: int64 */
+            projectVersion?: number;
+        };
+        BoardDefaults: {
+            /** Format: int64 */
+            completedColumnId?: number;
+            /** Format: int64 */
+            pendingColumnId?: number;
+            /** Format: int64 */
+            projectVersion?: number;
+        };
+        BoardResponse: {
+            columns?: components["schemas"]["BoardColumn"][];
+            filtered?: boolean;
+            /** Format: int64 */
+            projectId?: number;
+            /** Format: int64 */
+            projectVersion?: number;
+            tasks?: components["schemas"]["TaskView"][];
+            total?: components["schemas"]["TaskCounts"];
+            visible?: components["schemas"]["TaskCounts"];
+        };
+        Category: {
+            amount?: number;
+            /** Format: int64 */
+            entries?: number;
+            name?: string;
+            /** Format: int64 */
+            tagId?: number;
+        };
+        ChartDTO: {
+            tasksCompletedByTimeRangeDTOS?: components["schemas"]["TasksCompletedByTimeRangeDTO"][];
+        };
+        ClassTotal: {
+            /** @enum {string} */
+            assetClass?: "FIXED_INCOME" | "STOCKS" | "REAL_ESTATE_FUNDS" | "OTHER";
+            /** Format: int64 */
+            investments?: number;
+            total?: number;
+        };
+        ColumnLink: {
+            /** Format: int64 */
+            id?: number;
+            /** @enum {string} */
+            kind?: "BACKLOG" | "PENDING" | "ON_DOING" | "CANCELLED" | "CONCLUDED";
+            name?: string;
+        };
+        ColumnRemoval: {
+            invalidateBoard?: boolean;
+            /** Format: int64 */
+            movedTaskCount?: number;
+            /** Format: int64 */
+            projectId?: number;
+            /** Format: int64 */
+            projectVersion?: number;
+        };
+        ColumnView: {
+            /** Format: int64 */
+            id?: number;
+            /** @enum {string} */
+            kind?: "BACKLOG" | "PENDING" | "ON_DOING" | "CANCELLED" | "CONCLUDED";
+            name?: string;
+            /** Format: int32 */
+            position?: number;
+            /** Format: int64 */
+            projectId?: number;
+            /** Format: int64 */
+            version?: number;
+        };
+        Connection: {
+            allowStandaloneTasks?: boolean;
+            allowedProjectIds?: number[];
+            allowedProjects?: components["schemas"]["ProjectChoice"][];
+            /** Format: date-time */
+            authorizedAt?: string;
+            clientId?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            lastUsedAt?: string;
+            name?: string;
+            /** Format: int64 */
+            policyRevision?: number;
+            /** Format: date-time */
+            revokedAt?: string;
+            scopes?: string[];
+            /** Format: int64 */
+            userId?: number;
+            /** Format: int64 */
+            version?: number;
+        };
+        Create: {
+            /** @enum {string} */
+            assetClass: "FIXED_INCOME" | "STOCKS" | "REAL_ESTATE_FUNDS" | "OTHER";
+            initialValue: number;
+            name: string;
+            /** Format: date */
+            valuedOn: string;
+        };
+        CreateColumn: {
+            /** @enum {string} */
+            kind?: "BACKLOG" | "PENDING" | "ON_DOING" | "CANCELLED" | "CONCLUDED";
+            name?: string;
+            /** Format: int64 */
+            projectVersion?: number;
+        };
+        CreateObjective: {
+            description?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: int64 */
+            projectVersion?: number;
+            /** Format: date */
+            startDate?: string;
+            /** @enum {string} */
+            status?: "BACKLOG" | "PENDING" | "ON_DOING" | "PAUSED" | "CONCLUDED" | "CANCELLED";
+            title?: string;
+        };
+        CreateProject: {
+            color?: string;
+            description?: string;
+            /** @enum {string} */
+            mode?: "SIMPLE" | "DEVELOPMENT";
+            objectives?: components["schemas"]["NewObjective"][];
+            title?: string;
+        };
+        CreateTask: {
+            /** Format: int64 */
+            columnId?: number;
+            description?: string;
+            descriptionDoc?: components["schemas"]["TaskDescriptionDocument"];
+            /** Format: date */
+            dueDate?: string;
+            labelIds?: number[];
+            location?: components["schemas"]["Location"];
+            /** Format: int64 */
+            objectiveId?: number;
+            /** Format: date */
+            plannedDate?: string;
+            /** @enum {string} */
+            priority?: "LOW" | "MEDIUM" | "HIGH" | "URGENT" | "NONE";
+            /** Format: int64 */
+            projectId?: number;
+            /** Format: int64 */
+            projectVersion?: number;
+            /** Format: time-local */
+            startTime?: string;
+            title?: string;
+        };
+        Day: {
+            /** Format: date */
+            date?: string;
+            state?: string;
+        };
+        DayCount: {
+            /** Format: int64 */
+            completed?: number;
+            /** Format: date */
+            date?: string;
+        };
+        DayResponse: {
+            completed?: components["schemas"]["TaskView"][];
+            /** Format: date */
+            date?: string;
+            deadlineAttention?: components["schemas"]["TaskView"][];
+            planned?: components["schemas"]["TaskView"][];
+            previousPlans?: components["schemas"]["TaskView"][];
+            timezone?: string;
+        };
+        Decision: {
+            allowStandaloneTasks?: boolean;
+            allowedProjectIds?: number[];
+            approve?: boolean;
+            name?: string;
+            scopes?: string[];
+            /** Format: int64 */
+            version?: number;
+        };
+        DeletionPreview: {
+            /** Format: int64 */
+            columnCount?: number;
+            /** Format: int64 */
+            objectiveCount?: number;
+            /** Format: int64 */
+            projectVersion?: number;
+            /** Format: int64 */
+            taskCount?: number;
+        };
+        DownloadLink: {
+            contentType?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: uuid */
+            id?: string;
+            url?: string;
+        };
+        EntryDTO: {
+            amount?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            description?: string;
+            /** Format: date */
+            entryDate?: string;
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            investmentId?: number;
+            isRecurring?: boolean;
+            /** @enum {string} */
+            kind?: "STANDARD" | "INVESTMENT_TRANSFER" | "INVESTMENT_INCOME";
+            /** Format: int64 */
+            parentEntryId?: number;
+            /** Format: date */
+            recurrenceEndDate?: string;
+            /** @enum {string} */
+            recurrencePattern?: "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "QUARTERLY" | "SEMIANNUALLY" | "YEARLY";
+            /** Format: int64 */
+            tagId?: number;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        Execution: {
+            completed?: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        FavoriteChange: {
+            favorite?: boolean;
+            /** Format: int64 */
+            version?: number;
+        };
+        Finance: {
+            /** Format: int64 */
+            automaticEntries?: number;
+            categories?: components["schemas"]["Category"][];
+            current?: components["schemas"]["Money"];
+            days?: components["schemas"]["MoneyDay"][];
+            period?: components["schemas"]["Period"];
+            previous?: components["schemas"]["Money"];
+        };
+        FinancialEntryInput: {
+            amount: number;
+            description?: string;
+            /** Format: date */
+            entryDate: string;
+            isRecurring: boolean;
+            /** Format: date */
+            recurrenceEndDate?: string;
+            /** @enum {string} */
+            recurrencePattern?: "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "QUARTERLY" | "SEMIANNUALLY" | "YEARLY";
+            /** Format: int64 */
+            tagId: number;
+        };
+        Habit: {
+            /** Format: date */
+            archivedOn?: string;
+            /** Format: int64 */
+            completed?: number;
+            /** Format: date */
+            createdOn?: string;
+            days?: components["schemas"]["Day"][];
+            /** Format: date */
+            endDate?: string;
+            /** Format: int64 */
+            expected?: number;
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            pauses?: components["schemas"]["Pause"][];
+            /** Format: int64 */
+            previousCompleted?: number;
+            /** Format: int64 */
+            previousExpected?: number;
+            schedules?: components["schemas"]["Schedule"][];
+            /** Format: date */
+            startDate?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        HabitInput: {
+            /** Format: date */
+            endDate?: string;
+            name: string;
+            /** Format: date */
+            startDate: string;
+            weekdays?: number[];
+            /** Format: int32 */
+            weeklyTarget?: number;
+        };
+        HabitSummary: {
+            /** Format: int64 */
+            completed?: number;
+            /** Format: date */
+            coverageFrom?: string;
+            days?: components["schemas"]["DayCount"][];
+            /** Format: int64 */
+            expected?: number;
+            habits?: components["schemas"]["Habit"][];
+            period?: components["schemas"]["Period"];
+            /** Format: int64 */
+            previousCompleted?: number;
+            previousDays?: components["schemas"]["DayCount"][];
+            /** Format: int64 */
+            previousExpected?: number;
+        };
+        Investment: {
+            /** @enum {string} */
+            assetClass?: "FIXED_INCOME" | "STOCKS" | "REAL_ESTATE_FUNDS" | "OTHER";
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int64 */
+            id?: number;
+            lastValuation?: components["schemas"]["Valuation"];
+            name?: string;
+            position?: number;
+            /** @enum {string} */
+            positionStatus?: "VALUED" | "ESTIMATED" | "NEEDS_VALUATION" | "UNAVAILABLE";
+            /** Format: int64 */
+            version?: number;
+        };
+        InvestmentPatch: {
+            /** @enum {string} */
+            assetClass?: "FIXED_INCOME" | "STOCKS" | "REAL_ESTATE_FUNDS" | "OTHER";
+            name?: string;
+        };
+        InvestmentSummary: {
+            composition?: components["schemas"]["ClassTotal"][];
+            /** Format: int64 */
+            covered?: number;
+            incomeReceived?: number;
+            /** Format: int64 */
+            investments?: number;
+            netContributions?: number;
+            total?: number;
+        };
+        JsonNode: unknown;
+        KpiDTO: {
+            kpis?: {
+                [key: string]: components["schemas"]["KpiDataDTO"];
+            };
+        };
+        KpiDataDTO: {
+            additionalDescription?: string;
+            /** Format: double */
+            change?: number;
+            description?: string;
+            /** Format: int32 */
+            value?: number;
+        };
+        LabelInput: {
+            /** @enum {string} */
+            color?: "RED" | "ORANGE" | "YELLOW" | "GREEN" | "BLUE" | "GRAY";
+            name?: string;
+        };
+        LabelView: {
+            /** @enum {string} */
+            color?: "RED" | "ORANGE" | "YELLOW" | "GREEN" | "BLUE" | "GRAY";
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        LinkInput: {
+            name?: string;
+            url?: string;
+        };
+        LinkView: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            url?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        Location: {
+            address?: string;
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
+        };
+        McpAuthorizationRequest: {
+            clientId?: string;
+            clientName?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: uuid */
+            id?: string;
+            requestedScopes?: string[];
+            /** Format: int64 */
+            version?: number;
+        };
+        McpConnectionPatch: {
+            allowStandaloneTasks?: boolean;
+            allowedProjectIds?: number[];
+            name?: string;
+            scopes?: string[];
+            /** Format: int64 */
+            version?: number;
+        };
+        ModeChange: {
+            /** @enum {string} */
+            mode?: "SIMPLE" | "DEVELOPMENT";
+            /** Format: int64 */
+            version?: number;
+        };
+        Money: {
+            /** Format: int64 */
+            entries?: number;
+            expenses?: number;
+            income?: number;
+            investmentTransfers?: number;
+            result?: number;
+        };
+        MoneyDay: {
+            /** Format: date */
+            date?: string;
+            expenses?: number;
+            income?: number;
+        };
+        Movement: {
+            amount?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            description?: string;
+            /** Format: int64 */
+            entryId?: number;
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            investmentId?: number;
+            /** Format: date */
+            occurredOn?: string;
+            /** @enum {string} */
+            type?: "CONTRIBUTION" | "WITHDRAWAL" | "INCOME";
+            /** Format: int64 */
+            version?: number;
+        };
+        MovementInput: {
+            amount: number;
+            description?: string;
+            /** Format: date */
+            occurredOn: string;
+            /** @enum {string} */
+            type: "CONTRIBUTION" | "WITHDRAWAL" | "INCOME";
+        };
+        NewObjective: {
+            /** Format: date */
+            dueDate?: string;
+            title?: string;
+        };
+        NotificationDTO: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int64 */
+            id?: number;
+            message?: string;
+            read?: boolean;
+        };
+        NotificationDeleteCountDTO: {
+            /** Format: int32 */
+            deletedCount?: number;
+        };
+        NotificationUpdateCountDTO: {
+            /** Format: int32 */
+            updatedCount?: number;
+        };
+        NotificationView: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int64 */
+            id?: number;
+            linkTo?: string;
+            message?: string;
+            read?: boolean;
+        };
+        ObjectiveDeletion: {
+            /** Format: int64 */
+            detachedTaskCount?: number;
+            /** Format: int64 */
+            projectId?: number;
+            /** Format: int64 */
+            projectVersion?: number;
+        };
+        ObjectiveLink: {
+            /** Format: int64 */
+            id?: number;
+            title?: string;
+        };
+        ObjectiveMutation: {
+            objective?: components["schemas"]["ObjectiveView"];
+            /** Format: int64 */
+            projectVersion?: number;
+        };
+        ObjectiveView: {
+            /** Format: int64 */
+            cancelledTasks?: number;
+            /** Format: int64 */
+            completedTasks?: number;
+            description?: string;
+            /** Format: date */
+            dueDate?: string;
+            favorite?: boolean;
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            nonCancelledTasks?: number;
+            /** Format: int32 */
+            position?: number;
+            /** Format: int64 */
+            projectId?: number;
+            /** Format: date */
+            startDate?: string;
+            /** @enum {string} */
+            status?: "BACKLOG" | "PENDING" | "ON_DOING" | "PAUSED" | "CONCLUDED" | "CANCELLED";
+            title?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        OrderColumns: {
+            columnIds?: number[];
+            /** Format: int64 */
+            projectVersion?: number;
+        };
+        OverdueGroup: {
+            /** Format: int64 */
+            projectId?: number;
+            title?: string;
+            /** Format: int64 */
+            total?: number;
+        };
+        PageConnection: {
+            hasNext?: boolean;
+            items?: components["schemas"]["Connection"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            totalElements?: number;
+        };
+        PageMapStringObject: {
+            hasNext?: boolean;
+            items?: {
+                [key: string]: unknown;
+            }[];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            totalElements?: number;
+        };
+        PageResponseEntryDTO: {
+            content?: components["schemas"]["EntryDTO"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PageResponseInvestment: {
+            content?: components["schemas"]["Investment"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PageResponseMovement: {
+            content?: components["schemas"]["Movement"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PageResponseProjectView: {
+            content?: components["schemas"]["ProjectView"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PageResponseTaskEvidence: {
+            content?: components["schemas"]["TaskEvidence"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PageResponseTaskView: {
+            content?: components["schemas"]["TaskView"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PageResponseValuation: {
+            content?: components["schemas"]["Valuation"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PageableView: {
+            /** Format: int64 */
+            offset?: number;
+            /** Format: int32 */
+            pageNumber?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            paged?: boolean;
+            sort?: components["schemas"]["SortView"];
+            unpaged?: boolean;
+        };
+        PatchColumn: {
+            /** @enum {string} */
+            kind?: "BACKLOG" | "PENDING" | "ON_DOING" | "CANCELLED" | "CONCLUDED";
+            name?: string;
+            /** Format: int64 */
+            projectVersion?: number;
+            /** Format: int64 */
+            version?: number;
+        };
+        PatchObjective: {
+            description?: string;
+            /** Format: date */
+            dueDate?: string;
+            favorite?: boolean;
+            /** Format: date */
+            startDate?: string;
+            /** @enum {string} */
+            status?: "BACKLOG" | "PENDING" | "ON_DOING" | "PAUSED" | "CONCLUDED" | "CANCELLED";
+            title?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        PatchProject: {
+            color?: string;
+            description?: string;
+            descriptionDoc?: components["schemas"]["TaskDescriptionDocument"];
+            favorite?: boolean;
+            title?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        PatchTask: {
+            /** Format: int64 */
+            beforeTaskId?: number;
+            /** Format: int64 */
+            columnId?: number;
+            description?: string;
+            descriptionDoc?: components["schemas"]["TaskDescriptionDocument"];
+            /** Format: date */
+            dueDate?: string;
+            labelIds?: number[];
+            location?: components["schemas"]["Location"];
+            /** Format: int64 */
+            objectiveId?: number;
+            /** Format: date */
+            plannedDate?: string;
+            /** @enum {string} */
+            priority?: "LOW" | "MEDIUM" | "HIGH" | "URGENT" | "NONE";
+            /** Format: int64 */
+            projectId?: number;
+            /** Format: int64 */
+            projectVersion?: number;
+            /** Format: time-local */
+            startTime?: string;
+            /** @enum {string} */
+            status?: "BACKLOG" | "PENDING" | "ON_DOING" | "CANCELLED" | "CONCLUDED";
+            /** Format: int64 */
+            targetProjectVersion?: number;
+            title?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        Pause: {
+            /** Format: date */
+            endDate?: string;
+            /** Format: date */
+            startDate?: string;
+        };
+        PauseInput: {
+            /** Format: date */
+            endDate: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: int64 */
+            version: number;
+        };
+        Period: {
+            /** Format: date */
+            endDate?: string;
+            partial?: boolean;
+            /** Format: date */
+            previousEndDate?: string;
+            /** Format: date */
+            previousStartDate?: string;
+            /** Format: date */
+            startDate?: string;
+            timezone?: string;
+            /** Format: date */
+            today?: string;
+        };
+        PhoneNumberChange: {
+            phoneNumber?: string;
+        };
+        PlanCounts: {
+            /** Format: int64 */
+            completed?: number;
+            /** Format: int64 */
+            planned?: number;
+        };
+        Planning: {
+            current?: components["schemas"]["PlanCounts"];
+            /** Format: int64 */
+            overdue?: number;
+            overdueByProject?: components["schemas"]["OverdueGroup"][];
+            period?: components["schemas"]["Period"];
+            previous?: components["schemas"]["PlanCounts"];
+        };
+        PlanningCount: {
+            /** Format: int64 */
+            activeCount?: number;
+            /** Format: int64 */
+            completedCount?: number;
+            /** Format: date */
+            date?: string;
+        };
+        Preferences: {
+            notifications?: boolean;
+            sound?: boolean;
+            taskView?: string;
+            theme?: string;
+        };
+        ProjectActivityPage: {
+            actor?: string;
+            hasNext?: boolean;
+            items?: components["schemas"]["ProjectActivityView"][];
+            /** Format: int32 */
+            page?: number;
+        };
+        ProjectActivityView: {
+            /** Format: int64 */
+            id?: number;
+            /** @enum {string} */
+            kind?: "PROJECT_CREATED" | "PROJECT_UPDATED" | "DESCRIPTION_UPDATED" | "COVER_UPDATED" | "OBJECTIVE_CREATED" | "OBJECTIVE_UPDATED" | "OBJECTIVE_REMOVED" | "TASK_CREATED" | "TASK_ADDED" | "TASK_MOVED" | "TASK_COMPLETED" | "TASK_REMOVED";
+            /** Format: date-time */
+            occurredAt?: string;
+            /** Format: int64 */
+            subjectId?: number;
+            subjectTitle?: string;
+        };
+        ProjectChoice: {
+            archived?: boolean;
+            /** Format: int64 */
+            id?: number;
+            imageUrl?: string;
+            title?: string;
+        };
+        ProjectLink: {
+            archived?: boolean;
+            /** Format: int64 */
+            id?: number;
+            imageUrl?: string;
+            title?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        ProjectSummary: {
+            /** Format: int64 */
+            cancelledTasks?: number;
+            /** Format: int64 */
+            completedObjectives?: number;
+            /** Format: int64 */
+            completedTasks?: number;
+            /** Format: int64 */
+            dueTodayTaskCount?: number;
+            nextObjective?: components["schemas"]["ObjectiveView"];
+            nextPlannedTask?: components["schemas"]["TaskView"];
+            /** Format: int64 */
+            nonCancelledTasks?: number;
+            /** Format: int64 */
+            overdueObjectiveCount?: number;
+            /** Format: int64 */
+            overdueTaskCount?: number;
+            /** Format: int64 */
+            plannedTodayCount?: number;
+            /** Format: int64 */
+            previousPlansCount?: number;
+            /** Format: int64 */
+            totalObjectives?: number;
+            /** Format: int64 */
+            totalTasks?: number;
+        };
+        ProjectTotals: {
+            /** Format: int64 */
+            activeProjects?: number;
+            /** Format: int64 */
+            archivedProjects?: number;
+            /** Format: int64 */
+            favoriteProjects?: number;
+            /** Format: int64 */
+            totalProjects?: number;
+        };
+        ProjectView: {
+            archived?: boolean;
+            color?: string;
+            /** Format: int64 */
+            defaultCompletedColumnId?: number;
+            /** Format: int64 */
+            defaultPendingColumnId?: number;
+            description?: string;
+            descriptionDoc?: components["schemas"]["TaskDescriptionDocument"];
+            favorite?: boolean;
+            /** Format: int64 */
+            id?: number;
+            imageUrl?: string;
+            /** Format: date-time */
+            lastAccessed?: string;
+            /** @enum {string} */
+            mode?: "SIMPLE" | "DEVELOPMENT";
+            objectives?: components["schemas"]["ObjectiveView"][];
+            summary?: components["schemas"]["ProjectSummary"];
+            title?: string;
+            /** Format: int64 */
+            userId?: number;
+            /** Format: int64 */
+            version?: number;
+        };
+        RangeResponse: {
+            /** Format: date */
+            endDate?: string;
+            /** Format: date */
+            startDate?: string;
+            tasks?: components["schemas"]["TaskView"][];
+            timezone?: string;
+        };
+        RecentView: {
+            imageUrl?: string;
+            /** Format: int64 */
+            resourceId?: number;
+            title?: string;
+            type?: string;
+            /** Format: date-time */
+            visitedAt?: string;
+        };
+        Register: {
+            email: string;
+            name: string;
+            password: string;
+            phoneNumber?: string;
+        };
+        RemoveColumn: {
+            /** Format: int64 */
+            projectVersion?: number;
+            /** Format: int64 */
+            replacementCompletedColumnId?: number;
+            /** Format: int64 */
+            replacementPendingColumnId?: number;
+            /** Format: int64 */
+            targetColumnId?: number;
+        };
+        Revoke: {
+            /** Format: int64 */
+            version?: number;
+        };
+        Schedule: {
+            /** Format: date */
+            endDate?: string;
+            /** Format: date */
+            startDate?: string;
+            weekdays?: number[];
+            /** Format: int32 */
+            weeklyTarget?: number;
+        };
+        SidebarProject: {
+            archived?: boolean;
+            color?: string;
+            favorite?: boolean;
+            /** Format: int64 */
+            id?: number;
+            imageUrl?: string;
+            /** Format: date-time */
+            lastAccessed?: string;
+            /** @enum {string} */
+            mode?: "SIMPLE" | "DEVELOPMENT";
+            title?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        SortView: {
+            empty?: boolean;
+            sorted?: boolean;
+            unsorted?: boolean;
+        };
+        StatisticsDashboardDTO: {
+            charts?: components["schemas"]["ChartDTO"];
+            kpi?: components["schemas"]["KpiDTO"];
+        };
+        Streak: {
+            /** Format: date */
+            coverageFrom?: string;
+            /** Format: int64 */
+            days?: number;
+            lowerBound?: boolean;
+            /** Format: date */
+            startDate?: string;
+            /** Format: date */
+            throughDate?: string;
+            /** Format: date */
+            today?: string;
+        };
+        SupportDashboardStatsDTO: {
+            /** Format: double */
+            averageResolutionTime?: number;
+            /** Format: int64 */
+            closedTickets?: number;
+            /** Format: int64 */
+            inProgressTickets?: number;
+            /** Format: int64 */
+            openTickets?: number;
+            /** Format: int64 */
+            totalTickets?: number;
+        };
+        SupportTicketDTO: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int64 */
+            id?: number;
+            message: string;
+            /** @enum {string} */
+            priority?: "LOW" | "MEDIUM" | "HIGH" | "URGENT" | "NONE";
+            /** @enum {string} */
+            status?: "OPEN" | "IN_PROGRESS" | "CLOSED";
+            subject: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            userEmail?: string;
+        };
+        SupportTicketView: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int64 */
+            id?: number;
+            message?: string;
+            /** @enum {string} */
+            priority?: "LOW" | "MEDIUM" | "HIGH" | "URGENT" | "NONE";
+            /** @enum {string} */
+            status?: "OPEN" | "IN_PROGRESS" | "CLOSED";
+            subject?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            userEmail?: string;
+        };
+        TagDTO: {
+            color: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int64 */
+            id?: number;
+            isDefault?: boolean;
+            name: string;
+        };
+        TagView: {
+            allowNegative?: boolean;
+            color?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int64 */
+            id?: number;
+            isDefault?: boolean;
+            name?: string;
+            systemKey?: string;
+            /** Format: int64 */
+            userId?: number;
+        };
+        TaskCounts: {
+            /** Format: int64 */
+            cancelledTasks?: number;
+            /** Format: int64 */
+            completedTasks?: number;
+            /** Format: int64 */
+            nonCancelledTasks?: number;
+            /** Format: int64 */
+            totalTasks?: number;
+        };
+        TaskDeletion: {
+            affectedProjectIds?: number[];
+            /** Format: int64 */
+            id?: number;
+            /** Format: date */
+            previousPlannedDate?: string;
+        };
+        TaskDescriptionDocument: {
+            content?: components["schemas"]["JsonNode"];
+            /** Format: int32 */
+            schemaVersion?: number;
+        };
+        TaskEvidence: {
+            /** Format: date */
+            completedAt?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: int64 */
+            id?: number;
+            /** Format: date */
+            plannedDate?: string;
+            /** Format: int64 */
+            projectId?: number;
+            projectImageUrl?: string;
+            projectTitle?: string;
+            status?: string;
+            title?: string;
+        };
+        TaskMutation: {
+            affectedProjectIds?: number[];
+            /** Format: date */
+            plannedDate?: string;
+            /** Format: date */
+            previousPlannedDate?: string;
+            task?: components["schemas"]["TaskView"];
+        };
+        TaskView: {
+            column?: components["schemas"]["ColumnLink"];
+            /** Format: int64 */
+            columnId?: number;
+            /** Format: date */
+            completedAt?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            description?: string;
+            descriptionDoc?: components["schemas"]["TaskDescriptionDocument"];
+            descriptionText?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: int64 */
+            id?: number;
+            labels?: components["schemas"]["LabelView"][];
+            location?: components["schemas"]["Location"];
+            objective?: components["schemas"]["ObjectiveLink"];
+            /** Format: int64 */
+            objectiveId?: number;
+            /** Format: date */
+            plannedDate?: string;
+            /** Format: int32 */
+            position?: number;
+            /** @enum {string} */
+            priority?: "LOW" | "MEDIUM" | "HIGH" | "URGENT" | "NONE";
+            project?: components["schemas"]["ProjectLink"];
+            /** Format: int64 */
+            projectId?: number;
+            /** Format: time-local */
+            startTime?: string;
+            /** @enum {string} */
+            status?: "BACKLOG" | "PENDING" | "ON_DOING" | "CANCELLED" | "CONCLUDED";
+            title?: string;
+            /** Format: int64 */
+            userId?: number;
+            /** Format: int64 */
+            version?: number;
+        };
+        TasksCompletedByTimeRangeDTO: {
+            /** Format: int32 */
+            completed?: number;
+            /** Format: date */
+            date?: string;
+        };
+        Update: {
+            name: string;
+            /** Format: int64 */
+            version: number;
+            weekdays?: number[];
+            /** Format: int32 */
+            weeklyTarget?: number;
+        };
+        Upload: {
+            contentType?: string;
+            /** Format: uuid */
+            id?: string;
+            kind?: string;
+        };
+        UserPreferencesDTO: {
+            notifications?: boolean;
+            sound?: boolean;
+            taskView?: string;
+            theme?: string;
+        };
+        UserView: {
+            /** Format: date-time */
+            createdAt?: string;
+            email?: string;
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            phoneNumber?: string;
+            profileImageUrl?: string;
+            /** @enum {string} */
+            role?: "USER" | "ADMIN";
+            userPreferences?: components["schemas"]["Preferences"];
+        };
+        Valuation: {
+            amount?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            investmentId?: number;
+            /** Format: date */
+            valuedOn?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        ValuationInput: {
+            amount: number;
+            /** Format: date */
+            valuedOn: string;
+        };
+        Version: {
+            /** Format: int64 */
+            version: number;
+        };
+        VisitInput: {
+            /** Format: int64 */
+            resourceId?: number;
+            /** @enum {string} */
+            type?: "TASK" | "PROJECT";
+        };
+        WeeklyResponse: {
+            /** Format: int64 */
+            completedTasks?: number;
+            /** Format: date */
+            endDate?: string;
+            /** Format: date */
+            startDate?: string;
+            timezone?: string;
+            /** Format: int64 */
+            totalTasks?: number;
+        };
+    };
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
+}
+export type $defs = Record<string, never>;
+export interface operations {
+    McpController_resource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    McpController_resource_mcp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    authenticate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    email: string;
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Token JWT no cabeçalho Authorization, no formato Bearer. */
+            200: {
+                headers: {
+                    Authorization?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Credenciais inválidas. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FinancialEntryController_getAllEntries: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                sortBy?: string;
+                direction?: string;
+                startDate?: string;
+                endDate?: string;
+                tagId?: number;
+                search?: string;
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseEntryDTO"];
+                };
+            };
+        };
+    };
+    FinancialEntryController_createEntry: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinancialEntryInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntryDTO"];
+                };
+            };
+        };
+    };
+    FinancialEntryController_countEntries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": number;
+                };
+            };
+        };
+    };
+    FinancialEntryController_getRecurringEntries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntryDTO"][];
+                };
+            };
+        };
+    };
+    FinancialEntryController_getEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntryDTO"];
+                };
+            };
+        };
+    };
+    FinancialEntryController_updateEntry: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: string;
+            };
+            path: {
+                userId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinancialEntryInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntryDTO"];
+                };
+            };
+        };
+    };
+    FinancialEntryController_deleteEntry: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: string;
+            };
+            path: {
+                userId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    InvestmentController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseInvestment"];
+                };
+            };
+        };
+    };
+    InvestmentController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Create"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    InvestmentController_movements: {
+        parameters: {
+            query?: {
+                investmentId?: number;
+                type?: "CONTRIBUTION" | "WITHDRAWAL" | "INCOME";
+                startDate?: string;
+                endDate?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseMovement"];
+                };
+            };
+        };
+    };
+    InvestmentController_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvestmentSummary"];
+                };
+            };
+        };
+    };
+    InvestmentController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Investment"];
+                };
+            };
+        };
+    };
+    InvestmentController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: string;
+            };
+            path: {
+                userId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    InvestmentController_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: string;
+            };
+            path: {
+                userId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvestmentPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    InvestmentController_addMovement: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                userId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MovementInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    InvestmentController_replaceMovement: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: string;
+            };
+            path: {
+                userId: number;
+                id: number;
+                movementId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MovementInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    InvestmentController_deleteMovement: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: string;
+            };
+            path: {
+                userId: number;
+                id: number;
+                movementId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    InvestmentController_valuations: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                userId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseValuation"];
+                };
+            };
+        };
+    };
+    InvestmentController_addValuation: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                userId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValuationInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    InvestmentController_replaceValuation: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: string;
+            };
+            path: {
+                userId: number;
+                id: number;
+                valuationId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValuationInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    InvestmentController_deleteValuation: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: string;
+            };
+            path: {
+                userId: number;
+                id: number;
+                valuationId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TagController_getAllTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TagDTO"][];
+                };
+            };
+        };
+    };
+    TagController_createTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TagView"];
+                };
+            };
+        };
+    };
+    TagController_getCustomTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TagDTO"][];
+                };
+            };
+        };
+    };
+    TagController_getDefaultTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TagDTO"][];
+                };
+            };
+        };
+    };
+    TagController_getTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TagDTO"];
+                };
+            };
+        };
+    };
+    TagController_updateTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TagDTO"];
+                };
+            };
+        };
+    };
+    TagController_deleteTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HabitController_summary: {
+        parameters: {
+            query: {
+                startDate: string;
+                endDate: string;
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HabitSummary"];
+                };
+            };
+        };
+    };
+    HabitController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HabitInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    HabitController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Update"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Habit"];
+                };
+            };
+        };
+    };
+    HabitController_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Version"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Habit"];
+                };
+            };
+        };
+    };
+    HabitController_execution: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+                id: number;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Execution"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Habit"];
+                };
+            };
+        };
+    };
+    HabitController_pause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PauseInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Habit"];
+                };
+            };
+        };
+    };
+    McpController_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["McpAuthorizationRequest"];
+                };
+            };
+        };
+    };
+    McpController_decision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Decision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    McpController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageConnection"];
+                };
+            };
+        };
+    };
+    McpController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Connection"];
+                };
+            };
+        };
+    };
+    McpController_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["McpConnectionPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Connection"];
+                };
+            };
+        };
+    };
+    McpController_events: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                from?: string;
+                to?: string;
+                result?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageMapStringObject"];
+                };
+            };
+        };
+    };
+    McpController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Revoke"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Connection"];
+                };
+            };
+        };
+    };
+    McpController_setup: {
+        parameters: {
+            query: {
+                client: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    NotificationController_getNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NotificationView"][];
+                };
+            };
+        };
+    };
+    NotificationController_clearAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NotificationDeleteCountDTO"];
+                };
+            };
+        };
+    };
+    NotificationController_getLast5Notifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NotificationDTO"][];
+                };
+            };
+        };
+    };
+    NotificationController_markAllNotificationAsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NotificationUpdateCountDTO"];
+                };
+            };
+        };
+    };
+    NotificationController_markAsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notificationId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProjectController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                sortBy?: string;
+                direction?: "ASC" | "DESC";
+                includeArchived?: boolean;
+                search?: string;
+                favorite?: boolean;
+                mode?: "SIMPLE" | "DEVELOPMENT";
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseProjectView"];
+                };
+            };
+        };
+    };
+    ProjectController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProject"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    ProjectController_list_all: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                sortBy?: string;
+                direction?: "ASC" | "DESC";
+                includeArchived?: boolean;
+                search?: string;
+                favorite?: boolean;
+                mode?: "SIMPLE" | "DEVELOPMENT";
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseProjectView"];
+                };
+            };
+        };
+    };
+    ProjectController_sidebar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SidebarProject"][];
+                };
+            };
+        };
+    };
+    ProjectController_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectTotals"];
+                };
+            };
+        };
+    };
+    ProjectController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectView"];
+                };
+            };
+        };
+    };
+    ProjectController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProjectController_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchProject"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectView"];
+                };
+            };
+        };
+    };
+    ProjectController_activity: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectActivityPage"];
+                };
+            };
+        };
+    };
+    ProjectController_archive: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ArchiveChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectView"];
+                };
+            };
+        };
+    };
+    ProjectController_board: {
+        parameters: {
+            query?: {
+                objectiveId?: number;
+                planning?: string;
+                overdue?: boolean;
+                open?: boolean;
+                status?: ("BACKLOG" | "PENDING" | "ON_DOING" | "CANCELLED" | "CONCLUDED")[];
+                priority?: ("LOW" | "MEDIUM" | "HIGH" | "URGENT" | "NONE")[];
+                search?: string;
+                labelId?: number;
+                dateField?: string;
+                startDate?: string;
+                endDate?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BoardResponse"];
+                };
+            };
+        };
+    };
+    ProjectController_defaults: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardDefaults"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BoardConfigMutation"];
+                };
+            };
+        };
+    };
+    ProjectController_column: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateColumn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    ProjectController_order: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderColumns"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BoardConfigMutation"];
+                };
+            };
+        };
+    };
+    ProjectController_patchColumn: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+                columnId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchColumn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BoardConfigMutation"];
+                };
+            };
+        };
+    };
+    ProjectController_removeColumn: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+                columnId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveColumn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ColumnRemoval"];
+                };
+            };
+        };
+    };
+    ProjectController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeletionPreview"];
+                };
+            };
+        };
+    };
+    ProjectController_favorite: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FavoriteChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectView"];
+                };
+            };
+        };
+    };
+    ProjectController_mode: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModeChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectView"];
+                };
+            };
+        };
+    };
+    ProjectController_objective: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateObjective"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    ProjectController_deleteObjective: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+                "X-Project-Version"?: number;
+            };
+            path: {
+                id: number;
+                objectiveId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ObjectiveDeletion"];
+                };
+            };
+        };
+    };
+    ProjectController_patchObjective: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+                objectiveId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchObjective"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ObjectiveMutation"];
+                };
+            };
+        };
+    };
+    ProjectController_picture: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: binary */
+                    projectImage: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjectView"];
+                };
+            };
+        };
+    };
+    StatisticsController_activity: {
+        parameters: {
+            query: {
+                startDate: string;
+                endDate: string;
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Activity"];
+                };
+            };
+        };
+    };
+    StatisticsController_getStatistics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatisticsDashboardDTO"];
+                };
+            };
+        };
+    };
+    StatisticsController_finance: {
+        parameters: {
+            query: {
+                startDate: string;
+                endDate: string;
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Finance"];
+                };
+            };
+        };
+    };
+    StatisticsController_planning: {
+        parameters: {
+            query: {
+                startDate: string;
+                endDate: string;
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Planning"];
+                };
+            };
+        };
+    };
+    StatisticsController_streak: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Streak"];
+                };
+            };
+        };
+    };
+    StatisticsController_tasks: {
+        parameters: {
+            query: {
+                kind: string;
+                startDate: string;
+                endDate: string;
+                projectId?: number;
+                unassigned?: boolean;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseTaskEvidence"];
+                };
+            };
+        };
+    };
+    SupportController_getDashboardStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportDashboardStatsDTO"];
+                };
+            };
+        };
+    };
+    SupportController_getAllTicketsAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportTicketView"][];
+                };
+            };
+        };
+    };
+    SupportController_getTicketsByStatusAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                status: "OPEN" | "IN_PROGRESS" | "CLOSED";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportTicketView"][];
+                };
+            };
+        };
+    };
+    SupportController_getTicketById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportTicketView"];
+                };
+            };
+        };
+    };
+    SupportController_updateTicketPriority: {
+        parameters: {
+            query: {
+                priority: number;
+            };
+            header?: never;
+            path: {
+                ticketId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportTicketView"];
+                };
+            };
+        };
+    };
+    SupportController_updateTicketStatus: {
+        parameters: {
+            query: {
+                status: "OPEN" | "IN_PROGRESS" | "CLOSED";
+            };
+            header?: never;
+            path: {
+                ticketId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportTicketView"];
+                };
+            };
+        };
+    };
+    SupportController_getAllTickets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportTicketView"][];
+                };
+            };
+        };
+    };
+    SupportController_createSupportTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportTicketDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportTicketView"];
+                };
+            };
+        };
+    };
+    SupportController_getUserTickets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportTicketView"][];
+                };
+            };
+        };
+    };
+    SupportController_countOpenTickets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": number;
+                };
+            };
+        };
+    };
+    SupportController_getUserTicketsByStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+                status: "OPEN" | "IN_PROGRESS" | "CLOSED";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportTicketView"][];
+                };
+            };
+        };
+    };
+    TaskLabelController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LabelView"][];
+                };
+            };
+        };
+    };
+    TaskLabelController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabelInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    TaskLabelController_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabelInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LabelView"];
+                };
+            };
+        };
+    };
+    TaskLabelController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TaskAttachmentController_download: {
+        parameters: {
+            query?: {
+                owner?: number;
+                expires?: number;
+                signature?: string;
+            };
+            header?: never;
+            path: {
+                taskId: number;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    TaskController_day: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DayResponse"];
+                };
+            };
+        };
+    };
+    TaskController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTask"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    TaskController_all: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                sortBy?: string;
+                direction?: "ASC" | "DESC";
+                status?: ("BACKLOG" | "PENDING" | "ON_DOING" | "CANCELLED" | "CONCLUDED")[];
+                priority?: ("LOW" | "MEDIUM" | "HIGH" | "URGENT" | "NONE")[];
+                labelId?: number;
+                search?: string;
+                projectId?: number;
+                dateField?: string;
+                startDate?: string;
+                endDate?: string;
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseTaskView"];
+                };
+            };
+        };
+    };
+    TaskController_planningCount: {
+        parameters: {
+            query: {
+                date: string;
+                excludeTaskId?: number;
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlanningCount"];
+                };
+            };
+        };
+    };
+    TaskController_range: {
+        parameters: {
+            query: {
+                startDate: string;
+                endDate: string;
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RangeResponse"];
+                };
+            };
+        };
+    };
+    TaskController_weekly: {
+        parameters: {
+            query?: {
+                startDate?: string;
+                endDate?: string;
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WeeklyResponse"];
+                };
+            };
+        };
+    };
+    TaskController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TaskView"];
+                };
+            };
+        };
+    };
+    TaskController_retiredPut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TaskController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+                "X-Project-Version"?: number;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TaskDeletion"];
+                };
+            };
+        };
+    };
+    TaskController_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchTask"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TaskMutation"];
+                };
+            };
+        };
+    };
+    TaskAttachmentController_upload: {
+        parameters: {
+            query: {
+                kind: string;
+            };
+            header?: never;
+            path: {
+                taskId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Upload"];
+                };
+            };
+        };
+    };
+    TaskAttachmentController_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: number;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DownloadLink"];
+                };
+            };
+        };
+    };
+    UserController_getUserByEmail: {
+        parameters: {
+            query: {
+                email: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserView"];
+                };
+            };
+        };
+    };
+    UserController_getAllUsers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserView"][];
+                };
+            };
+        };
+    };
+    UserController_updateUserRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+                role: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserView"];
+                };
+            };
+        };
+    };
+    UserController_saveUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Register"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UserController_getUserById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserView"];
+                };
+            };
+        };
+    };
+    UserController_deleteUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UserController_updatePhoneNumber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneNumberChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserView"];
+                };
+            };
+        };
+    };
+    UserController_uploadProfileAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: binary */
+                    profileImage: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    UserController_getUserPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserPreferencesDTO"];
+                };
+            };
+        };
+    };
+    UserController_updateUserPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserPreferencesDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserPreferencesDTO"];
+                };
+            };
+        };
+    };
+    WorkHomeController_links: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LinkView"][];
+                };
+            };
+        };
+    };
+    WorkHomeController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    WorkHomeController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkHomeController_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LinkView"];
+                };
+            };
+        };
+    };
+    WorkHomeController_recents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecentView"][];
+                };
+            };
+        };
+    };
+    WorkHomeController_visit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+}

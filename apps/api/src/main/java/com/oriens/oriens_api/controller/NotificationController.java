@@ -1,9 +1,9 @@
 package com.oriens.oriens_api.controller;
 
-import com.oriens.oriens_api.entity.Notification;
 import com.oriens.oriens_api.entity.dto.NotificationDTO;
 import com.oriens.oriens_api.entity.dto.NotificationDeleteCountDTO;
 import com.oriens.oriens_api.entity.dto.NotificationUpdateCountDTO;
+import com.oriens.oriens_api.entity.dto.NotificationView;
 import com.oriens.oriens_api.security.WorkOwner;
 import com.oriens.oriens_api.service.NotificationServiceImpl;
 import lombok.AllArgsConstructor;
@@ -23,9 +23,9 @@ public class NotificationController {
     private final WorkOwner owner;
 
     @GetMapping("/user/{userId}")
-    public ResponseEntity<List<Notification>> getNotifications (Authentication auth, @PathVariable Long userId) {
+    public ResponseEntity<List<NotificationView>> getNotifications (Authentication auth, @PathVariable Long userId) {
         Long ownerId = owner.matching(auth, userId);
-        return new ResponseEntity<>(notificationService.getNotificationsByUser(ownerId), HttpStatus.OK);
+        return new ResponseEntity<>(notificationService.getNotificationsByUser(ownerId).stream().map(NotificationView::of).toList(), HttpStatus.OK);
     }
 
     @GetMapping("/user/{userId}/last-notifications")

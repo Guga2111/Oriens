@@ -29,7 +29,8 @@ explica a organização.
 
 O [contrato de Projetos v2](contracts/projects-v2.md) documenta a interface HTTP
 do domínio de projetos e tarefas. Os guias apontam para specs quando uma decisão
-da entrega segue em vigor.
+da entrega segue em vigor. O [contrato OpenAPI](contracts/openapi.json) descreve
+todas as rotas da API e é gerado a partir do código.
 
 ## Operação e segurança
 
@@ -76,5 +77,5 @@ python3 -B -m unittest discover -s scripts/tests -p 'test_check_docs_links.py' -
 ```
 
 O job `docs` do [workflow de checks](../.github/workflows/checks.yml) roda em
-todo PR para `dev`, `main` ou `refac/**`, inclusive PR só de documentação, e no workflow
+todo PR para a `main`, inclusive PR só de documentação, e no workflow
 reutilizado pelo deploy.

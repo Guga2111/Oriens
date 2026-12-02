@@ -1,6 +1,7 @@
 package com.oriens.oriens_api.controller;
 
 import com.oriens.oriens_api.entity.Task;
+import com.oriens.oriens_api.entity.dto.PageResponse;
 import com.oriens.oriens_api.entity.dto.WeeklySummaryDTO;
 import com.oriens.oriens_api.entity.dto.work.*;
 import com.oriens.oriens_api.entity.dto.work.WorkCommands.*;
@@ -86,7 +87,7 @@ public class TaskController {
     }
     @GetMapping("/user/{userId}/all")
     @Transactional(readOnly = true)
-    public Page<TaskView> all(Authentication auth, @PathVariable Long userId,
+    public PageResponse<TaskView> all(Authentication auth, @PathVariable Long userId,
             @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="20") int size,
             @RequestParam(defaultValue="dueDate") String sortBy, @RequestParam(defaultValue="DESC") Sort.Direction direction,
             @RequestParam(required=false) Set<Status> status, @RequestParam(required=false) Set<Priority> priority,
@@ -102,7 +103,7 @@ public class TaskController {
         var pageable = WorkPagination.of(page, size, sortBy, direction, "id", "title", "dueDate", "plannedDate", "startTime", "priority", "status", "createdAt");
         Page<Task> result = tasks.findWorkFiltered(user, projectId, filters.statusesOrAll(), filters.prioritiesOrAll(),
             filters.search(), labelId, dateField, startDate, endDate, TaskRepository.workOrder(pageable));
-        return new PageImpl<>(read.views(user, result.getContent()), pageable, result.getTotalElements());
+        return PageResponse.of(read.views(user, result.getContent()), pageable, result.getTotalElements());
     }
     @GetMapping("/user/{userId}/summary/weekly-counts")
     @Transactional(readOnly = true)

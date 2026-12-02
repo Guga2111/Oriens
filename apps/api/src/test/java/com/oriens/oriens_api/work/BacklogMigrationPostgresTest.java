@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.work;
 
+import com.oriens.oriens_api.support.TestDatabase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -8,7 +9,6 @@ import java.util.Map;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
@@ -16,8 +16,8 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
  * V8 on boards made before it: an old board is built at V7, then V8 runs. Each test gets its own schema in the
  * disposable database of scripts/postgres-tests.sh, so the application schema there is never touched.
  */
-@EnabledIfEnvironmentVariable(named = "P1_JDBC_URL", matches = "jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/oriens_(p1|mcp)_proof")
 class BacklogMigrationPostgresTest {
+    static final TestDatabase.Database DATABASE = TestDatabase.create();
     DriverManagerDataSource source;
     JdbcTemplate db;
     String schema;
@@ -29,9 +29,9 @@ class BacklogMigrationPostgresTest {
 
     @BeforeEach void schemaAtV7() {
         schema = "v8_proof_" + System.nanoTime();
-        source = new DriverManagerDataSource(System.getenv("P1_JDBC_URL"), "postgres", "");
+        source = new DriverManagerDataSource(DATABASE.url(), DATABASE.username(), DATABASE.password());
         // Every statement opens its own connection, so the schema goes in the URL rather than a SET.
-        db = new JdbcTemplate(new DriverManagerDataSource(System.getenv("P1_JDBC_URL") + "?currentSchema=" + schema, "postgres", ""));
+        db = new JdbcTemplate(new DriverManagerDataSource(DATABASE.url() + "?currentSchema=" + schema, DATABASE.username(), DATABASE.password()));
         flyway("7").migrate();
     }
 

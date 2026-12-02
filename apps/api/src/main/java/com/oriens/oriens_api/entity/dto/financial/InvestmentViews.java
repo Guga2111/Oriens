@@ -21,6 +21,7 @@ public final class InvestmentViews {
                          @NotNull @DecimalMin("0.00") @DecimalMax("9999999999.99") @Digits(integer=10,fraction=2) BigDecimal initialValue,
                          @NotNull LocalDate valuedOn) {}
     /** Absent fields keep their value; at least one is required. */
+    @io.swagger.v3.oas.annotations.media.Schema(name = "InvestmentPatch")
     public record Patch(@Size(max=120) String name, AssetClass assetClass) {}
     public record ValuationInput(@NotNull @DecimalMin("0.00") @DecimalMax("9999999999.99") @Digits(integer=10,fraction=2) BigDecimal amount,
                                  @NotNull LocalDate valuedOn) {}
@@ -37,6 +38,7 @@ public final class InvestmentViews {
                            LocalDate occurredOn, String description, Long entryId, long version, LocalDateTime createdAt) {}
     public record ClassTotal(AssetClass assetClass, @JsonFormat(shape=JsonFormat.Shape.STRING) BigDecimal total, long investments) {}
     /** {@code total} covers {@code covered} of {@code investments}; it is partial when they differ. */
+    @io.swagger.v3.oas.annotations.media.Schema(name = "InvestmentSummary")
     public record Summary(@JsonFormat(shape=JsonFormat.Shape.STRING) BigDecimal total, long covered, long investments,
                           @JsonFormat(shape=JsonFormat.Shape.STRING) BigDecimal netContributions,
                           @JsonFormat(shape=JsonFormat.Shape.STRING) BigDecimal incomeReceived, List<ClassTotal> composition) {}

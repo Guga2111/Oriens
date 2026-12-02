@@ -1,7 +1,7 @@
 # Deploy do Oriens
 
-O [workflow Deploy](../../.github/workflows/deploy.yml) executa em pushes para
-`main` que passam pelo filtro de caminhos ou por disparo manual em `main`. Ele serializa
+O [workflow Deploy](../../.github/workflows/deploy.yml) executa em pushes para a `main`, o tronco
+([política de merge](merge-policy.md)), que passam pelo filtro de caminhos ou por disparo manual. Ele serializa
 a publicação no ambiente `production` e aguarda todos os
 [checks](../../.github/workflows/checks.yml).
 
@@ -42,10 +42,9 @@ Tags `v*`, homologação e promoção por digest (D23) ficam para a fase 2.
 
 ## Fluxo
 
-O workflow chama [scripts/deploy.sh](../../scripts/deploy.sh) em duas fases. As
-credenciais da VPS ficam no workflow, que configura o alias SSH `vps` com
-verificação da chave do host. As credenciais de banco e MCP são passadas só à
-fase de publicação.
+O workflow chama [scripts/deploy.sh](../../scripts/deploy.sh) em duas fases. As credenciais da VPS
+ficam no workflow, que configura o alias SSH `vps` com verificação da chave do host. As credenciais
+de banco e MCP são passadas só à fase de publicação.
 
 | Comando | Entrada e execução |
 |---|---|
@@ -70,7 +69,9 @@ a configuração, aponta `latest` para a candidata e extrai a SPA em `WEB_ROOT`.
 ## Falha e rollback
 
 Se a API candidata falhar, o job registra os logs, para o container da candidata
-quando presente e termina com erro. A configuração ativa, a tag `latest` e a
+quando presente e termina com erro. Se a imagem em execução diverge da `latest`,
+o script aborta antes de publicar e imprime no log o Id e a revisão das imagens
+candidata, `latest` e em execução. A configuração ativa, a tag `latest` e a
 distribuição anterior ficam disponíveis para recuperação. A política de retenção
 de imagens deve preservar os SHAs necessários antes de remover imagens antigas.
 Se o vhost já foi validado e instalado, ele continua atendendo no mesmo upstream.
@@ -142,9 +143,8 @@ O Nginx remove o prefixo `/api` e limita o corpo do upload binário nessa rota a
 20 MiB. O download conserva `Range`. Os logs de acesso preservam o caminho,
 sem a query assinada, e a rota de download descarta o error log da requisição.
 
-Para verificar o ambiente, envie e abra uma imagem e um vídeo com uma conta
-de teste. Em seguida, resolva um anexo pelo MCP e confirme o download por HTTPS.
-O diretório e as referências persistem ao recriar a API.
-Arquivos removidos do documento ou uploads pendentes ficam disponíveis para
-reedição por 24 horas. A rotina de limpeza também recolhe arquivos de tarefas
-excluídas.
+Para verificar o ambiente, envie e abra uma imagem e um vídeo com uma conta de teste.
+Em seguida, resolva um anexo pelo MCP e confirme o download por HTTPS. O diretório e as
+referências persistem ao recriar a API. Arquivos removidos do documento ou uploads
+pendentes ficam disponíveis para reedição por 24 horas. A rotina de limpeza também
+recolhe arquivos de tarefas excluídas.

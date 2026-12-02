@@ -1,4 +1,5 @@
 import { isAxiosError } from 'axios';
+import { apiError } from '@/lib/api-error';
 import type { McpConnection, McpPermissions } from '@/types/mcp';
 
 export const permissionGroups = [
@@ -51,14 +52,14 @@ export function clientName(id: string) {
 }
 export const connectionStatus = (c: McpConnection) => c.revokedAt ? 'Revogada' : Date.parse(c.expiresAt) <= Date.now() ? 'Expirada' : 'Ativa';
 export const mcpDate = (value: string | null) => value ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Recife' }).format(new Date(value)) : 'Ainda não utilizada';
-export const mcpErrorCode = (error: unknown) => isAxiosError(error) ? error.response?.data?.code : undefined;
+export const mcpErrorCode = (error: unknown) => isAxiosError(error) ? apiError(error).code : undefined;
 export const mcpUnavailableMessage = 'MCP ainda não está habilitado neste ambiente. As demais integrações continuam disponíveis.';
 export function mcpSetupError(error: unknown): string {
   if (isAxiosError(error)) {
     if (error.response?.status === 404) return mcpUnavailableMessage;
     if (error.response?.status === 401) return mcpError(error);
     if (error.response?.status === 403) return 'Sua conta não tem acesso à configuração MCP deste ambiente.';
-    if (error.response?.data?.message) return error.response.data.message;
+    if (apiError(error).message) return apiError(error).message;
   }
   return 'Não foi possível carregar a configuração do cliente. Tente novamente.';
 }
@@ -67,7 +68,7 @@ export function mcpError(error: unknown): string {
     if (error.response?.status === 401) return 'Sua sessão expirou. Entre novamente para continuar.';
     if (error.response?.status === 409) return 'A conexão mudou em outra sessão. Seu rascunho foi mantido. Descarte o rascunho e recarregue para revisar o acesso atual.';
     if ([403, 404].includes(error.response?.status ?? 0)) return 'Solicitação indisponível, expirada ou sem acesso neste navegador. Inicie uma nova autorização pelo cliente.';
-    if (error.response?.data?.message) return error.response.data.message;
+    if (apiError(error).message) return apiError(error).message;
   }
   return 'Não foi possível confirmar a operação. Suas escolhas foram mantidas. Tente novamente ou recarregue para conferir o estado atual.';
 }

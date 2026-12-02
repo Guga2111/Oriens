@@ -1,7 +1,7 @@
 # Checks de segurança do CI
 
 Os jobs de segurança vivem em `.github/workflows/checks.yml`, junto dos testes existentes. Rodam em
-todo PR para `dev`, `main` ou branches de integração `refac/**`, inclusive documentação, forks e Dependabot. O deploy reutiliza esse
+todo PR para a `main`, o tronco, inclusive documentação, forks e Dependabot. O deploy reutiliza esse
 workflow e só inicia depois de todos os jobs passarem. Não há `pull_request_target`, herança de
 segredos de produção ou merge automático.
 
@@ -43,7 +43,7 @@ O workflow também exige sucesso do step de análise: `invocations` é opcional 
 então sua ausência no relatório não é usada para adivinhar se a execução terminou.
 
 O status vermelho só **impede merge** quando exigido pela proteção de branches. Configurar essa
-proteção em `dev` e `main` depende do dono na tarefa #56. A [política de merge](guides/merge-policy.md)
+proteção na `main` depende do dono na tarefa #56. A [política de merge](guides/merge-policy.md)
 registra os nomes reportados em PR, os contextos da chamada reutilizada e o roteiro de aceite.
 
 ## Execução local
@@ -94,7 +94,9 @@ contagens e diagnóstico fixo; não reproduzem mensagens/trechos do SARIF.
   reexecutar. Nenhuma chave NVD é exigida em PRs ou armazenada no repositório.
 - Falsos positivos do Dependency-Check vão em `apps/api/dependency-check-suppressions.xml`, um por
   CVE e pacote (`packageUrl` + `cve`, nunca só CPE), com justificativa e data `until` para revisão.
-  Supressão vencida volta a reprovar. Não suprima achado real para destravar o gate.
+  Supressão vencida volta a reprovar. Não suprima achado real para destravar o gate. A exceção é um
+  achado real e não explorável no escopo de teste, aceito por decisão de Security registrada no PR, com
+  `until` curto, `packageUrl` de versão exata e revisão antes do vencimento.
 - O analisador opcional OSS Index fica desligado porque exige autenticação; a auditoria Java usa NVD.
 - Dependency-Check fica no release 13.0.0. A API anônima foi descartada na validação: o 13.0.0
   tentou usar um default de chave vazia, e o 12.2.2 chegou a baixar dados mas recebeu HTTP 429.
@@ -115,14 +117,13 @@ da API (`docker`) e as do Compose local (`docker-compose`) para segunda-feira, 0
 com até cinco PRs abertos por ecossistema. Atualizações minor/patch podem ser agrupadas; majors
 permanecem em PRs separados. Nada é mesclado automaticamente.
 
-PRs de **versão** miram `dev`. PRs automáticos de **segurança** sempre miram a branch padrão, hoje
-`main`. Com `target-branch: dev`, as opções dos três blocos se aplicam aos PRs de versão. O YAML já
-está na branch padrão. As imagens ficam fixadas por tag e digest, e o Dependabot troca os dois; majors do JDK e do
+PRs de **versão** e de **segurança** miram a `main`, branch padrão e tronco (#177). Os blocos
+declaram `target-branch: main`, e o YAML vale a partir da branch padrão. As imagens ficam fixadas por tag e digest, e o Dependabot troca os dois; majors do JDK e do
 PostgreSQL são ignorados, porque exigem migração própria. Dependabot acompanha as referências Maven/Actions; a versão e o
 checksum do binário Gitleaks, instalados por URL no shell, precisam de manutenção explícita.
 
 Em 2026-11-26, o grafo, os alertas e as atualizações de segurança estavam
-desabilitados. Os PRs de versão de npm já estavam sendo abertos para `dev`.
+desabilitados. Os PRs de versão de npm eram abertos para a `dev`, hoje congelada.
 O CodeQL versionado executou nos PRs e no deploy, e o default setup estava
 sem configuração. Em PRs de bot e de fork, mantenha `pull_request` e o token
 restrito do workflow para upload CodeQL.

@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.work;
 
+import com.oriens.oriens_api.support.PostgresTest;
 import com.oriens.oriens_api.configuration.DataInitializer;
 import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.entity.enums.*;
@@ -8,7 +9,6 @@ import com.oriens.oriens_api.mapper.FinancialMapper;
 import com.oriens.oriens_api.repository.UserRepository;
 import com.oriens.oriens_api.service.*;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -34,13 +34,12 @@ import static org.mockito.Mockito.reset;
 
 @SpringBootTest(classes = WorkApiPostgresTest.App.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {"JWT_SECRET=synthetic-seed-only-not-a-production-secret-0123456789-abcdefghijklmnop",
-        "spring.datasource.url=${P2_JDBC_URL}", "spring.datasource.username=postgres", "spring.datasource.password=",
         "spring.jpa.hibernate.ddl-auto=validate", "spring.jpa.open-in-view=false", "spring.jpa.show-sql=false",
         "spring.task.scheduling.enabled=false"})
 @ActiveProfiles("dev")
 @Import({DataInitializer.class, HabitService.class, FinancialEntryServiceImpl.class, FinancialMapper.class,
     TagServiceImpl.class, UserCreatedListener.class, WorkHomeService.class})
-@EnabledIfEnvironmentVariable(named = "P2_JDBC_URL", matches = "jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/oriens_(p2|mcp)_proof")
+@PostgresTest
 class DataInitializerPostgresTest {
     private static final String EMAIL = "luisgosampaio@gmail.com";
     @MockitoBean FileStorageService profileFiles;
