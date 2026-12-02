@@ -1551,6 +1551,13 @@ export interface components {
         ChartDTO: {
             tasksCompletedByTimeRangeDTOS?: components["schemas"]["TasksCompletedByTimeRangeDTO"][];
         };
+        ClassTotal: {
+            /** @enum {string} */
+            assetClass?: "FIXED_INCOME" | "STOCKS" | "REAL_ESTATE_FUNDS" | "OTHER";
+            /** Format: int64 */
+            investments?: number;
+            total?: number;
+        };
         ColumnLink: {
             /** Format: int64 */
             id?: number;
@@ -1757,6 +1764,19 @@ export interface components {
             period?: components["schemas"]["Period"];
             previous?: components["schemas"]["Money"];
         };
+        FinancialEntryInput: {
+            amount: number;
+            description?: string;
+            /** Format: date */
+            entryDate: string;
+            isRecurring: boolean;
+            /** Format: date */
+            recurrenceEndDate?: string;
+            /** @enum {string} */
+            recurrencePattern?: "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "QUARTERLY" | "SEMIANNUALLY" | "YEARLY";
+            /** Format: int64 */
+            tagId: number;
+        };
         Habit: {
             /** Format: date */
             archivedOn?: string;
@@ -1783,18 +1803,31 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
-        Input: {
-            amount: number;
-            description?: string;
+        HabitInput: {
             /** Format: date */
-            entryDate: string;
-            isRecurring: boolean;
+            endDate?: string;
+            name: string;
             /** Format: date */
-            recurrenceEndDate?: string;
-            /** @enum {string} */
-            recurrencePattern?: "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "QUARTERLY" | "SEMIANNUALLY" | "YEARLY";
+            startDate: string;
+            weekdays?: number[];
+            /** Format: int32 */
+            weeklyTarget?: number;
+        };
+        HabitSummary: {
             /** Format: int64 */
-            tagId: number;
+            completed?: number;
+            /** Format: date */
+            coverageFrom?: string;
+            days?: components["schemas"]["DayCount"][];
+            /** Format: int64 */
+            expected?: number;
+            habits?: components["schemas"]["Habit"][];
+            period?: components["schemas"]["Period"];
+            /** Format: int64 */
+            previousCompleted?: number;
+            previousDays?: components["schemas"]["DayCount"][];
+            /** Format: int64 */
+            previousExpected?: number;
         };
         Investment: {
             /** @enum {string} */
@@ -1810,6 +1843,21 @@ export interface components {
             positionStatus?: "VALUED" | "ESTIMATED" | "NEEDS_VALUATION" | "UNAVAILABLE";
             /** Format: int64 */
             version?: number;
+        };
+        InvestmentPatch: {
+            /** @enum {string} */
+            assetClass?: "FIXED_INCOME" | "STOCKS" | "REAL_ESTATE_FUNDS" | "OTHER";
+            name?: string;
+        };
+        InvestmentSummary: {
+            composition?: components["schemas"]["ClassTotal"][];
+            /** Format: int64 */
+            covered?: number;
+            incomeReceived?: number;
+            /** Format: int64 */
+            investments?: number;
+            netContributions?: number;
+            total?: number;
         };
         JsonNode: unknown;
         KpiDTO: {
@@ -1859,6 +1907,25 @@ export interface components {
             latitude?: number;
             /** Format: double */
             longitude?: number;
+        };
+        McpAuthorizationRequest: {
+            clientId?: string;
+            clientName?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: uuid */
+            id?: string;
+            requestedScopes?: string[];
+            /** Format: int64 */
+            version?: number;
+        };
+        McpConnectionPatch: {
+            allowStandaloneTasks?: boolean;
+            allowedProjectIds?: number[];
+            name?: string;
+            scopes?: string[];
+            /** Format: int64 */
+            version?: number;
         };
         ModeChange: {
             /** @enum {string} */
@@ -2149,14 +2216,6 @@ export interface components {
             paged?: boolean;
             sort?: components["schemas"]["SortView"];
             unpaged?: boolean;
-        };
-        Patch: {
-            allowStandaloneTasks?: boolean;
-            allowedProjectIds?: number[];
-            name?: string;
-            scopes?: string[];
-            /** Format: int64 */
-            version?: number;
         };
         PatchColumn: {
             /** @enum {string} */
@@ -2456,17 +2515,6 @@ export interface components {
             throughDate?: string;
             /** Format: date */
             today?: string;
-        };
-        Summary: {
-            clientId?: string;
-            clientName?: string;
-            /** Format: date-time */
-            expiresAt?: string;
-            /** Format: uuid */
-            id?: string;
-            requestedScopes?: string[];
-            /** Format: int64 */
-            version?: number;
         };
         SupportDashboardStatsDTO: {
             /** Format: double */
@@ -2825,7 +2873,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Input"];
+                "application/json": components["schemas"]["FinancialEntryInput"];
             };
         };
         responses: {
@@ -2922,7 +2970,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Input"];
+                "application/json": components["schemas"]["FinancialEntryInput"];
             };
         };
         responses: {
@@ -3060,7 +3108,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Summary"];
+                    "*/*": components["schemas"]["InvestmentSummary"];
                 };
             };
         };
@@ -3127,7 +3175,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Patch"];
+                "application/json": components["schemas"]["InvestmentPatch"];
             };
         };
         responses: {
@@ -3521,7 +3569,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Summary"];
+                    "*/*": components["schemas"]["HabitSummary"];
                 };
             };
         };
@@ -3539,7 +3587,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Input"];
+                "application/json": components["schemas"]["HabitInput"];
             };
         };
         responses: {
@@ -3680,7 +3728,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Summary"];
+                    "*/*": components["schemas"]["McpAuthorizationRequest"];
                 };
             };
         };
@@ -3769,7 +3817,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Patch"];
+                "application/json": components["schemas"]["McpConnectionPatch"];
             };
         };
         responses: {

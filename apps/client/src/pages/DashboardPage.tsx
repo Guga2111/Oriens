@@ -31,7 +31,7 @@ import { DayLine } from "@/components/dashboard/DayLine";
 import { PageHeader } from "@/components/common/PageHeader";
 import { TaskPeek } from "@/components/tasks/TaskPeek";
 import { describeDay, describeWeek, groupTasksByPeriod } from "@/lib/tasks";
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router';
 import { validCalendarDate } from '@/lib/work-form';
 import { productDate } from '@/lib/product-time';
 import { useProductToday } from '@/hooks/useProductToday';

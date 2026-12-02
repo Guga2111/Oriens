@@ -13,6 +13,7 @@ import java.util.*;
 /** Input contains only editable state. Patch's map preserves absent versus explicit null in receipts. */
 public final class FinancialCommands {
     private FinancialCommands() {}
+    @io.swagger.v3.oas.annotations.media.Schema(name = "FinancialEntryInput")
     public record Input(
         @NotNull @DecimalMin("-9999999999.99") @DecimalMax("9999999999.99") @Digits(integer=10,fraction=2) BigDecimal amount,
         @NotNull LocalDate entryDate, @Size(max=255) String description,

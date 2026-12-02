@@ -1,5 +1,5 @@
 import { useState, type RefObject } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { ProjectCoverThumbnail } from '@/components/projects/ProjectCoverThumbnail';
 import { Button } from '@/components/ui/button';
