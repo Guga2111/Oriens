@@ -122,7 +122,7 @@ long done = taskRepository.findByUserId(owner).stream().filter(t -> t.getStatus(
    uma migração já aplicada** — crie a próxima. Para rollback de aplicação, comprove a compatibilidade
    da versão anterior com o schema e os dados escritos pela versão atual. Remoções exigem migração
    própria em entrega posterior. [Falha e rollback](../../guides/deploy.md#falha-e-rollback)
-   O diretório `{vendor}` mantém o SQL PostgreSQL fora dos testes H2. Bancos instalados pelos antigos
+   Os testes também rodam no PostgreSQL, com o mesmo Flyway (`@PostgresTest`). Bancos instalados pelos antigos
    runners de migração são adotados por `LegacySchemaSeal` (versão de `oriens_schema_baseline` → baseline).
 3. **Restrições no banco, não só no Java**: `NOT NULL`, `CHECK`, `UNIQUE`, FKs (inclusive compostas com
    `user_id` para garantir que filho e pai têm o mesmo dono).

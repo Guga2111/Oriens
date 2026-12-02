@@ -3,15 +3,15 @@ package com.oriens.oriens_api.configuration;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import com.oriens.oriens_api.support.TestDatabase;
+import javax.sql.DataSource;
 
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.*;
 
 class LegacySchemaSealTest {
-    private final DriverManagerDataSource dataSource = new DriverManagerDataSource(
-            "jdbc:h2:mem:seal-" + UUID.randomUUID() + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1", "sa", "");
+    /** A fresh empty PostgreSQL database for every test method (JUnit makes one instance per method). */
+    private final DataSource dataSource = TestDatabase.create().dataSource();
     private final JdbcTemplate db = new JdbcTemplate(dataSource);
     private final Flyway flyway = Flyway.configure().dataSource(dataSource)
             .locations("classpath:db/migration/none").failOnMissingLocations(false).load();

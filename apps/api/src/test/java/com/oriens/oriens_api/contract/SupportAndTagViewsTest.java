@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.contract;
 
+import com.oriens.oriens_api.support.PostgresTest;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.oriens.oriens_api.entity.SupportTicket;
@@ -31,11 +32,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /** Support and tag endpoints return views instead of entities, with the JSON the client already reads. */
+@PostgresTest
 @SpringBootTest(properties = {
     "JWT_SECRET=synthetic-contract-test-only-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789",
-    "spring.datasource.url=jdbc:h2:mem:supporttagviews;DB_CLOSE_DELAY=-1",
-    "spring.datasource.username=sa", "spring.datasource.password=",
-    "spring.jpa.hibernate.ddl-auto=create-drop",
     "file.upload-dir=${java.io.tmpdir}/oriens-views-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-views-project"
 })

@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.security;
 
+import com.oriens.oriens_api.support.PostgresTest;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.oriens.oriens_api.entity.User;
@@ -27,11 +28,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** Real storage, security chain and resource handler: only raster images are stored and served. */
+@PostgresTest
 @SpringBootTest(properties = {
     "JWT_SECRET=synthetic-profile-picture-test-only-0123456789-abcdefghijklmnopqrstuvwxyz",
-    "spring.datasource.url=jdbc:h2:mem:profilepictures;DB_CLOSE_DELAY=-1",
-    "spring.datasource.username=sa", "spring.datasource.password=",
-    "spring.jpa.hibernate.ddl-auto=create-drop",
     "spring.task.scheduling.enabled=false",
     "file.upload-dir=${java.io.tmpdir}/oriens-picture-test-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-picture-test-project"

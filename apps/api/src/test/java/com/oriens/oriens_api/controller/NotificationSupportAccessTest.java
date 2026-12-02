@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.controller;
 
+import com.oriens.oriens_api.support.PostgresTest;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.oriens.oriens_api.entity.Notification;
@@ -32,11 +33,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Real JWT filter, method security and exception advice over H2: ownership is 404, missing role is 403. */
+@PostgresTest
 @SpringBootTest(properties = {
     "JWT_SECRET=synthetic-access-test-only-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789",
-    "spring.datasource.url=jdbc:h2:mem:notificationsupportaccess;DB_CLOSE_DELAY=-1",
-    "spring.datasource.username=sa", "spring.datasource.password=",
-    "spring.jpa.hibernate.ddl-auto=create-drop",
     "file.upload-dir=${java.io.tmpdir}/oriens-access-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-access-project"
 })

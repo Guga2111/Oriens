@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.security;
 
+import com.oriens.oriens_api.support.PostgresTest;
 import com.oriens.oriens_api.entity.dto.UserView;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -39,11 +40,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Real security chain and JWT filter over H2: user routes must be scoped to the token owner. */
+@PostgresTest
 @SpringBootTest(properties = {
     "JWT_SECRET=synthetic-user-ownership-test-only-0123456789-abcdefghijklmnopqrstuvwxyz",
-    "spring.datasource.url=jdbc:h2:mem:userownership;DB_CLOSE_DELAY=-1",
-    "spring.datasource.username=sa", "spring.datasource.password=",
-    "spring.jpa.hibernate.ddl-auto=create-drop",
     "spring.task.scheduling.enabled=false",
     "file.upload-dir=${java.io.tmpdir}/oriens-ownership-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-ownership-project"
