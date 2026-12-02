@@ -3,8 +3,7 @@
 O [`package.json`](../../../apps/client/package.json) declara as dependências
 diretas. O [`package-lock.json`](../../../apps/client/package-lock.json) fixa as
 versões instaladas por `npm ci` no setup e no CI. Em `apps/client/`, consulte a
-instalação com `npm ls --depth=0`. O [`bun.lockb`](../../../apps/client/bun.lockb)
-também está versionado.
+instalação com `npm ls --depth=0`.
 
 ## Aplicação, dados e interações
 
