@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.work;
 
+import com.oriens.oriens_api.support.PostgresTest;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import tools.jackson.databind.*;
@@ -13,7 +14,6 @@ import com.oriens.oriens_api.service.*;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.*;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -30,15 +30,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Manual portfolio (#119): positions, linked cash entries, ownership, idempotency and versions. */
 @SpringBootTest(classes=WorkApiPostgresTest.App.class,webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={
-    "JWT_SECRET=synthetic-p6-only-not-a-production-secret-0123456789-abcdefghijklmnop", "spring.datasource.url=${P2_JDBC_URL}",
-    "spring.datasource.username=postgres","spring.datasource.password=","spring.jpa.hibernate.ddl-auto=validate",
+    "JWT_SECRET=synthetic-p6-only-not-a-production-secret-0123456789-abcdefghijklmnop", "spring.jpa.hibernate.ddl-auto=validate",
     "spring.jpa.open-in-view=false","spring.jpa.show-sql=false","spring.jpa.properties.hibernate.jdbc.time_zone=UTC",
     "spring.jpa.properties.hibernate.generate_statistics=true","spring.task.scheduling.enabled=false"
 })
 @AutoConfigureMockMvc
 @Import({InvestmentController.class,InvestmentService.class,FinancialEntryController.class,FinancialEntryServiceImpl.class,
     FinancialMapper.class,UserCreatedListener.class})
-@EnabledIfEnvironmentVariable(named="P2_JDBC_URL",matches="jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/oriens_(p2|mcp)_proof")
+@PostgresTest
 class InvestmentPostgresTest {
     @MockitoBean FileStorageService profileFiles;
     @MockitoBean FileStorageProjectService files;

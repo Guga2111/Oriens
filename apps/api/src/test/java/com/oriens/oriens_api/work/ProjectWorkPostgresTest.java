@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.work;
 
+import com.oriens.oriens_api.support.PostgresTest;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.ObjectMapper;
 import com.oriens.oriens_api.configuration.ProductClockConfiguration;
@@ -13,7 +14,6 @@ import com.oriens.oriens_api.service.ProjectWorkService;
 import com.oriens.oriens_api.service.ProjectActivityService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.*;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -34,15 +34,14 @@ import static org.assertj.core.api.Assertions.*;
 
 /** Run only through scripts/postgres-tests.sh, against its disposable database migrated by Flyway. */
 @DataJpaTest(showSql = false, properties = {
-        "spring.datasource.url=${P1_JDBC_URL}", "spring.datasource.username=postgres",
-        "spring.datasource.password=", "spring.jpa.hibernate.ddl-auto=validate",
+        "spring.jpa.hibernate.ddl-auto=validate",
         "spring.jpa.show-sql=false", "spring.jpa.properties.hibernate.jdbc.time_zone=UTC"
 })
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@EnabledIfEnvironmentVariable(named = "P1_JDBC_URL", matches = "jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/oriens_(p1|mcp)_proof")
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({com.oriens.oriens_api.service.TaskLabelService.class, ProjectWorkService.class, ProjectActivityService.class, ProjectWorkPostgresTest.FixedClock.class,
     com.oriens.oriens_api.service.TaskDescriptionCodec.class})
+@PostgresTest
 class ProjectWorkPostgresTest {
     @TestConfiguration static class FixedClock {
         @Bean Clock clock() { return Clock.fixed(Instant.parse("2026-11-14T02:30:00Z"), ZoneOffset.UTC); }
