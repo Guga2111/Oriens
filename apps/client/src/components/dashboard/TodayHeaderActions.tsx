@@ -1,7 +1,7 @@
 import { BarChart3, ExternalLink, Link2, MoreHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router';
 import { toast } from 'sonner';
 import { HeaderActions } from '@/components/common/HeaderActions';
 import { Button } from '@/components/ui/button';

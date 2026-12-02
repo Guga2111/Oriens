@@ -2,7 +2,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { mcpError } from '@/lib/mcp';
 import { isAxiosError } from 'axios';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router';
 import { mcpFlow } from '@/lib/mcp';
 
 export function McpFeedback({ error, message, retry, retryLabel = 'Tentar novamente' }: { error?: unknown; message?: string; retry?: () => void; retryLabel?: string }) {

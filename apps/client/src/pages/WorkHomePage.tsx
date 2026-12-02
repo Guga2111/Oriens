@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, format, subYears } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router';
 import { useAuth } from '@/context/AuthContext';
 import { useProductToday } from '@/hooks/useProductToday';
 import { useActivity, useHabitStatistics } from '@/hooks/useStatistics';
