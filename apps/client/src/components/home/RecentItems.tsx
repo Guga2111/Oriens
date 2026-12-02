@@ -1,6 +1,6 @@
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { CircleCheck, Folder } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { QueryContent, AnalysisEmpty } from '@/components/statistics/AnalysisPrimitives';

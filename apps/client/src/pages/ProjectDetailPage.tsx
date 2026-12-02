@@ -1,6 +1,6 @@
 import { useRecordVisit } from '@/hooks/useHome';
 import { useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ImagePlus, MoreHorizontal, Pencil, Pin, PinOff, Plus, Trash2, Settings2, Archive } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/common/PageHeader';

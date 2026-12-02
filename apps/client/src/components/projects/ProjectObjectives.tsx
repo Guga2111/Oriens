@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, Forward, ListFilter, Pin, Plus, Target } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { HeaderActions } from '@/components/common/HeaderActions';
 import { ViewSwitcher } from '@/components/common/ViewSwitcher';

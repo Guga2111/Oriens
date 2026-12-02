@@ -3,7 +3,7 @@ import { AccountSection } from "@/components/settings/AccountSection";
 import { AppearanceSection } from "@/components/settings/AppearanceSection";
 import { IntegrationsSection } from "@/components/settings/IntegrationsSection";
 import { NotificationsSection } from "@/components/settings/NotificationsSection";
-import { useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router';
 import { mcpFlow } from '@/lib/mcp';
 import { McpConsent } from '@/components/settings/mcp/McpConsent';
 
