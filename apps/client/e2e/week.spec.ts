@@ -1,24 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { login } from "./helpers";
-
-async function createTask(page: Page, title: string): Promise<void> {
-  const dialog = page.getByRole("dialog", { name: "Criar Nova Tarefa" });
-
-  await page.getByRole("button", { name: "Nova Tarefa" }).click();
-  await expect(dialog).toBeVisible();
-  await dialog.locator("#title").fill(title);
-  await dialog.locator("#startTime").fill("09:00");
-  await dialog.getByRole("combobox").click();
-  await page.getByRole("option", { name: "Média" }).click();
-
-  await Promise.all([
-    page.waitForResponse(
-      (r) => r.request().method() === "POST" && r.url().includes("/task/user/")
-    ),
-    dialog.getByRole("button", { name: "Salvar Tarefa" }).click(),
-  ]);
-  await expect(dialog).toBeHidden();
-}
+import { expect, test } from "@playwright/test";
+import { createTaskFromToday, login } from "./helpers";
 
 test("semana em 1440: cabeçalho do dia leva à visão dia", async ({
   page,
@@ -30,7 +11,7 @@ test("semana em 1440: cabeçalho do dia leva à visão dia", async ({
 
   await login(page);
   const title = `Revisar pull request de requisições urgentíssimas ${Date.now()}`;
-  await createTask(page, title);
+  await createTaskFromToday(page, title);
 
   await page.getByRole("radio", { name: "Ver semana" }).click();
   await expect(
@@ -50,7 +31,7 @@ test("semana em 1440: cabeçalho do dia leva à visão dia", async ({
   await expect(page.getByText(title, { exact: true })).toBeVisible();
 });
 
-test("semana em 1024: a grade rola dentro do container, não a página", async ({
+test("semana em 1024: a grade cabe na largura sem rolar a página", async ({
   page,
 }, testInfo) => {
   test.skip(
@@ -65,14 +46,17 @@ test("semana em 1024: a grade rola dentro do container, não a página", async (
   const region = page.getByRole("region", { name: "Grade semanal" });
   await expect(region).toBeVisible();
 
-  const pageOverflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth
-  );
-  expect(pageOverflow).toBeLessThanOrEqual(0);
+  // A página não rola na horizontal.
+  const pageScroll = await page.evaluate(() => {
+    const root = document.scrollingElement!;
+    return { scrollWidth: root.scrollWidth, clientWidth: root.clientWidth };
+  });
+  expect(pageScroll.scrollWidth).toBeLessThanOrEqual(pageScroll.clientWidth);
 
   const scroll = await region.evaluate((element) => ({
     scrollWidth: element.scrollWidth,
     clientWidth: element.clientWidth,
   }));
-  expect(scroll.scrollWidth).toBeGreaterThan(scroll.clientWidth);
+  // Desde 3b8f3de a grade usa colunas com min-w-0 e cabe na largura, sem rolagem interna.
+  expect(scroll.scrollWidth).toBeLessThanOrEqual(scroll.clientWidth);
 });

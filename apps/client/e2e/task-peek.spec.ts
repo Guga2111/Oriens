@@ -25,8 +25,8 @@ async function createTodayTask(title: string) {
 }
 
 // The whole row opens the panel (a press transform once shrank the stretched target mid-click),
-// and a click outside the panel closes it and clears ?task.
-test("abre o painel pela linha da tarefa e fecha ao clicar fora", async ({ page }, testInfo) => {
+// and closing it (a click outside on desktop, the close control on a phone) clears ?task.
+test("abre o painel pela linha da tarefa e fecha (fora no desktop, pelo controle no celular)", async ({ page }, testInfo) => {
   // Desktop and mobile share the account and run in parallel, so the title must be unique per run.
   const title = `Painel E2E ${testInfo.project.name} ${randomUUID().slice(0, 8)}`;
   await createTodayTask(title);
@@ -42,7 +42,13 @@ test("abre o painel pela linha da tarefa e fecha ao clicar fora", async ({ page 
   await expect(panel).toBeVisible();
   await expect(page).toHaveURL(/task=\d+/);
 
-  await page.getByRole("heading", { level: 1 }).click();
+  if (testInfo.project.name === "mobile") {
+    // Below 640px the sheet is full width, so there is no outside to click: a click on the heading
+    // only passed when it landed during the slide-in animation. Close it with its own control.
+    await panel.getByRole("button", { name: "Fechar painel" }).click();
+  } else {
+    await page.getByRole("heading", { level: 1 }).click();
+  }
   await expect(panel).toBeHidden();
   await expect(page).not.toHaveURL(/task=/);
 });

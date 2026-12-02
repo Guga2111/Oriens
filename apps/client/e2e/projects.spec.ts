@@ -14,8 +14,9 @@ test("cria projeto com objetivo e alterna o objetivo", async ({ page }) => {
   await page.getByRole("button", { name: "Novo projeto" }).click();
   await expect(dialog).toBeVisible();
 
-  await dialog.locator("#title").fill(projectName);
-  await dialog.getByPlaceholder("Objetivo 1").fill(objectiveTitle);
+  await dialog.getByRole("textbox", { name: "Título do Projeto" }).fill(projectName);
+  await dialog.getByRole("button", { name: "Adicionar objetivo" }).click();
+  await dialog.getByRole("textbox", { name: "Objetivo 1" }).fill(objectiveTitle);
 
   const [createResp] = await Promise.all([
     page.waitForResponse(
@@ -27,27 +28,26 @@ test("cria projeto com objetivo e alterna o objetivo", async ({ page }) => {
 
   await expect(dialog).toBeHidden();
   const main = page.locator("main");
-  await expect(main.getByText(projectName)).toBeVisible();
+  const projectLink = main.getByRole("link", { name: projectName, exact: true });
+  await expect(projectLink).toBeVisible();
+  await expect(main.getByRole("list", { name: `Resumo de ${projectName}` })).toContainText("Objetivos concluídos: 0 de 1");
 
-  // Card sem imagem: alterna o objetivo pelo rótulo acessível.
-  const card = main.locator("div.rounded-lg").filter({
-    has: page.getByText(projectName),
-  });
-  const objectiveToggle = card.getByRole("button", {
-    name: `Concluir objetivo: ${objectiveTitle}`,
-  });
-
+  // O cartão mostra só o resumo; o status do objetivo muda na aba Objetivos do projeto.
+  await page.goto(`${await projectLink.getAttribute("href")}?tab=objectives`);
+  await page.getByRole("button", { name: `Status de ${objectiveTitle}: Planejado` }).click();
   const [patchResp] = await Promise.all([
     page.waitForResponse(
       (r) =>
         r.request().method() === "PATCH" &&
-        /\/objective\/\d+$/.test(r.url())
+        /\/objectives\/\d+$/.test(r.url())
     ),
-    objectiveToggle.click(),
+    page.getByRole("menuitemradio", { name: "Concluído" }).click(),
   ]);
   expect(patchResp.ok()).toBe(true);
+  expect(patchResp.request().postDataJSON()).toMatchObject({ status: "CONCLUDED" });
+  await expect(page.getByRole("button", { name: `Status de ${objectiveTitle}: Concluído` })).toBeVisible();
 
-  // O card só lista pendentes; ao concluir, o objetivo sai e a contagem muda.
-  await expect(card.getByText("1 de 1 objetivo")).toBeVisible();
-  await expect(card.getByText(objectiveTitle)).toBeHidden();
+  // De volta à lista, o resumo do projeto conta o objetivo concluído.
+  await page.goto("/projects");
+  await expect(main.getByRole("list", { name: `Resumo de ${projectName}` })).toContainText("Objetivos concluídos: 1 de 1");
 });
