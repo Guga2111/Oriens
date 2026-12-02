@@ -94,7 +94,9 @@ contagens e diagnóstico fixo; não reproduzem mensagens/trechos do SARIF.
   reexecutar. Nenhuma chave NVD é exigida em PRs ou armazenada no repositório.
 - Falsos positivos do Dependency-Check vão em `apps/api/dependency-check-suppressions.xml`, um por
   CVE e pacote (`packageUrl` + `cve`, nunca só CPE), com justificativa e data `until` para revisão.
-  Supressão vencida volta a reprovar. Não suprima achado real para destravar o gate.
+  Supressão vencida volta a reprovar. Não suprima achado real para destravar o gate. A exceção é um
+  achado real e não explorável no escopo de teste, aceito por decisão de Security registrada no PR, com
+  `until` curto, `packageUrl` de versão exata e revisão antes do vencimento.
 - O analisador opcional OSS Index fica desligado porque exige autenticação; a auditoria Java usa NVD.
 - Dependency-Check fica no release 13.0.0. A API anônima foi descartada na validação: o 13.0.0
   tentou usar um default de chave vazia, e o 12.2.2 chegou a baixar dados mas recebeu HTTP 429.

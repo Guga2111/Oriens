@@ -12,4 +12,48 @@
         <packageUrl regex="true">^pkg:maven/org\.springframework\.boot/spring-boot-devtools@.*$</packageUrl>
         <cve>CVE-2022-31691</cve>
     </suppress>
+    <suppress until="2027-01-31Z">
+        <notes><![CDATA[
+        Accepted real finding, not a false positive (Security decision by Iorweth, https://github.com/Guga2111/Oriens/pull/115#issuecomment-7333464436, Oriens #187).
+        CVE-2026-71290 in httpclient5@5.5.1, shaded inside com.github.docker-java:docker-java-transport-zerodep:3.7.1, which
+        Testcontainers 2.0.5 uses in test scope only to talk to the CI runner's local Docker daemon. TLS hostname verification in the async client. docker-java uses only the classic blocking client, over the local Docker socket without TLS: not reachable.
+        Remove when docker-java or Testcontainers ships httpclient5 >= 5.6.4 and a fixed httpcore5. A version
+        change of either library reopens the decision. Invalid if tests reach a remote Docker (DOCKER_HOST over TCP/TLS).
+        ]]></notes>
+        <packageUrl>pkg:maven/org.apache.httpcomponents.client5/httpclient5@5.5.1</packageUrl>
+        <cve>CVE-2026-71290</cve>
+    </suppress>
+    <suppress until="2027-01-31Z">
+        <notes><![CDATA[
+        Accepted real finding, not a false positive (Security decision by Iorweth, https://github.com/Guga2111/Oriens/pull/115#issuecomment-7333464436, Oriens #187).
+        CVE-2026-64607 in httpclient5@5.5.1, shaded inside com.github.docker-java:docker-java-transport-zerodep:3.7.1, which
+        Testcontainers 2.0.5 uses in test scope only to talk to the CI runner's local Docker daemon. Connection leak in the classic client on an invalid Content-Encoding. Reachable only if the local Docker daemon of the CI runner sends such a response; impact limited to exhausting the test JVM pool.
+        Remove when docker-java or Testcontainers ships httpclient5 >= 5.6.4 and a fixed httpcore5. A version
+        change of either library reopens the decision. Invalid if tests reach a remote Docker (DOCKER_HOST over TCP/TLS).
+        ]]></notes>
+        <packageUrl>pkg:maven/org.apache.httpcomponents.client5/httpclient5@5.5.1</packageUrl>
+        <cve>CVE-2026-64607</cve>
+    </suppress>
+    <suppress until="2027-01-31Z">
+        <notes><![CDATA[
+        Accepted real finding, not a false positive (Security decision by Iorweth, https://github.com/Guga2111/Oriens/pull/115#issuecomment-7333464436, Oriens #187).
+        CVE-2026-54399 in httpcore5@5.3.6, shaded inside com.github.docker-java:docker-java-transport-zerodep:3.7.1, which
+        Testcontainers 2.0.5 uses in test scope only to talk to the CI runner's local Docker daemon. Unbounded HTTP/1 header DoS. Reachable only if the local Docker daemon of the CI runner sends such a response; impact limited to the test JVM.
+        Remove when docker-java or Testcontainers ships httpclient5 >= 5.6.4 and a fixed httpcore5. A version
+        change of either library reopens the decision. Invalid if tests reach a remote Docker (DOCKER_HOST over TCP/TLS).
+        ]]></notes>
+        <packageUrl>pkg:maven/org.apache.httpcomponents.core5/httpcore5@5.3.6</packageUrl>
+        <cve>CVE-2026-54399</cve>
+    </suppress>
+    <suppress until="2027-01-31Z">
+        <notes><![CDATA[
+        Accepted real finding, not a false positive (Security decision by Iorweth, https://github.com/Guga2111/Oriens/pull/115#issuecomment-7333464436, Oriens #187).
+        CVE-2026-54428 in httpcore5@5.3.6, shaded inside com.github.docker-java:docker-java-transport-zerodep:3.7.1, which
+        Testcontainers 2.0.5 uses in test scope only to talk to the CI runner's local Docker daemon. HPACK DoS in HTTP/2. docker-java speaks HTTP/1.1 only: not reachable. The report attributes it to httpcore5@5.3.6.
+        Remove when docker-java or Testcontainers ships httpclient5 >= 5.6.4 and a fixed httpcore5. A version
+        change of either library reopens the decision. Invalid if tests reach a remote Docker (DOCKER_HOST over TCP/TLS).
+        ]]></notes>
+        <packageUrl>pkg:maven/org.apache.httpcomponents.core5/httpcore5@5.3.6</packageUrl>
+        <cve>CVE-2026-54428</cve>
+    </suppress>
 </suppressions>
