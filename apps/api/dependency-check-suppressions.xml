@@ -56,4 +56,26 @@
         <packageUrl>pkg:maven/org.apache.httpcomponents.core5/httpcore5@5.3.6</packageUrl>
         <cve>CVE-2026-54428</cve>
     </suppress>
+    <suppress until="2027-01-31Z">
+        <notes><![CDATA[
+        Accepted real finding, not a false positive (Security decision by Iorweth, https://github.com/Guga2111/Oriens/pull/115#issuecomment-7333464436, Oriens #187).
+        CVE-2026-54399 in httpcore5-h2@5.3.6, shaded inside com.github.docker-java:docker-java-transport-zerodep:3.7.1, which
+        Testcontainers 2.0.5 uses in test scope only to talk to the CI runner's local Docker daemon. The report also matches it to the HTTP/2 module through the shared httpcomponents_core CPE; docker-java never loads the HTTP/2 classes.
+        Remove when docker-java or Testcontainers ships httpclient5 >= 5.6.4 and a fixed httpcore5. A version
+        change of either library reopens the decision. Invalid if tests reach a remote Docker (DOCKER_HOST over TCP/TLS).
+        ]]></notes>
+        <packageUrl>pkg:maven/org.apache.httpcomponents.core5/httpcore5-h2@5.3.6</packageUrl>
+        <cve>CVE-2026-54399</cve>
+    </suppress>
+    <suppress until="2027-01-31Z">
+        <notes><![CDATA[
+        Accepted real finding, not a false positive (Security decision by Iorweth, https://github.com/Guga2111/Oriens/pull/115#issuecomment-7333464436, Oriens #187).
+        CVE-2026-54428 in httpcore5-h2@5.3.6, shaded inside com.github.docker-java:docker-java-transport-zerodep:3.7.1, which
+        Testcontainers 2.0.5 uses in test scope only to talk to the CI runner's local Docker daemon. HPACK DoS in HTTP/2. docker-java speaks HTTP/1.1 only and never loads the HTTP/2 classes: not reachable.
+        Remove when docker-java or Testcontainers ships httpclient5 >= 5.6.4 and a fixed httpcore5. A version
+        change of either library reopens the decision. Invalid if tests reach a remote Docker (DOCKER_HOST over TCP/TLS).
+        ]]></notes>
+        <packageUrl>pkg:maven/org.apache.httpcomponents.core5/httpcore5-h2@5.3.6</packageUrl>
+        <cve>CVE-2026-54428</cve>
+    </suppress>
 </suppressions>
