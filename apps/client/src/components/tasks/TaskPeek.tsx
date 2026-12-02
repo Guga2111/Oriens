@@ -1,6 +1,6 @@
 import { useRecordVisit } from '@/hooks/useHome';
 import { useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { ProjectCoverThumbnail } from "@/components/projects/ProjectCoverThumbnail";
 import { isAxiosError } from "axios";
 import {

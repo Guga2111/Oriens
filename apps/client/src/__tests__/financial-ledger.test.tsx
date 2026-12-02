@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '@/services/api';
 import { getEntryLedger } from '@/services/financialService';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router';
 import FinancialPage from '@/pages/FinancialPage';
 import FinancialEntriesPage from '@/pages/FinancialEntriesPage';
 import { renderWork } from './work-fixtures';

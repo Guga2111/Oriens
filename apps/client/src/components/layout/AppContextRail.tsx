@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router';
 import { IconContext } from '@phosphor-icons/react/dist/lib/context';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';

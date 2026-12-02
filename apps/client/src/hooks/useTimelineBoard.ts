@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router';
 import { useProjectBoard } from '@/hooks/useWork';
 import { useProductToday } from '@/hooks/useProductToday';
 import { parseTimelineAnchor, parseTimelineScale, timelineWindow } from '@/lib/timeline';

@@ -1,6 +1,6 @@
 import { forwardRef, useCallback, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { isOpenStatus } from "@/lib/tasks";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {

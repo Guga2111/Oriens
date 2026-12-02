@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import { OriensLogo } from "@/components/common/OriensLogo";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router";
 import { mcpResume } from '@/lib/mcp';
 import { useAuth } from "@/context/AuthContext";
 import apiClient from "@/services/api";
