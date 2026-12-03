@@ -242,11 +242,15 @@ class BackupTest(unittest.TestCase):
         with host.env(), mock.patch("subprocess.Popen", wraps=subprocess.Popen) as spy:
             quiet(backup.main, host.args())
         dump = next(c.args[0] for c in spy.call_args_list if "pg_dump" in c.args[0])
+        for required in ("spring_session", "spring_session_attributes"):
+            self.assertIn(required, backup.TOKEN_TABLES)
         for table in backup.TOKEN_TABLES:
             self.assertIn(f"--exclude-table-data=public.{table}", dump)
         state = json.loads((host.root / "state/last.json").read_text())
         manifest = json.loads((host.root / "backups" / state["database"]["path"] / "manifest.json").read_text())
         self.assertEqual(state["database"]["sha256"], manifest["sha256"])
+        self.assertIn("spring_session", manifest["excluded_table_data"])
+        self.assertIn("spring_session_attributes", manifest["excluded_table_data"])
 
     def test_two_recipients_are_both_used(self):
         host = Host(self.tmp, age_recipients=[RECIPIENT, "age1" + "p" * 58])
