@@ -207,6 +207,17 @@ class ProdSecurityBaselinePostgresTest {
         assertThat(upload.body()).contains("\"https://127.0.0.1/profile-pictures/" + owner.getId() + "_avatar.png\"");
     }
 
+    @Test
+    void cookieSessionStaysOffUntilTheFlagTurnsItOn() throws Exception {
+        assertThat(environment.getProperty("oriens.auth.session-enabled", Boolean.class)).isFalse();
+        assertThat(webContext.getBeanNamesForType(com.oriens.oriens_api.auth.WebSessions.class)).isEmpty();
+        assertThat(webContext.containsBean("webSessionFilter")).isFalse();
+
+        HttpResponse<String> csrf = http.send(HttpRequest.newBuilder(uri("/auth/csrf")).GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(csrf.statusCode()).isEqualTo(401);
+        assertThat(csrf.headers().allValues("Set-Cookie")).isEmpty();
+    }
+
     private HttpResponse<String> preflight(String origin, String requestHeaders) throws Exception {
         return http.send(
             HttpRequest.newBuilder(uri("/user/1"))

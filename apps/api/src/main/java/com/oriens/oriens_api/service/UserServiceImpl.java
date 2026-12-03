@@ -4,6 +4,7 @@ import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.entity.dto.UserPreferencesDTO;
 import com.oriens.oriens_api.entity.embeddable.UserPreferences;
 import com.oriens.oriens_api.entity.enums.UserRole;
+import com.oriens.oriens_api.events.UserAccessChangedEvent;
 import com.oriens.oriens_api.events.UserCreatedEvent;
 import com.oriens.oriens_api.exception.UserNotFoundException;
 import com.oriens.oriens_api.repository.UserRepository;
@@ -145,13 +146,16 @@ public class UserServiceImpl implements UserService {
     public void deleteUser(Long id) {
         User user = unwrapUser(userRepository.findById(id), id);
         userRepository.delete(user);
+        eventPublisher.publishEvent(new UserAccessChangedEvent(id));
     }
 
     @Override
     public User updateUserRole(Long userId, UserRole role) {
         User user = unwrapUser(userRepository.findById(userId), userId);
         user.setRole(role);
-        return userRepository.save(user);
+        User saved = userRepository.save(user);
+        eventPublisher.publishEvent(new UserAccessChangedEvent(userId));
+        return saved;
     }
 
     static User unwrapUser (Optional<User> userOptional, Long id) {

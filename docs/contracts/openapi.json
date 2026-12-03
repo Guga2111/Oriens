@@ -57,6 +57,81 @@
         "url" : "/"
       } ]
     },
+    "/auth/csrf" : {
+      "get" : {
+        "operationId" : "AuthController_csrf",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CsrfView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/auth/login" : {
+      "post" : {
+        "operationId" : "AuthController_login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/auth/logout" : {
+      "post" : {
+        "operationId" : "AuthController_logout",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/auth/me" : {
+      "get" : {
+        "operationId" : "AuthController_me",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
     "/authenticate" : {
       "post" : {
         "operationId" : "authenticate",
@@ -5447,6 +5522,14 @@
           }
         }
       },
+      "CsrfView" : {
+        "type" : "object",
+        "properties" : {
+          "registrationEnabled" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "Day" : {
         "type" : "object",
         "properties" : {
@@ -6064,6 +6147,22 @@
             "format" : "double"
           }
         }
+      },
+      "LoginRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "maxLength" : 320,
+            "minLength" : 0
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 1024,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "email", "password" ]
       },
       "McpAuthorizationRequest" : {
         "type" : "object",

@@ -113,6 +113,12 @@
 			<artifactId>java-jwt</artifactId>
 			<version>4.6.2</version>
 		</dependency>
+		<!-- ADR 018: web sessions in PostgreSQL. Wired by auth.SessionConfiguration only when
+		     oriens.auth.session-enabled=true; no Spring Boot auto-configuration module on purpose. -->
+		<dependency>
+			<groupId>org.springframework.session</groupId>
+			<artifactId>spring-session-jdbc</artifactId>
+		</dependency>
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
