@@ -8,7 +8,7 @@ import api from '@/services/api';
 import type { BoardResponse, WorkTask } from '@/types/work';
 import { board, renderWork, task } from './work-fixtures';
 
-vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ userId: 7 }) }));
+vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ userId: 7, sessionGeneration: 0 }) }));
 vi.mock('@/services/api', () => ({ default: { get: vi.fn(), patch: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), warning: vi.fn() } }));
 

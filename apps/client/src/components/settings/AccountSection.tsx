@@ -11,7 +11,7 @@ import { SettingsSection, SettingRow } from "./SettingsSection";
  * Conta (SPEC §11.8): dados da conta e a exclusão, sempre com confirmação.
  */
 export function AccountSection() {
-  const { userEmail, username, userId, logout } = useAuth();
+  const { userEmail, username, userId, leave } = useAuth();
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
@@ -25,9 +25,9 @@ export function AccountSection() {
       setIsDeleting(true);
       await settingsService.deleteAccount(userId);
       toast.success("Conta excluída com sucesso");
-      logout();
-    } catch (error) {
-      console.error("Erro ao excluir conta:", error);
+      // A API já encerrou a sessão ao excluir a conta.
+      leave();
+    } catch {
       toast.error("Erro ao excluir a conta. Tente novamente.");
     } finally {
       setIsDeleting(false);

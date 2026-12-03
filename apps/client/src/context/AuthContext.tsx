@@ -1,16 +1,8 @@
-import { createContext, useState, useEffect, useContext, ReactNode } from 'react';
+import { createContext, useState, useEffect, useContext, useCallback, ReactNode } from 'react';
+import { toast } from 'sonner';
 import { queryClient } from '@/lib/query-client';
-import apiClient from '@/services/api';
-import { jwtDecode } from 'jwt-decode'; 
-
-
-interface DecodedToken {
-  sub: string;
-  exp: number;
-  userId: number;
-  username: string;
-  role: string;
-}
+import { authService, currentUser, probeAuth, watchSessionExpiry, type AuthUser } from '@/features/auth/authService';
+import { nextSessionGeneration } from '@/features/auth/session';
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -20,11 +12,17 @@ interface AuthContextType {
   profileImageUrl: string | null;
   /** Telefone do WhatsApp (BE1 ainda não expõe a edição). */
   phoneNumber: string | null;
-  token: string | null;
   role: string | null;
   isLoading: boolean;
-  login: (token: string) => void;
-  logout: () => void;
+  /** Cadastro público aberto na API (D17: fechado em produção). */
+  registrationEnabled: boolean;
+  /** Muda a cada entrada ou saída nesta aba (ver `features/auth/session.ts`). */
+  sessionGeneration: number;
+  login: (email: string, password: string) => Promise<void>;
+  /** Encerra a sessão no servidor; se falhar, avisa e mantém o usuário conectado. */
+  logout: () => Promise<void>;
+  /** Limpa esta aba depois que o servidor já encerrou a sessão (exclusão de conta). */
+  leave: () => void;
   updateProfileImage: (newUrl: string) => void;
 }
 
@@ -35,100 +33,87 @@ interface AuthProviderProps {
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [username, setUsername] = useState<string | null>(null);
-  const [userId, setUserId] = useState<number | null>(null);
-  const [token, setToken] = useState<string | null>(localStorage.getItem('authToken'));
-  const [role, setRole] = useState<string | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [registrationEnabled, setRegistrationEnabled] = useState(false);
+  const [sessionGeneration, setSessionGeneration] = useState(0);
   const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
-  const [phoneNumber, setPhoneNumber] = useState<string | null>(null);
+
+  const enter = useCallback((next: AuthUser | null) => {
+    queryClient.clear();
+    setUser(next);
+    setProfileImageUrl(next?.profileImageUrl ?? null);
+    setSessionGeneration(nextSessionGeneration());
+  }, []);
 
   useEffect(() => {
-    const initializeAuth = async () => {
-      const token = localStorage.getItem('authToken');
-    if (token) {
+    let active = true;
+    const bootstrap = async () => {
       try {
-        const decodedToken: DecodedToken = jwtDecode(token);
-
-        if (decodedToken.exp * 1000 > Date.now()) {
-          const userResponse = await apiClient.get(`/user/${decodedToken.userId}`);
-            const user = userResponse.data;
-
-        setUserEmail(decodedToken.sub);
-        setUserId(decodedToken.userId);
-        setUsername(decodedToken.username);
-        setRole(decodedToken.role);
-        setProfileImageUrl(user.profileImageUrl);
-        setPhoneNumber(user.phoneNumber ?? null);
-        setIsAuthenticated(true);
-        } else {
-          localStorage.removeItem('authToken'); 
-        }
-      } catch (error) {
-        console.error("Token inválido:", error);
-        localStorage.removeItem('authToken');
+        // Decides the mode and sets the CSRF cookie before the first mutation, the login included.
+        const { registrationEnabled } = await probeAuth();
+        const signedIn = await currentUser();
+        if (!active) return;
+        setRegistrationEnabled(registrationEnabled);
+        if (signedIn) enter(signedIn);
+      } catch {
+        // Fail closed: with the API out of reach no one is signed in, and the login probes again.
+      } finally {
+        if (active) setIsLoading(false);
       }
-    }
-    setIsLoading(false);
     };
-    initializeAuth();
-  }, [token]);
+    void bootstrap();
+    return () => {
+      active = false;
+    };
+  }, [enter]);
 
-  const login = async (token: string) => {
-    queryClient.clear();
-    localStorage.setItem('authToken', token);
-    const decodedToken: DecodedToken = jwtDecode(token);
+  // A 401 means the server already ended this session: forget the user, and the route guard sends to /auth.
+  useEffect(() => watchSessionExpiry(() => {
+    authService.forget();
+    enter(null);
+  }), [enter]);
 
-    const userResponse = await apiClient.get(`/user/${decodedToken.userId}`);
-    const user = userResponse.data;
+  const login = useCallback(async (email: string, password: string) => {
+    enter(await authService.login(email, password));
+  }, [enter]);
 
-    setUserEmail(decodedToken.sub);
-    setUsername(decodedToken.username);
-    setUserId(decodedToken.userId);
-    setRole(decodedToken.role);
-    setProfileImageUrl(user.profileImageUrl);
-    setPhoneNumber(user.phoneNumber ?? null);
-    setIsAuthenticated(true);
-    setToken(token);
-  };
-
-  const logout = () => {
-    queryClient.clear();
-    localStorage.removeItem('authToken');
+  const leave = useCallback(() => {
+    authService.forget();
+    enter(null);
     localStorage.removeItem('oriens-user-preferences');
     localStorage.setItem('oriens-theme', 'light');
     document.documentElement.classList.remove('dark');
     document.documentElement.classList.add('light');
-
-    setUserEmail(null);
-    setUsername(null);
-    setUserId(null);
-    setRole(null);
-    setPhoneNumber(null);
-    setIsAuthenticated(false);
-    setToken(null);
     window.location.href = '/auth';
-  };
+  }, [enter]);
 
-  const updateProfileImage = (newUrl: string) => {
-    setProfileImageUrl(newUrl);
-  };
+  const logout = useCallback(async () => {
+    try {
+      await authService.logout();
+    } catch {
+      // The session cookie is HttpOnly: only the server ends it, so the user stays signed in.
+      toast.error('Não foi possível sair agora. Tente de novo.');
+      return;
+    }
+    leave();
+  }, [leave]);
 
-  const value = {
-    isAuthenticated,
-    userEmail,
-    username,
-    userId,
-    token,
-    role,
-    isLoading,
+  const value: AuthContextType = {
+    isAuthenticated: user !== null,
+    userEmail: user?.email ?? null,
+    username: user?.name ?? null,
+    userId: user?.id ?? null,
     profileImageUrl,
-    phoneNumber,
+    phoneNumber: user?.phoneNumber ?? null,
+    role: user?.role ?? null,
+    isLoading,
+    registrationEnabled,
+    sessionGeneration,
     login,
     logout,
-    updateProfileImage,
+    leave,
+    updateProfileImage: setProfileImageUrl,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

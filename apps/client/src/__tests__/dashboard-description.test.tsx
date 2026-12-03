@@ -22,7 +22,7 @@ vi.mock("@/context/AuthContext", () => ({
     username: "Teste",
     userId: 1,
     profileImageUrl: null,
-    token: "token-fake",
+    sessionGeneration: 0,
     role: "USER",
     isLoading: false,
     login: vi.fn(),
