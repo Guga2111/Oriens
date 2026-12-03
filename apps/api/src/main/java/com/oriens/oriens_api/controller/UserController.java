@@ -11,7 +11,7 @@ import com.oriens.oriens_api.service.FileStorageService;
 import com.oriens.oriens_api.service.UserServiceImpl;
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
-import lombok.AllArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -25,7 +25,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@AllArgsConstructor
 @RestController
 @RequestMapping("/user")
 public class UserController {
@@ -33,6 +32,18 @@ public class UserController {
     private final UserServiceImpl userService;
     private final FileStorageService fileStorageService;
     private final WorkOwner owner;
+    private final boolean registrationEnabled;
+
+    public UserController(
+            UserServiceImpl userService,
+            FileStorageService fileStorageService,
+            WorkOwner owner,
+            @Value("${oriens.auth.registration-enabled:true}") boolean registrationEnabled) {
+        this.userService = userService;
+        this.fileStorageService = fileStorageService;
+        this.owner = owner;
+        this.registrationEnabled = registrationEnabled;
+    }
 
     @GetMapping("/{id}")
     public ResponseEntity<UserView> getUserById (Authentication auth, @PathVariable Long id) {
@@ -74,6 +85,9 @@ public class UserController {
 
     @PostMapping("/register")
     public ResponseEntity<Void> saveUser (@Valid @RequestBody UserCommands.Register user) {
+        if (!registrationEnabled) {
+            throw new WorkDomainException("FORBIDDEN", null, "Cadastro público desativado.");
+        }
         User registration = new User();
         registration.setName(user.name());
         registration.setEmail(user.email());
