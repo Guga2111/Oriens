@@ -5,7 +5,8 @@ guias vinculados para procedimentos e contratos atuais.
 
 A partir do ADR 008, cada registro traz status, data, tarefa e decisores, conforme
 a decisão 81 do padrão SaaS. Os ADRs 008 a 013 registram desvios do padrão
-aprovados pelo CEO. Os ADRs 014 e 015 registram desvios aprovados pelo CTO: o
+aprovados pelo CEO. O ADR 018 substitui o 013 e registra o desvio das decisões 13
+e 15. Os ADRs 014 e 015 registram desvios aprovados pelo CTO: o
 caminho desta pasta e o limite de linhas dos registros datados. Um ADR aceito
 não é editado: um novo ADR o substitui.
 
@@ -23,6 +24,7 @@ não é editado: um novo ADR o substitui.
 | [010](010-react-router.md) | React Router no cliente (desvio da D56) |
 | [011](011-fuso-do-produto.md) | Fuso `America/Recife` no relógio do produto (desvio da D104) |
 | [012](012-mcp-no-lugar-de-api-publica.md) | MCP no lugar de API pública (desvio da D106) |
-| [013](013-login-proprio-temporario.md) | Login próprio, temporário até a fase 3 (desvio da D13) |
+| [013](013-login-proprio-temporario.md) | Login próprio, temporário até a fase 3 (substituído pelo 018) |
 | [014](014-caminho-dos-adrs.md) | Caminho e numeração dos ADRs (desvio da D81) |
 | [015](015-registros-datados-fora-do-limite.md) | Specs e planos datados fora do limite de linhas (desvio da D82) |
+| [018](018-sessao-cookie-idp-proprio.md) | Sessão em cookie com IdP próprio (desvio da D13 e D15; substitui o 013) |

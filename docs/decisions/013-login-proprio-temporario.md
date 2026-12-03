@@ -1,7 +1,7 @@
 # ADR 013 · Login próprio, temporário até a fase 3
 
-- **Status:** aceito
-- **Substitui:** — | **Substituído por:** —
+- **Status:** substituído
+- **Substitui:** — | **Substituído por:** [ADR 018](018-sessao-cookie-idp-proprio.md)
 - **Data:** 2026-11-30
 - **Tarefa:** [Oriens #159](https://oriens.luisgosampaio.com/tasks?task=159)
 - **Decisores:** CEO (desvio temporário aprovado em 2026-11-30); Vesemir (aprovação técnica em 2026-11-30)

@@ -16,7 +16,8 @@ import java.util.*;
     com.oriens.oriens_api.mcp.McpController.class, WorkHomeController.class, ProjectController.class,
     TaskController.class, TaskAttachmentController.class, TaskLabelController.class, StatisticsController.class,
     HabitController.class, FinancialEntryController.class, InvestmentController.class, TagController.class,
-    UserController.class, NotificationController.class, SupportController.class
+    UserController.class, NotificationController.class, SupportController.class,
+    com.oriens.oriens_api.auth.AuthController.class
 })
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class WorkExceptionHandler {

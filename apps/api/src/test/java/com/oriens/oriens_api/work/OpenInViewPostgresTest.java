@@ -39,7 +39,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
     "spring.jpa.hibernate.ddl-auto=validate", "spring.task.scheduling.enabled=false",
     "file.upload-dir=${java.io.tmpdir}/oriens-oiv-profile", "file.upload-project-dir=${java.io.tmpdir}/oriens-oiv-project",
-    "file.upload-task-dir=${java.io.tmpdir}/oriens-oiv-task"
+    "file.upload-task-dir=${java.io.tmpdir}/oriens-oiv-task",
+    // Cookie session on (ADR 018), so the /auth GET routes of the contract are swept too.
+    "oriens.auth.session-enabled=true"
 })
 @AutoConfigureMockMvc
 @PostgresTest

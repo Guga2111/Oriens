@@ -1,11 +1,16 @@
 package com.oriens.oriens_api.security;
 
+import com.oriens.oriens_api.auth.SessionAuthenticationFilter;
+import com.oriens.oriens_api.auth.WebSessions;
+import com.oriens.oriens_api.repository.UserRepository;
 import com.oriens.oriens_api.security.filters.AuthenticationFilter;
 import com.oriens.oriens_api.security.filters.ExceptionHandlerFilter;
 import com.oriens.oriens_api.security.filters.JWTAuthorizationFilter;
 import com.oriens.oriens_api.security.manager.CustomAuthManager;
 import com.oriens.oriens_api.service.UserServiceImpl;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.AllArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.boot.actuate.autoconfigure.web.server.ConditionalOnManagementPort;
@@ -22,6 +27,8 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 
 @Configuration
 @EnableWebSecurity
@@ -55,17 +62,36 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(
             HttpSecurity http,
             com.auth0.jwt.algorithms.Algorithm jwtAlgorithm,
-            @Value("${oriens.auth.registration-enabled:true}") boolean registrationEnabled) throws Exception {
+            @Value("${oriens.auth.registration-enabled:true}") boolean registrationEnabled,
+            ObjectProvider<CookieCsrfTokenRepository> csrfTokens,
+            ObjectProvider<WebSessions> webSessions,
+            ObjectProvider<UserRepository> users) throws Exception {
         AuthenticationFilter authenticationFilter = new AuthenticationFilter(customAuthManager, userService, jwtAlgorithm);
         authenticationFilter.setFilterProcessesUrl("/authenticate");
 
+        WebSessions sessions = webSessions.getIfAvailable();
+        if (sessions == null) {
+            http.csrf(AbstractHttpConfigurer::disable);
+        } else {
+            // ADR 018: the session cookie travels on its own, so every mutation it authenticates needs X-XSRF-TOKEN.
+            // Bearer requests (legacy JWT until PR5) and the legacy token login carry no cookie authority.
+            // POST /auth/login rotates the session id and the CSRF token itself. Spring Security's own strategies
+            // would rotate both on every request the session filter authenticates, racing the SPA's parallel calls.
+            http.csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokens.getObject())
+                            .ignoringRequestMatchers(SecurityConfig::bearer)
+                            .ignoringRequestMatchers("/authenticate")
+                            .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()))
+                    .sessionManagement(session -> session.sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()));
+        }
         http
                 .cors(Customizer.withDefaults())
-                .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(authz -> {
 
                         //public routes
                         authz.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
+                        if (sessions != null) {
+                            authz.requestMatchers("/auth/csrf", "/auth/login", "/auth/logout").permitAll();
+                        }
                         if (registrationEnabled) {
                             authz.requestMatchers(HttpMethod.POST, SecurityConstants.REGISTER_PATH).permitAll();
                         } else {
@@ -104,7 +130,15 @@ public class SecurityConfig {
                 .addFilterAfter(new JWTAuthorizationFilter(jwtAlgorithm), AuthenticationFilter.class)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
+        if (sessions != null) {
+            http.addFilterAfter(new SessionAuthenticationFilter(users.getObject(), sessions), JWTAuthorizationFilter.class);
+        }
         http.headers(FrameProtection.deny());
         return http.build();
+    }
+
+    private static boolean bearer(HttpServletRequest request) {
+        String header = request.getHeader(SecurityConstants.AUTHORIZATION);
+        return header != null && header.startsWith(SecurityConstants.BEARER);
     }
 }
