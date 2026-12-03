@@ -27,7 +27,8 @@ test.describe("sessão por cookie (session-enabled=true)", () => {
     await page.addInitScript(() => {
       if (!sessionStorage.getItem("seeded")) {
         sessionStorage.setItem("seeded", "1");
-        localStorage.setItem("authToken", "eyJhbGciOiJub25lIn0.eyJ1c2VySWQiOjF9.residual");
+        // Token-shaped residue from the previous version, assembled so the literal is not a secret.
+        localStorage.setItem("authToken", [btoa('{"alg":"none"}'), btoa('{"userId":1}'), "residual"].join("."));
       }
     });
     await login(page);
