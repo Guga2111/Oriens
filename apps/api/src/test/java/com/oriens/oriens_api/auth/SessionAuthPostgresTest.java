@@ -242,6 +242,10 @@ class SessionAuthPostgresTest {
         String csrfBefore = laptop.cookies.get(XSRF);
 
         assertThat(laptop.send("POST", "/auth/logout", null, false).statusCode()).isEqualTo(403);
+        // A Bearer header does not lift CSRF on the routes that act on the session cookie (Iorweth, PR #130).
+        assertThat(laptop.sendWithHeader("POST", "/auth/logout", null, "Authorization", "Bearer forged").statusCode()).isEqualTo(403);
+        assertThat(laptop.sendWithHeader("POST", "/auth/login", credentials(owner, PASSWORD), "Authorization", "Bearer forged").statusCode())
+            .isEqualTo(403);
         assertThat(rows(owner)).isEqualTo(2);
 
         var logout = laptop.send("POST", "/auth/logout", null, true);
@@ -356,12 +360,16 @@ class SessionAuthPostgresTest {
         final Map<String, String> cookies = new LinkedHashMap<>();
 
         HttpResponse<String> send(String method, String path, String json, boolean csrf) throws Exception {
+            return sendWithHeader(method, path, json, csrf ? "X-XSRF-TOKEN" : null, csrf ? cookies.get(XSRF) : null);
+        }
+
+        HttpResponse<String> sendWithHeader(String method, String path, String json, String header, String value) throws Exception {
             var request = HttpRequest.newBuilder(uri(path)).header("X-Forwarded-For", ip)
                 .method(method, json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json));
             if (json != null) request.header("Content-Type", "application/json");
             if (!cookies.isEmpty()) request.header("Cookie", cookies.entrySet().stream()
                 .map(cookie -> cookie.getKey() + "=" + cookie.getValue()).collect(Collectors.joining("; ")));
-            if (csrf) request.header("X-XSRF-TOKEN", cookies.get(XSRF));
+            if (header != null) request.header(header, value);
             var response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
             for (String cookie : response.headers().allValues("Set-Cookie")) {
                 String[] pair = cookie.split(";", 2)[0].split("=", 2);

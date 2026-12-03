@@ -70,21 +70,9 @@ public class SecurityConfig {
         authenticationFilter.setFilterProcessesUrl("/authenticate");
 
         WebSessions sessions = webSessions.getIfAvailable();
-        if (sessions == null) {
-            http.csrf(AbstractHttpConfigurer::disable);
-        } else {
-            // ADR 018: the session cookie travels on its own, so every mutation it authenticates needs X-XSRF-TOKEN.
-            // Bearer requests (legacy JWT until PR5) and the legacy token login carry no cookie authority.
-            // POST /auth/login rotates the session id and the CSRF token itself. Spring Security's own strategies
-            // would rotate both on every request the session filter authenticates, racing the SPA's parallel calls.
-            http.csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokens.getObject())
-                            .ignoringRequestMatchers(SecurityConfig::bearer)
-                            .ignoringRequestMatchers("/authenticate")
-                            .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()))
-                    .sessionManagement(session -> session.sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()));
-        }
         http
                 .cors(Customizer.withDefaults())
+                .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(authz -> {
 
                         //public routes
@@ -131,14 +119,28 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
         if (sessions != null) {
-            http.addFilterAfter(new SessionAuthenticationFilter(users.getObject(), sessions), JWTAuthorizationFilter.class);
+            // ADR 018: the session cookie travels on its own, so CSRF comes back on (http.csrf applies a new
+            // configurer after the disable above) and every mutation the cookie can authenticate needs X-XSRF-TOKEN.
+            // Only Bearer requests outside the login, logout and sign-up routes skip it (legacy JWT until PR5),
+            // plus the legacy token login, which issues no cookie. POST /auth/login rotates the session id and the
+            // CSRF token itself; Spring Security's own strategies would rotate both on every request the session
+            // filter authenticates, racing the SPA's parallel calls.
+            http.csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokens.getObject())
+                            .ignoringRequestMatchers(SecurityConfig::bearerOutsideCookieRoutes)
+                            .ignoringRequestMatchers("/authenticate")
+                            .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()))
+                    .sessionManagement(session -> session.sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()))
+                    .addFilterAfter(new SessionAuthenticationFilter(users.getObject(), sessions), JWTAuthorizationFilter.class);
         }
         http.headers(FrameProtection.deny());
         return http.build();
     }
 
-    private static boolean bearer(HttpServletRequest request) {
+    /** /auth/** and sign-up act on the session cookie whatever else the request carries, so they always need CSRF. */
+    private static boolean bearerOutsideCookieRoutes(HttpServletRequest request) {
         String header = request.getHeader(SecurityConstants.AUTHORIZATION);
-        return header != null && header.startsWith(SecurityConstants.BEARER);
+        String path = request.getServletPath();
+        return header != null && header.startsWith(SecurityConstants.BEARER)
+                && !path.startsWith("/auth/") && !path.equals(SecurityConstants.REGISTER_PATH);
     }
 }
