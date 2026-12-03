@@ -37,6 +37,17 @@ class UnpackReleaseJarTest(TestCase):
         self.assertEqual(b"app", next(self.output.rglob("application.properties")).read_bytes())
         self.assertEqual(b"nested", next(self.output.rglob("library.properties")).read_bytes())
 
+    def test_accepts_maven_directory_entries_with_nonstandard_mode_bits(self):
+        directory = ZipInfo("META-INF/maven/")
+        directory.create_system = 3
+        directory.external_attr = 0o177755 << 16
+        self.extract([(directory, b""), ("META-INF/maven/pom.xml", b"pom")])
+        self.assertEqual(b"pom", next(self.output.rglob("pom.xml")).read_bytes())
+
+    def test_rejects_non_empty_directory_entries(self):
+        with self.assertRaises(ValueError):
+            self.extract([("META-INF/hidden/", b"secret")])
+
     def test_rejects_path_traversal(self):
         with self.assertRaises(ValueError):
             self.extract([("../escaped.txt", b"unsafe")])

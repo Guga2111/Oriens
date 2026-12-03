@@ -151,9 +151,11 @@ jobs:
       - name: Provar a varredura e verificar recursos do JAR publicado
         run: |
           python3 -B -m unittest discover -s .github/security -p 'test_unpack_release_jar.py'
+          # --offline-scan evita que POMs extraídos disparem consultas ao Maven Central.
           trivy_jar() {
-            docker run --rm -v "$1:/scan:ro" "$TRIVY_IMAGE" fs --scanners secret \
-              --ignorefile /dev/null --exit-code "$2" --quiet --format json --output /dev/null /scan
+            docker run --rm --network none -v "$1:/scan:ro" "$TRIVY_IMAGE" fs \
+              --scanners secret --offline-scan --ignorefile /dev/null \
+              --exit-code "$2" --quiet --format json --output /dev/null /scan
           }
 
           proof=$(mktemp -d "$RUNNER_TEMP/trivy-jar-proof.XXXXXX")
@@ -198,7 +200,15 @@ jobs:
           docker cp "$container:/app/app.jar" "$RUNNER_TEMP/oriens-release.jar"
           python3 -B .github/security/unpack_release_jar.py \
             "$RUNNER_TEMP/oriens-release.jar" "$RUNNER_TEMP/oriens-jar-files"
-          trivy_jar "$RUNNER_TEMP/oriens-jar-files" 1
+          status=0
+          trivy_jar "$RUNNER_TEMP/oriens-jar-files" 17 || status=$?
+          if [[ "$status" == 17 ]]; then
+            echo "::error::O Trivy encontrou um possível segredo no JAR publicado."
+            exit 1
+          elif [[ "$status" != 0 ]]; then
+            echo "::error::A varredura Trivy do JAR publicado não terminou."
+            exit 1
+          fi
 
       - name: Publicar o digest verificado no GHCR e anexar a SPA à Release
         if: inputs.tag != ''

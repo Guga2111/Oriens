@@ -42,11 +42,16 @@ def unpack(archive, destination, budget, depth=0):
                 or path.is_absolute()
                 or ".." in path.parts
                 or "\\" in entry.filename
-                or kind not in (0, stat.S_IFREG, stat.S_IFDIR)
+                or kind == stat.S_IFLNK
             ):
                 raise ValueError("Unsafe archive entry")
+            # Some Maven archives use nonstandard mode bits on directory entries.
             if entry.is_dir():
+                if entry.file_size:
+                    raise ValueError("Non-empty directory entry")
                 continue
+            if kind not in (0, stat.S_IFREG):
+                raise ValueError("Non-regular archive file")
             target = output.joinpath(*path.parts)
             target.parent.mkdir(parents=True, exist_ok=True)
             with jar.open(entry) as data, target.open("xb") as file:
