@@ -6,6 +6,7 @@ import com.oriens.oriens_api.security.filters.JWTAuthorizationFilter;
 import com.oriens.oriens_api.security.manager.CustomAuthManager;
 import com.oriens.oriens_api.service.UserServiceImpl;
 import lombok.AllArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.boot.actuate.autoconfigure.web.server.ConditionalOnManagementPort;
 import org.springframework.boot.actuate.autoconfigure.web.server.ManagementPortType;
@@ -51,37 +52,53 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http, com.auth0.jwt.algorithms.Algorithm jwtAlgorithm) throws Exception {
+    public SecurityFilterChain filterChain(
+            HttpSecurity http,
+            com.auth0.jwt.algorithms.Algorithm jwtAlgorithm,
+            @Value("${oriens.auth.registration-enabled:true}") boolean registrationEnabled) throws Exception {
         AuthenticationFilter authenticationFilter = new AuthenticationFilter(customAuthManager, userService, jwtAlgorithm);
         authenticationFilter.setFilterProcessesUrl("/authenticate");
 
         http
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
-                .authorizeHttpRequests(authz -> authz
+                .authorizeHttpRequests(authz -> {
 
                         //public routes
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, SecurityConstants.REGISTER_PATH).permitAll()
-                        .requestMatchers("/profile-pictures/**").permitAll() // para conseguir pegar as imagens
-                        .requestMatchers("/projects-pictures/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/task/attachments/content/*/*").permitAll()
-                        .requestMatchers(HttpMethod.HEAD, "/task/attachments/content/*/*").permitAll()
+                        authz.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
+                        if (registrationEnabled) {
+                            authz.requestMatchers(HttpMethod.POST, SecurityConstants.REGISTER_PATH).permitAll();
+                        } else {
+                            authz.requestMatchers(HttpMethod.POST, SecurityConstants.REGISTER_PATH).denyAll();
+                        }
+                        authz.requestMatchers("/profile-pictures/**").permitAll() // para conseguir pegar as imagens
+                                .requestMatchers("/projects-pictures/**").permitAll()
+                                .requestMatchers(HttpMethod.GET, "/task/attachments/content/*/*").permitAll()
+                                .requestMatchers(HttpMethod.HEAD, "/task/attachments/content/*/*").permitAll()
 
-                        .requestMatchers(HttpMethod.POST, "/user/init-admin").denyAll()
-                        // user routes
+                                .requestMatchers(HttpMethod.POST, "/user/init-admin").denyAll()
+                                // user routes
 
-                        // task routes
+                                // task routes
 
 
-                        .anyRequest().authenticated())
-                .exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, failure) -> {
-                    response.setStatus(401);
-                    response.setContentType("application/json");
-                    String requestId = java.util.UUID.randomUUID().toString();
-                    response.setHeader("X-Request-Id", requestId);
-                    response.getWriter().write("{\"code\":\"UNAUTHENTICATED\",\"message\":\"Entre novamente para continuar.\",\"fieldErrors\":[],\"requestId\":\"" + requestId + "\"}");
-                }))
+                                .anyRequest().authenticated();
+                })
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint((request, response, failure) -> {
+                            response.setStatus(401);
+                            response.setContentType("application/json");
+                            String requestId = java.util.UUID.randomUUID().toString();
+                            response.setHeader("X-Request-Id", requestId);
+                            response.getWriter().write("{\"code\":\"UNAUTHENTICATED\",\"message\":\"Entre novamente para continuar.\",\"fieldErrors\":[],\"requestId\":\"" + requestId + "\"}");
+                        })
+                        .accessDeniedHandler((request, response, failure) -> {
+                            response.setStatus(403);
+                            response.setContentType("application/json");
+                            String requestId = java.util.UUID.randomUUID().toString();
+                            response.setHeader("X-Request-Id", requestId);
+                            response.getWriter().write("{\"code\":\"FORBIDDEN\",\"message\":\"Você não tem permissão para esta ação.\",\"fieldErrors\":[],\"requestId\":\"" + requestId + "\"}");
+                        }))
                 .addFilterBefore(new ExceptionHandlerFilter(), AuthenticationFilter.class)
                 .addFilter(authenticationFilter)
                 .addFilterAfter(new JWTAuthorizationFilter(jwtAlgorithm), AuthenticationFilter.class)

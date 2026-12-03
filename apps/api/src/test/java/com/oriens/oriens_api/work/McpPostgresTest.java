@@ -38,6 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(classes=McpPostgresTest.App.class,webEnvironment=SpringBootTest.WebEnvironment.DEFINED_PORT,properties={
  "JWT_SECRET=synthetic-mcp-only-not-a-production-secret-0123456789-abcdefghijklmnopqrstuvwxyz",
+ "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
  "spring.jpa.hibernate.ddl-auto=validate","spring.jpa.open-in-view=false","spring.jpa.show-sql=false",
  "server.port=${MCP_HTTP_PORT:8764}","management.server.port=0","oriens.mcp.enabled=true","oriens.mcp.issuer=http://127.0.0.1:${MCP_HTTP_PORT:8764}","oriens.mcp.frontend=http://127.0.0.1:${MCP_FRONTEND_PORT:5173}",
  "oriens.mcp.encryption-password=synthetic-encryption-password-only-1234567890","oriens.mcp.encryption-salt=0123456789abcdef0123456789abcdef",
@@ -296,7 +297,7 @@ class McpPostgresTest {
   var openbotFlow = begin(Set.of("mcp:context"), OPENBOT);
   String openbotToken = exchange(openbotFlow, approve(openbotFlow, Set.of("mcp:context"), Set.of())).path("access_token").asText();
   Map<String,Object> settings=new HashMap<>();
-  for(String key:List.of("JWT_SECRET","spring.datasource.url","spring.datasource.username","spring.datasource.password","oriens.mcp.enabled","oriens.mcp.issuer","oriens.mcp.frontend","oriens.mcp.encryption-password","oriens.mcp.encryption-salt","oriens.mcp.codex-redirects","oriens.mcp.claude-redirects"))settings.put(key,environment.getRequiredProperty(key));
+  for(String key:List.of("JWT_SECRET","ORIENS_ATTACHMENT_SIGNING_SECRET","spring.datasource.url","spring.datasource.username","spring.datasource.password","oriens.mcp.enabled","oriens.mcp.issuer","oriens.mcp.frontend","oriens.mcp.encryption-password","oriens.mcp.encryption-salt","oriens.mcp.codex-redirects","oriens.mcp.claude-redirects"))settings.put(key,environment.getRequiredProperty(key));
   settings.put("server.port",0);settings.put("management.server.port",0);settings.put("spring.jpa.hibernate.ddl-auto","validate");settings.put("spring.jpa.open-in-view",false);settings.put("spring.main.banner-mode","off");
   settings.put("oriens.mcp.openbot-enabled", false);
   // Independent full application instances: deterministic client registration and key survive restart.
