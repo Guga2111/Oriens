@@ -1,0 +1,68 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/release*.yml
+      - .github/security/trivyignore.yaml
+      - release-please-config.json
+      - .release-please-manifest.json
+      - apps/api/.dockerignore
+      - apps/api/Dockerfile
+      - apps/api/pom.xml
+      - apps/client/package.json
+      - apps/client/package-lock.json
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/release-artifacts.yml
+    with:
+      revision: ${{ github.sha }}
+
+  release-please:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Guga2111/Oriens'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: release-please-main
+      cancel-in-progress: false
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+      revision: ${{ steps.release.outputs.sha }}
+    steps:
+      - name: Obter token do App limitado a este repositório
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.RELEASE_PLEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_PLEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Atualizar o PR de release ou criar a release aprovada
+        id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ steps.app.outputs.token }}
+          target-branch: main
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    if: needs.release-please.outputs.created == 'true'
+    needs: release-please
+    permissions:
+      contents: write
+      packages: write
+    uses: ./.github/workflows/release-artifacts.yml
+    with:
+      revision: ${{ needs.release-please.outputs.revision }}
+      tag: ${{ needs.release-please.outputs.tag }}

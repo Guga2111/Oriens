@@ -1,0 +1,193 @@
+name: Release artifacts
+
+on:
+  workflow_call:
+    inputs:
+      revision:
+        required: true
+        type: string
+      tag:
+        type: string
+        default: ''
+
+jobs:
+  artifacts:
+    name: Build and verify release artifacts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      REVISION: ${{ inputs.revision }}
+      RELEASE_TAG: ${{ inputs.tag }}
+      REGISTRY_IMAGE: ghcr.io/guga2111/oriens-api
+      TRIVY_IMAGE: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+
+    steps:
+      - name: Validar a revisão e o evento
+        env:
+          REPOSITORY: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$EVENT" == pull_request ]]; then
+            [[ -z "$RELEASE_TAG" ]]
+          else
+            [[ "$EVENT" == push && "$REF" == refs/heads/main && "$REPOSITORY" == Guga2111/Oriens ]]
+            [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.revision }}
+          persist-credentials: false
+
+      - name: Conferir o commit apontado pela tag de release
+        if: inputs.tag != ''
+        run: |
+          tag_ref="refs/tags/$RELEASE_TAG"
+          tag_revision=$(git ls-remote --exit-code origin "$tag_ref" "$tag_ref^{}" |
+            awk -v ref="$tag_ref" '$2 == ref { tag = $1 } $2 == ref "^{}" { peeled = $1 } END { print peeled ? peeled : tag }')
+          [[ "$tag_revision" == "$REVISION" && "$(git rev-parse HEAD)" == "$REVISION" ]]
+
+      - name: Conferir a versão única da release
+        run: |
+          version=$(jq -er '."." // ""' .release-please-manifest.json)
+          if [[ -z "$version" && -z "$RELEASE_TAG" ]]; then
+            exit 0
+          fi
+          if [[ -n "$RELEASE_TAG" ]]; then
+            [[ "$RELEASE_TAG" == "v$version" ]]
+          fi
+          jq -e --arg version "$version" '.version == $version' apps/client/package.json > /dev/null
+          jq -e --arg version "$version" '.version == $version and .packages[""].version == $version' \
+            apps/client/package-lock.json > /dev/null
+          python3 - "$version" <<'PYTHON'
+          import sys
+          from xml.etree import ElementTree
+
+          root = ElementTree.parse("apps/api/pom.xml").getroot()
+          namespace = {"m": "http://maven.apache.org/POM/4.0.0"}
+          if root.findtext("m:version", namespaces=namespace) != sys.argv[1]:
+              raise SystemExit("A versão do POM difere da versão da release.")
+          PYTHON
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: inputs.tag == ''
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: apps/api/pom.xml
+
+      - name: Validar o POM
+        if: inputs.tag == ''
+        working-directory: apps/api
+        run: ./mvnw -q validate
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/client/package-lock.json
+
+      - name: Construir e verificar o pacote da SPA
+        id: spa
+        working-directory: apps/client
+        env:
+          VITE_PUBLIC_GOOGLE_MAPS_API_KEY: ${{ vars.VITE_PUBLIC_GOOGLE_MAPS_API_KEY }}
+        run: |
+          npm ci
+          npm run build
+          test -s dist/index.html
+          archive="oriens-spa-${RELEASE_TAG:-proof}.tar.gz"
+          tar --sort=name --mtime="@$(git show -s --format=%ct HEAD)" \
+            --owner=0 --group=0 --numeric-owner -C dist -cf - . | gzip -n > "$RUNNER_TEMP/$archive"
+          cd "$RUNNER_TEMP"
+          sha256sum "$archive" > "$archive.sha256"
+          sha256sum --check --strict "$archive.sha256"
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Gerar o tar OCI e conferir seu manifesto
+        id: image
+        run: |
+          mkdir "$RUNNER_TEMP/oriens-oci" "$RUNNER_TEMP/trivy-cache"
+          docker buildx build --pull --platform linux/amd64 --provenance=false --sbom=false \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$REVISION" \
+            --output "type=oci,dest=$RUNNER_TEMP/oriens-api.tar" apps/api
+          tar -xf "$RUNNER_TEMP/oriens-api.tar" -C "$RUNNER_TEMP/oriens-oci"
+          digest=$(jq -er '
+            .manifests | select(length == 1) | .[0] |
+            select(.mediaType == "application/vnd.oci.image.manifest.v1+json") |
+            .digest | select(test("^sha256:[0-9a-f]{64}$"))
+          ' "$RUNNER_TEMP/oriens-oci/index.json")
+          printf '%s  %s\n' "${digest#sha256:}" "$RUNNER_TEMP/oriens-oci/blobs/sha256/${digest#sha256:}" \
+            | sha256sum --check --strict
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Varrer a mesma imagem por digest antes de qualquer publicação
+        env:
+          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          trivy_image() {
+            docker run --rm \
+              -v "$RUNNER_TEMP/oriens-oci:/image:ro" \
+              -v "$RUNNER_TEMP/trivy-cache:/cache" \
+              -v "$PWD/.github/security:/policy:ro" \
+              "$TRIVY_IMAGE" image --input "/image@$IMAGE_DIGEST" --cache-dir /cache \
+              --exit-code 1 --no-progress --quiet --format json --output /dev/null "$@"
+          }
+          # D51: vulnerabilidades altas/críticas com correção. A saída pode conter segredos.
+          trivy_image --scanners vuln,secret --image-config-scanners secret \
+            --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /policy/trivyignore.yaml
+          # A regra de severidade da D51 não limita a detecção de segredos.
+          trivy_image --scanners secret --image-config-scanners secret --ignorefile /dev/null
+
+      - name: Publicar o digest verificado no GHCR e anexar a SPA à Release
+        if: inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+          SPA_ARCHIVE: ${{ steps.spa.outputs.archive }}
+        run: |
+          cd "$RUNNER_TEMP"
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body,assets > release.json
+          jq -r '.body' release.json > release-notes.md
+          if rg -qF '<!-- oriens-release-artifacts -->' release-notes.md; then
+            echo "::error::A release já tem digests registrados. Confira os artefatos antes de intervir."
+            exit 1
+          fi
+          export REGISTRY_AUTH_FILE="$RUNNER_TEMP/ghcr-auth.json"
+          trap 'rm -f "$REGISTRY_AUTH_FILE"' EXIT
+          printf '%s' "$GH_TOKEN" | skopeo login --username "$GITHUB_ACTOR" --password-stdin ghcr.io
+          # O destino por digest impede que uma cópia divergente substitua uma imagem aceita.
+          skopeo copy --preserve-digests --digestfile registry-digest.txt \
+            "oci:$RUNNER_TEMP/oriens-oci" "docker://$REGISTRY_IMAGE@$IMAGE_DIGEST"
+          [[ "$(cat registry-digest.txt)" == "$IMAGE_DIGEST" ]]
+          skopeo inspect --raw "docker://$REGISTRY_IMAGE@$IMAGE_DIGEST" > registry-manifest.json
+          printf '%s  %s\n' "${IMAGE_DIGEST#sha256:}" registry-manifest.json | sha256sum --check --strict
+
+          sha256sum --check --strict "$SPA_ARCHIVE.sha256"
+          for asset in "$SPA_ARCHIVE" "$SPA_ARCHIVE.sha256"; do
+            expected="sha256:$(sha256sum "$asset" | cut -d ' ' -f 1)"
+            if ! jq -e --arg name "$asset" '.assets[] | select(.name == $name)' release.json > /dev/null; then
+              gh release upload "$RELEASE_TAG" "$asset" --repo "$GITHUB_REPOSITORY"
+            fi
+            gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets |
+              jq -e --arg name "$asset" --arg digest "$expected" \
+                'any(.assets[]; .name == $name and .digest == $digest)' > /dev/null
+          done
+
+          read -r spa_sha _ < "$SPA_ARCHIVE.sha256"
+          {
+            printf '\n## Artefatos verificados\n\n'
+            printf '<!-- oriens-release-artifacts -->\n'
+            printf -- '- API (OCI): %s@%s\n' "$REGISTRY_IMAGE" "$IMAGE_DIGEST"
+            printf -- '- SPA: %s (SHA-256: %s)\n' "$SPA_ARCHIVE" "$spa_sha"
+          } >> release-notes.md
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes.md

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/v17.6.0/schemas/config.json",
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "initial-version": "1.0.0",
+      "include-component-in-tag": false,
+      "extra-files": [
+        { "type": "generic", "path": "apps/api/pom.xml" },
+        { "type": "json", "path": "apps/client/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "apps/client/package-lock.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "apps/client/package-lock.json", "jsonpath": "$.packages[''].version" }
+      ]
+    }
+  }
+}
