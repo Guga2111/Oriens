@@ -74,9 +74,18 @@ npm test
 npm run build
 ```
 
-Abra o Vite em `http://localhost:5173`, origem aceita pelo CORS da API.
-Mantenha a API local em execução
-durante os testes E2E.
+Abra o Vite em `http://localhost:5173`. Como o nginx em produção, o Vite repassa `/api`,
+`/oauth2`, `/.well-known` e `/mcp` para a API (`ORIENS_API_PROXY_TARGET`, padrão
+`http://localhost:8080`), e o cliente usa `VITE_API_BASE_URL=/api`. Assim o cookie de
+sessão é da mesma origem da SPA, e o caminho do cookie de consentimento MCP é reescrito
+para `/api/integrations/mcp/`.
+
+O cliente decide o modo de login por `GET /auth/csrf`. Com
+`ORIENS_AUTH_SESSION_ENABLED=true`, ele entra por cookie `HttpOnly` com CSRF e não guarda
+token. Com a flag desligada (`401` ou `404`), ele usa o JWT legado até o PR5 do
+[ADR 018](../decisions/018-sessao-cookie-idp-proprio.md). Um erro `5xx` ou de rede não troca de modo.
+
+Mantenha a API local em execução durante os testes E2E.
 
 ```sh
 npx playwright install chromium
@@ -84,6 +93,10 @@ npm run test:e2e
 ```
 
 O Playwright cria uma conta sintética. A API padrão é `http://localhost:8080`.
-Ao usar outra API de teste, defina `E2E_API_BASE_URL` e `VITE_API_BASE_URL` com a
-mesma URL e reinicie o Vite se já estiver em execução.
+Ao usar outra API de teste, defina `E2E_API_BASE_URL` e `ORIENS_API_PROXY_TARGET` com a
+mesma URL e reinicie o Vite se já estiver em execução. `e2e/session.spec.ts` cobre o
+modo da flag em uso: rode a suíte com a flag ligada e desligada. O fluxo MCP exige
+`ORIENS_MCP_ENABLED=true`, `ORIENS_MCP_ISSUER` e `ORIENS_MCP_FRONTEND` iguais a
+`http://127.0.0.1:5173` (a API só aceita HTTP nesse host) e o callback
+`http://127.0.0.1/callback` em `ORIENS_MCP_CODEX_REDIRECTS`.
 Leia os [padrões de testes do cliente](../conventions/frontend/tests.md).
