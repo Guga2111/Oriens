@@ -8,6 +8,7 @@ on:
     paths:
       - .github/workflows/release*.yml
       - .github/security/trivyignore.yaml
+      - .github/security/*release_jar.py
       - release-please-config.json
       - .release-please-manifest.json
       - apps/api/.dockerignore

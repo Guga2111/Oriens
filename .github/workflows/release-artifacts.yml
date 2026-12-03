@@ -148,6 +148,58 @@ jobs:
           # A regra de severidade da D51 não limita a detecção de segredos.
           trivy_image --scanners secret --image-config-scanners secret --ignorefile /dev/null
 
+      - name: Provar a varredura e verificar recursos do JAR publicado
+        run: |
+          python3 -B -m unittest discover -s .github/security -p 'test_unpack_release_jar.py'
+          trivy_jar() {
+            docker run --rm -v "$1:/scan:ro" "$TRIVY_IMAGE" fs --scanners secret \
+              --ignorefile /dev/null --exit-code "$2" --quiet --format json --output /dev/null /scan
+          }
+
+          proof=$(mktemp -d "$RUNNER_TEMP/trivy-jar-proof.XXXXXX")
+          python3 - "$proof" <<'PYTHON'
+          from io import BytesIO
+          from pathlib import Path
+          from secrets import choice
+          from string import ascii_letters, digits
+          import sys
+          from zipfile import ZipFile
+
+          root = Path(sys.argv[1])
+          synthetic = "token=ghp_" + "".join(choice(ascii_letters + digits) for _ in range(36))
+          dependency = BytesIO()
+          with ZipFile(dependency, "w") as jar:
+              jar.writestr("application.properties", synthetic)
+          for name in ("clean", "resource", "library"):
+              with ZipFile(root / f"{name}.jar", "w") as jar:
+                  config = synthetic if name == "resource" else "app.name=release-proof"
+                  jar.writestr("BOOT-INF/classes/application.properties", config)
+                  if name == "library":
+                      jar.writestr("BOOT-INF/lib/dependency.jar", dependency.getvalue())
+          PYTHON
+
+          for fixture in clean resource library; do
+            python3 -B .github/security/unpack_release_jar.py "$proof/$fixture.jar" "$proof/$fixture"
+            status=0
+            trivy_jar "$proof/$fixture" 17 || status=$?
+            expected=17
+            if [[ "$fixture" == clean ]]; then expected=0; fi
+            if [[ "$status" != "$expected" ]]; then
+              echo "::error::A prova Trivy do JAR retornou um resultado inesperado ($fixture)."
+              exit 1
+            fi
+          done
+
+          # Import locally from the verified single-manifest OCI layout. Never start the container.
+          scan_image="oriens-api:release-jar-scan"
+          skopeo copy --quiet "oci:$RUNNER_TEMP/oriens-oci" "docker-daemon:$scan_image"
+          container=$(docker create --network none "$scan_image")
+          trap 'docker rm --volumes "$container" > /dev/null' EXIT
+          docker cp "$container:/app/app.jar" "$RUNNER_TEMP/oriens-release.jar"
+          python3 -B .github/security/unpack_release_jar.py \
+            "$RUNNER_TEMP/oriens-release.jar" "$RUNNER_TEMP/oriens-jar-files"
+          trivy_jar "$RUNNER_TEMP/oriens-jar-files" 1
+
       - name: Publicar o digest verificado no GHCR e anexar a SPA à Release
         if: inputs.tag != ''
         env:

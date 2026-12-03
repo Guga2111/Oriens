@@ -23,8 +23,10 @@ O [workflow de artefatos](../../.github/workflows/release-artifacts.yml) monta a
 da API uma vez para linux/amd64. O Trivy varre pelo digest o manifesto do tar OCI
 exportado. A cópia para o GHCR preserva o mesmo digest e a leitura do manifesto remoto
 confirma o hash. Achados de vulnerabilidade altos/críticos com correção e achados de
-segredos no sistema de arquivos ou na configuração bloqueiam a publicação. Segredos
-de runtime entram apenas na VPS. Iorweth revisa mudanças no Dockerfile e na varredura.
+segredos no sistema de arquivos ou na configuração bloqueiam a publicação. O workflow
+também extrai o JAR da imagem verificada e varre seus recursos e arquivos internos
+com Trivy. A prova em CI usa dados sintéticos em um recurso e em um JAR aninhado.
+Segredos de runtime entram apenas na VPS. Iorweth revisa mudanças no Dockerfile e na varredura.
 Se houver vazamento, primeiro rotacione o segredo, depois remova a versão.
 
 A SPA segue como arquivo estático servido pelo Nginx. A Release registra a referência
