@@ -39,6 +39,7 @@ import static org.mockito.Mockito.when;
 @AutoConfigureMetrics
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "JWT_SECRET=synthetic-scheduler-lock-only-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789",
+    "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
     "spring.jpa.hibernate.ddl-auto=validate", "management.server.port=0",
     "file.upload-dir=${java.io.tmpdir}/oriens-lock-profile", "file.upload-project-dir=${java.io.tmpdir}/oriens-lock-project"
 })

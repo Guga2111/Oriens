@@ -27,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @PostgresTest
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "JWT_SECRET=synthetic-actuator-test-only-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789",
+    "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
     "management.server.port=0",
     "file.upload-dir=${java.io.tmpdir}/oriens-actuator-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-actuator-project"
