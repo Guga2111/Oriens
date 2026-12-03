@@ -1,0 +1,109 @@
+"""Guard proxy anti-spoofing headers, rate limits and compose env defaults (#196)."""
+
+import re
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def parse_https_locations():
+    """Return each HTTPS location with its own and inherited proxy_set_header / proxy_pass / limit_req."""
+    vhost = (ROOT / "ops/nginx/oriens.conf").read_text(encoding="utf-8")
+    server = re.sub(r"#[^\n]*", "", vhost.split("server {")[1])
+    stack = []
+    locations = {}
+    for token in re.findall(r"[^{};]+[{;]|}", server):
+        stmt = " ".join(token.split())
+        if stmt == "}":
+            if not stack:
+                break
+            stack.pop()
+        elif stmt.startswith("location") and stmt.endswith("{"):
+            name = stmt.removesuffix("{").strip()
+            parent = stack[-1] if stack else None
+            locations[name] = {
+                "parent": parent,
+                "proxy_pass": False,
+                "headers": [],
+                "limit_req": [],
+            }
+            stack.append(name)
+        elif stmt.endswith("{"):
+            stack.append(stack[-1] if stack else None)
+        elif stack and stack[-1]:
+            entry = locations[stack[-1]]
+            if stmt.startswith("proxy_pass "):
+                entry["proxy_pass"] = True
+            elif stmt.startswith("proxy_set_header "):
+                entry["headers"].append(stmt.removeprefix("proxy_set_header ").removesuffix(";"))
+            elif stmt.startswith("limit_req "):
+                entry["limit_req"].append(stmt.removeprefix("limit_req ").removesuffix(";"))
+    return locations
+
+
+def effective_headers(locations, name):
+    # Nginx inherits proxy_set_header from the parent only when the child declares none.
+    current = name
+    while current:
+        if locations[current]["headers"]:
+            return locations[current]["headers"]
+        current = locations[current]["parent"]
+    return []
+
+
+class NginxVhostSecurityTest(unittest.TestCase):
+    def test_every_proxy_pass_sets_forwarded_proto_and_clears_spoofable_headers(self):
+        locations = parse_https_locations()
+        proxied = [name for name, info in locations.items() if info["proxy_pass"]]
+        self.assertGreaterEqual(len(proxied), 10)
+        for name in proxied:
+            headers = effective_headers(locations, name)
+            self.assertIn("Host $host", headers, name)
+            self.assertIn("X-Forwarded-Proto $scheme", headers, name)
+            self.assertIn('X-Forwarded-Host ""', headers, name)
+            self.assertIn('X-Forwarded-Port ""', headers, name)
+            self.assertIn('Forwarded ""', headers, name)
+            self.assertIn('Upgrade ""', headers, name)
+            self.assertNotIn("Upgrade $http_upgrade", headers, name)
+            self.assertNotIn("Connection 'upgrade'", headers, name)
+
+    def test_only_mcp_clears_connection_header(self):
+        locations = parse_https_locations()
+        for name, info in locations.items():
+            if not info["proxy_pass"]:
+                continue
+            headers = effective_headers(locations, name)
+            if name in ("location = /mcp", "location /mcp/"):
+                self.assertIn("Connection ''", headers, name)
+            else:
+                self.assertFalse(any(h.startswith("Connection ") for h in headers), (name, headers))
+
+    def test_auth_and_register_routes_enforce_limit_req_with_429(self):
+        vhost = (ROOT / "ops/nginx/oriens.conf").read_text(encoding="utf-8")
+        self.assertRegex(vhost, r"limit_req_zone\s+\$binary_remote_addr\s+zone=oriens_auth:")
+        self.assertRegex(vhost, r"limit_req_zone\s+\$binary_remote_addr\s+zone=oriens_register:")
+        self.assertIn("limit_req_status 429;", vhost)
+        locations = parse_https_locations()
+        for route, zone in (
+            ("location = /api/auth/login", "zone=oriens_auth"),
+            ("location = /api/authenticate", "zone=oriens_auth"),
+            ("location = /api/user/register", "zone=oriens_register"),
+        ):
+            self.assertIn(route, locations)
+            self.assertTrue(locations[route]["proxy_pass"], route)
+            self.assertTrue(any(zone in directive for directive in locations[route]["limit_req"]), route)
+
+    def test_compose_files_preserve_jwt_secret_and_safe_auth_defaults(self):
+        for rel in ("ops/compose/docker-compose-prod.yml", "ops/compose/docker-compose.dev.yml"):
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn("JWT_SECRET: ${JWT_SECRET:?Configure JWT_SECRET no ambiente}", text, rel)
+            self.assertIn("ORIENS_ATTACHMENT_SIGNING_SECRET: ${ORIENS_ATTACHMENT_SIGNING_SECRET:-}", text, rel)
+            self.assertIn("ORIENS_AUTH_REGISTRATION_ENABLED: ${ORIENS_AUTH_REGISTRATION_ENABLED:-false}", text, rel)
+            self.assertIn("ORIENS_AUTH_SESSION_ENABLED: ${ORIENS_AUTH_SESSION_ENABLED:-false}", text, rel)
+            self.assertNotIn("oriens_app", text, rel)
+
+
+if __name__ == "__main__":
+    unittest.main()

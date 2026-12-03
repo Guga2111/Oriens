@@ -1,12 +1,16 @@
-"""Exercise the versioned vhost on disposable Docker services and synthetic data."""
+"""Exercise the versioned vhost on disposable Docker services or a local Nginx binary."""
 
 import base64
 from email.parser import BytesHeaderParser
 import hashlib
+import http.client
 import json
 from pathlib import Path
+import socket
+import ssl
 import subprocess
 import sys
+import tempfile
 import time
 from urllib.parse import parse_qs, urlencode, urlsplit
 import uuid
@@ -21,6 +25,38 @@ INSTALLER = "/proof/install-nginx.sh"
 VHOST = "/proof/oriens.conf"
 ORIGINAL = f'server {{ listen 80; server_name {HOST}; return 200 "original"; }}'
 VIDEO_LIMIT = 20 * 1024 * 1024
+SPOOF_HEADERS = {
+    "X-Forwarded-Proto": "http",
+    "X-Forwarded-Host": "evil.invalid",
+    "X-Forwarded-Port": "9999",
+    "Forwarded": "for=203.0.113.9;host=evil.invalid;proto=http",
+    "Upgrade": "websocket",
+    "Connection": "upgrade",
+}
+PROXIED_PATHS = (
+    ("GET", "/api/ping", "/ping", "api"),
+    ("POST", "/api/auth/login", "/auth/login", "api"),
+    ("POST", "/api/authenticate", "/authenticate", "api"),
+    ("POST", "/api/user/register", "/user/register", "api"),
+    ("POST", "/api/task/42/attachments", "/task/42/attachments", "api"),
+    ("GET", "/api/task/attachments/content/1/file", "/task/attachments/content/1/file", "api"),
+    ("GET", "/api/integrations/mcp/ping", "/integrations/mcp/ping", "api"),
+    ("GET", "/oauth2/authorize", "/oauth2/authorize", "oauth"),
+    ("GET", "/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server", "oauth"),
+    ("POST", "/mcp", "/mcp", "mcp"),
+    ("GET", "/mcp/sse", "/mcp/sse", "mcp"),
+)
+
+
+def echo_upstream_server(port):
+    return f"""
+server {{
+    listen 127.0.0.1:{port};
+    access_log off;
+    default_type application/json;
+    return 200 '{{"uri":"$request_uri","host":"$http_host","xfp":"$http_x_forwarded_proto","xfh":"$http_x_forwarded_host","xfport":"$http_x_forwarded_port","fwd":"$http_forwarded","upgrade":"$http_upgrade","conn":"$http_connection","xrip":"$http_x_real_ip","xff":"$http_x_forwarded_for"}}';
+}}
+"""
 
 
 def docker(*args, data=None, check=True):
@@ -44,6 +80,59 @@ def app_headers(headers):
 
 def mount(path, destination):
     return f"type=bind,src={ROOT / path},dst={destination},readonly"
+
+
+def verify_proxy_security(request_fn):
+    """Prove anti-spoofing headers across every proxy_pass block and 429 burst limits."""
+    for method, public_path, expected_uri, kind in PROXIED_PATHS:
+        data = b"{}" if method == "POST" else None
+        status, headers, body = request_fn(public_path, method=method, data=data, headers=SPOOF_HEADERS)
+        assert status == 200, (public_path, status, body)
+        assert headers.get_all("X-Robots-Tag") == ["noindex"], (public_path, headers.get_all("X-Robots-Tag"))
+        seen = json.loads(body.decode("utf-8"))
+        assert seen["uri"] == expected_uri, (public_path, seen)
+        assert seen["host"] == HOST, (public_path, seen)
+        assert seen["xfp"] == "https", (public_path, seen)
+        assert seen["xfh"] == "", (public_path, seen)
+        assert seen["xfport"] == "", (public_path, seen)
+        assert seen["fwd"] == "", (public_path, seen)
+        assert seen["upgrade"] == "", (public_path, seen)
+        assert seen["xrip"] == "127.0.0.1", (public_path, seen)
+        assert seen["xff"].endswith("127.0.0.1"), (public_path, seen)
+        if kind == "mcp":
+            assert seen["conn"] == "", (public_path, seen)
+        else:
+            assert seen["conn"].lower() != "upgrade", (public_path, seen)
+
+    # Burst on login routes (shared oriens_auth zone: rate=10r/m burst=5 nodelay).
+    login_statuses = []
+    login_429_headers = None
+    for _ in range(8):
+        status, headers, _ = request_fn("/api/auth/login", method="POST", data=b"{}")
+        login_statuses.append(status)
+        if status == 429 and login_429_headers is None:
+            login_429_headers = headers
+    assert 429 in login_statuses, login_statuses
+    assert login_429_headers.get_all("X-Robots-Tag") == ["noindex"]
+
+    auth_status, auth_headers, _ = request_fn("/api/authenticate", method="POST", data=b"{}")
+    assert auth_status == 429, auth_status
+    assert auth_headers.get_all("X-Robots-Tag") == ["noindex"]
+
+    # Burst on registration route (oriens_register zone: rate=5r/m burst=3 nodelay).
+    reg_statuses = []
+    reg_429_headers = None
+    for _ in range(6):
+        status, headers, _ = request_fn("/api/user/register", method="POST", data=b"{}")
+        reg_statuses.append(status)
+        if status == 429 and reg_429_headers is None:
+            reg_429_headers = headers
+    assert 429 in reg_statuses, reg_statuses
+    assert reg_429_headers.get_all("X-Robots-Tag") == ["noindex"]
+
+    # Unrelated API routes stay available while auth/register buckets are saturated.
+    api_status, _, _ = request_fn("/api/ping")
+    assert api_status == 200, api_status
 
 
 class ProxyProof:
@@ -229,6 +318,17 @@ class ProxyProof:
         assert urlsplit(url).path.encode() in logs
         return url
 
+    def proxy_security(self, vhost):
+        echo_vhost = (vhost.replace(b"127.0.0.1:8080", b"127.0.0.1:18081")
+                      + echo_upstream_server(18081).encode("utf-8"))
+        backup = self.install(echo_vhost).stdout.decode().split()[-1].removesuffix(".")
+        wait_until(lambda: self.request("/api/ping")[0] == 200)
+        try:
+            verify_proxy_security(self.request)
+        finally:
+            docker("exec", self.nginx, "bash", INSTALLER, backup, ACTIVE)
+            wait_until(lambda: self.request("/api/user/me")[0] == 401)
+
     def logs(self):
         return docker("exec", self.nginx, "cat", "/var/log/nginx/access.log", "/var/log/nginx/error.log").stdout
 
@@ -251,9 +351,125 @@ class ProxyProof:
         wait_until(lambda: self.request("/", tls=False)[0] == 200)
 
 
+def free_port():
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+class LocalNginxProof:
+    """Validate nginx -t, anti-spoofing headers and 429 limits against a local Nginx binary."""
+
+    def __init__(self, nginx_binary):
+        self.nginx_binary = nginx_binary
+        self.https_port = free_port()
+        self.http_port = free_port()
+        self.upstream_port = free_port()
+        self.process = None
+        self.ssl_context = None
+
+    def request(self, path, method="GET", data=None, headers=None, tls=True):
+        req_headers = {"Host": HOST, **(headers or {})}
+        if isinstance(data, dict):
+            data = json.dumps(data).encode()
+            req_headers["Content-Type"] = "application/json"
+        if tls:
+            conn = http.client.HTTPSConnection("127.0.0.1", self.https_port, context=self.ssl_context, timeout=10)
+        else:
+            conn = http.client.HTTPConnection("127.0.0.1", self.http_port, timeout=10)
+        try:
+            conn.request(method, path, body=data, headers=req_headers)
+            resp = conn.getresponse()
+            body = resp.read()
+            return resp.status, resp.headers, body
+        finally:
+            conn.close()
+
+    def run(self):
+        vhost = (ROOT / "ops/nginx/oriens.conf").read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory(prefix="oriens-nginx-local-") as tmp:
+            root = Path(tmp)
+            for name in ("logs", "body", "proxy", "fastcgi", "uwsgi", "scgi", "tls", "www"):
+                (root / name).mkdir()
+            (root / "www/index.html").write_text("<html>SPA sintética</html>", encoding="utf-8")
+            (root / "tls/options-ssl-nginx.conf").write_text("ssl_protocols TLSv1.2 TLSv1.3;\n", encoding="utf-8")
+            subprocess.run(
+                ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+                 "-subj", f"/CN={HOST}", "-addext", f"subjectAltName=DNS:{HOST}",
+                 "-keyout", str(root / "tls/privkey.pem"), "-out", str(root / "tls/fullchain.pem")],
+                check=True, capture_output=True,
+            )
+            subprocess.run(
+                ["openssl", "dhparam", "-dsaparam", "-out", str(root / "tls/ssl-dhparams.pem"), "2048"],
+                check=True, capture_output=True,
+            )
+
+            adapted = (
+                vhost
+                .replace("/var/log/nginx/access.log", str(root / "logs/access.log"))
+                .replace("/var/www/oriens", str(root / "www"))
+                .replace(f"{TLS}/fullchain.pem", str(root / "tls/fullchain.pem"))
+                .replace(f"{TLS}/privkey.pem", str(root / "tls/privkey.pem"))
+                .replace("/etc/letsencrypt/options-ssl-nginx.conf", str(root / "tls/options-ssl-nginx.conf"))
+                .replace("/etc/letsencrypt/ssl-dhparams.pem", str(root / "tls/ssl-dhparams.pem"))
+                .replace("listen 443 ssl;", f"listen 127.0.0.1:{self.https_port} ssl;")
+                .replace("listen 80;", f"listen 127.0.0.1:{self.http_port};")
+                .replace("127.0.0.1:8080", f"127.0.0.1:{self.upstream_port}")
+            )
+            (root / "oriens.conf").write_text(adapted + echo_upstream_server(self.upstream_port), encoding="utf-8")
+            (root / "nginx.conf").write_text(
+                f"pid {root}/nginx.pid;\n"
+                f"error_log {root}/logs/error.log warn;\n"
+                f"events {{ worker_connections 128; }}\n"
+                f"http {{\n"
+                f"    client_body_temp_path {root}/body;\n"
+                f"    proxy_temp_path {root}/proxy;\n"
+                f"    fastcgi_temp_path {root}/fastcgi;\n"
+                f"    uwsgi_temp_path {root}/uwsgi;\n"
+                f"    scgi_temp_path {root}/scgi;\n"
+                f"    include {root}/oriens.conf;\n"
+                f"}}\n",
+                encoding="utf-8",
+            )
+
+            test = subprocess.run([self.nginx_binary, "-t", "-c", str(root / "nginx.conf"), "-p", str(root)],
+                                  capture_output=True, text=True)
+            assert test.returncode == 0, test.stderr
+
+            self.ssl_context = ssl.create_default_context(cafile=str(root / "tls/fullchain.pem"))
+            self.ssl_context.check_hostname = False
+            self.process = subprocess.Popen(
+                [self.nginx_binary, "-g", "daemon off;", "-c", str(root / "nginx.conf"), "-p", str(root)],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            )
+            try:
+                wait_until(lambda: self._ready())
+                status, headers, _ = self.request("/config?mcpFlow=synthetic", tls=False)
+                assert status == 301 and headers["Location"] == ORIGIN + "/config?mcpFlow=synthetic"
+                spa_status, spa_headers, spa_body = self.request("/deep/link")
+                assert spa_status == 200 and b"SPA sint" in spa_body and app_headers(spa_headers)
+                verify_proxy_security(self.request)
+            finally:
+                self.process.terminate()
+                try:
+                    self.process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    self.process.kill()
+
+    def _ready(self):
+        try:
+            return self.request("/", tls=False)[0] == 301
+        except OSError:
+            return False
+
+
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--local-nginx":
+        LocalNginxProof(sys.argv[2]).run()
+        print("Nginx local validado: nginx -t, SPA, anti-spoofing em todos os proxy_pass e 429 do limit_req.")
+        sys.exit(0)
     if len(sys.argv) != 3:
-        sys.exit("Uso: python3 -B scripts/tests/prove_nginx.py IMAGEM_API IMAGEM_NGINX_UBUNTU")
+        sys.exit("Uso: python3 -B scripts/tests/prove_nginx.py IMAGEM_API IMAGEM_NGINX_UBUNTU | --local-nginx BINARIO")
     proof = ProxyProof(*sys.argv[1:])
     try:
         proof.start()
@@ -261,7 +477,8 @@ if __name__ == "__main__":
         jwt, owner = proof.login()
         proof.oauth(jwt)
         signed_url = proof.attachments(jwt, owner)
+        proof.proxy_security(vhost)
         proof.rollback(vhost, original, signed_url)
-        print("Nginx Ubuntu 1.24 validado com HTTPS, SPA, MCP/OAuth, métricas, vídeo 20 MiB, Range, logs e rollback.")
+        print("Nginx Ubuntu 1.24 validado com HTTPS, SPA, MCP/OAuth, anti-spoofing, 429, vídeo 20 MiB, Range, logs e rollback.")
     finally:
         proof.stop()
