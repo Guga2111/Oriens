@@ -97,7 +97,7 @@ public class AuthController {
         return UserView.of(users.findById(owner.id(authentication)).orElseThrow());
     }
 
-    /** Ends every session of the user and expires both cookies with their exact attributes. */
+    /** Ends every session of the user, expires the session cookie with its exact attributes and issues a new CSRF token. */
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(Authentication authentication, HttpServletRequest request, HttpServletResponse response) {

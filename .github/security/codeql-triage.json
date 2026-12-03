@@ -28,10 +28,10 @@
     {
       "rule": "java/spring-disabled-csrf-protection",
       "file": "apps/api/src/main/java/com/oriens/oriens_api/security/SecurityConfig.java",
-      "line": 58,
-      "fingerprint": "406b812a7c071c6e:1",
+      "line": 74,
+      "fingerprint": "fafdb1e6ffcfa950:1",
       "until": "2027-05-23",
-      "justification": "Chains stateless: a API autentica só pelo header Authorization (JWT), nunca por cookie ou sessão; o chain do actuator só libera health/prometheus na porta interna. O navegador não anexa esse header em requisição cross-site, então não há CSRF."
+      "justification": "Ramo só de oriens.auth.session-enabled=false (ADR 018, até o cutover do PR5): sem sessão nem cookie de autenticação, a API autentica só pelo header Authorization (JWT), que o navegador não anexa em requisição cross-site. Com a flag ligada este ramo não roda: o chain liga CSRF (csrf.spa()) e toda mutação autenticada pelo cookie exige X-XSRF-TOKEN."
     },
     {
       "rule": "java/csrf-unprotected-request-type",
