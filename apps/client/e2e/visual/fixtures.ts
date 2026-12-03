@@ -2,28 +2,31 @@ import { fileURLToPath } from "node:url";
 import type { Page, Route } from "@playwright/test";
 import type { UserPreferences, Theme } from "../../src/types/settings";
 import type { DayResponse, PlanningCount } from "../../src/types/work";
+import type { Schema } from "../../src/api/schema";
 
 const now = new Date("2026-11-25T15:00:00Z");
 const date = "2026-11-25";
 const timezone = "America/Recife";
-const payload = Buffer.from(JSON.stringify({
-  sub: "visual@oriens.test",
-  userId: 1,
-  username: "Conta visual",
+// The client asks /auth/me for the session; all API requests terminate in fixtures.
+const sessionUser = {
+  id: 1,
+  name: "Conta visual",
+  email: "visual@oriens.test",
+  profileImageUrl: null,
+  phoneNumber: null,
+  userPreferences: null,
+  createdAt: "2026-11-01T12:00:00Z",
   role: "USER",
-  exp: now.getTime() / 1000 + 3600,
-})).toString("base64url");
-// This token is decoded by the client. All API requests terminate in fixtures.
-const token = `eyJhbGciOiJub25lIn0.${payload}.visual`;
+} satisfies Schema<"UserView">;
 
 export async function prepareVisualPage(page: Page, theme: Theme, authenticated = false) {
   await page.clock.setFixedTime(now);
-  await page.addInitScript(({ theme, session }) => {
+  await page.addInitScript((theme) => {
     localStorage.setItem("oriens-theme", theme);
-    if (session) localStorage.setItem("authToken", session);
-  }, { theme, session: authenticated ? token : null });
+  }, theme);
 
   const api = new Map<string, unknown>([
+    ["/auth/csrf", { registrationEnabled: true } satisfies Schema<"CsrfView">],
     ["/user/1", { profileImageUrl: null, phoneNumber: null }],
     ["/user/1/preferences", { theme, notifications: false, sound: false } satisfies UserPreferences],
     ["/project/user/1/sidebar", []],
@@ -53,6 +56,9 @@ export async function prepareVisualPage(page: Page, theme: Theme, authenticated 
     if (origin === "http://127.0.0.1:4179") {
       if (!pathname.startsWith("/visual-api/")) return route.continue();
       const endpoint = pathname.slice("/visual-api".length);
+      if (endpoint === "/auth/me") {
+        return authenticated ? route.fulfill({ json: sessionUser }) : route.fulfill({ status: 401, json: {} });
+      }
       if (route.request().method() === "GET" && api.has(endpoint)) {
         return route.fulfill({ json: api.get(endpoint) });
       }
