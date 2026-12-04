@@ -60,7 +60,9 @@ test.describe("sessão por cookie (session-enabled=true)", () => {
   });
 
   test("sair encerra a sessão no servidor, não só na aba", async ({ page, context, request }) => {
-    await login(page);
+    // Logout ends every session of the account (ADR 018), so it must not sign out the shared E2E account
+    // that the tests running in parallel use.
+    await login(page, await registerTestAccount());
     const session = (await context.cookies()).find((cookie) => isSession(cookie.name))!;
 
     await page.getByRole("button", { name: "Menu da conta" }).click();
