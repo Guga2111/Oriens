@@ -31,7 +31,8 @@ test.describe("sessão por cookie (session-enabled=true)", () => {
         localStorage.setItem("authToken", [btoa('{"alg":"none"}'), btoa('{"userId":1}'), "residual"].join("."));
       }
     });
-    await login(page);
+    // Credentials force the sign-in through the UI instead of the shared session.
+    await login(page, { email: process.env.E2E_EMAIL!, password: process.env.E2E_PASSWORD! });
 
     const session = (await context.cookies()).find((cookie) => isSession(cookie.name));
     expect(session).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/" });
@@ -66,15 +67,22 @@ test.describe("sessão por cookie (session-enabled=true)", () => {
     const session = (await context.cookies()).find((cookie) => isSession(cookie.name))!;
 
     await page.getByRole("button", { name: "Menu da conta" }).click();
+    // Sair reaches /auth twice: first by the route guard, then by a full reload (AuthContext.leave). Wait for the
+    // reload, or it interrupts the next navigation.
+    const reload = page.waitForRequest((r) => r.isNavigationRequest() && new URL(r.url()).pathname === "/auth");
     await page.getByRole("menuitem", { name: "Sair" }).click();
-    await page.waitForURL("**/auth");
+    await reload;
+    await page.waitForLoadState("load");
     expect((await context.cookies()).some((cookie) => isSession(cookie.name))).toBe(false);
 
     // Replaying the old cookie no longer authenticates: the row was deleted.
     const replay = await request.get(`${API_BASE_URL}/auth/me`, { headers: { Cookie: `${session.name}=${session.value}` } });
     expect(replay.status()).toBe(401);
-    await page.goto("/tasks");
-    await page.waitForURL("**/auth");
+    // A fresh tab of the same browser is not signed in either. It avoids a late navigation of the tab that
+    // signed out, and the guard redirects while /tasks may still be loading, so wait only for the commit.
+    const fresh = await context.newPage();
+    await fresh.goto("/tasks", { waitUntil: "commit" });
+    await fresh.waitForURL("**/auth");
   });
 
   test("esconde o cadastro quando a API responde registrationEnabled=false", async ({ page }) => {

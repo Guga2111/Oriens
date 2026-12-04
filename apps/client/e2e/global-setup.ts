@@ -66,7 +66,19 @@ export interface ApiAuth {
 }
 
 /** Signs in to the API to seed data: session cookie and CSRF when sessions are on, else the legacy Bearer. */
+/**
+ * The session of the shared account, signed in once by globalSetup when sessions are on. Reusing it keeps
+ * the suite under the API login limit (oriens.auth.login-limit-per-email, 10 per minute).
+ */
+export function sharedSession(): { userId: number; cookies: [string, string][] } | null {
+  return process.env.E2E_SESSION ? JSON.parse(process.env.E2E_SESSION) : null;
+}
+
 export async function signInToApi(email: string, password: string): Promise<ApiAuth> {
+  const shared = sharedSession();
+  if (shared && email === process.env.E2E_EMAIL) {
+    return { userId: shared.userId, headers: cookieHeaders(new Map(shared.cookies)) };
+  }
   const jar: Jar = new Map();
   if (await sessionsEnabled(jar)) {
     const { data } = await call("/auth/login", { body: { email, password }, jar });
@@ -92,4 +104,11 @@ export default async function globalSetup() {
   process.env.E2E_EMAIL = email;
   process.env.E2E_PASSWORD = password;
   process.env.E2E_TOKEN = token;
+
+  // With sessions on, sign the shared account in once; login() and signInToApi() reuse this session.
+  const jar: Jar = new Map();
+  if (await sessionsEnabled(jar)) {
+    const { data } = await call("/auth/login", { body: { email, password }, jar });
+    process.env.E2E_SESSION = JSON.stringify({ userId: data.id, cookies: [...jar] });
+  }
 }
