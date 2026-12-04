@@ -64,5 +64,5 @@ fi
 
 if "$api_changed"; then
   (cd apps/api && ./mvnw -B test \
-    -Dtest=CyclomaticComplexityTest,JwtConfigurationTest,ImageUploadsTest,TaskDescriptionCodecTest)
+    -Dtest=CyclomaticComplexityTest,SessionAttributeCodecTest,ImageUploadsTest,TaskDescriptionCodecTest)
 fi

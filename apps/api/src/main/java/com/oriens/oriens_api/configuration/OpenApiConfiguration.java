@@ -3,16 +3,7 @@ package com.oriens.oriens_api.configuration;
 import com.oriens.oriens_api.security.SecurityConstants;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
-import io.swagger.v3.oas.models.PathItem;
-import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.info.Info;
-import io.swagger.v3.oas.models.media.Content;
-import io.swagger.v3.oas.models.media.MediaType;
-import io.swagger.v3.oas.models.media.ObjectSchema;
-import io.swagger.v3.oas.models.media.StringSchema;
-import io.swagger.v3.oas.models.parameters.RequestBody;
-import io.swagger.v3.oas.models.responses.ApiResponse;
-import io.swagger.v3.oas.models.responses.ApiResponses;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
@@ -27,34 +18,26 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
-/** Contract metadata. The login is a security filter, so springdoc cannot find it and it is described here. */
+/** Contract metadata: the SPA authenticates by the session cookie and echoes the CSRF cookie (ADR 018). */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(name = "springdoc.api-docs.enabled", havingValue = "true")
 public class OpenApiConfiguration {
-    private static final String BEARER = "bearerAuth";
+    private static final String SESSION = "sessionCookie";
 
     /** Routes SecurityConfig and the MCP chain leave public. Keep in sync when a permitAll changes. */
-    private static final Set<String> PUBLIC = Set.of("/authenticate", SecurityConstants.REGISTER_PATH,
-        "/task/attachments/content/{taskId}/{id}", "/.well-known/oauth-protected-resource",
+    private static final Set<String> PUBLIC = Set.of("/auth/csrf", "/auth/login", "/auth/logout",
+        SecurityConstants.REGISTER_PATH, "/task/attachments/content/{taskId}/{id}", "/.well-known/oauth-protected-resource",
         "/.well-known/oauth-protected-resource/mcp");
 
     @Bean
     OpenAPI oriensOpenApi() {
-        var credentials = new ObjectSchema().addProperty("email", new StringSchema()).addProperty("password", new StringSchema());
-        credentials.setRequired(List.of("email", "password"));
-        var login = new Operation().operationId("authenticate").addTagsItem("authentication")
-            .requestBody(new RequestBody().required(true)
-                .content(new Content().addMediaType("application/json", new MediaType().schema(credentials))))
-            .responses(new ApiResponses()
-                .addApiResponse("200", new ApiResponse().description("Token JWT no cabeçalho Authorization, no formato Bearer.")
-                    .addHeaderObject("Authorization", new Header().schema(new StringSchema())))
-                .addApiResponse("401", new ApiResponse().description("Credenciais inválidas.")));
         // Production clients reach the API through nginx, which strips the /api prefix.
         return new OpenAPI().info(new Info().title("Oriens API").version("v0"))
             .servers(List.of(new Server().url("/api")))
-            .schemaRequirement(BEARER, new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT"))
-            .addSecurityItem(new SecurityRequirement().addList(BEARER))
-            .path("/authenticate", new PathItem().post(login));
+            .schemaRequirement(SESSION, new SecurityScheme().type(SecurityScheme.Type.APIKEY)
+                .in(SecurityScheme.In.COOKIE).name("__Host-ORIENS_SESSION")
+                .description("Sessão do login em /auth/login. Mutações também exigem o cabeçalho X-XSRF-TOKEN."))
+            .addSecurityItem(new SecurityRequirement().addList(SESSION));
     }
 
     /** Ids from the handler, not springdoc's create_1, create_2..., which renumber when a method is added. */

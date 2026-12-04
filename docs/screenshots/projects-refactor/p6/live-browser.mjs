@@ -1,4 +1,4 @@
-// Runs after the P5 round trip, against the same disposable HTTP/JWT/JPA database.
+// Runs after the P5 round trip, against the same disposable HTTP/session/JPA database.
 import { chromium } from '../../../../apps/client/node_modules/playwright/index.mjs';
 import assert from 'node:assert/strict';
 const [base,projectId,taskId]=process.argv.slice(2);

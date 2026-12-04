@@ -1,8 +1,8 @@
 package com.oriens.oriens_api.contract;
 
+import com.oriens.oriens_api.support.SignedIn;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import com.oriens.oriens_api.support.PostgresTest;
-import com.auth0.jwt.JWT;
-import com.auth0.jwt.algorithms.Algorithm;
 import com.oriens.oriens_api.entity.SupportTicket;
 import com.oriens.oriens_api.entity.Tag;
 import com.oriens.oriens_api.entity.User;
@@ -34,7 +34,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /** Support and tag endpoints return views instead of entities, with the JSON the client already reads. */
 @PostgresTest
 @SpringBootTest(properties = {
-    "JWT_SECRET=synthetic-contract-test-only-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789",
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
     "file.upload-dir=${java.io.tmpdir}/oriens-views-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-views-project"
@@ -45,17 +44,15 @@ class SupportAndTagViewsTest {
     @MockitoBean FileStorageService profileFiles;
     @Autowired MockMvc mvc;
     @Autowired JsonMapper mapper;
-    @Autowired Algorithm jwtAlgorithm;
     @Autowired UserRepository users;
     User user;
-    String token;
+    RequestPostProcessor token;
 
     @BeforeEach
     void signIn() {
         user = new User(); user.setName("Pessoa"); user.setEmail(UUID.randomUUID() + "@example.invalid"); user.setPassword("synthetic");
         user = users.save(user);
-        token = "Bearer " + JWT.create().withSubject(user.getEmail()).withClaim("role", "ADMIN")
-            .withExpiresAt(new Date(System.currentTimeMillis() + 60000)).sign(jwtAlgorithm);
+        token = SignedIn.as(user.getEmail(), "ADMIN");
     }
 
     @Test
@@ -70,15 +67,15 @@ class SupportAndTagViewsTest {
 
     @Test
     void ticketAndTagEndpointsKeepTheirFields() throws Exception {
-        JsonNode created = json(mvc.perform(post("/support/user/" + user.getId() + "/ticket").header("Authorization", token)
+        JsonNode created = json(mvc.perform(post("/support/user/" + user.getId() + "/ticket").with(token)
             .contentType("application/json").content("{\"subject\":\" Ajuda \",\"message\":\"Texto\"}")).andReturn().getResponse(), 201);
         assertThat(names(created)).containsExactly("id", "subject", "message", "userEmail", "status", "priority", "createdAt", "updatedAt");
         assertThat(created.get("subject").asString()).isEqualTo("Ajuda");
         assertThat(created.get("priority").asString()).isEqualTo("MEDIUM");
-        JsonNode listed = json(mvc.perform(get("/support/user/" + user.getId() + "/tickets").header("Authorization", token))
+        JsonNode listed = json(mvc.perform(get("/support/user/" + user.getId() + "/tickets").with(token))
             .andReturn().getResponse(), 200);
         assertThat(listed.get(0)).isEqualTo(created);
-        JsonNode tag = json(mvc.perform(post("/financial/user/" + user.getId() + "/tags").header("Authorization", token)
+        JsonNode tag = json(mvc.perform(post("/financial/user/" + user.getId() + "/tags").with(token)
             .contentType("application/json").content("{\"name\":\"Mercado\",\"color\":\"#112233\"}")).andReturn().getResponse(), 201);
         assertThat(names(tag)).containsExactly("id", "userId", "name", "color", "isDefault", "allowNegative", "systemKey", "createdAt");
     }
@@ -87,12 +84,12 @@ class SupportAndTagViewsTest {
     void invalidTicketsAnswer400WithTheField() throws Exception {
         for (String body : List.of("{\"message\":\"Texto\"}", "{\"subject\":\"   \",\"message\":\"Texto\"}",
                                    "{\"subject\":\"" + "a".repeat(256) + "\",\"message\":\"Texto\"}")) {
-            JsonNode error = json(mvc.perform(post("/support/user/" + user.getId() + "/ticket").header("Authorization", token)
+            JsonNode error = json(mvc.perform(post("/support/user/" + user.getId() + "/ticket").with(token)
                 .contentType("application/json").content(body)).andReturn().getResponse(), 400);
             assertThat(error.get("code").asString()).isEqualTo("INVALID_REQUEST");
             assertThat(error.get("fieldErrors").get(0).get("field").asString()).isEqualTo("subject");
         }
-        JsonNode error = json(mvc.perform(post("/support/user/" + user.getId() + "/ticket").header("Authorization", token)
+        JsonNode error = json(mvc.perform(post("/support/user/" + user.getId() + "/ticket").with(token)
             .contentType("application/json").content("{\"subject\":\"Ajuda\"}")).andReturn().getResponse(), 400);
         assertThat(error.get("fieldErrors").get(0).get("field").asString()).isEqualTo("message");
     }

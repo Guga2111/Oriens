@@ -27,9 +27,16 @@ PROOF_DIR=Path(__file__).resolve().parent
 CLIENT_DIR=PROOF_DIR.parents[1]/'apps'/'client'
 
 def client_environment():
-    # Only the consent harness owns the normal account JWT. Never inherit it into an AI client.
+    # Only the consent harness owns the normal account session. Never inherit it into an AI client.
     return {key:value for key,value in os.environ.items() if not key.startswith('MCP_')
         and key not in ('JWT_SECRET','ORIENS_MCP_ENCRYPTION_PASSWORD','ORIENS_MCP_ENCRYPTION_SALT')}
+
+def add_session(jar,issuer):
+    """The account session of the disposable API (ADR 018), as cookies of the API host."""
+    host=urllib.parse.urlsplit(issuer).hostname
+    for pair in os.environ['MCP_PROOF_COOKIE'].split(';'):
+        name,_,value=pair.strip().partition('=')
+        jar.set_cookie(http.cookiejar.Cookie(0,name,value,None,False,host,False,False,'/',True,False,None,False,None,None,{}))
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):return None
@@ -49,7 +56,8 @@ def consent(url):
     assert location.startswith(frontend+'/config?mcpFlow=')
     flow=urllib.parse.parse_qs(urllib.parse.urlsplit(location).query)['mcpFlow'][0]
     endpoint=issuer+'/integrations/mcp/authorization-requests/'+flow
-    headers={'Authorization':os.environ['MCP_PROOF_JWT'],'Origin':frontend}
+    add_session(jar,issuer)
+    headers={'Origin':frontend}
     summary=json.load(browser.open(urllib.request.Request(endpoint,headers=headers),timeout=10))
     requested=set(summary['requestedScopes']);assert 'mcp:context' in requested
     scopes=['mcp:context']+(['offline_access'] if 'offline_access' in requested else [])
@@ -57,7 +65,7 @@ def consent(url):
         assert {'tasks:read','tasks:create'}<=requested
         scopes+=['tasks:read','tasks:create']
     decision={'version':summary['version'],'approve':True,'name':'CLI sintético','scopes':scopes,'allowedProjectIds':[],'allowStandaloneTasks':P2}
-    headers['Content-Type']='application/json'
+    headers.update({'Content-Type':'application/json','X-XSRF-TOKEN':os.environ['MCP_PROOF_XSRF']})
     result=json.load(browser.open(urllib.request.Request(endpoint+'/decision',json.dumps(decision).encode(),headers),timeout=10))
     callback=result['redirectUrl'];host=urllib.parse.urlsplit(callback).hostname
     assert host in ('127.0.0.1','localhost')
@@ -66,7 +74,7 @@ def consent(url):
 def setup_configuration(client):
     """Consume exactly the public setup and formatter used by the production UI."""
     request=urllib.request.Request(os.environ['MCP_PROOF_ISSUER']+'/integrations/mcp/setup?client='+client,
-        headers={'Authorization':os.environ['MCP_PROOF_JWT']})
+        headers={'Cookie':os.environ['MCP_PROOF_COOKIE']})
     setup=json.load(urllib.request.urlopen(request,timeout=10))
     script="import {readFileSync} from 'node:fs';import {mcpSetupText} from './src/lib/mcp-setup.ts';process.stdout.write(mcpSetupText(JSON.parse(readFileSync(0,'utf8'))));"
     return subprocess.check_output(['node','--input-type=module','-e',script],cwd=CLIENT_DIR,input=json.dumps(setup),text=True,timeout=10)

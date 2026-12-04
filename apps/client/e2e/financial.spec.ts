@@ -3,6 +3,7 @@ import { expect, test, type APIRequestContext } from "@playwright/test";
 import { addMonths, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { login } from "./helpers";
+import { apiSession } from "./global-setup";
 
 const API_BASE_URL = process.env.E2E_API_BASE_URL ?? "http://localhost:8080";
 
@@ -10,13 +11,6 @@ const API_BASE_URL = process.env.E2E_API_BASE_URL ?? "http://localhost:8080";
 function monthLabel(date: Date): string {
   const label = format(date, "MMMM yyyy", { locale: ptBR });
   return label.charAt(0).toUpperCase() + label.slice(1);
-}
-
-function userIdFromToken(token: string): number {
-  const payload = JSON.parse(
-    Buffer.from(token.split(".")[1], "base64url").toString("utf8")
-  );
-  return payload.userId as number;
 }
 
 /**
@@ -38,11 +32,7 @@ async function seedEntries(request: APIRequestContext): Promise<void> {
 }
 
 async function postEntries(request: APIRequestContext, build: (tags: SeedTags) => SeedEntry[]): Promise<void> {
-  const token = process.env.E2E_TOKEN;
-  if (!token) throw new Error("E2E_TOKEN ausente — globalSetup não rodou?");
-
-  const userId = userIdFromToken(token);
-  const headers = { Authorization: `Bearer ${token}` };
+  const { userId, headers } = apiSession();
 
   const tagsResponse = await request.get(
     `${API_BASE_URL}/financial/user/${userId}/tags`,

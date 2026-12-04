@@ -68,25 +68,30 @@ permanecem intactos após a tentativa de escrita. Use os testes de
 e [notificações e suporte](../../../apps/api/src/test/java/com/oriens/oriens_api/controller/NotificationSupportAccessTest.java).
 O [ADR de posse](../../decisions/002-posse.md) registra a decisão.
 
-## Sessão e JWT
+## Sessão
 
-A cadeia REST é stateless. A lista de rotas públicas está em
+O único login da SPA é a sessão em cookie guardada no PostgreSQL
+([ADR 018](../../decisions/018-sessao-cookie-idp-proprio.md)). `POST /auth/login`
+valida a senha com BCrypt, responde 401 genérico e cria a sessão no cookie
+`HttpOnly` `__Host-ORIENS_SESSION`. A sessão vence após 16 horas sem uso ou 7 dias
+desde o login. Ela guarda só `userId`, e-mail e horário do login, e o papel vem do
+banco a cada requisição. Logout, troca de papel e exclusão da conta apagam todas
+as sessões do usuário. A lista de rotas públicas está em
 [`SecurityConfig`](../../../apps/api/src/main/java/com/oriens/oriens_api/security/SecurityConfig.java).
-O login em `/authenticate` valida a senha com BCrypt e devolve no cabeçalho
-`Authorization` um JWT HS512 com validade de 16 horas. O cliente envia o token
-como `Authorization: Bearer` nas requisições seguintes.
+[Login e logout](../../../apps/api/src/main/java/com/oriens/oriens_api/auth/AuthController.java) ·
 [Verificação da senha](../../../apps/api/src/main/java/com/oriens/oriens_api/security/manager/CustomAuthManager.java) ·
-[Emissão do JWT](../../../apps/api/src/main/java/com/oriens/oriens_api/security/filters/AuthenticationFilter.java) ·
-[Validade](../../../apps/api/src/main/java/com/oriens/oriens_api/security/SecurityConstants.java)
+[Configuração da sessão](../../../apps/api/src/main/java/com/oriens/oriens_api/auth/SessionConfiguration.java)
 
-O filtro verifica o JWT antes de estabelecer a identidade. Uma rota protegida
-devolve 401 sem autenticação válida. A autorização por posse acontece a partir
-dessa identidade. Use o [contrato MCP](mcp.md) para credenciais delegadas.
-[Filtro JWT](../../../apps/api/src/main/java/com/oriens/oriens_api/security/filters/JWTAuthorizationFilter.java)
+Toda mutação exige o cabeçalho `X-XSRF-TOKEN` igual ao cookie
+`__Host-XSRF-TOKEN`, inclusive login, logout e cadastro. `GET /auth/csrf` emite o
+cookie. O filtro da sessão roda depois da verificação CSRF e devolve 401 sem
+sessão válida. A autorização por posse acontece a partir dessa identidade. As
+rotas MCP e OAuth nunca leem a sessão web. Use o [contrato MCP](mcp.md) para
+credenciais delegadas.
+[Filtro da sessão](../../../apps/api/src/main/java/com/oriens/oriens_api/auth/SessionAuthenticationFilter.java)
 
-O teste `p6RegistrationLoginAndRetiredBootstrap` cobre login, senha incorreta e
-rejeição de token assinado com outra chave. `JwtConfigurationTest` cobre a
-configuração da chave e a invalidação do JWT assinado pela chave anterior.
-[WorkApiPostgresTest](../../../apps/api/src/test/java/com/oriens/oriens_api/work/WorkApiPostgresTest.java) ·
-[JwtConfigurationTest](../../../apps/api/src/test/java/com/oriens/oriens_api/security/JwtConfigurationTest.java) ·
-[Gestão do segredo](../../guides/security-secrets-and-logs.md#segredos)
+`SessionAuthPostgresTest` cobre login, CSRF, expiração, revogação e o fim do JWT.
+`ProdSecurityBaselinePostgresTest` cobre os cookies `__Host-` e a subida sem
+`JWT_SECRET`. Nos testes, `SignedIn` e `HttpLogin` autenticam pelo mesmo cookie.
+[SessionAuthPostgresTest](../../../apps/api/src/test/java/com/oriens/oriens_api/auth/SessionAuthPostgresTest.java) ·
+[ProdSecurityBaselinePostgresTest](../../../apps/api/src/test/java/com/oriens/oriens_api/security/ProdSecurityBaselinePostgresTest.java)

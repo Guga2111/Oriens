@@ -26,7 +26,3 @@ d63a750bc4854624c4b8c36e69b847b60ad24072:docs/screenshots/projects-refactor/p6/b
 # Real SMTP app password committed in 2025-12; rotated by the owner on 2026-11-22 and removed from HEAD
 # (now ${MAIL_PASSWORD}). Kept only because history is not rewritten.
 21d3f19cfa222893c5de077a1bfd92cf92b73509:oriens-api/src/main/resources/application.properties:spring-mail-password:7
-
-# False positive: synthetic token-shaped residue in the cookie-session E2E. The literal was removed
-# in the next commit (now assembled at runtime); this covers the original commit only.
-a39d19d9bfa7b6441a4b65257a7ca5e4ab571026:apps/client/e2e/session.spec.ts:generic-api-key:30

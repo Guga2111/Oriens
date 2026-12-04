@@ -8,7 +8,7 @@
     "url" : "/api"
   } ],
   "security" : [ {
-    "bearerAuth" : [ ]
+    "sessionCookie" : [ ]
   } ],
   "paths" : {
     "/.well-known/oauth-protected-resource" : {
@@ -72,6 +72,7 @@
             "description" : "OK"
           }
         },
+        "security" : [ ],
         "tags" : [ "auth-controller" ]
       }
     },
@@ -100,6 +101,7 @@
             "description" : "OK"
           }
         },
+        "security" : [ ],
         "tags" : [ "auth-controller" ]
       }
     },
@@ -111,6 +113,7 @@
             "description" : "No Content"
           }
         },
+        "security" : [ ],
         "tags" : [ "auth-controller" ]
       }
     },
@@ -130,47 +133,6 @@
           }
         },
         "tags" : [ "auth-controller" ]
-      }
-    },
-    "/authenticate" : {
-      "post" : {
-        "operationId" : "authenticate",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "type" : "object",
-                "properties" : {
-                  "email" : {
-                    "type" : "string"
-                  },
-                  "password" : {
-                    "type" : "string"
-                  }
-                },
-                "required" : [ "email", "password" ]
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "Token JWT no cabeçalho Authorization, no formato Bearer.",
-            "headers" : {
-              "Authorization" : {
-                "schema" : {
-                  "type" : "string"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Credenciais inválidas."
-          }
-        },
-        "security" : [ ],
-        "tags" : [ "authentication" ]
       }
     },
     "/financial/user/{userId}/entries" : {
@@ -8215,10 +8177,11 @@
       }
     },
     "securitySchemes" : {
-      "bearerAuth" : {
-        "bearerFormat" : "JWT",
-        "scheme" : "bearer",
-        "type" : "http"
+      "sessionCookie" : {
+        "description" : "Sessão do login em /auth/login. Mutações também exigem o cabeçalho X-XSRF-TOKEN.",
+        "in" : "cookie",
+        "name" : "__Host-ORIENS_SESSION",
+        "type" : "apiKey"
       }
     }
   }

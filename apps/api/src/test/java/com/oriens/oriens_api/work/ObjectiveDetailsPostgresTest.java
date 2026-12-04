@@ -1,8 +1,8 @@
 package com.oriens.oriens_api.work;
 
+import com.oriens.oriens_api.support.SignedIn;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import com.oriens.oriens_api.support.PostgresTest;
-import com.auth0.jwt.JWT;
-import com.auth0.jwt.algorithms.Algorithm;
 import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.entity.enums.ObjectiveStatus;
 import com.oriens.oriens_api.repository.UserRepository;
@@ -28,7 +28,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(classes = WorkApiPostgresTest.App.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-    "JWT_SECRET=synthetic-objectives-only-not-a-production-secret-0123456789-abcdefghijklmnop",
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
     "spring.jpa.hibernate.ddl-auto=validate", "spring.jpa.open-in-view=false", "spring.jpa.show-sql=false",
     "spring.task.scheduling.enabled=false"
@@ -42,8 +41,7 @@ class ObjectiveDetailsPostgresTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired UserRepository users;
-    @Autowired Algorithm algorithm;
-    String token, other;
+    RequestPostProcessor token, other;
     long projectId;
 
     @BeforeEach void fixture() throws Exception {
@@ -54,12 +52,11 @@ class ObjectiveDetailsPostgresTest {
         User user = new User(); user.setName("Pessoa"); user.setEmail(UUID.randomUUID() + "@example.invalid"); user.setPassword("synthetic");
         return users.save(user);
     }
-    String token(User user) {
-        return "Bearer " + JWT.create().withSubject(user.getEmail()).withClaim("role", "ADMIN")
-            .withExpiresAt(new Date(System.currentTimeMillis() + 120000)).sign(algorithm);
+    RequestPostProcessor token(User user) {
+        return SignedIn.as(user.getEmail(), "ADMIN");
     }
     JsonNode request(MockHttpServletRequestBuilder builder, String body, int expected) throws Exception {
-        return json.readTree(mvc.perform(builder.header("Authorization", token).header("Idempotency-Key", UUID.randomUUID().toString())
+        return json.readTree(mvc.perform(builder.with(token).header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json").content(body)).andExpect(status().is(expected)).andReturn().getResponse().getContentAsString());
     }
     JsonNode project() throws Exception { return request(get("/project/" + projectId), "", 200); }
@@ -103,10 +100,10 @@ class ObjectiveDetailsPostgresTest {
     }
     @Test void enforcesOwnerAndVersionForNewFields() throws Exception {
         JsonNode objective = create(",\"description\":\"Original\"");
-        String owner = token; token = other;
+        var owner = token; token = other;
         request(patch(url(objective)), patchBody(objective, ",\"description\":\"Intrusão\",\"status\":\"PAUSED\""), 404);
         request(post("/project/" + projectId + "/objectives"), "{\"projectVersion\":0,\"title\":\"Intrusão\",\"description\":\"Texto\"}", 404);
-        mvc.perform(delete(url(objective)).header("Authorization", token).header("If-Match", "\"0\"").header("X-Project-Version", "0"))
+        mvc.perform(delete(url(objective)).with(token).header("If-Match", "\"0\"").header("X-Project-Version", "0"))
             .andExpect(status().isNotFound());
         token = owner;
         request(patch(url(objective)), patchBody(objective, ",\"description\":\"Atualizada\""), 200);
@@ -118,7 +115,7 @@ class ObjectiveDetailsPostgresTest {
     @Test void pinsObjectiveForOwnerOnlyWithVersion() throws Exception {
         JsonNode objective = create("");
         assertThat(objective.path("favorite").asBoolean()).isFalse();
-        String owner = token; token = other;
+        var owner = token; token = other;
         request(patch(url(objective)), patchBody(objective, ",\"favorite\":true"), 404);
         token = owner;
         request(patch(url(objective)), patchBody(objective, ",\"favorite\":null"), 422);
@@ -147,12 +144,12 @@ class ObjectiveDetailsPostgresTest {
     @Test void creationReplaysAndDetectsChangesToNewFields() throws Exception {
         String key = UUID.randomUUID().toString();
         String body = "{\"projectVersion\":" + project().path("version").asLong() + ",\"title\":\"Entrega\",\"description\":\"Texto\",\"status\":\"PAUSED\"}";
-        var first = mvc.perform(post("/project/" + projectId + "/objectives").header("Authorization", token).header("Idempotency-Key", key).contentType("application/json").content(body))
+        var first = mvc.perform(post("/project/" + projectId + "/objectives").with(token).header("Idempotency-Key", key).contentType("application/json").content(body))
             .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        var replay = mvc.perform(post("/project/" + projectId + "/objectives").header("Authorization", token).header("Idempotency-Key", key).contentType("application/json").content(body))
+        var replay = mvc.perform(post("/project/" + projectId + "/objectives").with(token).header("Idempotency-Key", key).contentType("application/json").content(body))
             .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         assertThat(json.readTree(replay)).isEqualTo(json.readTree(first));
-        mvc.perform(post("/project/" + projectId + "/objectives").header("Authorization", token).header("Idempotency-Key", key).contentType("application/json").content(body.replace("Texto", "Outro")))
+        mvc.perform(post("/project/" + projectId + "/objectives").with(token).header("Idempotency-Key", key).contentType("application/json").content(body.replace("Texto", "Outro")))
             .andExpect(status().isConflict());
     }
 }

@@ -97,22 +97,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/authenticate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["authenticate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/financial/user/{userId}/entries": {
         parameters: {
             query?: never;
@@ -2946,39 +2930,6 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["UserView"];
                 };
-            };
-        };
-    };
-    authenticate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    email: string;
-                    password: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Token JWT no cabeçalho Authorization, no formato Bearer. */
-            200: {
-                headers: {
-                    Authorization?: string;
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Credenciais inválidas. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };

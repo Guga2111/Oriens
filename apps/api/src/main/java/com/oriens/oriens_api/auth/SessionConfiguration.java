@@ -2,7 +2,6 @@ package com.oriens.oriens_api.auth;
 
 import jakarta.servlet.Filter;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,12 +19,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
 
-/**
- * ADR 018: web session in PostgreSQL (Spring Session JDBC, tables from Flyway V18) behind
- * oriens.auth.session-enabled. Off, nothing here exists and the API keeps the stateless JWT login.
- */
+/** ADR 018: the web session lives in PostgreSQL (Spring Session JDBC, tables from Flyway V18). */
 @Configuration(proxyBeanMethods = false)
-@ConditionalOnProperty(name = "oriens.auth.session-enabled", havingValue = "true")
 public class SessionConfiguration {
     static final Duration IDLE = Duration.ofHours(16);
     static final Duration ABSOLUTE = Duration.ofDays(7);

@@ -1,11 +1,11 @@
 package com.oriens.oriens_api.security;
 
+import com.oriens.oriens_api.support.SignedIn;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import com.oriens.oriens_api.support.PostgresTest;
 import com.oriens.oriens_api.entity.dto.UserView;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
-import com.auth0.jwt.JWT;
-import com.auth0.jwt.algorithms.Algorithm;
 import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.entity.embeddable.UserPreferences;
 import com.oriens.oriens_api.entity.enums.UserRole;
@@ -39,10 +39,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Real security chain and JWT filter over H2: user routes must be scoped to the token owner. */
+/** Real security chain over PostgreSQL: user routes must be scoped to the signed-in owner. */
 @PostgresTest
 @SpringBootTest(properties = {
-    "JWT_SECRET=synthetic-user-ownership-test-only-0123456789-abcdefghijklmnopqrstuvwxyz",
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
     "spring.task.scheduling.enabled=false",
     "file.upload-dir=${java.io.tmpdir}/oriens-ownership-profile",
@@ -54,11 +53,10 @@ class UserControllerOwnershipTest {
     @MockitoBean FileStorageService profileFiles;
     @Autowired MockMvc mvc;
     @Autowired UserRepository users;
-    @Autowired Algorithm jwtAlgorithm;
     @Autowired JsonMapper mapper;
 
     User owner, stranger;
-    String ownerToken, strangerToken;
+    RequestPostProcessor ownerToken, strangerToken;
 
     @BeforeEach
     void fixtures() {
@@ -158,7 +156,7 @@ class UserControllerOwnershipTest {
     void unauthenticatedRequestsAreRejected() throws Exception {
         String base = "/user/" + owner.getId();
         mvc.perform(get(base)).andExpect(status().isUnauthorized());
-        mvc.perform(delete(base)).andExpect(status().isUnauthorized());
+        mvc.perform(delete(base).with(SignedIn.csrf())).andExpect(status().isUnauthorized());
         mvc.perform(get("/user").param("email", owner.getEmail())).andExpect(status().isUnauthorized());
         assertThat(users.findById(owner.getId())).isPresent();
     }
@@ -166,7 +164,7 @@ class UserControllerOwnershipTest {
     @Test
     void registrationStaysPublicAndIgnoresRoleInBody() throws Exception {
         String email = "new-" + UUID.randomUUID() + "@example.invalid";
-        mvc.perform(post("/user/register").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/user/register").with(SignedIn.csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Nova\",\"email\":\"" + email + "\",\"password\":\"synthetic\",\"role\":\"ADMIN\",\"id\":" + owner.getId() + "}"))
             .andExpect(status().isCreated());
         User created = users.findByEmail(email).orElseThrow();
@@ -184,7 +182,7 @@ class UserControllerOwnershipTest {
             .andExpect(status().isForbidden());
         assertThat(users.findById(stranger.getId()).orElseThrow().getRole()).isEqualTo(UserRole.USER);
 
-        String adminToken = jwt(user(UserRole.ADMIN, null));
+        RequestPostProcessor adminToken = jwt(user(UserRole.ADMIN, null));
         mvc.perform(as(get("/user/admin/all-users"), adminToken)).andExpect(status().isOk());
     }
 
@@ -193,7 +191,7 @@ class UserControllerOwnershipTest {
     void userResponsesCarryTheAccountFieldsWithoutTasks() throws Exception {
         List<String> fields = List.of("id", "name", "email", "profileImageUrl", "phoneNumber", "userPreferences", "createdAt", "role");
         String base = "/user/" + owner.getId();
-        String adminToken = jwt(user(UserRole.ADMIN, null));
+        RequestPostProcessor adminToken = jwt(user(UserRole.ADMIN, null));
         List<JsonNode> bodies = List.of(
             read(as(get(base), ownerToken)),
             read(as(get("/user").param("email", owner.getEmail()), ownerToken)),
@@ -224,7 +222,7 @@ class UserControllerOwnershipTest {
                 {"{\"name\":\" \",\"email\":\"a@example.invalid\",\"password\":\"synthetic\"}", "name"},
                 {"{\"name\":\"Nova\",\"password\":\"synthetic\"}", "email"},
                 {"{\"name\":\"Nova\",\"email\":\"a@example.invalid\"}", "password"}}) {
-            mvc.perform(post("/user/register").contentType(MediaType.APPLICATION_JSON).content(attempt[0]))
+            mvc.perform(post("/user/register").with(SignedIn.csrf()).contentType(MediaType.APPLICATION_JSON).content(attempt[0]))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
                 .andExpect(jsonPath("$.fieldErrors[0].field").value(attempt[1]));
@@ -253,13 +251,12 @@ class UserControllerOwnershipTest {
         return users.save(u);
     }
 
-    private String jwt(User u) {
-        return "Bearer " + JWT.create().withSubject(u.getEmail()).withClaim("role", u.getRole().name())
-            .withExpiresAt(new Date(System.currentTimeMillis() + 60_000)).sign(jwtAlgorithm);
+    private RequestPostProcessor jwt(User u) {
+        return SignedIn.as(u);
     }
 
-    private static org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder<?> as(org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder<?> request, String token) {
-        return request.header("Authorization", token);
+    private static org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder<?> as(org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder<?> request, RequestPostProcessor token) {
+        return request.with(token);
     }
 
     private static MockMultipartFile avatar() {

@@ -1,8 +1,8 @@
 package com.oriens.oriens_api.security;
 
+import com.oriens.oriens_api.support.SignedIn;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import com.oriens.oriens_api.support.PostgresTest;
-import com.auth0.jwt.JWT;
-import com.auth0.jwt.algorithms.Algorithm;
 import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.entity.enums.UserRole;
 import com.oriens.oriens_api.repository.UserRepository;
@@ -30,7 +30,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Real storage, security chain and resource handler: only raster images are stored and served. */
 @PostgresTest
 @SpringBootTest(properties = {
-    "JWT_SECRET=synthetic-profile-picture-test-only-0123456789-abcdefghijklmnopqrstuvwxyz",
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
     "spring.task.scheduling.enabled=false",
     "file.upload-dir=${java.io.tmpdir}/oriens-picture-test-profile",
@@ -43,10 +42,9 @@ class ProfilePictureUploadTest {
 
     @Autowired MockMvc mvc;
     @Autowired UserRepository users;
-    @Autowired Algorithm jwtAlgorithm;
     @Value("${file.upload-dir}") Path uploads;
     User owner;
-    String token;
+    RequestPostProcessor token;
 
     @BeforeEach
     void fixtures() {
@@ -56,8 +54,7 @@ class ProfilePictureUploadTest {
         u.setPassword("synthetic");
         u.setRole(UserRole.USER);
         owner = users.save(u);
-        token = "Bearer " + JWT.create().withSubject(owner.getEmail()).withClaim("role", "USER")
-            .withExpiresAt(new Date(System.currentTimeMillis() + 60_000)).sign(jwtAlgorithm);
+        token = SignedIn.as(owner);
     }
 
     // Regression: any file was stored with its own extension and served publicly (stored XSS).
@@ -67,7 +64,7 @@ class ProfilePictureUploadTest {
                 new MockMultipartFile("profileImage", "evil.html", "text/html", HTML),
                 new MockMultipartFile("profileImage", "evil.svg", "image/svg+xml", "<svg onload=\"alert(1)\"/>".getBytes(StandardCharsets.UTF_8)),
                 new MockMultipartFile("profileImage", "evil.png", "image/png", HTML)}) {
-            mvc.perform(multipart(HttpMethod.PUT, "/user/" + owner.getId() + "/avatar").file(evil).header("Authorization", token))
+            mvc.perform(multipart(HttpMethod.PUT, "/user/" + owner.getId() + "/avatar").file(evil).with(token))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("DOMAIN_VIOLATION"))
                 .andExpect(jsonPath("$.fieldErrors[0].field").value("profileImage"));
@@ -81,7 +78,7 @@ class ProfilePictureUploadTest {
     @Test
     void aRealImageIsStoredAndServedAsAnImage() throws Exception {
         String url = mvc.perform(multipart(HttpMethod.PUT, "/user/" + owner.getId() + "/avatar")
-                .file(new MockMultipartFile("profileImage", "me.PNG", "image/png", PNG)).header("Authorization", token))
+                .file(new MockMultipartFile("profileImage", "me.PNG", "image/png", PNG)).with(token))
             .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()
             .replaceAll(".*\"profileImageUrl\":\"http://localhost([^\"]+)\".*", "$1");
         assertThat(url).startsWith("/profile-pictures/" + owner.getId() + "_").endsWith(".png");

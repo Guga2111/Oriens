@@ -13,7 +13,8 @@ const { chromium }=require('@playwright/test');
 const mode=process.argv.includes('--before')?'before':'after';
 const live=Boolean(process.env.P3_API);
 const userId=Number(process.env.P3_USER_ID||7),tagId=Number(process.env.P3_TAG_ID||1);
-const token=process.env.P3_JWT?.replace(/^Bearer /,'')||'synthetic.'+Buffer.from(JSON.stringify({userId,username:'Conta sintética',sub:'fixture@example.invalid',exp:4102444800,role:'USER'})).toString('base64url')+'.signature';
+// Live mode: the proxy holds the disposable API session (ADR 018) and sends it with its CSRF header.
+const session={Cookie:process.env.MCP_PROOF_COOKIE||'','X-XSRF-TOKEN':process.env.MCP_PROOF_XSRF||''};
 const now=new Date(),day=now.toISOString().slice(0,10);
 const categories=[{id:tagId,name:'Alimentação',color:'#781336',allowNegative:true,isDefault:false}];
 let entries=[{id:1,version:0,amount:-12.34,entryDate:day,description:'Café sintético',tagId,isRecurring:false,createdAt:day+'T10:00:00'},
@@ -26,9 +27,11 @@ const server=createServer(async(req,res)=>{
    const path=url.pathname.slice(4)+url.search;
    let data;
    if(path.startsWith('/user/'))data={id:userId,name:'Conta sintética',profileImageUrl:null};
-   else if(live&&path.startsWith('/financial/')) {
+   else if(!live&&path==='/auth/me')data={id:userId,name:'Conta sintética',email:'fixture@example.invalid',role:'USER'};
+   else if(!live&&path==='/auth/csrf')data={registrationEnabled:false};
+   else if(live&&(path.startsWith('/financial/')||path.startsWith('/auth/'))) {
     const chunks=[];for await(const chunk of req)chunks.push(chunk);
-    const upstream=await fetch(process.env.P3_API+path,{method:req.method,headers:{Authorization:req.headers.authorization||'',...(req.headers['content-type']?{'Content-Type':req.headers['content-type']}:{}),...(req.headers['idempotency-key']?{'Idempotency-Key':req.headers['idempotency-key']}:{}),...(req.headers['if-match']?{'If-Match':req.headers['if-match']}: {})},body:chunks.length?Buffer.concat(chunks):undefined});
+    const upstream=await fetch(process.env.P3_API+path,{method:req.method,headers:{...session,...(req.headers['content-type']?{'Content-Type':req.headers['content-type']}:{}),...(req.headers['idempotency-key']?{'Idempotency-Key':req.headers['idempotency-key']}:{}),...(req.headers['if-match']?{'If-Match':req.headers['if-match']}: {})},body:chunks.length?Buffer.concat(chunks):undefined});
     res.writeHead(upstream.status,{'Content-Type':'application/json'});return res.end(await upstream.text());
    } else if(path.includes('/tags'))data=categories;
    else if(path.includes('/entries/recurring'))data=entries.filter(e=>e.isRecurring);
@@ -40,7 +43,7 @@ const server=createServer(async(req,res)=>{
   }
   const file=url.pathname.startsWith('/assets/')?resolve(root,'dist','.'+url.pathname):resolve(root,'dist/index.html');
   let bytes=await readFile(file);
-  if(extname(file)==='.html')bytes=Buffer.from(bytes.toString().replace('<head>','<head><script>localStorage.setItem("authToken",'+JSON.stringify(token)+');localStorage.setItem("oriens-theme","light");</script>'));
+  if(extname(file)==='.html')bytes=Buffer.from(bytes.toString().replace('<head>','<head><script>localStorage.setItem("oriens-theme","light");</script>'));
   res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2'}[extname(file)]||'application/octet-stream')});res.end(bytes);
  }catch(error){res.writeHead(500);res.end('Fixture failure');failures.push(String(error));}
 });
@@ -90,7 +93,7 @@ try {
   await page.screenshot({path:out+'/390-create-uncertain.png'});
   await page.getByRole('button',{name:'Criar Entrada',exact:true}).click();await page.getByRole('dialog').waitFor({state:'hidden'});
   assert.equal(posts.length,2);assert.deepEqual(posts[0],posts[1]);
-  const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
+  const headers={...session,'Content-Type':'application/json'};
   const rows=await (await fetch(process.env.P3_API+'/financial/user/'+userId+'/entries',{headers})).json();
   const target=rows.content.find(e=>e.description==='Café sintético');assert.ok(target);
   await page.getByRole('button',{name:'Editar entrada: Café sintético',exact:true}).click();

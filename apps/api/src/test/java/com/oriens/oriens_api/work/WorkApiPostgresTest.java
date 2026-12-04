@@ -1,8 +1,9 @@
 package com.oriens.oriens_api.work;
 
+import static com.oriens.oriens_api.support.SignedIn.csrf;
+import com.oriens.oriens_api.support.SignedIn;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import com.oriens.oriens_api.support.PostgresTest;
-import com.auth0.jwt.JWT;
-import com.auth0.jwt.algorithms.Algorithm;
 import tools.jackson.databind.*;
 import com.oriens.oriens_api.controller.*;
 import com.oriens.oriens_api.entity.*;
@@ -35,9 +36,9 @@ import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Real JWT filter, MVC binding, principal lookup, transaction services and baseline PostgreSQL. */
+/** Real security chain, MVC binding, principal lookup, transaction services and baseline PostgreSQL. */
 @SpringBootTest(classes=WorkApiPostgresTest.App.class, webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties={
-    "JWT_SECRET=synthetic-p6-only-not-a-production-secret-0123456789-abcdefghijklmnop", "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz", "spring.jpa.hibernate.ddl-auto=validate", "spring.jpa.open-in-view=false", "spring.jpa.show-sql=false",
+    "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz", "spring.jpa.hibernate.ddl-auto=validate", "spring.jpa.open-in-view=false", "spring.jpa.show-sql=false",
     "spring.jpa.properties.hibernate.jdbc.time_zone=UTC", "spring.task.scheduling.enabled=false"
 })
 @AutoConfigureMockMvc
@@ -54,7 +55,8 @@ class WorkApiPostgresTest {
     @Import({UserController.class, UserServiceImpl.class, CustomAuthManager.class, ProjectController.class, TaskController.class, StatisticsController.class, WorkExceptionHandler.class,
         WorkRequestBodyAdvice.class, WorkOwner.class, WorkReadService.class, WorkCreationService.class,
         TaskDescriptionCodec.class, TaskAttachmentService.class, TaskAttachmentController.class,
-        TaskLabelController.class, TaskLabelService.class, ProjectWorkService.class, ProjectActivityService.class, StatisticsService.class, StatisticsReadService.class, FinancialStatisticsService.class, TaskReminderService.class, NotificationServiceImpl.class, JwtConfiguration.class, SecurityConfig.class})
+        TaskLabelController.class, TaskLabelService.class, ProjectWorkService.class, ProjectActivityService.class, StatisticsService.class, StatisticsReadService.class, FinancialStatisticsService.class, TaskReminderService.class, NotificationServiceImpl.class, SecurityConfig.class,
+        com.oriens.oriens_api.auth.SessionConfiguration.class, com.oriens.oriens_api.auth.AuthController.class})
     static class App {
         @Bean org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder passwordEncoder() {
             return new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
@@ -69,7 +71,6 @@ class WorkApiPostgresTest {
     @Autowired NotificationRepository notifications;
     @MockitoBean FileStorageProjectService files;
     @org.springframework.boot.test.web.server.LocalServerPort int httpPort;
-    @Autowired Algorithm jwtAlgorithm;
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired org.springframework.jdbc.core.JdbcTemplate db;
@@ -82,7 +83,7 @@ class WorkApiPostgresTest {
     @Autowired PlatformTransactionManager manager;
     @Autowired EntityManager em;
     Long owner, stranger;
-    String token, other;
+    RequestPostProcessor token, other;
     <T> T tx(Supplier<T> action) { return new TransactionTemplate(manager).execute(status -> action.get()); }
     @BeforeEach void fixtures() {
         User a = user(), b = user(); owner = a.getId(); stranger = b.getId(); token = jwt(a); other = jwt(b);
@@ -91,14 +92,20 @@ class WorkApiPostgresTest {
         User u = new User(); u.setName("Pessoa"); u.setEmail(UUID.randomUUID()+"@example.invalid"); u.setPassword("synthetic");
         return users.save(u);
     }
-    String jwt(User u) {
-        return "Bearer " + JWT.create().withSubject(u.getEmail()).withClaim("role", "ADMIN")
-            .withExpiresAt(new Date(System.currentTimeMillis()+60000)).sign(jwtAlgorithm);
+    RequestPostProcessor jwt(User u) {
+        return SignedIn.as(u.getEmail(), "ADMIN");
+    }
+    /** A real cookie login of the owner over HTTP, for browser proofs that run outside this JVM. */
+    com.oriens.oriens_api.support.HttpLogin ownerOverHttp() throws Exception {
+        User user = users.findById(owner).orElseThrow();
+        user.setPassword(new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().encode("synthetic-password"));
+        users.save(user);
+        return com.oriens.oriens_api.support.HttpLogin.signIn(java.net.http.HttpClient.newHttpClient(), "http://127.0.0.1:"+httpPort, user.getEmail(), "synthetic-password");
     }
     JsonNode body(MvcResult result) throws Exception { return json.readTree(result.getResponse().getContentAsString()); }
-    MvcResult send(String method, String url, String value, String key, String who, int expected) throws Exception {
+    MvcResult send(String method, String url, String value, String key, RequestPostProcessor who, int expected) throws Exception {
         var request = switch(method) { case "POST" -> post(url); case "PATCH" -> patch(url); case "PUT" -> put(url); default -> throw new IllegalArgumentException(); };
-        request.header("Authorization", who).contentType("application/json").content(value);
+        request.with(who).contentType("application/json").content(value);
         if (key != null) request.header("Idempotency-Key", key);
         return mvc.perform(request).andExpect(status().is(expected)).andReturn();
     }
@@ -106,10 +113,10 @@ class WorkApiPostgresTest {
         return body(send("POST", "/project/user/"+owner, "{\"title\":\"Site pessoal\",\"mode\":\""+mode+"\"}", UUID.randomUUID().toString(), token,201));
     }
     JsonNode project(long id) throws Exception {
-        return body(mvc.perform(get("/project/"+id).header("Authorization",token)).andExpect(status().isOk()).andReturn());
+        return body(mvc.perform(get("/project/"+id).with(token)).andExpect(status().isOk()).andReturn());
     }
     private JsonNode projectActivity(long id, int page, int size) throws Exception {
-        return body(mvc.perform(get("/project/"+id+"/activity").header("Authorization", token)
+        return body(mvc.perform(get("/project/"+id+"/activity").with(token)
             .param("page", String.valueOf(page)).param("size", String.valueOf(size)))
             .andExpect(status().isOk()).andReturn());
     }
@@ -143,8 +150,8 @@ class WorkApiPostgresTest {
         send("PATCH", "/project/"+id, "{\"version\":"+nextVersion+",\"title\":\"Panorama atualizado\"}", null, token, 200);
         assertThat(project(id).has("descriptionDoc")).isTrue();
 
-        mvc.perform(get("/project/"+id+"/activity").header("Authorization", other)).andExpect(status().isNotFound());
-        mvc.perform(get("/project/"+id+"/activity").header("Authorization", token).param("size", "0"))
+        mvc.perform(get("/project/"+id+"/activity").with(other)).andExpect(status().isNotFound());
+        mvc.perform(get("/project/"+id+"/activity").with(token).param("size", "0"))
             .andExpect(status().isBadRequest());
         JsonNode first = projectActivity(id, 0, 2);
         assertThat(first.path("actor").asString()).isEqualTo("Pessoa");
@@ -191,7 +198,7 @@ class WorkApiPostgresTest {
         return body(send("POST", "/task/user/"+owner, value+"}", UUID.randomUUID().toString(), token,201)).path("task");
     }
     JsonNode task(long id) throws Exception {
-        return body(mvc.perform(get("/task/"+id).header("Authorization",token)).andExpect(status().isOk()).andReturn());
+        return body(mvc.perform(get("/task/"+id).with(token)).andExpect(status().isOk()).andReturn());
     }
     String version(JsonNode t, JsonNode p) throws Exception {
         return "\"version\":"+t.path("version")+(p==null ? "" : ",\"projectVersion\":"+project(p.path("id").asLong()).path("version"));
@@ -199,7 +206,7 @@ class WorkApiPostgresTest {
 
 
     JsonNode getJson(String url) throws Exception {
-        return body(mvc.perform(get(url).header("Authorization",token)).andExpect(status().isOk()).andReturn());
+        return body(mvc.perform(get(url).with(token)).andExpect(status().isOk()).andReturn());
     }
 
     @Test void legacyDescriptionSurvivesMigrationAndVersionedUpdates() throws Exception {
@@ -232,16 +239,16 @@ class WorkApiPostgresTest {
         long taskId = first.path("id").asLong();
         String path = "/task/" + taskId + "/attachments";
         byte[] png = Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aJk0AAAAASUVORK5CYII=");
-        mvc.perform(post(path).queryParam("kind", "image").header("Authorization", other)
+        mvc.perform(post(path).queryParam("kind", "image").with(other)
             .contentType("application/octet-stream").content(png)).andExpect(status().isNotFound());
-        mvc.perform(post(path).queryParam("kind", "image").header("Authorization", token)
+        mvc.perform(post(path).queryParam("kind", "image").with(token)
             .contentType("application/octet-stream").content("Arquivo sem assinatura de imagem")).andExpect(status().isUnprocessableContent());
-        mvc.perform(post(path).queryParam("kind", "image").header("Authorization", token)
+        mvc.perform(post(path).queryParam("kind", "image").with(token)
             .contentType("application/octet-stream").content(new byte[2 * 1024 * 1024 + 1])).andExpect(status().isUnprocessableContent());
-        var uploaded = body(mvc.perform(post(path).queryParam("kind", "image").header("Authorization", token)
+        var uploaded = body(mvc.perform(post(path).queryParam("kind", "image").with(token)
             .contentType("application/octet-stream").content(png)).andExpect(status().isCreated()).andReturn());
         String assetId = uploaded.path("id").asText();
-        mvc.perform(get(path + "/" + assetId).header("Authorization", other)).andExpect(status().isNotFound());
+        mvc.perform(get(path + "/" + assetId).with(other)).andExpect(status().isNotFound());
         var signed = getJson(path + "/" + assetId);
         String url = signed.path("url").asText();
         assertThat(signed.path("expiresAt").asText()).isEqualTo("2026-11-14T02:35:00Z");
@@ -269,7 +276,7 @@ class WorkApiPostgresTest {
         try (var fixture = getClass().getResourceAsStream("/fixtures/task-description-video.webm")) {
             video = Objects.requireNonNull(fixture).readAllBytes();
         }
-        var uploaded = body(mvc.perform(post(path).queryParam("kind", "video").header("Authorization", token)
+        var uploaded = body(mvc.perform(post(path).queryParam("kind", "video").with(token)
             .contentType("application/octet-stream").content(video)).andExpect(status().isCreated()).andReturn());
         assertThat(uploaded.path("contentType").asText()).isEqualTo("video/webm");
         String url = getJson(path + "/" + uploaded.path("id").asText()).path("url").asText();
@@ -291,7 +298,7 @@ class WorkApiPostgresTest {
         assertThat(getJson(path + "&sortBy=priority&direction=DESC&page=1").at("/content/0/title").asText()).isEqualTo("Alta");
         assertThat(getJson(path + "&sortBy=priority&direction=ASC").at("/content/0/title").asText()).isEqualTo("Sem prioridade");
         assertThat(getJson(path + "&sortBy=status&direction=ASC&page=1").at("/content/0/status").asText()).isEqualTo("PENDING");
-        mvc.perform(get(path + "&sortBy=priority").header("Authorization", other)).andExpect(status().isNotFound());
+        mvc.perform(get(path + "&sortBy=priority").with(other)).andExpect(status().isNotFound());
     }
 
     @Test void exploreSortsProjectsByDescriptionBeforePagination() throws Exception {
@@ -316,12 +323,10 @@ class WorkApiPostgresTest {
         JsonNode p = project("DEVELOPMENT");
         JsonNode t = body(send("POST", "/task/user/"+owner, "{\"title\":\"Integração P5\",\"projectId\":"+p.path("id")+",\"projectVersion\":"+p.path("version")+"}", UUID.randomUUID().toString(), token, 201)).path("task");
         JsonNode standalone = task((JsonNode) null);
-        String browserToken = JWT.create().withSubject(users.findById(owner).orElseThrow().getEmail())
-            .withClaim("userId", owner).withClaim("username", "Demonstração").withClaim("role", "USER")
-            .withExpiresAt(new Date(System.currentTimeMillis()+120000)).sign(jwtAlgorithm);
+        var session = ownerOverHttp();
         var command = new ProcessBuilder("node", "docs/screenshots/projects-refactor/p5/fixture-server.mjs", "apps/client/dist", "4187").directory(repo.toFile()).redirectErrorStream(true);
         command.environment().put("QA_API_ORIGIN", "http://127.0.0.1:"+httpPort);
-        command.environment().put("QA_TOKEN", browserToken);
+        command.environment().put("QA_COOKIE", session.cookieHeader());
         Process server = command.start();
         try {
             String ready = new java.io.BufferedReader(new java.io.InputStreamReader(server.getInputStream())).readLine();
@@ -343,27 +348,30 @@ class WorkApiPostgresTest {
 
     @Test void p6RegistrationLoginAndRetiredBootstrap() throws Exception {
         String email = UUID.randomUUID()+"@example.invalid";
-        mvc.perform(post("/user/register").contentType("application/json").content(
+        mvc.perform(post("/user/register").with(csrf()).contentType("application/json").content(
             "{\"id\":"+owner+",\"name\":\"Primeira conta\",\"email\":\""+email+"\",\"password\":\"synthetic-password\",\"role\":\"ADMIN\"}"))
             .andExpect(status().isCreated());
         User registered = users.findByEmail(email).orElseThrow();
         assertThat(registered.getId()).isNotEqualTo(owner);
         assertThat(registered.getRole()).isEqualTo(com.oriens.oriens_api.entity.enums.UserRole.USER);
         assertThat(registered.getPassword()).startsWith("$2").isNotEqualTo("synthetic-password");
-        var login = mvc.perform(post("/authenticate").contentType("application/json").content(
+        var login = mvc.perform(post("/auth/login").with(csrf()).contentType("application/json").content(
             "{\"email\":\""+email+"\",\"password\":\"synthetic-password\"}"))
             .andExpect(status().isOk()).andReturn();
-        String bearer = login.getResponse().getHeader("Authorization");
-        assertThat(bearer).startsWith("Bearer ");
-        send("POST", "/project/user/"+registered.getId(), "{\"title\":\"Primeiro projeto\",\"mode\":\"SIMPLE\"}", UUID.randomUUID().toString(), bearer,201);
-        mvc.perform(post("/authenticate").contentType("application/json").content(
+        jakarta.servlet.http.Cookie cookie = login.getResponse().getCookie("ORIENS_SESSION");
+        assertThat(cookie).isNotNull();
+        assertThat(login.getResponse().getHeader("Authorization")).isNull();
+        RequestPostProcessor session = request -> { request.setCookies(cookie); return csrf().postProcessRequest(request); };
+        send("POST", "/project/user/"+registered.getId(), "{\"title\":\"Primeiro projeto\",\"mode\":\"SIMPLE\"}", UUID.randomUUID().toString(), session,201);
+        mvc.perform(post("/auth/login").with(csrf()).contentType("application/json").content(
             "{\"email\":\""+email+"\",\"password\":\"wrong\"}")).andExpect(status().isUnauthorized());
-        mvc.perform(post("/user/init-admin").param("email", email)).andExpect(status().isUnauthorized());
-        mvc.perform(post("/user/init-admin").param("email", email).header("Authorization", bearer)).andExpect(status().isForbidden());
+        mvc.perform(post("/user/init-admin").with(csrf()).param("email", email)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/user/init-admin").param("email", email).with(session)).andExpect(status().isForbidden());
         assertThat(users.findById(registered.getId()).orElseThrow().getRole()).isEqualTo(com.oriens.oriens_api.entity.enums.UserRole.USER);
-        String retiredKeyToken = JWT.create().withSubject(email).withClaim("role", "ADMIN")
-            .sign(Algorithm.HMAC512("another-synthetic-key-that-is-not-the-configured-application-key-12345"));
-        mvc.perform(get("/project/user/"+registered.getId()).header("Authorization", "Bearer "+retiredKeyToken)).andExpect(status().isUnauthorized());
+        // PR5 cutover: the token login is gone and a Bearer header authenticates nothing.
+        mvc.perform(post("/authenticate").with(csrf()).contentType("application/json").content(
+            "{\"email\":\""+email+"\",\"password\":\"synthetic-password\"}")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/project/user/"+registered.getId()).header("Authorization", "Bearer eyJhbGciOiJIUzUxMiJ9.e30.synthetic")).andExpect(status().isUnauthorized());
     }
 
     @Test void p4AttachStandaloneUsesDestinationProjectVersionAndTransfersRequireBoth() throws Exception {
@@ -407,16 +415,16 @@ class WorkApiPostgresTest {
         assertThat(range.path("tasks").size()).isEqualTo(3);
         assertThat(getJson("/task/user/"+owner+"/planning-count?date=2026-11-13&excludeTaskId="+today.getId()).path("activeCount").asInt()).isZero();
         assertThat(getJson("/task/user/"+owner+"/planning-count?date=2026-11-13").path("completedCount").asInt()).isEqualTo(1);
-        mvc.perform(get("/task/user/"+owner+"/range?startDate=2026-11-20&endDate=2026-11-13").header("Authorization",token)).andExpect(status().isBadRequest());
+        mvc.perform(get("/task/user/"+owner+"/range?startDate=2026-11-20&endDate=2026-11-13").with(token)).andExpect(status().isBadRequest());
         for (String path : List.of("/task/user/"+owner+"?date=2026-11-13", "/task/user/"+owner+"/planning-count?date=2026-11-13", "/project/user/"+owner+"/summary"))
-            mvc.perform(get(path).header("Authorization",other)).andExpect(status().isNotFound());
+            mvc.perform(get(path).with(other)).andExpect(status().isNotFound());
     }
     @Test void p3BoardSummariesFiltersAndAllDataHaveHonestCounts() throws Exception {
         JsonNode p = project("DEVELOPMENT"), t = task(p);
         long id = p.path("id").asLong();
-        mvc.perform(get("/project/"+id+"/board").header("Authorization",token))
+        mvc.perform(get("/project/"+id+"/board").with(token))
             .andExpect(header().string("ETag", "\"" + project(id).path("version").asLong() + "\""));
-        mvc.perform(get("/task/user/"+owner+"/all?startDate=2026-11-13").header("Authorization",token)).andExpect(status().isBadRequest());
+        mvc.perform(get("/task/user/"+owner+"/all?startDate=2026-11-13").with(token)).andExpect(status().isBadRequest());
         JsonNode board = getJson("/project/"+id+"/board?planning=today&open=true");
         assertThat(board.path("visible").path("totalTasks").asInt()).isEqualTo(1);
         assertThat(board.path("total").path("totalTasks").asInt()).isEqualTo(1);
@@ -429,8 +437,8 @@ class WorkApiPostgresTest {
         assertThat(simple.path("summary").path("totalObjectives").asInt()).isZero();
         assertThat(getJson("/task/user/"+owner+"/all?projectId="+id+"&dateField=dueDate&startDate=2026-11-20&endDate=2026-11-20").path("totalElements").asInt()).isEqualTo(1);
         assertThat(getJson("/task/user/"+owner+"/all?dateField=plannedDate&startDate=2026-11-20").path("totalElements").asInt()).isZero();
-        mvc.perform(get("/task/user/"+owner+"/all?dateField=createdAt").header("Authorization",token)).andExpect(status().isBadRequest());
-        mvc.perform(get("/project/"+id+"/board").header("Authorization",other)).andExpect(status().isNotFound());
+        mvc.perform(get("/task/user/"+owner+"/all?dateField=createdAt").with(token)).andExpect(status().isBadRequest());
+        mvc.perform(get("/project/"+id+"/board").with(other)).andExpect(status().isNotFound());
         assertThat(getJson("/task/user/"+owner+"/summary/weekly-counts").path("startDate").asText()).isEqualTo("2026-11-08");
         assertThat(getJson("/project/user/"+owner+"/summary").path("totalProjects").asInt()).isEqualTo(2);
     }
@@ -470,12 +478,12 @@ class WorkApiPostgresTest {
         assertThat(List.of(visible.get(0).path("title").asText(), visible.get(1).path("title").asText()))
             .containsExactlyInAnyOrder("Revisão inicial", "Publicar");
 
-        mvc.perform(get(board + "?" + filters).header("Authorization", other)).andExpect(status().isNotFound());
-        mvc.perform(get("/task/user/" + stranger + "/all?labelId=" + labelId).header("Authorization", other))
+        mvc.perform(get(board + "?" + filters).with(other)).andExpect(status().isNotFound());
+        mvc.perform(get("/task/user/" + stranger + "/all?labelId=" + labelId).with(other))
             .andExpect(status().isNotFound());
-        mvc.perform(get(list + "&status=PENDING,INVALID").header("Authorization", token)).andExpect(status().isBadRequest());
+        mvc.perform(get(list + "&status=PENDING,INVALID").with(token)).andExpect(status().isBadRequest());
         mvc.perform(get(board + "?dateField=dueDate&startDate=2026-11-14&endDate=2026-11-13")
-            .header("Authorization", token)).andExpect(status().isBadRequest());
+            .with(token)).andExpect(status().isBadRequest());
     }
     @Test void p3RemindersUsePlanningAcrossMidnightAndRecheckTerminalStates() {
         var pending = com.oriens.oriens_api.entity.enums.Status.PENDING;
@@ -512,12 +520,12 @@ class WorkApiPostgresTest {
         JsonNode p = project("DEVELOPMENT"), t = task(p);
         for (String url : List.of("/project/"+p.path("id"), "/project/"+p.path("id")+"/deletion-preview", "/task/"+t.path("id"),
                 "/project/user/"+owner, "/project/user/"+owner+"/sidebar", "/task/user/"+owner+"/all", "/statistics/user/"+owner+"/dashboard"))
-            mvc.perform(get(url).header("Authorization",other)).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_FOUND"));
+            mvc.perform(get(url).with(other)).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_FOUND"));
         send("PATCH", "/task/"+t.path("id"), "{"+version(t,p)+",\"title\":\"Invadida\"}",null,other,404);
         send("POST", "/task/user/"+stranger, "{\"title\":\"Invadida\",\"projectId\":"+p.path("id")+",\"projectVersion\":"+project(p.path("id").asLong()).path("version")+"}",UUID.randomUUID().toString(),other,404);
-        mvc.perform(delete("/project/"+p.path("id")).header("Authorization",other).header("If-Match","\"0\"")).andExpect(status().isNotFound());
+        mvc.perform(delete("/project/"+p.path("id")).with(other).header("If-Match","\"0\"")).andExpect(status().isNotFound());
         mvc.perform(multipart("/project/"+p.path("id")+"/picture").file("projectImage",new byte[]{1}).with(r -> {r.setMethod("PUT");return r;})
-            .header("Authorization",other).header("If-Match","\"0\"")).andExpect(status().isNotFound());
+            .with(other).header("If-Match","\"0\"")).andExpect(status().isNotFound());
         JsonNode objective=body(send("POST","/project/"+p.path("id")+"/objectives",
             "{\"projectVersion\":"+project(p.path("id").asLong()).path("version")+",\"title\":\"Resultado\"}",UUID.randomUUID().toString(),token,201)).path("objective");
         String pv=project(p.path("id").asLong()).path("version").toString();
@@ -530,15 +538,15 @@ class WorkApiPostgresTest {
         send("PATCH","/project/"+p.path("id")+"/columns/"+p.path("defaultPendingColumnId"),"{\"projectVersion\":"+pv+",\"version\":0,\"name\":\"Invadida\"}",null,other,404);
         send("PATCH","/project/"+p.path("id")+"/board-defaults","{\"projectVersion\":"+pv+",\"pendingColumnId\":"+p.path("defaultPendingColumnId")+",\"completedColumnId\":"+p.path("defaultCompletedColumnId")+"}",null,other,404);
         send("POST","/project/"+p.path("id")+"/columns/"+p.path("defaultPendingColumnId")+"/remove","{\"projectVersion\":"+pv+"}",null,other,404);
-        mvc.perform(delete("/project/"+p.path("id")+"/objectives/"+objective.path("id")).header("Authorization",other).header("If-Match","\"0\"").header("X-Project-Version",pv)).andExpect(status().isNotFound());
-        mvc.perform(delete("/task/"+t.path("id")).header("Authorization",other).header("If-Match","\"0\"").header("X-Project-Version",pv)).andExpect(status().isNotFound());
+        mvc.perform(delete("/project/"+p.path("id")+"/objectives/"+objective.path("id")).with(other).header("If-Match","\"0\"").header("X-Project-Version",pv)).andExpect(status().isNotFound());
+        mvc.perform(delete("/task/"+t.path("id")).with(other).header("If-Match","\"0\"").header("X-Project-Version",pv)).andExpect(status().isNotFound());
         org.mockito.Mockito.verifyNoInteractions(files);
         assertThat(task(t.path("id").asLong()).path("title").asText()).isEqualTo("Montar formulário");
     }
     @Test void statusPlanningVersionAndSafeProjectionsHaveOneWritePath() throws Exception {
         JsonNode p=project("DEVELOPMENT"), t=task(p); long id=t.path("id").asLong();
         assertThat(t.has("user")).isFalse(); assertThat(t.has("reminderSent")).isFalse();
-        mvc.perform(get("/task/"+id).header("Authorization",token)).andExpect(header().string("ETag","\"0\""));
+        mvc.perform(get("/task/"+id).with(token)).andExpect(header().string("ETag","\"0\""));
         String patch="{"+version(t,p)+",\"status\":\"CONCLUDED\"}";
         JsonNode done=body(send("PATCH","/task/"+id,patch,null,token,200)).path("task");
         assertThat(done.path("columnId")).isEqualTo(p.path("defaultCompletedColumnId"));
@@ -563,7 +571,7 @@ class WorkApiPostgresTest {
         assertThat(body(again)).isEqualTo(body(first)); assertThat(again.getResponse().getHeader("ETag")).isEqualTo(first.getResponse().getHeader("ETag"));
         send("POST","/task/user/"+owner,"{\"title\":\"Outra\"}",key,token,409);
         long id=body(first).path("task").path("id").asLong();
-        mvc.perform(delete("/task/"+id).header("Authorization",token).header("If-Match","\"0\"")).andExpect(status().isOk());
+        mvc.perform(delete("/task/"+id).with(token).header("If-Match","\"0\"")).andExpect(status().isOk());
         send("POST","/task/user/"+owner,value,key,token,410);
         String expired=UUID.randomUUID().toString(); send("POST","/task/user/"+owner,value,expired,token,201);
         tx(() -> { CreationReceipt r=receipts.findByUserIdAndOperationAndIdempotencyKey(owner,"task:create",UUID.fromString(expired)).orElseThrow();
@@ -589,10 +597,10 @@ class WorkApiPostgresTest {
             send("PATCH","/task/"+id,value,null,token,400);
         send("POST","/task/user/"+owner,"{\"title\":\"Sem chave\"}",null,token,428);
         send("POST","/task/user/"+owner,"{\"title\":\"Chave inválida\"}","bad",token,400);
-        mvc.perform(patch("/task/"+id).header("Authorization",token).header("If-Match","\"9\"")
+        mvc.perform(patch("/task/"+id).with(token).header("If-Match","\"9\"")
             .contentType("application/json").content("{\"version\":0}")).andExpect(status().isBadRequest());
-        mvc.perform(delete("/task/"+id).header("Authorization",token).header("If-Match","*")).andExpect(status().isBadRequest());
-        mvc.perform(delete("/task/"+id).header("Authorization",token)).andExpect(status().is(428));
+        mvc.perform(delete("/task/"+id).with(token).header("If-Match","*")).andExpect(status().isBadRequest());
+        mvc.perform(delete("/task/"+id).with(token)).andExpect(status().is(428));
         send("POST","/task/user/"+owner,"{\"title\":\" \",\"startTime\":\"12:00:00\"}",UUID.randomUUID().toString(),token,422);
     }
     @Test void objectivesConversionAndDeletionPreserveTasksAndRejectStalePreview() throws Exception {
@@ -607,13 +615,13 @@ class WorkApiPostgresTest {
         t=body(send("PATCH","/task/"+tid,"{"+version(t,p)+",\"objectiveId\":"+o.path("id")+"}",null,token,200)).path("task");
         JsonNode edited=body(send("PATCH","/project/"+pid+"/objectives/"+o.path("id"),"{\"version\":0,\"title\":\"Novo título\"}",null,token,200)).path("objective");
         assertThat(edited.path("status").asText()).isEqualTo("PENDING");
-        mvc.perform(delete("/project/"+pid+"/objectives/"+o.path("id")).header("Authorization",token).header("If-Match","\""+edited.path("version").asLong()+"\"")
+        mvc.perform(delete("/project/"+pid+"/objectives/"+o.path("id")).with(token).header("If-Match","\""+edited.path("version").asLong()+"\"")
             .header("X-Project-Version",project(pid).path("version").asLong())).andExpect(status().isOk()).andExpect(jsonPath("$.detachedTaskCount").value(1));
         assertThat(task(tid).path("objectiveId").isNull()).isTrue();
-        JsonNode preview=body(mvc.perform(get("/project/"+pid+"/deletion-preview").header("Authorization",token)).andExpect(status().isOk()).andReturn());
+        JsonNode preview=body(mvc.perform(get("/project/"+pid+"/deletion-preview").with(token)).andExpect(status().isOk()).andReturn());
         task(project(pid));
-        mvc.perform(delete("/project/"+pid).header("Authorization",token).header("If-Match","\""+preview.path("projectVersion").asLong()+"\"")).andExpect(status().isConflict());
-        mvc.perform(delete("/project/"+pid).header("Authorization",token).header("If-Match","\""+project(pid).path("version").asLong()+"\"")).andExpect(status().isNoContent());
+        mvc.perform(delete("/project/"+pid).with(token).header("If-Match","\""+preview.path("projectVersion").asLong()+"\"")).andExpect(status().isConflict());
+        mvc.perform(delete("/project/"+pid).with(token).header("If-Match","\""+project(pid).path("version").asLong()+"\"")).andExpect(status().isNoContent());
         JsonNode detached=task(tid); assertThat(detached.path("projectId").isNull()).isTrue(); assertThat(detached.path("plannedDate")).isEqualTo(t.path("plannedDate"));
         assertThat(detached.path("dueDate")).isEqualTo(t.path("dueDate")); assertThat(detached.path("status")).isEqualTo(t.path("status"));
         send("POST","/project/"+pid+"/objectives",command,key,token,410);
@@ -683,7 +691,7 @@ class WorkApiPostgresTest {
                 projects.lockOwned(pid,owner).orElseThrow(); locked.countDown();
                 try {
                     if(!release.await(5,TimeUnit.SECONDS)) throw new IllegalStateException("timeout");
-                    mvc.perform(delete("/project/"+pid).header("Authorization",token).header("If-Match","\""+p.path("version").asLong()+"\""))
+                    mvc.perform(delete("/project/"+pid).with(token).header("If-Match","\""+p.path("version").asLong()+"\""))
                         .andExpect(status().isNoContent());
                 } catch(Exception e) { throw new RuntimeException(e); }
                 return null;
@@ -717,7 +725,7 @@ class WorkApiPostgresTest {
         assertThat(columns.countByProjectId(p.path("id").asLong())).isEqualTo(5);
         JsonNode replay=body(send("POST","/project/user/"+owner,"{\"mode\":\"DEVELOPMENT\",\"title\":\"Projeto\",\"objectives\":[]}",key,token,201));
         assertThat(replay).isEqualTo(p);
-        mvc.perform(delete("/project/"+p.path("id")).header("Authorization",token).header("If-Match","\""+p.path("version").asLong()+"\"")).andExpect(status().isNoContent());
+        mvc.perform(delete("/project/"+p.path("id")).with(token).header("If-Match","\""+p.path("version").asLong()+"\"")).andExpect(status().isNoContent());
         send("POST","/project/user/"+owner,"{\"title\":\"Projeto\",\"mode\":\"DEVELOPMENT\"}",key,token,410);
     }
 
@@ -731,7 +739,7 @@ class WorkApiPostgresTest {
         send("POST", endpoint, "{\"name\":\"Outro\",\"color\":\"BLUE\"}", key, token, 409);
         send("POST", endpoint, "{\"name\":\"frontend\",\"color\":\"RED\"}", UUID.randomUUID().toString(), token, 400);
         send("POST", endpoint, "{\"name\":\"Nome\",\"color\":\"INVALID\"}", UUID.randomUUID().toString(), token, 400);
-        mvc.perform(get(endpoint).header("Authorization", other)).andExpect(status().isNotFound());
+        mvc.perform(get(endpoint).with(other)).andExpect(status().isNotFound());
         JsonNode foreign = body(send("POST", "/task-labels/user/"+stranger, payload, UUID.randomUUID().toString(), other, 201));
         send("POST", "/task/user/"+owner, "{\"title\":\"Invasão\",\"labelIds\":["+foreign.path("id")+"]}", UUID.randomUUID().toString(), token, 404);
         JsonNode t = body(send("POST", "/task/user/"+owner, "{\"title\":\"Etiquetada\",\"plannedDate\":\"2026-11-13\",\"dueDate\":\"2026-11-20\",\"labelIds\":["+label.path("id")+"]}", UUID.randomUUID().toString(), token, 201)).path("task");
@@ -739,13 +747,13 @@ class WorkApiPostgresTest {
         assertThat(t.path("labels").get(0).path("name").asText()).isEqualTo("Frontend");
         assertThat(getJson("/task/user/"+owner+"?date=2026-11-13").path("planned").toString()).contains("Frontend");
         assertThat(getJson("/task/user/"+owner+"/range?startDate=2026-11-13&endDate=2026-11-13").path("tasks").toString()).contains("Frontend");
-        JsonNode changed = body(mvc.perform(put("/task-labels/"+label.path("id")).header("Authorization", token)
+        JsonNode changed = body(mvc.perform(put("/task-labels/"+label.path("id")).with(token)
             .header("If-Match", "\""+label.path("version").asLong()+"\"").contentType("application/json")
             .content("{\"name\":\"Interface\",\"color\":\"GREEN\"}")).andExpect(status().isOk()).andReturn());
         assertThat(task(id).path("labels").get(0).path("name").asText()).isEqualTo("Interface");
-        mvc.perform(delete("/task-labels/"+label.path("id")).header("Authorization", token).header("If-Match", "\"0\""))
+        mvc.perform(delete("/task-labels/"+label.path("id")).with(token).header("If-Match", "\"0\""))
             .andExpect(status().isConflict());
-        mvc.perform(delete("/task-labels/"+label.path("id")).header("Authorization", token).header("If-Match", "\""+changed.path("version").asLong()+"\""))
+        mvc.perform(delete("/task-labels/"+label.path("id")).with(token).header("If-Match", "\""+changed.path("version").asLong()+"\""))
             .andExpect(status().isNoContent());
         JsonNode after = task(id);
         assertThat(after.path("labels").size()).isZero();
@@ -780,12 +788,10 @@ class WorkApiPostgresTest {
         assertThat(repo.resolve("apps/client/dist/index.html")).exists();
         JsonNode project = project("DEVELOPMENT");
         JsonNode linked = task(project), standalone = task((JsonNode) null);
-        String browserToken = JWT.create().withSubject(users.findById(owner).orElseThrow().getEmail())
-            .withClaim("userId", owner).withClaim("username", "QA").withClaim("role", "USER")
-            .withExpiresAt(new Date(System.currentTimeMillis()+180000)).sign(jwtAlgorithm);
+        var session = ownerOverHttp();
         var command = new ProcessBuilder("node", "docs/screenshots/projects-refactor/p5/fixture-server.mjs", "apps/client/dist", "4202").directory(repo.toFile()).redirectErrorStream(true);
         command.environment().put("QA_API_ORIGIN", "http://127.0.0.1:"+httpPort);
-        command.environment().put("QA_TOKEN", browserToken);
+        command.environment().put("QA_COOKIE", session.cookieHeader());
         Process server = command.start();
         try {
             assertThat(new java.io.BufferedReader(new java.io.InputStreamReader(server.getInputStream())).readLine()).contains("Synthetic QA build");

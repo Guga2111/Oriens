@@ -11,7 +11,6 @@ parent do Spring Boot, que gerencia parte das versões. Em `apps/api/`, rode
 | `spring-boot-starter-webmvc` | Servidor servlet, roteamento Spring MVC e serialização JSON nos [controllers REST](../../../apps/api/src/main/java/com/oriens/oriens_api/controller/). |
 | `spring-boot-starter-validation` | Bean Validation nos [comandos financeiros](../../../apps/api/src/main/java/com/oriens/oriens_api/entity/dto/financial/FinancialCommands.java) recebidos pelo [controller](../../../apps/api/src/main/java/com/oriens/oriens_api/controller/FinancialEntryController.java). |
 | `spring-boot-starter-security` | Cadeias de filtros, autenticação e autorização em [`SecurityConfig`](../../../apps/api/src/main/java/com/oriens/oriens_api/security/SecurityConfig.java). |
-| `java-jwt` | Emissão e verificação de JWT nos [filtros de sessão REST](../../../apps/api/src/main/java/com/oriens/oriens_api/security/filters/). |
 | `spring-boot-starter-security-oauth2-authorization-server` | Servidor OAuth para as conexões delegadas em [`McpSecurity`](../../../apps/api/src/main/java/com/oriens/oriens_api/mcp/McpSecurity.java). |
 | `mcp-spring-webmvc` | Transporte HTTP stateless do MCP via Spring MVC em [`McpTransport`](../../../apps/api/src/main/java/com/oriens/oriens_api/mcp/McpTransport.java). |
 | `mcp` | SDK que reúne os tipos do protocolo e servidor MCP e o adaptador JSON Jackson usado em [`McpTransport`](../../../apps/api/src/main/java/com/oriens/oriens_api/mcp/McpTransport.java). |

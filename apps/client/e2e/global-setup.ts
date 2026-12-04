@@ -36,16 +36,11 @@ async function call(path: string, init: { method?: string; body?: unknown; jar?:
   return { data: text ? JSON.parse(text) : null, headers: res.headers };
 }
 
-/**
- * Asks GET /auth/csrf, as the SPA does: true and a CSRF cookie in the jar when the API runs with
- * sessions on (ADR 018); false while oriens.auth.session-enabled is off (401 or 404).
- */
-export async function sessionsEnabled(jar: Jar = new Map()): Promise<boolean> {
+/** Asks GET /auth/csrf, as the SPA does, and keeps the CSRF cookie in the jar (ADR 018). */
+async function loadCsrf(jar: Jar): Promise<void> {
   const res = await fetch(`${API_BASE_URL}/auth/csrf`);
-  if (res.status === 401 || res.status === 404) return false;
   if (!res.ok) throw new Error(`globalSetup: GET /auth/csrf -> ${res.status}`);
   keep(jar, res);
-  return true;
 }
 
 /** Registra uma conta sintética que pode ser isolada por cenário. */
@@ -53,9 +48,9 @@ export async function registerTestAccount() {
   const email = `e2e-${Date.now()}-${randomBytes(4).toString("hex")}@oriens.test`;
   const password = `E2e!${randomBytes(16).toString("hex")}`;
 
-  // With sessions on, sign-up needs the CSRF cookie and header.
+  // Sign-up needs the CSRF cookie and header.
   const jar: Jar = new Map();
-  await sessionsEnabled(jar);
+  await loadCsrf(jar);
   await call("/user/register", { body: { name: "Conta E2E Oriens", email, password }, jar });
   return { email, password };
 }
@@ -65,31 +60,31 @@ export interface ApiAuth {
   headers: Record<string, string>;
 }
 
-/** Signs in to the API to seed data: session cookie and CSRF when sessions are on, else the legacy Bearer. */
+/** Signs in to the API to seed data: the session cookie plus the CSRF cookie and header. */
 export async function signInToApi(email: string, password: string): Promise<ApiAuth> {
   const jar: Jar = new Map();
-  if (await sessionsEnabled(jar)) {
-    const { data } = await call("/auth/login", { body: { email, password }, jar });
-    return { userId: data.id, headers: cookieHeaders(jar) };
-  }
-  const auth = await call("/authenticate", { body: { email, password } });
-  const token = (auth.headers.get("authorization") ?? "").split(" ")[1];
-  if (!token) throw new Error("globalSetup: token de autenticação não recebido");
-  const userId = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()).userId;
-  return { userId, headers: { Authorization: `Bearer ${token}` } };
+  await loadCsrf(jar);
+  const { data } = await call("/auth/login", { body: { email, password }, jar });
+  return { userId: data.id, headers: cookieHeaders(jar) };
 }
 
-/** Compartilha uma conta sintética e seu token com as suítes que usam o setup global. */
+/** The API session globalSetup opened for the seeding suites. */
+export function apiSession(): ApiAuth {
+  const headers = process.env.E2E_API_HEADERS;
+  if (!headers) throw new Error("E2E_API_HEADERS ausente — globalSetup não rodou?");
+  return { userId: Number(process.env.E2E_USER_ID), headers: JSON.parse(headers) };
+}
+
+/**
+ * Compartilha uma conta sintética e uma sessão da API com as suítes que usam o setup global.
+ * Um logout dessa conta encerra a sessão compartilhada: testes de saída usam contas próprias.
+ */
 export default async function globalSetup() {
   const { email, password } = await registerTestAccount();
-  // The seeding suites still use the legacy Bearer, which the API accepts in both modes until PR5.
-  const auth = await call("/authenticate", { body: { email, password } });
-  const token = (auth.headers.get("authorization") ?? "").split(" ")[1];
-  if (!token) {
-    throw new Error("globalSetup: token de autenticação não recebido");
-  }
+  const { userId, headers } = await signInToApi(email, password);
 
   process.env.E2E_EMAIL = email;
   process.env.E2E_PASSWORD = password;
-  process.env.E2E_TOKEN = token;
+  process.env.E2E_USER_ID = String(userId);
+  process.env.E2E_API_HEADERS = JSON.stringify(headers);
 }

@@ -1,8 +1,8 @@
 package com.oriens.oriens_api.work;
 
+import com.oriens.oriens_api.support.SignedIn;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import com.oriens.oriens_api.support.PostgresTest;
-import com.auth0.jwt.JWT;
-import com.auth0.jwt.algorithms.Algorithm;
 import tools.jackson.databind.*;
 import com.oriens.oriens_api.controller.*;
 import com.oriens.oriens_api.entity.User;
@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(classes=WorkApiPostgresTest.App.class,webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={
-    "JWT_SECRET=synthetic-p6-only-not-a-production-secret-0123456789-abcdefghijklmnop", "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz", "spring.jpa.hibernate.ddl-auto=validate",
+    "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz", "spring.jpa.hibernate.ddl-auto=validate",
     "spring.jpa.open-in-view=false","spring.jpa.show-sql=false","spring.jpa.properties.hibernate.jdbc.time_zone=UTC","spring.task.scheduling.enabled=false"
 })
 @AutoConfigureMockMvc
@@ -43,21 +43,20 @@ class StatisticsPostgresTest {
     @Autowired JdbcTemplate db;
     @Autowired org.springframework.transaction.PlatformTransactionManager transactions;
     @Autowired UserRepository users;
-    @Autowired Algorithm algorithm;
     @Autowired HabitService habits;
     @Autowired FinancialEntryServiceImpl entries;
     @org.springframework.boot.test.web.server.LocalServerPort int httpPort;
-    Long owner,stranger;String token,other;
+    Long owner,stranger;RequestPostProcessor token,other;
     @BeforeEach void setup() {
         owner=user();stranger=user();token=token(owner);other=token(stranger);
         db.update("update statistics_coverage set started_on='2026-11-01' where id=1");
         db.update("update users set statistics_started_on='2026-11-01' where id in (?,?)",owner,stranger);
     }
     Long user(){User u=new User();u.setName("Conta de análise");u.setEmail(UUID.randomUUID()+"@example.invalid");u.setPassword("synthetic");return users.save(u).getId();}
-    String token(Long id){return "Bearer "+JWT.create().withSubject(users.findById(id).orElseThrow().getEmail()).withClaim("userId",id).withClaim("username","Conta de análise").withExpiresAt(new Date(System.currentTimeMillis()+3600000)).sign(algorithm);}
+    RequestPostProcessor token(Long id){return SignedIn.as(users.findById(id).orElseThrow().getEmail(),"USER");}
     JsonNode body(MvcResult r)throws Exception{return json.readTree(r.getResponse().getContentAsString());}
-    JsonNode get(String path)throws Exception{return body(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path).header("Authorization",token)).andExpect(status().isOk()).andReturn());}
-    JsonNode post(String path,Object payload)throws Exception{return body(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path).header("Authorization",token).header("Idempotency-Key",UUID.randomUUID().toString()).contentType("application/json").content(json.writeValueAsString(payload))).andExpect(status().isCreated()).andReturn());}
+    JsonNode get(String path)throws Exception{return body(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path).with(token)).andExpect(status().isOk()).andReturn());}
+    JsonNode post(String path,Object payload)throws Exception{return body(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path).with(token).header("Idempotency-Key",UUID.randomUUID().toString()).contentType("application/json").content(json.writeValueAsString(payload))).andExpect(status().isCreated()).andReturn());}
     String root(){return "/statistics/user/"+owner;}
     void task(Long user,String name,String planned,String completed,String due,String status){db.update("insert into tasks(user_id,title,planned_date,completed_at,due_date,status,created_at) values(?,?,?,?,?,?,?::timestamptz)",user,name,planned==null?null:LocalDate.parse(planned),completed==null?null:LocalDate.parse(completed),due==null?null:LocalDate.parse(due),status,"2026-10-01T12:00:00Z");}
     Long tag(String name){return db.queryForObject("insert into tags(user_id,name,color,is_default,allow_negative,created_at) values(?,?,'#781336',false,true,now()) returning id",Long.class,owner,name);}
@@ -82,7 +81,7 @@ class StatisticsPostgresTest {
         assertThat(get(root()+"/streak").path("days").asLong()).isEqualTo(2);
         db.update("delete from tasks where user_id=? and completed_at='2026-11-12'",owner);
         assertThat(get(root()+"/streak").path("days").asLong()).isZero();
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(root()+"/streak").header("Authorization",other)).andExpect(status().isNotFound());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(root()+"/streak").with(other)).andExpect(status().isNotFound());
     }
 
     @Test void streakUsesRecifeMidnightAndIncludesWeekends() {
@@ -135,10 +134,10 @@ class StatisticsPostgresTest {
         assertThat(get(root()+"/tasks"+range+"&kind=planned").path("totalElements").asLong()).isEqualTo(5);
         assertThat(get(root()+"/tasks"+range+"&kind=overdue&unassigned=true").path("totalElements").asLong()).isEqualTo(1);
         for(String path:List.of(root()+"/activity"+range,root()+"/planning"+range,root()+"/finance"+range,"/habits/user/"+owner+range,"/financial/user/"+owner+"/entries","/financial/user/"+owner+"/tags"))
-            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path).header("Authorization",other)).andExpect(status().isNotFound());
-        mvc.perform(delete("/financial/user/"+owner+"/entries/123").header("Authorization",other)).andExpect(status().isNotFound());
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/habits/user/"+owner).header("Authorization",other).header("Idempotency-Key",UUID.randomUUID().toString()).contentType("application/json").content("{\"name\":\"Invadido\",\"weekdays\":[5],\"startDate\":\"2026-11-13\"}")).andExpect(status().isNotFound());
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(root()+"/activity?startDate=2026-11-14&endDate=2026-11-13").header("Authorization",token)).andExpect(status().isBadRequest());
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path).with(other)).andExpect(status().isNotFound());
+        mvc.perform(delete("/financial/user/"+owner+"/entries/123").with(other)).andExpect(status().isNotFound());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/habits/user/"+owner).with(other).header("Idempotency-Key",UUID.randomUUID().toString()).contentType("application/json").content("{\"name\":\"Invadido\",\"weekdays\":[5],\"startDate\":\"2026-11-13\"}")).andExpect(status().isNotFound());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(root()+"/activity?startDate=2026-11-14&endDate=2026-11-13").with(token)).andExpect(status().isBadRequest());
         db.update("update tasks set status='PENDING',completed_at=null where user_id=? and title='Avulsa'",owner);
         assertThat(get(root()+"/activity"+range).path("total").asLong()).isEqualTo(2);
         db.update("delete from tasks where user_id=? and title='No plano'",owner);
@@ -160,25 +159,25 @@ class StatisticsPostgresTest {
         assertThat(categories).isEqualByComparingTo("5.20");
         JsonNode page=get("/financial/user/"+owner+"/entries?startDate=2026-11-10&endDate=2026-11-13&tagId="+a+"&search=Café&size=20&page=1");
         assertThat(page.path("content").size()).isEqualTo(20);assertThat(page.path("totalElements").asLong()).isEqualTo(50);
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/financial/user/"+owner+"/entries").header("Authorization",token).contentType("application/json").content("{\"amount\":0.001,\"tagId\":"+a+",\"entryDate\":\"2026-11-13\",\"isRecurring\":false}")).andExpect(status().isBadRequest());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/financial/user/"+owner+"/entries").with(token).contentType("application/json").content("{\"amount\":0.001,\"tagId\":"+a+",\"entryDate\":\"2026-11-13\",\"isRecurring\":false}")).andExpect(status().isBadRequest());
     }
     @Test void habitDefinitionsAreProspectiveAndExecutionsAreUnique()throws Exception {
         String path="/habits/user/"+owner;Map<String,Object> input=Map.of("name","Ler","weekdays",List.of(5),"startDate","2026-11-13");
         JsonNode habit=post(path,input);long id=habit.path("id").asLong();
         JsonNode before=get(path+"?startDate=2026-11-12&endDate=2026-11-13");assertThat(before.path("expected").asLong()).isEqualTo(1);
         assertThat(before.path("habits").get(0).path("days").get(0).path("state").asText()).isEqualTo("OUTSIDE");
-        JsonNode done=body(mvc.perform(put(path+"/"+id+"/executions/2026-11-13").header("Authorization",token).contentType("application/json").content("{\"version\":0,\"completed\":true}")).andExpect(status().isOk()).andReturn());
+        JsonNode done=body(mvc.perform(put(path+"/"+id+"/executions/2026-11-13").with(token).contentType("application/json").content("{\"version\":0,\"completed\":true}")).andExpect(status().isOk()).andReturn());
         assertThat(done.path("completed").asLong()).isEqualTo(1);
-        mvc.perform(put(path+"/"+id+"/executions/2026-11-13").header("Authorization",token).contentType("application/json").content("{\"version\":0,\"completed\":true}")).andExpect(status().isConflict());
+        mvc.perform(put(path+"/"+id+"/executions/2026-11-13").with(token).contentType("application/json").content("{\"version\":0,\"completed\":true}")).andExpect(status().isConflict());
         assertThat(db.queryForObject("select count(*) from habit_executions where habit_id=?",Long.class,id)).isEqualTo(1);
-        mvc.perform(put(path+"/"+id).header("Authorization",token).contentType("application/json").content("{\"version\":1,\"name\":\"Ler\",\"weekdays\":[1]}")).andExpect(status().isOk());
+        mvc.perform(put(path+"/"+id).with(token).contentType("application/json").content("{\"version\":1,\"name\":\"Ler\",\"weekdays\":[1]}")).andExpect(status().isOk());
         var later=new HabitService(db,Clock.fixed(Instant.parse("2026-11-16T15:00:00Z"),ZoneOffset.UTC)).summary(owner,LocalDate.parse("2026-11-13"),LocalDate.parse("2026-11-16"));
         assertThat(later.expected()).isEqualTo(2);assertThat(later.completed()).isEqualTo(1);
         assertThat(later.habits().get(0).days().stream().map(d->d.state()).toList()).containsExactly("DONE","OFF","OFF","PENDING");
-        mvc.perform(put(path+"/"+id+"/executions/2026-11-14").header("Authorization",token).contentType("application/json").content("{\"version\":2,\"completed\":true}")).andExpect(status().isBadRequest());
+        mvc.perform(put(path+"/"+id+"/executions/2026-11-14").with(token).contentType("application/json").content("{\"version\":2,\"completed\":true}")).andExpect(status().isBadRequest());
         JsonNode off=post(path,Map.of("name","Caminhar","weekdays",List.of(1),"startDate","2026-11-13"));
-        mvc.perform(put(path+"/"+off.path("id")+"/executions/2026-11-13").header("Authorization",token).contentType("application/json").content("{\"version\":0,\"completed\":true}")).andExpect(status().isBadRequest());
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path+"/"+id+"/archive").header("Authorization",token).contentType("application/json").content("{\"version\":2}")).andExpect(status().isOk());
+        mvc.perform(put(path+"/"+off.path("id")+"/executions/2026-11-13").with(token).contentType("application/json").content("{\"version\":0,\"completed\":true}")).andExpect(status().isBadRequest());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path+"/"+id+"/archive").with(token).contentType("application/json").content("{\"version\":2}")).andExpect(status().isOk());
         assertThat(habits.summary(owner,LocalDate.parse("2026-11-13"),LocalDate.parse("2026-11-13")).completed()).isEqualTo(1);
     }
     // Regression: "5x per week" habits were bound to fixed weekdays, so any other day was a miss.
@@ -186,9 +185,9 @@ class StatisticsPostgresTest {
         String path="/habits/user/"+owner;
         for(String invalid:List.of("{\"name\":\"Treino\",\"weekdays\":[1],\"weeklyTarget\":5,\"startDate\":\"2026-11-13\"}",
                 "{\"name\":\"Treino\",\"weeklyTarget\":8,\"startDate\":\"2026-11-13\"}","{\"name\":\"Treino\",\"startDate\":\"2026-11-13\"}"))
-            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path).header("Authorization",token).header("Idempotency-Key",UUID.randomUUID().toString()).contentType("application/json").content(invalid)).andExpect(status().isBadRequest());
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path).with(token).header("Idempotency-Key",UUID.randomUUID().toString()).contentType("application/json").content(invalid)).andExpect(status().isBadRequest());
         String key=UUID.randomUUID().toString(),payload="{\"name\":\"Treino\",\"weeklyTarget\":5,\"startDate\":\"2026-11-13\"}";
-        JsonNode habit=null;for(int i=0;i<2;i++){JsonNode result=body(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path).header("Authorization",token).header("Idempotency-Key",key).contentType("application/json").content(payload)).andExpect(status().isCreated()).andReturn());if(habit==null)habit=result;else assertThat(result.path("id")).isEqualTo(habit.path("id"));}
+        JsonNode habit=null;for(int i=0;i<2;i++){JsonNode result=body(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path).with(token).header("Idempotency-Key",key).contentType("application/json").content(payload)).andExpect(status().isCreated()).andReturn());if(habit==null)habit=result;else assertThat(result.path("id")).isEqualTo(habit.path("id"));}
         long id=habit.path("id").asLong();
         assertThat(habit.path("schedules").get(0).path("weeklyTarget").asInt()).isEqualTo(5);
         assertThatThrownBy(()->db.update("update habit_schedules set weekdays=31 where habit_id=?",id)).hasMessageContaining("ck_habit_schedule_weekly_target");
@@ -197,7 +196,7 @@ class StatisticsPostgresTest {
         db.update("update habit_schedules set start_date='2026-11-09' where habit_id=?",id);
         long version=0;
         for(String day:List.of("2026-11-10","2026-11-11","2026-11-09"))
-            version=body(mvc.perform(put(path+"/"+id+"/executions/"+day).header("Authorization",token).contentType("application/json").content("{\"version\":"+version+",\"completed\":true}")).andExpect(status().isOk()).andReturn()).path("version").asLong();
+            version=body(mvc.perform(put(path+"/"+id+"/executions/"+day).with(token).contentType("application/json").content("{\"version\":"+version+",\"completed\":true}")).andExpect(status().isOk()).andReturn()).path("version").asLong();
         JsonNode week=get(path+"?startDate=2026-11-09&endDate=2026-11-13").path("habits").get(0);
         List<String> states=new ArrayList<>();week.path("days").forEach(d->states.add(d.path("state").asText()));
         // 3 of 5 done and the weekend still open: today is pending, nothing is missed.
@@ -209,16 +208,16 @@ class StatisticsPostgresTest {
         assertThat(monday.completed()).isEqualTo(3);assertThat(monday.expected()).isEqualTo(5);
         // An existing fixed-weekday habit can switch to a weekly target from tomorrow on.
         JsonNode fixed=post(path,Map.of("name","Correr","weekdays",List.of(5),"startDate","2026-11-13"));
-        JsonNode switched=body(mvc.perform(put(path+"/"+fixed.path("id")).header("Authorization",token).contentType("application/json").content("{\"version\":0,\"name\":\"Correr\",\"weeklyTarget\":3}")).andExpect(status().isOk()).andReturn());
+        JsonNode switched=body(mvc.perform(put(path+"/"+fixed.path("id")).with(token).contentType("application/json").content("{\"version\":0,\"name\":\"Correr\",\"weeklyTarget\":3}")).andExpect(status().isOk()).andReturn());
         assertThat(switched.path("schedules").get(1).path("startDate").asText()).isEqualTo("2026-11-14");
         assertThat(switched.path("schedules").get(1).path("weeklyTarget").asInt()).isEqualTo(3);
         assertThat(switched.path("schedules").get(0).path("weeklyTarget").isNull()).isTrue();
     }
     @Test void pauseAndIdempotentCreationPreserveDenominators()throws Exception {
         String path="/habits/user/"+owner,key=UUID.randomUUID().toString();String payload="{\"name\":\"Alongar\",\"weekdays\":[5],\"startDate\":\"2026-11-13\"}";
-        JsonNode first=null;for(int i=0;i<2;i++){JsonNode result=body(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path).header("Authorization",token).header("Idempotency-Key",key).contentType("application/json").content(payload)).andExpect(status().isCreated()).andReturn());if(first==null)first=result;else assertThat(result.path("id")).isEqualTo(first.path("id"));}
+        JsonNode first=null;for(int i=0;i<2;i++){JsonNode result=body(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path).with(token).header("Idempotency-Key",key).contentType("application/json").content(payload)).andExpect(status().isCreated()).andReturn());if(first==null)first=result;else assertThat(result.path("id")).isEqualTo(first.path("id"));}
         long id=first.path("id").asLong();
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path+"/"+id+"/pauses").header("Authorization",token).contentType("application/json").content("{\"version\":0,\"startDate\":\"2026-11-13\",\"endDate\":\"2026-11-14\"}")).andExpect(status().isOk());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path+"/"+id+"/pauses").with(token).contentType("application/json").content("{\"version\":0,\"startDate\":\"2026-11-13\",\"endDate\":\"2026-11-14\"}")).andExpect(status().isOk());
         assertThat(get(path+"?startDate=2026-11-13&endDate=2026-11-13").path("expected").asLong()).isZero();
     }
     @Test void recurrenceKeepsAnchorAndDeletionTombstonesWithoutLegacyBackfill()throws Exception {
@@ -274,7 +273,9 @@ class StatisticsPostgresTest {
         assertThat(java.nio.file.Files.exists(repo.resolve("apps/client/dist/index.html"))).isTrue();
         var command=new ProcessBuilder("node","docs/screenshots/statistics/fixture-server.mjs","apps/client/dist","4214").directory(repo.toFile()).redirectErrorStream(true);
         command.environment().put("QA_API_ORIGIN","http://127.0.0.1:"+httpPort);
-        command.environment().put("QA_TOKEN",token.substring(7));command.environment().put("QA_NOW","2026-11-14T02:30:00Z");
+        User user=users.findById(owner).orElseThrow();user.setPassword(new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().encode("synthetic-password"));users.save(user);
+        var session=com.oriens.oriens_api.support.HttpLogin.signIn(java.net.http.HttpClient.newHttpClient(),"http://127.0.0.1:"+httpPort,user.getEmail(),"synthetic-password");
+        command.environment().put("QA_COOKIE",session.cookieHeader());command.environment().put("QA_NOW","2026-11-14T02:30:00Z");
         command.redirectOutput(java.nio.file.Path.of(System.getProperty("java.io.tmpdir"),"oriens-statistics-live-server.log").toFile());
         Process server=command.start();
         try {

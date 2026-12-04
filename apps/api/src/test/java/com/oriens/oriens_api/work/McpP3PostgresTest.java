@@ -31,7 +31,7 @@ class McpP3PostgresTest extends McpP2PostgresTest {
     JsonNode create(Grant g,long tag,String amount)throws Exception {return success(g,"create_financial_entry",entryIntent(tag,amount)).path("data");}
     String rest() {return "/financial/user/"+owner+"/entries";}
     Map<String,Object> restInput(long tag,String amount) {return fields("tagId",tag,"amount",new BigDecimal(amount),"entryDate",productToday().toString(),"description","REST sintético","isRecurring",false);}
-    JsonNode restCreate(long tag,String amount,String key)throws Exception {return body(mvc.perform(post(rest()).header("Authorization",jwt).header("Idempotency-Key",key).contentType("application/json").content(str(restInput(tag,amount)))).andExpect(status().isCreated()).andReturn());}
+    JsonNode restCreate(long tag,String amount,String key)throws Exception {return body(mvc.perform(post(rest()).with(session).header("Idempotency-Key",key).contentType("application/json").content(str(restInput(tag,amount)))).andExpect(status().isCreated()).andReturn());}
 
     @Test void financialScopesAreIndependentAndReadsNeverRevealAnotherAccount()throws Exception {
         long tag=category(owner,"Categoria permitida",true),foreign=category(other,"Categoria secreta",true);var g=financial();
@@ -47,7 +47,7 @@ class McpP3PostgresTest extends McpP2PostgresTest {
         var definition=McpWorkCatalog.ALL.stream().filter(d->d.tool().name().equals("oriens_get_financial_entry")).findFirst().orElseThrow();
         var response=tools.call(definition,new McpStore.Delegated(otherGrant.id(),other,"oriens-codex",FINANCE),fields("entryId",created.path("id").asText()));
         assertThat(response.isError()).isTrue();assertThat(response.toString()).contains("NOT_FOUND").doesNotContain("Café");
-        mvc.perform(get(rest()+"/"+created.path("id").asText()).header("Authorization",otherJwt)).andExpect(status().isNotFound());
+        mvc.perform(get(rest()+"/"+created.path("id").asText()).with(otherSession)).andExpect(status().isNotFound());
     }
 
     @Test void totalsCoverAllPagesWithExactCentsAndIndependentCategoryPaging()throws Exception {
@@ -96,20 +96,20 @@ class McpP3PostgresTest extends McpP2PostgresTest {
 
     @Test void restRequiresPreconditionsAndNamespacesDoNotCollideWithMcp()throws Exception {
         long tag=category(owner,"REST",true);var g=financial();String key=UUID.randomUUID().toString();
-        mvc.perform(post(rest()).header("Authorization",jwt).contentType("application/json").content(str(restInput(tag,"1.00")))).andExpect(status().isPreconditionRequired());
+        mvc.perform(post(rest()).with(session).contentType("application/json").content(str(restInput(tag,"1.00")))).andExpect(status().isPreconditionRequired());
         var created=restCreate(tag,"1.00",key);var replay=restCreate(tag,"1.00",key);assertThat(replay).isEqualTo(created);
         var mcp=entryIntent(tag,"1.00");mcp.put("idempotencyKey",key);success(g,"create_financial_entry",mcp);
         assertThat(db.queryForObject("select count(*) from financial_entry where user_id=?",Long.class,owner)).isEqualTo(2);
         String url=rest()+"/"+created.path("id").asText();
-        mvc.perform(put(url).header("Authorization",jwt).header("Idempotency-Key",UUID.randomUUID()).contentType("application/json").content(str(restInput(tag,"2.00")))).andExpect(status().isPreconditionRequired());
+        mvc.perform(put(url).with(session).header("Idempotency-Key",UUID.randomUUID()).contentType("application/json").content(str(restInput(tag,"2.00")))).andExpect(status().isPreconditionRequired());
         String update=UUID.randomUUID().toString();
-        var first=body(mvc.perform(put(url).header("Authorization",jwt).header("Idempotency-Key",update).header("If-Match","\"0\"").contentType("application/json").content(str(restInput(tag,"2.00")))).andExpect(status().isOk()).andReturn());
-        var again=body(mvc.perform(put(url).header("Authorization",jwt).header("Idempotency-Key",update).header("If-Match","\"0\"").contentType("application/json").content(str(restInput(tag,"2.00")))).andExpect(status().isOk()).andReturn());assertThat(again).isEqualTo(first);
+        var first=body(mvc.perform(put(url).with(session).header("Idempotency-Key",update).header("If-Match","\"0\"").contentType("application/json").content(str(restInput(tag,"2.00")))).andExpect(status().isOk()).andReturn());
+        var again=body(mvc.perform(put(url).with(session).header("Idempotency-Key",update).header("If-Match","\"0\"").contentType("application/json").content(str(restInput(tag,"2.00")))).andExpect(status().isOk()).andReturn());assertThat(again).isEqualTo(first);
         denied(g,"update_financial_entry",intent("entryId",created.path("id").asText(),"expectedVersion",0,"amount","3.00"),"VERSION_CONFLICT");
-        mvc.perform(delete(url).header("Authorization",jwt)).andExpect(status().isPreconditionRequired());
+        mvc.perform(delete(url).with(session)).andExpect(status().isPreconditionRequired());
         String deleteKey=UUID.randomUUID().toString();
-        for(int i=0;i<2;i++)mvc.perform(delete(url).header("Authorization",jwt).header("If-Match","\"1\"").header("Idempotency-Key",deleteKey)).andExpect(status().isNoContent());
-        mvc.perform(post(rest()).header("Authorization",jwt).header("Idempotency-Key",key).contentType("application/json").content(str(restInput(tag,"1.00")))).andExpect(status().isGone());
+        for(int i=0;i<2;i++)mvc.perform(delete(url).with(session).header("If-Match","\"1\"").header("Idempotency-Key",deleteKey)).andExpect(status().isNoContent());
+        mvc.perform(post(rest()).with(session).header("Idempotency-Key",key).contentType("application/json").content(str(restInput(tag,"1.00")))).andExpect(status().isGone());
     }
 
     @Test void schedulerPreservesClaimsAndConsumesParentVersionWithoutPartialDefinitions()throws Exception {
@@ -136,7 +136,7 @@ class McpP3PostgresTest extends McpP2PostgresTest {
         long tag=category(owner,"Corrida",true);var g=financial();var created=create(g,tag,"1.00");String entry=created.path("id").asText();
         var start=new CountDownLatch(1);var pool=Executors.newFixedThreadPool(2);
         try {
-            var rest=pool.submit(()->{start.await();return mvc.perform(put(rest()+"/"+entry).header("Authorization",jwt).header("If-Match","\"0\"").header("Idempotency-Key",UUID.randomUUID()).contentType("application/json").content(str(restInput(tag,"2.00")))).andReturn().getResponse().getStatus();});
+            var rest=pool.submit(()->{start.await();return mvc.perform(put(rest()+"/"+entry).with(session).header("If-Match","\"0\"").header("Idempotency-Key",UUID.randomUUID()).contentType("application/json").content(str(restInput(tag,"2.00")))).andReturn().getResponse().getStatus();});
             var mcp=pool.submit(()->{start.await();return call(g,"update_financial_entry",intent("entryId",entry,"expectedVersion",0,"amount","3.00"));});start.countDown();
             int status=rest.get(15,TimeUnit.SECONDS);JsonNode response=mcp.get(15,TimeUnit.SECONDS);
             assertThat((status==200?1:0)+(response.path("ok").asBoolean()?1:0)).isEqualTo(1);
@@ -226,12 +226,11 @@ class McpP3PostgresTest extends McpP2PostgresTest {
     void productionFinancialUiRetriesCommittedWritesAndRecoversConflict()throws Exception {
         long tag=category(owner,"Alimentação",true);
         var initial=restInput(tag,"-12.34");initial.put("description","Café sintético");
-        var created=body(mvc.perform(post(rest()).header("Authorization",jwt).header("Idempotency-Key",UUID.randomUUID()).contentType("application/json").content(str(initial))).andExpect(status().isCreated()).andReturn());
+        var created=body(mvc.perform(post(rest()).with(session).header("Idempotency-Key",UUID.randomUUID()).contentType("application/json").content(str(initial))).andExpect(status().isCreated()).andReturn());
         var recurringInput=restInput(tag,"2500.00");recurringInput.put("description","Recorrência sintética");recurringInput.put("isRecurring",true);recurringInput.put("recurrencePattern","DAILY");
-        mvc.perform(post(rest()).header("Authorization",jwt).header("Idempotency-Key",UUID.randomUUID()).contentType("application/json").content(str(recurringInput))).andExpect(status().isCreated());
-        String token="Bearer "+com.auth0.jwt.JWT.create().withSubject(users.findById(owner).orElseThrow().getEmail()).withClaim("userId",owner).withClaim("username","Conta sintética").withClaim("role","USER").withExpiresAt(Instant.now().plusSeconds(600)).sign(algorithm);
+        mvc.perform(post(rest()).with(session).header("Idempotency-Key",UUID.randomUUID()).contentType("application/json").content(str(recurringInput))).andExpect(status().isCreated());
         var runner=new ProcessBuilder("node","../../scripts/mcp-account/financial_browser_proof.mjs").inheritIO();
-        runner.environment().put("P3_API",properties.issuer().toString());runner.environment().put("P3_JWT",token);
+        proofSession(runner);runner.environment().put("P3_API",properties.issuer().toString());
         runner.environment().put("P3_USER_ID",Long.toString(owner));runner.environment().put("P3_TAG_ID",Long.toString(tag));
         var process=runner.start();
         boolean ended=process.waitFor(150,TimeUnit.SECONDS);

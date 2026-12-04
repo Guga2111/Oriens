@@ -91,8 +91,8 @@ A prova Java 17 usa `maven:3.9.9-eclipse-temurin-17`. As provas de clientes usam
 Codex app-server e Claude Code real, com credenciais temporárias limpas ao fim;
 configuração persistente do usuário não é editada. Claude usa um fixture Messages
 local determinístico somente para provocar a chamada; não há modelo externo.
-A prova de navegador usa duas origens loopback, cookie HttpOnly, CORS real, JWT no
-header e PKCE. Arquivos de evidência em `apps/api/target/mcp-*-proof.json` não
+A prova de navegador usa duas origens loopback, cookie HttpOnly, CORS real, sessão da
+conta em cookie com `X-XSRF-TOKEN` e PKCE. Arquivos de evidência em `apps/api/target/mcp-*-proof.json` não
 contêm tokens, códigos, cookies ou conteúdo de domínio.
 
 ## Continuação

@@ -1,8 +1,12 @@
 package com.oriens.oriens_api.security;
 
+import java.util.UUID;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import com.oriens.oriens_api.repository.UserRepository;
+import com.oriens.oriens_api.entity.enums.UserRole;
+import com.oriens.oriens_api.entity.User;
+import com.oriens.oriens_api.support.HttpLogin;
 import com.oriens.oriens_api.support.PostgresTest;
-import com.auth0.jwt.JWT;
-import com.auth0.jwt.algorithms.Algorithm;
 import com.oriens.oriens_api.service.FileStorageProjectService;
 import com.oriens.oriens_api.service.FileStorageService;
 import org.junit.jupiter.api.Test;
@@ -17,7 +21,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -26,7 +29,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @AutoConfigureMetrics
 @PostgresTest
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-    "JWT_SECRET=synthetic-actuator-test-only-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789",
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
     "management.server.port=0",
     "file.upload-dir=${java.io.tmpdir}/oriens-actuator-profile",
@@ -38,7 +40,8 @@ class ActuatorExposureTest {
 
     @LocalServerPort int publicPort;
     @LocalManagementPort int managementPort;
-    @Autowired Algorithm algorithm;
+    @Autowired UserRepository users;
+    @Autowired BCryptPasswordEncoder encoder;
 
     private final HttpClient http = HttpClient.newHttpClient();
 
@@ -63,17 +66,21 @@ class ActuatorExposureTest {
 
     @Test
     void publicPortNeverServesMetricsEvenToAuthenticatedUsers() throws Exception {
-        String jwt = "Bearer " + JWT.create().withSubject("synthetic@example.invalid").withClaim("role", "USER")
-            .withExpiresAt(Instant.now().plusSeconds(60)).sign(algorithm);
+        User user = new User();
+        user.setName("Métricas");
+        user.setEmail(UUID.randomUUID() + "@example.invalid");
+        user.setPassword(encoder.encode("synthetic-password"));
+        user.setRole(UserRole.USER);
+        HttpLogin session = HttpLogin.signIn(http, "http://127.0.0.1:" + publicPort, users.save(user).getEmail(), "synthetic-password");
 
         HttpResponse<String> anonymous = get(publicPort, "/actuator/prometheus", null);
-        HttpResponse<String> authenticated = get(publicPort, "/actuator/prometheus", jwt);
+        HttpResponse<String> authenticated = get(publicPort, "/actuator/prometheus", session);
 
         assertThat(anonymous.statusCode()).isEqualTo(401);
         assertThat(authenticated.statusCode()).isNotEqualTo(200);
         assertThat(anonymous.body() + authenticated.body()).doesNotContain("jvm_memory_used_bytes");
-        assertThat(get(publicPort, "/actuator/health", jwt).statusCode()).isNotEqualTo(200);
-        assertThat(get(publicPort, "/actuator/health/readiness", jwt).statusCode()).isNotEqualTo(200);
+        assertThat(get(publicPort, "/actuator/health", session).statusCode()).isNotEqualTo(200);
+        assertThat(get(publicPort, "/actuator/health/readiness", session).statusCode()).isNotEqualTo(200);
     }
 
     @Test
@@ -83,9 +90,9 @@ class ActuatorExposureTest {
         }
     }
 
-    private HttpResponse<String> get(int port, String path, String authorization) throws Exception {
+    private HttpResponse<String> get(int port, String path, HttpLogin session) throws Exception {
         HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).GET();
-        if (authorization != null) request.header("Authorization", authorization);
+        if (session != null) session.apply(request);
         return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 }

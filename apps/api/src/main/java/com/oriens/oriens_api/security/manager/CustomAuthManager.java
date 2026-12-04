@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 /**
- * Password check shared by POST /auth/login and the legacy POST /authenticate (ADR 018, D46).
+ * Password check of POST /auth/login (ADR 018, D46).
  * An unknown e-mail still runs one BCrypt comparison, against a hash made with the same encoder and cost,
  * and every failure carries the same message, so neither timing nor wording reveals which e-mails exist.
  */

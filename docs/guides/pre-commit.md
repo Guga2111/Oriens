@@ -24,7 +24,7 @@ a opção por commit para preservar a configuração compartilhada.
 |---|---|
 | Qualquer alteração | Gitleaks no diff do índice, com a política do repositório. A saída do scanner é suprimida. |
 | Fontes, configuração, manifest npm ou E2E do cliente | `make lint`. Vitest roda testes relacionados às fontes TS/TSX selecionadas ou um teste rápido quando não há fonte selecionada. |
-| Fontes, configuração Maven ou wrapper da API | Maven executa complexidade e unidades de JWT, uploads e Markdown, sem PostgreSQL. |
+| Fontes, configuração Maven ou wrapper da API | Maven executa complexidade e unidades do codec da sessão, uploads e Markdown, sem PostgreSQL. |
 
 O staged define o escopo. ESLint, Vitest e Maven leem a árvore de trabalho, com
 as dependências instaladas. Para conferir o conteúdo exato de um arquivo em
