@@ -20,8 +20,8 @@
     {
       "rule": "java/spring-disabled-csrf-protection",
       "file": "apps/api/src/main/java/com/oriens/oriens_api/security/SecurityConfig.java",
-      "line": 42,
-      "fingerprint": "592612d0b873b6b7:1",
+      "line": 40,
+      "fingerprint": "6f8a31dadbc559cb:1",
       "until": "2027-05-23",
       "justification": "Só o chain do actuator, na porta interna de gerência: libera health/prometheus e nega o resto, sem login, cookie ou sessão. Sem autenticação ambiente, não há CSRF. O chain web usa CSRF por cookie (ADR 018)."
     },
