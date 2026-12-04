@@ -1,24 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { login } from "./helpers";
+import { signInToApi } from "./global-setup";
 
 const API_BASE_URL = process.env.E2E_API_BASE_URL ?? "http://localhost:8080";
 
 /** Creates a task planned for today through the API, as the account the global setup made. */
 async function createTodayTask(title: string) {
-  const auth = await fetch(`${API_BASE_URL}/authenticate`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: process.env.E2E_EMAIL, password: process.env.E2E_PASSWORD }),
-  });
-  const text = await auth.text();
-  const body = text ? JSON.parse(text) : {};
-  const token = (auth.headers.get("authorization") ?? "").split(" ")[1] || body.token;
-  const userId = body.userId ?? body.id ?? JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()).userId;
+  const { userId, headers } = await signInToApi(process.env.E2E_EMAIL!, process.env.E2E_PASSWORD!);
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Recife" }).format(new Date());
   const created = await fetch(`${API_BASE_URL}/task/user/${userId}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, "Idempotency-Key": randomUUID() },
+    headers: { "Content-Type": "application/json", ...headers, "Idempotency-Key": randomUUID() },
     body: JSON.stringify({ title, plannedDate: today, priority: "MEDIUM" }),
   });
   expect(created.ok).toBe(true);

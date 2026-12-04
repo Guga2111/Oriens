@@ -8,6 +8,7 @@ import { getDashboardData } from '@/services/api';
 import { useAuth } from '@/context/AuthContext';
 import { taskService } from '@/services/taskService';
 import { projectService, type BoardFilters } from '@/services/projectService';
+import { currentSessionGeneration } from '@/features/auth/session';
 import type { TaskListQuery } from '@/services/taskService';
 import type { ProjectFilters } from '@/services/projectService';
 import type { BoardResponse, TaskPatch, TaskCreation, TaskMutation, TaskDeletion, WorkTask, WorkProject, ProjectWrite, SidebarProject } from '@/types/work';
@@ -132,7 +133,7 @@ export function useTaskWrites() {
 
 /** The versioned server board stays available while pending moves are composed in its preview. */
 export function useBoardTaskMoves(projectId: number, filters: BoardFilters) {
-  const { userId, token } = useAuth();
+  const { userId, sessionGeneration } = useAuth();
   const client = useQueryClient();
   const boardPrefix = workKey(userId, 'projects/board', projectId);
   const boardKey = workKey(userId, 'projects/board', projectId, filters);
@@ -157,7 +158,8 @@ export function useBoardTaskMoves(projectId: number, filters: BoardFilters) {
     }
   }
 
-  const sessionIsCurrent = () => userId !== null && (token ?? null) === window.localStorage.getItem('authToken');
+  // A queued move must not reach the API after this tab signed out or another user signed in.
+  const sessionIsCurrent = () => userId !== null && sessionGeneration === currentSessionGeneration();
   const move = useMutation({
     mutationKey,
     // Reordering can bump neighboring task versions as well as the project's version.

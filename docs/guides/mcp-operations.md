@@ -12,7 +12,7 @@ No arquivo `.env`, preserve o `JWT_SECRET` existente e configure:
 
 ```dotenv
 ORIENS_MCP_ENABLED=true
-ORIENS_MCP_ISSUER=http://127.0.0.1:8080
+ORIENS_MCP_ISSUER=http://127.0.0.1:5173
 ORIENS_MCP_FRONTEND=http://127.0.0.1:5173
 ORIENS_MCP_ENCRYPTION_PASSWORD=<segredo aleatório estável com pelo menos 32 caracteres>
 ORIENS_MCP_ENCRYPTION_SALT=<32 caracteres hexadecimais aleatórios>
@@ -33,17 +33,13 @@ docker compose --env-file .env -f ops/compose/docker-compose.dev.yml up -d --no-
 Se a imagem ainda não contém a implementação MCP, acrescente `--build` ao
 comando. O banco e seu volume não precisam ser recriados.
 
-No frontend, configure `apps/client/.env.development.local`:
-
-```dotenv
-VITE_API_BASE_URL=http://127.0.0.1:8080
-```
-
-Reinicie o Vite se necessário e abra **http://127.0.0.1:5173/config**. Faça login
-novamente nessa origem. Use `127.0.0.1` tanto para frontend quanto para API;
-misturar `localhost` e `127.0.0.1` impede a correlação OAuth por cookie. Não copie
-o JWT entre origens. Em seguida, siga os passos de conexão abaixo. Habilitar o
-servidor não concede permissões a nenhum cliente.
+O Vite repassa `/api`, `/oauth2`, `/.well-known` e `/mcp` para a API, como o nginx em
+produção, e reescreve o caminho do cookie de consentimento para
+`/api/integrations/mcp/`. Por isso o issuer local é a origem do Vite: o cliente MCP
+abre `/oauth2/authorize` por ela, e o cookie de correlação fica na mesma origem da tela. Reinicie o Vite se necessário e abra
+**http://127.0.0.1:5173/config**. `ORIENS_MCP_FRONTEND` deve ser essa mesma origem,
+porque a decisão exige o `Origin` da interface; não troque por `localhost`. Em seguida, siga os passos de
+conexão abaixo. Habilitar o servidor não concede permissões a nenhum cliente.
 
 Para desligar, defina `ORIENS_MCP_ENABLED=false` e execute novamente o comando
 Compose. As conexões/histórico persistidos são preservados.
@@ -100,9 +96,10 @@ conferir os metadados por HTTPS e não registrar Authorization, corpos OAuth,
 códigos, cookies ou query strings de callbacks. Diagnósticos do SDK que podem
 incluir dados de entrada estão desligados; auditoria explícita registra metadados.
 
-A ponte redireciona para `/config?mcpFlow=<id opaco>`. Ela não inclui o JWT e não
-aprova nada automaticamente. A tela consulta e decide o fluxo
-usando JWT no header e cookie de correlação.
+A ponte redireciona para `/config?mcpFlow=<id opaco>`. Ela não inclui credencial e não
+aprova nada automaticamente. A tela consulta e decide o fluxo com a sessão da SPA
+(cookie de sessão e `X-XSRF-TOKEN`, ou o JWT legado com a flag desligada) e o cookie
+de correlação.
 
 ## Continuação
 

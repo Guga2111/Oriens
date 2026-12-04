@@ -8,7 +8,7 @@ export const mcpService = {
   patch: async (id: string, body: McpPermissions & { version: number; name: string }) => (await api.patch<McpConnection>(`${base}/connections/${id}`, body)).data,
   revoke: async (id: string, version: number) => (await api.post<McpConnection>(`${base}/connections/${id}/revoke`, { version })).data,
   events: async (id: string, page: number, result: string, signal?: AbortSignal) => (await api.get<McpPage<McpEvent>>(`${base}/connections/${id}/events`, { params: { page, pageSize: 5, result: result || undefined }, signal })).data,
-  authorization: async (id: string, signal?: AbortSignal) => (await api.get<McpAuthorization>(`${base}/authorization-requests/${id}`, { withCredentials: true, signal })).data,
+  authorization: async (id: string, signal?: AbortSignal) => (await api.get<McpAuthorization>(`${base}/authorization-requests/${id}`, { signal })).data,
   decide: async (id: string, body: McpPermissions & { version: number; approve: boolean; name: string }) =>
-    (await api.post<{ redirectUrl: string }>(`${base}/authorization-requests/${id}/decision`, body, { withCredentials: true })).data,
+    (await api.post<{ redirectUrl: string }>(`${base}/authorization-requests/${id}/decision`, body)).data,
 };

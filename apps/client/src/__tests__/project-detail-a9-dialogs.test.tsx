@@ -8,7 +8,7 @@ import { BoardSettings } from '@/components/projects/BoardSettings';
 import { CreateProjectDialog } from '@/components/projects/CreateProjectDialog';
 import api from '@/services/api';
 import { project, task, board, renderWork, pageOf } from './work-fixtures';
-vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ userId: 7 }) }));
+vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ userId: 7, sessionGeneration: 0 }) }));
 vi.mock('@/hooks/useGoogleMapsScript', () => ({ useGoogleMapsScript: () => ({ isLoaded: false }) }));
 vi.mock('@/services/api', () => ({ default: { get: vi.fn(), patch: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 beforeEach(() => {
