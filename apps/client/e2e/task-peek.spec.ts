@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { login } from "./helpers";
-import { signInToApi } from "./global-setup";
+import { apiSession } from "./global-setup";
 
 const API_BASE_URL = process.env.E2E_API_BASE_URL ?? "http://localhost:8080";
 
 /** Creates a task planned for today through the API, as the account the global setup made. */
 async function createTodayTask(title: string) {
-  const { userId, headers } = await signInToApi(process.env.E2E_EMAIL!, process.env.E2E_PASSWORD!);
+  const { userId, headers } = apiSession();
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Recife" }).format(new Date());
   const created = await fetch(`${API_BASE_URL}/task/user/${userId}`, {
     method: "POST",

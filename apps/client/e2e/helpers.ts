@@ -1,18 +1,23 @@
-import { expect, type Page, type Response } from "@playwright/test";
+import { expect, test, type Page, type Response } from "@playwright/test";
+import { sharedSessionCookies } from "./global-setup";
 
-function requireEnv(name: string): string {
-  const value = process.env[name];
-  if (!value) {
-    throw new Error(`${name} ausente — o globalSetup do Playwright não rodou?`);
-  }
-  return value;
-}
-
-/** Faz login pela UI e espera o Dashboard (Dia) carregar. */
+/**
+ * Entra e espera o Dashboard (Dia) carregar. Sem credenciais, reaproveita a sessão da conta compartilhada
+ * aberta pelo globalSetup; com credenciais, entra pela UI.
+ */
 export async function login(page: Page, credentials?: { email: string; password: string }): Promise<void> {
+  if (!credentials) {
+    const url = test.info().project.use.baseURL!;
+    await page.context().addCookies(
+      sharedSessionCookies().map(([name, value]) => ({ name, value, url, httpOnly: name.endsWith("ORIENS_SESSION"), sameSite: "Lax" as const })),
+    );
+    await page.goto("/tasks");
+    await expect(page.getByRole("heading", { level: 2, name: "Manhã" })).toBeVisible();
+    return;
+  }
   await page.goto("/auth");
-  await page.locator("#login-email").fill(credentials?.email ?? requireEnv("E2E_EMAIL"));
-  await page.locator("#login-password").fill(credentials?.password ?? requireEnv("E2E_PASSWORD"));
+  await page.locator("#login-email").fill(credentials.email);
+  await page.locator("#login-password").fill(credentials.password);
   await page.getByRole("button", { name: "Entrar" }).click();
   await page.waitForURL("**/tasks");
   await expect(page.getByRole("heading", { level: 2, name: "Manhã" })).toBeVisible();

@@ -88,3 +88,14 @@ export default async function globalSetup() {
   process.env.E2E_USER_ID = String(userId);
   process.env.E2E_API_HEADERS = JSON.stringify(headers);
 }
+
+/**
+ * The cookies of the shared account session that globalSetup opened. login() reuses them, which keeps the
+ * suite under the API login limit (oriens.auth.login-limit-per-email, 10 per minute).
+ */
+export function sharedSessionCookies(): [string, string][] {
+  return (apiSession().headers.Cookie ?? "").split("; ").filter(Boolean).map((pair) => {
+    const at = pair.indexOf("=");
+    return [pair.slice(0, at), pair.slice(at + 1)] as [string, string];
+  });
+}

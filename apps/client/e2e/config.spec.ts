@@ -50,7 +50,10 @@ test("WhatsApp mostra apenas o estado, sem botão de conexão", async ({
 
 test("o tema alterna entre claro e escuro", async ({ page }) => {
   await login(page);
+  // The preferences the page loads set the theme when they arrive: a click before that is overwritten.
+  const loaded = page.waitForResponse((r) => r.request().method() === "GET" && /\/user\/\d+\/preferences$/.test(r.url()));
   await page.goto("/config");
+  await loaded;
 
   await page.getByRole("radio", { name: "Escuro" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
