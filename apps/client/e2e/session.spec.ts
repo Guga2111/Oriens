@@ -27,8 +27,9 @@ test.describe("sessão por cookie", () => {
         localStorage.setItem("authToken", [btoa('{"alg":"none"}'), btoa('{"userId":1}'), "residual"].join("."));
       }
     });
-    // Credentials force the sign-in through the UI instead of the shared session.
-    await login(page, { email: process.env.E2E_EMAIL!, password: process.env.E2E_PASSWORD! });
+    // A dedicated account signs in through the UI, instead of the shared session, and keeps the shared
+    // account under the API login limit (10 per minute per e-mail).
+    await login(page, await registerTestAccount());
 
     const session = (await context.cookies()).find((cookie) => isSession(cookie.name));
     expect(session).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/" });
@@ -127,8 +128,9 @@ test.describe("sessão por cookie", () => {
     // Signed out: the bridge sends to /config?mcpFlow=<id>, the guard to /auth, and the login resumes the flow.
     await page.goto(`${MCP_ORIGIN}/oauth2/authorize?${authorize}`);
     await page.waitForURL(/\/auth\?mcpFlow=/);
-    await page.locator("#login-email").fill(process.env.E2E_EMAIL!);
-    await page.locator("#login-password").fill(process.env.E2E_PASSWORD!);
+    const account = await registerTestAccount();
+    await page.locator("#login-email").fill(account.email);
+    await page.locator("#login-password").fill(account.password);
     await page.getByRole("button", { name: "Entrar" }).click();
     await page.waitForURL(/\/config\?mcpFlow=/);
     await expect(page.getByRole("heading", { name: "Autorizar conexão" })).toBeVisible();
