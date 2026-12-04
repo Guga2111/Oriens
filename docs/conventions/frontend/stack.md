@@ -14,7 +14,6 @@ instalação com `npm ls --depth=0`.
 | `react-router` | Roteamento, links e navegação (v7, modo biblioteca) iniciados em [`App.tsx`](../../../apps/client/src/App.tsx). |
 | `@tanstack/react-query` | Cache, consultas e mutações de servidor em [`useWork`](../../../apps/client/src/hooks/useWork.ts). |
 | `axios` | Cliente HTTP e interceptores em [`services/api.ts`](../../../apps/client/src/services/api.ts). |
-| `jwt-decode` | Leitura dos dados do token para a sessão em [`AuthContext`](../../../apps/client/src/context/AuthContext.tsx). |
 | `date-fns` | Formatação e operações com datas, por exemplo em [`StatisticsPeriodPicker`](../../../apps/client/src/components/statistics/StatisticsPeriodPicker.tsx). |
 | `react-day-picker` | Calendário e seleção de datas no wrapper [`calendar.tsx`](../../../apps/client/src/components/ui/calendar.tsx). |
 | `@react-google-maps/api` | Carregamento e renderização do mapa em [`LocationMap`](../../../apps/client/src/components/dashboard/LocationMap.tsx). |

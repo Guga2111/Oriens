@@ -58,7 +58,7 @@ public class CorsConfig {
         configuration.setAllowedOrigins(new ArrayList<>(origins));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(ALLOWED_HEADERS);
-        configuration.setExposedHeaders(List.of("Authorization", "ETag", "X-Request-Id"));
+        configuration.setExposedHeaders(List.of("ETag", "X-Request-Id"));
         configuration.setAllowCredentials(true);
         var source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

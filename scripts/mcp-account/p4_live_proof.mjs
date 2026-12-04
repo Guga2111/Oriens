@@ -3,15 +3,16 @@ import { randomBytes, createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { spawn } from 'node:child_process';
-import { start,prepare,rest,root,api,front,jwt,identity,chromium } from './p4_runtime.mjs';
+import { start,prepare,rest,root,api,front,session,chromium } from './p4_runtime.mjs';
 const clientMode=process.argv.includes('--client-consent');
 const runtime=await start({build:!clientMode});
 const out=resolve(root,'.taste-skill/p4/live');await mkdir(out,{recursive:true});
 const failures=[];
-async function pageFor(width=1440) {
+async function pageFor(width=1440,{signedIn=true}={}) {
  const page=await runtime.browser.newPage({viewport:{width,height:width===1440?900:width===768?1024:844},locale:'pt-BR',isMobile:width===390,hasTouch:width===390});
+ if(signedIn)await page.context().addCookies(session);
  await prepare(page);page.on('pageerror',e=>failures.push(e.message));
- const accountToken=jwt.replace(/^Bearer /,'');page.on('request',r=>{if(r.url().includes(accountToken)||r.url().includes(encodeURIComponent(accountToken)))failures.push('Account credential found in URL');});
+ page.on('request',r=>{if(session.some(({value})=>r.url().includes(value)||r.url().includes(encodeURIComponent(value))))failures.push('Account credential found in URL');});
  return page;
 }
 async function snap(page,name) {
@@ -85,10 +86,8 @@ try {
    const cancelled=await captureDecision(page,false);assert.equal(new URL(cancelled).searchParams.get('error'),'access_denied');
    await page.close();
   }
-  // Expired account session resumes the same opaque flow after the actual /authenticate.
-  const page=await pageFor(390),flow=begin();
-  await page.context().addCookies([{name:'p4_no_session',value:'1',url:front}]);
-  await page.goto(front+'/?loggedOut=1');await page.evaluate(()=>localStorage.removeItem('authToken'));
+  // A browser without a session resumes the same opaque flow after the actual /auth/login.
+  const page=await pageFor(390,{signedIn:false}),flow=begin();
   await page.goto(flow.url);await page.getByRole('heading',{name:'Entrar no Oriens',exact:true}).waitFor();
   assert.ok(new URL(page.url()).searchParams.get('mcpFlow'));
   await page.getByLabel('E-mail',{exact:true}).fill(process.env.MCP_PROOF_EMAIL);await page.getByLabel('Senha',{exact:true}).fill('synthetic-password');
@@ -101,7 +100,7 @@ try {
   const rpc=async(name,args={})=>{const response=await fetch(api+'/mcp',{method:'POST',headers:{Authorization:'Bearer '+tokens.access_token,'Content-Type':'application/json',Accept:'application/json, text/event-stream'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:name,params:args})});return {status:response.status,text:await response.text()};};
   assert.equal((await rpc('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'P4',version:'1'}})).status,200);
   const allowed=await rpc('tools/call',{name:'oriens_get_context',arguments:{}});assert.equal(allowed.status,200);assert.ok(allowed.text.includes('Consentimento P4'));
-  await page.context().clearCookies({name:'p4_no_session'});await page.goto(front+'/config');await page.getByRole('button',{name:'Gerenciar Revisão semanal'}).click();
+  await page.goto(front+'/config');await page.getByRole('button',{name:'Gerenciar Revisão semanal'}).click();
   const name=page.getByLabel('Nome da conexão');await name.fill('Rascunho P4');
   const id=process.env.MCP_PROOF_CONNECTION,current=await rest('/integrations/mcp/connections/'+id);
   await rest('/integrations/mcp/connections/'+id,'PATCH',{version:current.version,name:'Revisão semanal'});
@@ -124,7 +123,7 @@ try {
   await writeFile(out+'/behavior.json',JSON.stringify(evidence,null,2)+'\n');
   // Inspector uses the same production bundle and test account. User/profile routes
   // are not in this test app, so its init request is fulfilled by a CDP fixture only.
-  await inspect(front+'/config','inspect');
+  await inspect(front+'/config','inspect',session);
   const consentPage=await pageFor();await consentPage.goto(begin().url);await consentPage.getByLabel('Nome da conexão').waitFor();
   // The correlation cookie is path-scoped to /integrations/mcp/...; querying cookies
   // for the API origin root would omit it. Preserve its actual narrow path.

@@ -10,7 +10,7 @@ IDOR), porque muda contrato com o front.
 | Onde | Problema | Risco |
 |---|---|---|
 | `exception/config/GlobalExceptionHandler` + `ErrorResponse` | Formata `Instant` com padrão sem fuso: o Jackson falha ao serializar e a exceção original vaza como erro do servlet em todos os controllers legados | Alto |
-| JWT | Papel lido do *claim*: admin rebaixado mantém acesso até o token expirar; `updateUserRole` não impede remover o último admin | Médio |
+| `UserServiceImpl.updateUserRole` | Não impede remover o último admin. O papel já vem do banco a cada requisição e a troca encerra as sessões (ADR 018) | Médio |
 | `NotificationController.clearAll` | Responde 204 com corpo (`deletedCount`) | Baixo |
 | `UserController.uploadProfileAvatar` | Falha de armazenamento responde 500 com texto puro, fora do formato de erro; isenta no `ControllerContractTest` até o Problem Details (#178, G2) | Baixo |
 | `SupportTicketServiceImpl` | `getTicketsByStatus` e `getDashboardStats` carregam todos os chamados para filtrar ou calcular contagens em Java | Médio |
@@ -60,6 +60,7 @@ outro motivo, não amplie o problema.
 | `api/schema.ts` (`Schema<'X'>`) | O contrato não marca `nullable`, e o `Required` apaga o `\| null` em `Streak`, `TaskDeletion.previousPlannedDate`, `ProjectActivityView` e `MovementInput.description`; vale ao ligar `strictNullChecks` |
 | `docs/contracts/openapi.json` | Records homônimos colapsam num schema só (`Summary`, `Patch`, `Input`); não use esses nomes como alias no cliente |
 | `src/__tests__/task-labels.test.tsx`, `project-detail-a9-dialogs.test.tsx` | Instáveis sob carga (timeout de 5 s) |
+| Provas de navegador opcionais (`P5_BROWSER_PROOF`, `LABEL_BROWSER_PROOF`, `MCP_P3_BROWSER_PROOF`) | Desatualizadas pela UI: a tarefa abre no painel de detalhes, sem `#task-planned`, e o Financeiro lista lançamentos fora do resumo. Entram pela sessão em cookie (#196, PR5); `task-labels` e `statistics` ainda fixam o Brave do macOS |
 
 **Resolvido em 2026-11-16** (branch `fix/security-and-ui-conventions`): regras de [ESLint](frontend/design-tokens.md#cores-só-tokens-semânticos); migração de
 todos os `<button>`, `<input>`, `<select>`, `<label>` e `<table>` crus para shadcn (restam só as duas exceções

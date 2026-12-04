@@ -2,14 +2,14 @@ import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { login } from "./helpers";
+import { apiSession } from "./global-setup";
 
 test("conclusão anima o check em 120ms e respeita movimento reduzido", async ({ page, request }) => {
-  const token = process.env.E2E_TOKEN!;
-  const { userId } = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
+  const { userId, headers } = apiSession();
   const title = `Movimento ${Date.now()}`;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Recife" }).format(new Date());
   const response = await request.post(`${process.env.E2E_API_BASE_URL ?? "http://localhost:8080"}/task/user/${userId}`, {
-    headers: { Authorization: `Bearer ${token}`, "Idempotency-Key": randomUUID() },
+    headers: { ...headers, "Idempotency-Key": randomUUID() },
     // The create contract takes the planned day and HH:mm:ss; status is not part of it.
     data: { title, plannedDate: today, startTime: "09:00:00", priority: "MEDIUM" },
   });

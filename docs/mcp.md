@@ -136,7 +136,7 @@ histórico, mas não podem voltar a operar: uma nova autorização é necessári
 | --- | --- |
 | MCP não habilitado | O operador ainda não liberou o recurso no ambiente; login e demais integrações continuam disponíveis. |
 | Solicitação inválida/expirada/indisponível | Inicie uma nova autorização pelo cliente, no mesmo navegador que recebeu a solicitação. O prazo do consentimento é dez minutos. |
-| Sessão do Oriens expirada | Entre pelo botão da mensagem; o fluxo válido retoma sem transmitir o JWT em URL. |
+| Sessão do Oriens expirada | Entre pelo botão da mensagem; o fluxo válido retoma sem transmitir credencial em URL. |
 | Ação indisponível | Inclua o escopo na configuração do cliente e autorize novamente. |
 | Cliente conectado, mas projeto invisível | Autorize esse projeto numa nova conexão; conhecer seu ID não concede acesso. |
 | Conflito de registro ou conexão | Releia o estado/versão e revise a intenção. Não sobrescreva automaticamente. |

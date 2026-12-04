@@ -8,7 +8,7 @@ O Compose de desenvolvimento lê `.env` na raiz e repassa as opções MCP para
 o Spring. O recurso continua desligado quando `ORIENS_MCP_ENABLED` não é definido.
 A porta da API de desenvolvimento fica restrita a `127.0.0.1`.
 
-No arquivo `.env`, preserve o `JWT_SECRET` existente e configure:
+No arquivo `.env`, preserve o `JWT_SECRET` existente até o PR6 da tarefa #196 e configure:
 
 ```dotenv
 ORIENS_MCP_ENABLED=true
@@ -62,7 +62,7 @@ nunca sobrescrever automaticamente o banco atual.
 ## Configuração
 
 `ORIENS_MCP_ENABLED` é falso na ausência de configuração. Quando falso, as rotas
-reservadas MCP/OAuth não caem na autenticação JWT genérica. API normal e login
+reservadas MCP/OAuth não caem na autenticação da sessão web. API normal e login
 continuam funcionando. Quando verdadeiro, issuer, frontend, chave/salt externos
 e callbacks dos dois clientes são obrigatórios. Consulte `.env.example`.
 
@@ -98,7 +98,7 @@ incluir dados de entrada estão desligados; auditoria explícita registra metada
 
 A ponte redireciona para `/config?mcpFlow=<id opaco>`. Ela não inclui credencial e não
 aprova nada automaticamente. A tela consulta e decide o fluxo com a sessão da SPA
-(cookie de sessão e `X-XSRF-TOKEN`, ou o JWT legado com a flag desligada) e o cookie
+(cookie de sessão e `X-XSRF-TOKEN`) e o cookie
 de correlação.
 
 ## Continuação

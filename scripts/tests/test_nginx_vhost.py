@@ -101,7 +101,8 @@ class NginxVhostSecurityTest(unittest.TestCase):
             self.assertIn("JWT_SECRET: ${JWT_SECRET:?Configure JWT_SECRET no ambiente}", text, rel)
             self.assertIn("ORIENS_ATTACHMENT_SIGNING_SECRET: ${ORIENS_ATTACHMENT_SIGNING_SECRET:-}", text, rel)
             self.assertIn("ORIENS_AUTH_REGISTRATION_ENABLED: ${ORIENS_AUTH_REGISTRATION_ENABLED:-false}", text, rel)
-            self.assertIn("ORIENS_AUTH_SESSION_ENABLED: ${ORIENS_AUTH_SESSION_ENABLED:-false}", text, rel)
+            # Oriens #196 PR5: the cookie session is the only login, so the flag is gone.
+            self.assertNotIn("ORIENS_AUTH_SESSION_ENABLED", text, rel)
             self.assertNotIn("oriens_app", text, rel)
 
 

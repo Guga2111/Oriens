@@ -1,7 +1,5 @@
 package com.oriens.oriens_api.auth;
 
-import com.auth0.jwt.JWT;
-import com.auth0.jwt.algorithms.Algorithm;
 import com.oriens.oriens_api.OriensApiApplication;
 import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.entity.embeddable.UserPreferences;
@@ -46,12 +44,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 @ActiveProfiles("prod")
 @PostgresTest
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-    SessionAuthPostgresTest.JWT_PROPERTY, SessionAuthPostgresTest.ATTACHMENTS_PROPERTY,
+    SessionAuthPostgresTest.ATTACHMENTS_PROPERTY,
     "management.server.port=0", "spring.task.scheduling.enabled=false",
     "file.upload-dir=${java.io.tmpdir}/oriens-session-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-session-project",
     "file.upload-task-dir=${java.io.tmpdir}/oriens-session-tasks",
-    "oriens.auth.session-enabled=true",
     "oriens.auth.login-limit-per-ip=6", "oriens.auth.login-limit-per-email=3",
     "oriens.mcp.enabled=true", "oriens.mcp.issuer=https://oriens.example.invalid",
     "oriens.mcp.frontend=https://oriens.example.invalid",
@@ -60,7 +57,6 @@ import static org.assertj.core.api.Assertions.assertThat;
     "oriens.mcp.codex-redirects=http://127.0.0.1/callback", "oriens.mcp.claude-redirects=http://localhost:8765/callback"
 })
 class SessionAuthPostgresTest {
-    static final String JWT_PROPERTY = "JWT_SECRET=synthetic-session-test-jwt-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789";
     static final String ATTACHMENTS_PROPERTY = "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-session-attachment-0123456789-abcdefghijklmnop";
     static final String SESSION = "__Host-ORIENS_SESSION";
     static final String XSRF = "__Host-XSRF-TOKEN";
@@ -76,7 +72,6 @@ class SessionAuthPostgresTest {
     @Autowired BCryptPasswordEncoder encoder;
     @Autowired WebSessions sessions;
     @Autowired McpProperties mcp;
-    @Autowired Algorithm jwtAlgorithm;
     @Autowired Environment environment;
 
     private final HttpClient http = HttpClient.newHttpClient();
@@ -176,7 +171,7 @@ class SessionAuthPostgresTest {
     }
 
     @Test
-    void cookieMutationsNeedTheCsrfHeaderWhileBearerRequestsDoNot() throws Exception {
+    void cookieMutationsNeedTheCsrfHeaderAndTheJwtLoginIsGone() throws Exception {
         User owner = user(UserRole.USER);
         Browser browser = loggedIn(owner);
         String phone = "{\"phoneNumber\":\"+5581999990000\"}";
@@ -186,11 +181,14 @@ class SessionAuthPostgresTest {
         assertThat(forged.body()).contains("\"code\":\"FORBIDDEN\"");
         assertThat(browser.send("PATCH", "/user/" + owner.getId(), phone, true).statusCode()).isEqualTo(200);
 
+        // PR5 cutover: a Bearer header authenticates nothing and the token login no longer exists.
         var bearer = http.send(HttpRequest.newBuilder(uri("/user/" + owner.getId()))
-                .header("Authorization", bearer(owner)).header("Content-Type", "application/json")
-                .method("PATCH", HttpRequest.BodyPublishers.ofString(phone)).build(),
+                .header("Authorization", "Bearer eyJhbGciOiJIUzUxMiJ9.e30.synthetic").GET().build(),
             HttpResponse.BodyHandlers.ofString());
-        assertThat(bearer.statusCode()).isEqualTo(200);
+        assertThat(bearer.statusCode()).isEqualTo(401);
+        var tokenLogin = browser.send("POST", "/authenticate", credentials(owner, PASSWORD), true);
+        assertThat(tokenLogin.statusCode()).isNotEqualTo(200);
+        assertThat(tokenLogin.headers().firstValue("Authorization")).isEmpty();
     }
 
     @Test
@@ -346,8 +344,9 @@ class SessionAuthPostgresTest {
 
     /** A second, independent instance on the same database, configured from the command line like production. */
     private String[] restartArguments() {
-        List<String> arguments = new ArrayList<>(List.of("--" + JWT_PROPERTY, "--" + ATTACHMENTS_PROPERTY, "--server.port=0",
-            "--management.server.port=0", "--spring.task.scheduling.enabled=false", "--oriens.auth.session-enabled=true"));
+        // No JWT_SECRET: after the cutover the API starts without it (PR6 drops the attachment fallback).
+        List<String> arguments = new ArrayList<>(List.of("--" + ATTACHMENTS_PROPERTY, "--server.port=0",
+            "--management.server.port=0", "--spring.task.scheduling.enabled=false"));
         for (String name : List.of("spring.datasource.url", "spring.datasource.username", "spring.datasource.password",
                 "file.upload-dir", "file.upload-project-dir", "file.upload-task-dir")) {
             arguments.add("--" + name + "=" + environment.getProperty(name));
@@ -462,11 +461,6 @@ class SessionAuthPostgresTest {
     private static void awayFromMinuteBoundary() throws InterruptedException {
         long second = Instant.now().getEpochSecond() % 60;
         if (second > 45) Thread.sleep((61 - second) * 1000);
-    }
-
-    private String bearer(User user) {
-        return "Bearer " + JWT.create().withSubject(user.getEmail()).withClaim("role", user.getRole().name())
-            .withExpiresAt(new Date(System.currentTimeMillis() + 60_000)).sign(jwtAlgorithm);
     }
 
     private URI uri(String path) {

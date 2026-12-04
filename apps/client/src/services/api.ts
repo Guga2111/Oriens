@@ -2,8 +2,6 @@ import { DashboardData } from '@/types/statistics';
 import axios from 'axios';
 import { assertWorkIdentity } from '@/lib/work-identity';
 import { needsCsrf, readCsrfToken } from '@/features/auth/csrf';
-import { authMode } from '@/features/auth/session';
-import { legacyToken } from '@/features/auth/legacyJwt';
 
 const apiClient = axios.create({
     baseURL: import.meta.env.VITE_API_BASE_URL,
@@ -12,9 +10,6 @@ const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use((config) => {
-    // Bearer only while the API runs with sessions off; the cookie mode never sends one (removed in PR5).
-    const token = authMode() === 'legacy' ? legacyToken() : null;
-    if (token) config.headers.set('Authorization', `Bearer ${token}`);
     if (needsCsrf(config.method)) {
         const csrf = readCsrfToken();
         if (csrf) config.headers.set('X-XSRF-TOKEN', csrf);

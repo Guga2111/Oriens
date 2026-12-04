@@ -11,7 +11,6 @@ const { chromium }=require('@playwright/test');
 const mode=process.argv.includes('--before')?'before':'after';
 const out=resolve(root,'.taste-skill/p4',mode);await mkdir(out,{recursive:true});
 const userId=7;
-const token='synthetic.'+Buffer.from(JSON.stringify({userId,username:'Conta sintética',sub:'fixture@example.invalid',exp:4102444800,role:'USER'})).toString('base64url')+'.signature';
 const failures=[];
 const server=createServer(async(req,res)=>{
  try {
@@ -19,7 +18,9 @@ const server=createServer(async(req,res)=>{
   if(url.pathname.startsWith('/api/')) {
    const path=url.pathname.slice(4);
    let data=[];
-   if(path.startsWith('/user/'))data={id:userId,name:'Conta sintética',profileImageUrl:null,phoneNumber:null};
+   if(path==='/auth/me')data={id:userId,name:'Conta sintética',email:'fixture@example.invalid',role:'USER'};
+   else if(path==='/auth/csrf')data={registrationEnabled:false};
+   else if(path.startsWith('/user/'))data={id:userId,name:'Conta sintética',profileImageUrl:null,phoneNumber:null};
    else if(path.includes('/preferences'))data={theme:'light',sound:false,notifications:false};
    else if(path.endsWith('/connections'))data={items:[],page:0,pageSize:20,totalElements:0,hasNext:false};
    else if(path.includes('/setup'))data={client:url.searchParams.get('client'),resource:'https://api.oriens.test/mcp',issuer:'https://api.oriens.test',clientId:url.searchParams.get('client')==='codex'?'oriens-codex':'oriens-claude-code',redirectUris:[url.searchParams.get('client')==='codex'?'http://127.0.0.1/callback':'http://localhost:8765/callback'],scopes:['mcp:context','offline_access','projects:read','tasks:read','tasks:create','finance:read'],auditRetentionDays:90};
@@ -27,7 +28,7 @@ const server=createServer(async(req,res)=>{
   }
   const file=url.pathname.startsWith('/assets/')?resolve(root,'dist','.'+url.pathname):resolve(root,'dist/index.html');
   let bytes=await readFile(file);
-  if(extname(file)==='.html')bytes=Buffer.from(bytes.toString().replace('<head>','<head><script>localStorage.setItem("authToken",'+JSON.stringify(token)+');localStorage.setItem("oriens-theme","light");</script>'));
+  if(extname(file)==='.html')bytes=Buffer.from(bytes.toString().replace('<head>','<head><script>localStorage.setItem("oriens-theme","light");</script>'));
   res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2'}[extname(file)]||'application/octet-stream')});res.end(bytes);
  }catch(error){res.writeHead(500);res.end('Fixture failure');failures.push(String(error));}
 });

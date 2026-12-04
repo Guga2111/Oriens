@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { login } from "./helpers";
-import { registerTestAccount, sessionsEnabled } from "./global-setup";
+import { registerTestAccount } from "./global-setup";
 
 // ADR 018 / #196: the SPA signs in by an HttpOnly session cookie with CSRF, and keeps no token.
 const API_BASE_URL = process.env.E2E_API_BASE_URL ?? "http://localhost:8080";
@@ -18,11 +18,7 @@ async function scriptVisibleSecrets(page: Page) {
   }));
 }
 
-test.describe("sessão por cookie (session-enabled=true)", () => {
-  test.beforeAll(async () => {
-    test.skip(!(await sessionsEnabled()), "API com oriens.auth.session-enabled=false");
-  });
-
+test.describe("sessão por cookie", () => {
   test("entra por cookie HttpOnly, apaga o token residual e não expõe credencial ao script", async ({ page, context }) => {
     await page.addInitScript(() => {
       if (!sessionStorage.getItem("seeded")) {
@@ -60,7 +56,9 @@ test.describe("sessão por cookie (session-enabled=true)", () => {
   });
 
   test("sair encerra a sessão no servidor, não só na aba", async ({ page, context, request }) => {
-    await login(page);
+    // Logout ends every session of the account (ADR 018), so it must not sign out the shared E2E account
+    // that the tests running in parallel use.
+    await login(page, await registerTestAccount());
     const session = (await context.cookies()).find((cookie) => isSession(cookie.name))!;
 
     await page.getByRole("button", { name: "Menu da conta" }).click();
@@ -136,19 +134,5 @@ test.describe("sessão por cookie (session-enabled=true)", () => {
     });
     expect(token.status()).toBe(200);
     expect((await token.json()).access_token).toBeTruthy();
-  });
-});
-
-test.describe("JWT legado (session-enabled=false)", () => {
-  test.beforeAll(async () => {
-    test.skip(await sessionsEnabled(), "API com oriens.auth.session-enabled=true");
-  });
-
-  test("detecta a flag desligada por /auth/csrf e entra pelo token legado", async ({ page }) => {
-    const probe = page.waitForResponse((response) => response.url().endsWith("/auth/csrf"));
-    await page.goto("/auth");
-    expect([401, 404]).toContain((await probe).status());
-    await login(page, await registerTestAccount());
-    expect(await page.evaluate(() => localStorage.getItem("authToken"))).toMatch(/^ey/);
   });
 });

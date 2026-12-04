@@ -12,7 +12,7 @@ A decisão 13 do padrão SaaS pede Keycloak como provedor OpenID Connect. O Orie
 tem login próprio: `/authenticate` valida a senha com BCrypt e devolve um JWT
 HS512 com validade de 16 horas, que o cliente guarda em `localStorage`
 ([`AuthContext`](../../apps/client/src/context/AuthContext.tsx)). Detalhes em
-[Sessão e JWT](../conventions/backend/security.md#sessão-e-jwt). O MCP tem um
+[Sessão](../conventions/backend/security.md#sessão). O MCP tem um
 servidor OAuth próprio ([ADR 004](004-mcp-oauth.md)). A fase 1 da migração não
 muda o comportamento do produto.
 

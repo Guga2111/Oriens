@@ -14,8 +14,8 @@ import java.sql.Timestamp;
 import java.time.*;
 import java.util.*;
 
-/** Browser proof uses only an opaque HttpOnly cookie plus the existing explicit JWT header.
- * The cookie is correlation, never authentication, and cannot approve or retrieve a code by itself. */
+/** Browser proof uses an opaque HttpOnly cookie plus the web session (ADR 018) with its CSRF token.
+ * The flow cookie is correlation, never authentication, and cannot approve or retrieve a code by itself. */
 public class McpFlows {
     public static final String COOKIE="oriens_mcp_browser";
     private final JdbcTemplate db;private final McpProperties props;private final McpAuthorizations auth;
@@ -55,13 +55,14 @@ public class McpFlows {
         db.update("insert into mcp_authorization_flows(id,browser_hash,encrypted_request,expires_at) values(?,?,?,?)",id,McpAuthorizations.hash(browser),value,Timestamp.from(clock.instant().plusSeconds(600)));
         return id;
     }
-    private Map<String,Object> locked(long owner,UUID id,HttpServletRequest request) {
-        var rows=db.queryForList("select * from mcp_authorization_flows where id=? for update",id);
+    /** The open flow of this browser; the caller's session picks the account. Reading it never writes. */
+    private Map<String,Object> open(long owner,UUID id,HttpServletRequest request,boolean lock) {
+        var rows=db.queryForList(lock?"select * from mcp_authorization_flows where id=? for update":"select * from mcp_authorization_flows where id=?",id);
         if(rows.isEmpty())throw McpStore.missing();var row=rows.get(0);
         if(!McpAuthorizations.hash(cookie(request,id)).equals(row.get("browser_hash")) || row.get("completed_at")!=null
                 || !clock.instant().isBefore(((Timestamp)row.get("expires_at")).toInstant()))throw McpStore.missing();
         if(row.get("user_id")!=null && ((Number)row.get("user_id")).longValue()!=owner)throw McpStore.missing();
-        db.update("update mcp_authorization_flows set user_id=? where id=?",owner,id);return row;
+        return row;
     }
     private Request data(Map<String,Object> row) {
         try{return json.readValue(auth.reveal((String)row.get("encrypted_request")),Request.class);}
@@ -72,16 +73,17 @@ public class McpFlows {
         if (client == null) throw McpStore.missing();
         return client;
     }
-    @Transactional(timeout=10)
+    @Transactional(readOnly=true,timeout=10)
     public Summary summary(long owner,UUID id,HttpServletRequest request) {
-        var row=locked(owner,id,request);var r=data(row);
+        var row=open(owner,id,request,false);var r=data(row);
         return new Summary(id,((Number)row.get("version")).longValue(),r.client,registeredClient(r).getClientName(),r.scopes,((Timestamp)row.get("expires_at")).toInstant());
     }
     @Transactional(timeout=10)
     public Map<String,String> decide(long owner,UUID id,Decision decision,HttpServletRequest request) {
-        // Authorization is a header, not a cookie. Require the known frontend Origin as an additional CSRF boundary.
+        // The session cookie already passed the CSRF token check; the known frontend Origin is a second boundary.
         if(!props.frontend().toString().replaceAll("/$", "").equals(request.getHeader("Origin")))throw McpStore.denied();
-        var row=locked(owner,id,request);var r=data(row);
+        var row=open(owner,id,request,true);var r=data(row);
+        db.update("update mcp_authorization_flows set user_id=? where id=?",owner,id);
         registeredClient(r);
         if(decision.version==null)throw new com.oriens.oriens_api.exception.WorkDomainException("PRECONDITION_REQUIRED","version","Informe a versão do fluxo.");
         if(decision.version<0||decision.version!=((Number)row.get("version")).longValue())throw new com.oriens.oriens_api.exception.WorkDomainException("VERSION_CONFLICT","version","A solicitação mudou.");

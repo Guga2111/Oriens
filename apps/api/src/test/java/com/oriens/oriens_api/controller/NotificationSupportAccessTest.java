@@ -1,8 +1,7 @@
 package com.oriens.oriens_api.controller;
 
+import com.oriens.oriens_api.support.SignedIn;
 import com.oriens.oriens_api.support.PostgresTest;
-import com.auth0.jwt.JWT;
-import com.auth0.jwt.algorithms.Algorithm;
 import com.oriens.oriens_api.entity.Notification;
 import com.oriens.oriens_api.entity.SupportTicket;
 import com.oriens.oriens_api.entity.User;
@@ -32,10 +31,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Real JWT filter, method security and exception advice over H2: ownership is 404, missing role is 403. */
+/** Real security chain, method security and exception advice: ownership is 404, missing role is 403. */
 @PostgresTest
 @SpringBootTest(properties = {
-    "JWT_SECRET=synthetic-access-test-only-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789",
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
     "file.upload-dir=${java.io.tmpdir}/oriens-access-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-access-project"
@@ -47,7 +45,6 @@ class NotificationSupportAccessTest {
     @MockitoBean FileStorageService profileFiles;
 
     @Autowired MockMvc mvc;
-    @Autowired Algorithm jwtAlgorithm;
     @Autowired UserRepository users;
     @Autowired NotificationRepository notifications;
     @Autowired SupportTicketRepository tickets;
@@ -201,9 +198,7 @@ class NotificationSupportAccessTest {
     }
 
     private RequestBuilder as(MockHttpServletRequestBuilder request, User who) {
-        String token = JWT.create().withSubject(who.getEmail()).withClaim("role", who.getRole().name())
-            .withExpiresAt(new Date(System.currentTimeMillis() + 60_000)).sign(jwtAlgorithm);
-        return request.header("Authorization", "Bearer " + token);
+        return request.with(SignedIn.as(who));
     }
 
     private User user(UserRole role) {

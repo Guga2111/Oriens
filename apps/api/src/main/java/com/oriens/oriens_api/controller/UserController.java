@@ -14,7 +14,6 @@ import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -37,14 +36,14 @@ public class UserController {
     private final FileStorageService fileStorageService;
     private final WorkOwner owner;
     private final boolean registrationEnabled;
-    private final ObjectProvider<WebSessions> webSessions;
+    private final WebSessions webSessions;
 
     public UserController(
             UserServiceImpl userService,
             FileStorageService fileStorageService,
             WorkOwner owner,
             @Value("${oriens.auth.registration-enabled:true}") boolean registrationEnabled,
-            ObjectProvider<WebSessions> webSessions) {
+            WebSessions webSessions) {
         this.userService = userService;
         this.fileStorageService = fileStorageService;
         this.owner = owner;
@@ -136,7 +135,7 @@ public class UserController {
                                             HttpServletRequest request, HttpServletResponse response) {
         userService.deleteUser(owner.matching(auth, id));
         // The service already removed every session row of the account; this also expires the caller's cookie.
-        webSessions.ifAvailable(sessions -> sessions.endCurrent(request, response));
+        webSessions.endCurrent(request, response);
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 

@@ -39,9 +39,9 @@ class McpP2PostgresTest extends McpPostgresTest {
     Task task(Project p,String title) {return work.createTask(owner,new CreateTask(title,null,p==null?null:p.getId(),p==null?null:current(p).getVersion(),null,null,null,null,null,null,null,null));}
     Grant grant(Set<String> scopes,Set<Long> ids,boolean standalone)throws Exception {
         var f=begin(scopes,"oriens-codex");
-        mvc.perform(get("/integrations/mcp/authorization-requests/"+f.id()).header("Authorization",jwt).cookie(f.cookie())).andExpect(status().isOk());
+        mvc.perform(get("/integrations/mcp/authorization-requests/"+f.id()).with(session).cookie(f.cookie())).andExpect(status().isOk());
         var decision=fields("version",0,"approve",true,"name","P2 sintética","scopes",scopes,"allowedProjectIds",ids,"allowStandaloneTasks",standalone);
-        String redirect=body(mvc.perform(post("/integrations/mcp/authorization-requests/"+f.id()+"/decision").cookie(f.cookie()).header("Authorization",jwt)
+        String redirect=body(mvc.perform(post("/integrations/mcp/authorization-requests/"+f.id()+"/decision").cookie(f.cookie()).with(session)
             .header("Origin",properties.frontend().toString()).contentType("application/json").content(str(decision))).andExpect(status().isOk()).andReturn()).path("redirectUrl").asText();
         String code=org.springframework.web.util.UriComponentsBuilder.fromUriString(redirect).build().getQueryParams().getFirst("code");
         String bearer=exchange(f,code).path("access_token").asText();return new Grant("Bearer "+bearer,authorizations.authenticate(bearer,properties));
@@ -90,7 +90,7 @@ class McpP2PostgresTest extends McpPostgresTest {
         var fromMcp = success(grant, "create_task", intent("title", "Revisar documento",
             "description", "## Verificação\n\n- [x] Conferido\n\n```mermaid\nflowchart LR\nA --> B\n```")).path("data");
         String taskId = fromMcp.path("resourceId").asText();
-        var editor = body(mvc.perform(get("/task/" + taskId).header("Authorization", jwt)).andExpect(status().isOk()).andReturn());
+        var editor = body(mvc.perform(get("/task/" + taskId).with(session)).andExpect(status().isOk()).andReturn());
         assertThat(editor.at("/descriptionDoc/content/content/0/type").asText()).isEqualTo("heading");
         assertThat(editor.at("/descriptionDoc/content/content/1/content/0/attrs/checked").asBoolean()).isTrue();
         assertThat(editor.at("/descriptionDoc/content/content/2/attrs/language").asText()).isEqualTo("mermaid");
@@ -102,7 +102,7 @@ class McpP2PostgresTest extends McpPostgresTest {
             ]}}}
             """).deepCopy();
         ((tools.jackson.databind.node.ObjectNode) patch).put("version", editor.path("version").asLong());
-        var edited = body(mvc.perform(patch("/task/" + taskId).header("Authorization", jwt)
+        var edited = body(mvc.perform(patch("/task/" + taskId).with(session)
             .contentType("application/json").content(str(patch))).andExpect(status().isOk()).andReturn()).path("task");
         String markdown = "### Mudança no painel\n\nDado visível";
         assertThat(success(grant, "get_task", fields("taskId", taskId)).path("data").path("description").asText()).isEqualTo(markdown);
@@ -112,7 +112,7 @@ class McpP2PostgresTest extends McpPostgresTest {
 
         success(grant, "update_task", intent("taskId", taskId, "expectedVersion", edited.path("version").asLong(),
             "description", "> **Nota:** texto de atualização"));
-        var updated = body(mvc.perform(get("/task/" + taskId).header("Authorization", jwt)).andExpect(status().isOk()).andReturn());
+        var updated = body(mvc.perform(get("/task/" + taskId).with(session)).andExpect(status().isOk()).andReturn());
         assertThat(updated.at("/descriptionDoc/content/content/0/type").asText()).isEqualTo("callout");
         assertThat(updated.path("descriptionText").asText()).isEqualTo("texto de atualização");
     }
@@ -123,7 +123,7 @@ class McpP2PostgresTest extends McpPostgresTest {
         var grant = grant(FULL, Set.of(), true);
         byte[] png = Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aJk0AAAAASUVORK5CYII=");
         var uploaded = body(mvc.perform(post("/task/" + taskId + "/attachments").queryParam("kind", "image")
-            .header("Authorization", jwt).contentType("application/octet-stream").content(png)).andExpect(status().isCreated()).andReturn());
+            .with(session).contentType("application/octet-stream").content(png)).andExpect(status().isCreated()).andReturn());
         String attachmentId = uploaded.path("id").asText();
         Map<String, Object> args = fields("taskId", taskId, "attachmentId", attachmentId);
         denied(grant, "get_task_attachment", args, "NOT_FOUND");
@@ -271,10 +271,10 @@ class McpP2PostgresTest extends McpPostgresTest {
         var p=project("Replays");var g=grant(FULL,Set.of(p.getId()),true);var second=grant(FULL,Set.of(p.getId()),true);
         var create=intent("title","Uma intenção");var first=success(g,"create_task",create).path("data");
         assertThat(success(second,"create_task",create).path("data").path("resourceId")).isNotEqualTo(first.path("resourceId"));
-        var rest=body(mvc.perform(post("/task/user/"+owner).header("Authorization",jwt).header("Idempotency-Key",create.get("idempotencyKey"))
+        var rest=body(mvc.perform(post("/task/user/"+owner).with(session).header("Idempotency-Key",create.get("idempotencyKey"))
             .contentType("application/json").content("{\"title\":\"Uma intenção\"}")).andExpect(status().isCreated()).andReturn());
         assertThat(rest.path("task").path("id").asText()).isNotEqualTo(first.path("resourceId").asText());
-        mvc.perform(delete("/task/"+first.path("resourceId").asText()).header("Authorization",jwt).header("If-Match","\""+first.path("resource").path("version").asLong()+"\"")).andExpect(status().isOk());
+        mvc.perform(delete("/task/"+first.path("resourceId").asText()).with(session).header("If-Match","\""+first.path("resource").path("version").asLong()+"\"")).andExpect(status().isOk());
         denied(g,"create_task",create,"RESOURCE_GONE");
         var expiring=intent("title","Expira");success(g,"create_task",expiring);
         db.update("update creation_receipts set created_at=now()-interval '2 days',expires_at=now()-interval '1 day' where user_id=? and idempotency_key=?",owner,UUID.fromString((String)expiring.get("idempotencyKey")));
@@ -303,7 +303,7 @@ class McpP2PostgresTest extends McpPostgresTest {
         var gate=new CountDownLatch(1);var pool=Executors.newFixedThreadPool(2);
         try {
             var mcp=pool.submit(()->{gate.await();return call(g,"update_task",intent("taskId",id(t.getId()),"expectedVersion",t.getVersion(),"title","MCP"));});
-            var rest=pool.submit(()->{gate.await();return mvc.perform(patch("/task/"+t.getId()).header("Authorization",jwt).contentType("application/json")
+            var rest=pool.submit(()->{gate.await();return mvc.perform(patch("/task/"+t.getId()).with(session).contentType("application/json")
                 .content(str(fields("version",t.getVersion(),"title","REST")))).andReturn().getResponse().getStatus();});
             gate.countDown();JsonNode result=mcp.get(15,TimeUnit.SECONDS);int status=rest.get(15,TimeUnit.SECONDS);
             assertThat(result.path("ok").asBoolean()?(status==409):(status==200&&result.path("error").path("code").asText().equals("VERSION_CONFLICT"))).isTrue();
@@ -354,7 +354,7 @@ class McpP2PostgresTest extends McpPostgresTest {
         assertThat(snapshot.path("description").asText()).isEqualTo(update.get("description"));
         assertThat(store.find(g.delegated().connectionId(),false).policyRevision()).isZero();
         Task current=tasks.findById(Long.parseLong(scheduled.path("resourceId").asText())).orElseThrow();
-        mvc.perform(delete("/task/"+current.getId()).header("Authorization",jwt).header("If-Match","\""+current.getVersion()+"\"")
+        mvc.perform(delete("/task/"+current.getId()).with(session).header("If-Match","\""+current.getVersion()+"\"")
             .header("X-Project-Version",current(p).getVersion())).andExpect(status().isOk());
         denied(g,"update_task",update,"RESOURCE_GONE");
     }
@@ -377,7 +377,7 @@ class McpP2PostgresTest extends McpPostgresTest {
         var expected=Set.of("Dentro","Cruza o início","Cruza o fim","Invertida","Só planejada","Só prazo","Sem data");
         String window="startDate=2026-11-10&endDate=2026-11-20";
 
-        JsonNode rest=body(mvc.perform(get("/project/"+p.getId()+"/board?"+window).header("Authorization",jwt)).andExpect(status().isOk()).andReturn());
+        JsonNode rest=body(mvc.perform(get("/project/"+p.getId()+"/board?"+window).with(session)).andExpect(status().isOk()).andReturn());
         assertThat(rest.path("filtered").asBoolean()).isTrue();
         assertThat(rest.path("total").path("totalTasks").asInt()).isEqualTo(10);
         assertThat(rest.path("visible").path("totalTasks").asInt()).isEqualTo(7);
@@ -394,8 +394,8 @@ class McpP2PostgresTest extends McpPostgresTest {
 
         for(String invalid:List.of("startDate=2026-11-10","endDate=2026-11-20","startDate=2026-11-20&endDate=2026-11-10",
                 "startDate=2026-01-01&endDate=2027-01-02","startDate=2026-11-10&endDate=amanha"))
-            mvc.perform(get("/project/"+p.getId()+"/board?"+invalid).header("Authorization",jwt)).andExpect(status().isBadRequest());
-        mvc.perform(get("/project/"+p.getId()+"/board?"+window).header("Authorization",otherJwt)).andExpect(status().isNotFound());
+            mvc.perform(get("/project/"+p.getId()+"/board?"+invalid).with(session)).andExpect(status().isBadRequest());
+        mvc.perform(get("/project/"+p.getId()+"/board?"+window).with(otherSession)).andExpect(status().isNotFound());
         denied(g,"get_board",fields("projectId",id(p.getId()),"startDate","2026-11-10"),"INVALID_REQUEST");
         denied(g,"get_board",fields("projectId",id(p.getId()),"startDate","2026-11-20","endDate","2026-11-10"),"INVALID_REQUEST");
         denied(g,"get_board",fields("projectId",id(p.getId()),"startDate","2026-01-01","endDate","2027-01-02"),"INVALID_REQUEST");

@@ -35,7 +35,7 @@ a 18 (D7) fica na fase 3.
    heartbeat avisada pelo Healthchecks.io (VPS, Docker, rede ou Grafana fora).
 2. Confirme por fora: `curl -sI https://oriens.luisgosampaio.com/` (200 da SPA) e
    `curl -s -o /dev/null -w '%{http_code}' https://oriens.luisgosampaio.com/api/habits/user/1`
-   (401: o filtro de autenticação recusa a chamada sem token antes do controller,
+   (401: o filtro da sessão recusa a chamada sem cookie antes do controller,
    então o 401 prova que Nginx e API respondem).
 3. Na VPS: `docker ps --filter name=oriens-api`, `docker logs --tail 200 oriens-api`
    e `df -h / /opt`. No Grafana: painel `oriens-api` e Loki `{container="oriens-api"}`.
@@ -51,9 +51,9 @@ não se aplicam: o Oriens não tem nenhum dos dois. Ele avisa o CEO no Telegram 
 resultado. Qualquer correção ou versão nova espera a aprovação do CEO no
 environment `production`.
 
-Reversão: siga [Falha e rollback](guides/deploy.md#falha-e-rollback). Aponte
-`oriens-api:latest` para o SHA anterior validado e recrie só `api` com o `.env`
-compatível. Com migração incompatível, mantenha a manutenção e corrija para frente.
+Reversão: siga [Falha e rollback](guides/deploy.md#falha-e-rollback). Aponte `oriens-api:latest` para o SHA anterior
+validado e recrie só `api` com o `.env` compatível. Com migração incompatível, mantenha a manutenção e corrija para frente.
+Antes do PR5 da tarefa #196 o login era JWT: o `JWT_SECRET` fica no `.env` até o PR6, e a volta pede novo login (ADR 018).
 
 ## Limpeza de imagens da VPS
 
@@ -116,8 +116,8 @@ temporária, numa rede sem notificações externas.
    PostgreSQL 17 vazio (sem `public`, ou com ele removido): `age -d -i CHAVE oriens.dump.age |
    pg_restore --single-transaction --exit-on-error --no-owner --no-acl -d ALVO`. O dump não leva
    grants (`--no-acl`): reaplique `ops/backup/reader-role.sql` e não conceda nada a `anon` ou
-   `authenticated`, porque o Oriens não usa a API REST do Supabase. As tabelas de tokens vêm
-   vazias: reautorize as conexões MCP. Uploads: `age -d` e `tar -x` numa pasta temporária.
+   `authenticated`, porque o Oriens não usa a API REST do Supabase. As tabelas de tokens e sessões
+   vêm vazias: reautorize as conexões MCP; todos entram de novo. Uploads: `age -d` e `tar -x` numa pasta temporária.
 3. Suba a API do mesmo SHA apontando para o banco e os uploads restaurados. Valide
    login de teste, quadro, finanças e o download de um anexo.
 4. Registre na tarefa: data, origem do backup, duração de cada passo e resultado.

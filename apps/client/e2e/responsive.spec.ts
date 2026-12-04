@@ -4,6 +4,7 @@ import { Buffer } from "node:buffer";
 import { expect, test } from "@playwright/test";
 import { format } from "date-fns";
 import { login } from "./helpers";
+import { apiSession } from "./global-setup";
 
 // Asserts de responsividade do projeto mobile (SPEC §15 P0.0 e P2.0).
 // Passam a valer como testes normais a partir do P0.2 (PR 1.2) e recebem os
@@ -12,22 +13,13 @@ import { login } from "./helpers";
 
 const API_BASE_URL = process.env.E2E_API_BASE_URL ?? "http://localhost:8080";
 
-function userIdFromToken(token: string): number {
-  const payload = JSON.parse(
-    Buffer.from(token.split(".")[1], "base64url").toString("utf8")
-  );
-  return payload.userId as number;
-}
-
 async function seedTask(title: string): Promise<void> {
-  const token = process.env.E2E_TOKEN;
-  if (!token) throw new Error("E2E_TOKEN ausente — globalSetup não rodou?");
-  const userId = userIdFromToken(token);
+  const { userId, headers } = apiSession();
 
   const response = await fetch(`${API_BASE_URL}/task/user/${userId}`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${token}`,
+      ...headers,
       "Content-Type": "application/json",
       "Idempotency-Key": randomUUID(),
     },
@@ -44,14 +36,12 @@ async function seedTask(title: string): Promise<void> {
 }
 
 async function seedProject(title: string): Promise<void> {
-  const token = process.env.E2E_TOKEN;
-  if (!token) throw new Error("E2E_TOKEN ausente — globalSetup não rodou?");
-  const userId = userIdFromToken(token);
+  const { userId, headers } = apiSession();
 
   const response = await fetch(`${API_BASE_URL}/project/user/${userId}`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${token}`,
+      ...headers,
       "Content-Type": "application/json",
       "Idempotency-Key": randomUUID(),
     },

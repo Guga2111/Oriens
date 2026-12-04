@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import api from '@/services/api';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { readCsrfToken } from '@/features/auth/csrf';
-import { currentSessionGeneration, setAuthMode } from '@/features/auth/session';
+import { currentSessionGeneration } from '@/features/auth/session';
 import SignLoginPage from '@/pages/SignLoginPage';
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
@@ -18,7 +18,7 @@ type Reply = { status: number; data?: unknown; headers?: Record<string, string> 
 type Route = (config: InternalAxiosRequestConfig) => Reply;
 const sent: InternalAxiosRequestConfig[] = [];
 const claims = btoa(JSON.stringify({ sub: user.email, userId: 7, username: user.name, role: 'USER', exp: 4102444800 }));
-/** Unsigned token with the claims the legacy mode decodes; the client never verifies the signature. */
+/** Token an older version kept in localStorage; the cookie session never reads or sends it. */
 const legacyJwt = `eyJhbGciOiJub25lIn0.${claims.replace(/=+$/, '')}.legado`;
 const originalAdapter = api.defaults.adapter;
 const originalLocation = window.location;
@@ -79,7 +79,6 @@ describe('CSRF', () => {
     serve({ 'GET /a': () => ({ status: 200 }), 'POST /b': () => ({ status: 200 }) });
     setCookie('XSRF-TOKEN=token-csrf');
     window.localStorage.setItem('authToken', 'jwt-antigo');
-    setAuthMode('cookie');
     await api.get('/a');
     await api.post('/b', {});
     const [read, write] = sent;
@@ -91,7 +90,7 @@ describe('CSRF', () => {
 });
 
 describe('AuthProvider', () => {
-  it('sonda o CSRF sem Authorization, apaga o token residual e restaura o usuário por /auth/me', async () => {
+  it('pede o CSRF sem Authorization, apaga o token residual e restaura o usuário por /auth/me', async () => {
     serve({ 'GET /auth/csrf': () => ({ status: 200, data: { registrationEnabled: false } }), 'GET /auth/me': () => ({ status: 200, data: user }) });
     window.localStorage.setItem('authToken', legacyJwt);
     renderAuth();
@@ -101,24 +100,23 @@ describe('AuthProvider', () => {
     expect(Object.keys(window.localStorage)).toEqual([]);
   });
 
-  it.each([401, 404])('usa o JWT legado quando /auth/csrf responde %i (flag desligada)', async (probe) => {
+  it('entra só pela sessão, sem o /authenticate antigo, mesmo quando /auth/csrf falhou antes', async () => {
     serve({
-      'GET /auth/csrf': () => ({ status: probe }),
-      'POST /authenticate': () => ({ status: 200, headers: { authorization: `Bearer ${legacyJwt}` } }),
-      'GET /user/7': () => ({ status: 200, data: { profileImageUrl: null, phoneNumber: null } }),
+      'GET /auth/csrf': () => ({ status: 404 }),
+      'POST /auth/login': () => ({ status: 401 }),
     });
+    window.localStorage.setItem('authToken', legacyJwt);
     renderAuth(<SignLoginPage />);
-    expect(await screen.findByRole('tab', { name: 'Registrar' })).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText('E-mail'), 'fixture@example.invalid');
+    await userEvent.type(await screen.findByLabelText('E-mail'), 'fixture@example.invalid');
     await userEvent.type(screen.getByLabelText('Senha'), 'certa');
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
-    await waitFor(() => expect(sent[sent.length - 1]?.url).toBe('/user/7'));
-    expect(sent[sent.length - 1]?.headers.get('Authorization')).toBe(`Bearer ${legacyJwt}`);
-    expect(window.localStorage.getItem('authToken')).toBe(legacyJwt);
-    expect(sent.some((config) => config.url?.startsWith('/auth/login'))).toBe(false);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível entrar agora');
+    expect(sent.map((config) => config.url)).toEqual(['/auth/csrf', '/auth/csrf']);
+    expect(sent.every((config) => config.headers.get('Authorization') === undefined)).toBe(true);
+    expect(window.localStorage.getItem('authToken')).toBeNull();
   });
 
-  it.each([500, 503, 'rede'] as const)('falha fechado quando a sonda recebe %s, sem cair no modo legado', async (failure) => {
+  it.each([500, 503, 'rede'] as const)('falha fechado quando /auth/csrf recebe %s, sem enviar o token antigo', async (failure) => {
     serve({ 'GET /auth/csrf': () => (failure === 'rede' ? { status: 0 } : { status: failure }) });
     window.localStorage.setItem('authToken', legacyJwt);
     renderAuth();

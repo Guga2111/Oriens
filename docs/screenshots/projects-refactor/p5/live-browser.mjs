@@ -1,4 +1,4 @@
-// Called by WorkApiPostgresTest. All work requests reach its real HTTP/JWT/JPA/PostgreSQL stack.
+// Called by WorkApiPostgresTest. All work requests reach its real HTTP/session/JPA/PostgreSQL stack.
 import { chromium } from '../../../../apps/client/node_modules/playwright/index.mjs';
 import assert from 'node:assert/strict';
 const [base, projectId, taskId, standaloneId] = process.argv.slice(2);
@@ -45,5 +45,5 @@ try {
  await page.waitForFunction(id => document.querySelector(`#task-row-${id} [role="checkbox"]`)?.getAttribute('aria-checked') === 'false', taskId);
  const standalone=page.locator(`#task-row-${standaloneId}`);await standalone.waitFor();
  const finish=response(`/task/${standaloneId}`);await standalone.getByRole('checkbox').click();assert.equal((await finish).status(),200);
- console.log('PASS P5 live: board planning → Today same ID → description/completion → board → reopen → Today; standalone; keyboard timeline; real HTTP/JWT/PostgreSQL.');
+ console.log('PASS P5 live: board planning → Today same ID → description/completion → board → reopen → Today; standalone; keyboard timeline; real HTTP/session/PostgreSQL.');
 } finally { await browser.close(); }

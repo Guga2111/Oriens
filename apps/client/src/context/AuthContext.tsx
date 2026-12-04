@@ -1,7 +1,7 @@
 import { createContext, useState, useEffect, useContext, useCallback, ReactNode } from 'react';
 import { toast } from 'sonner';
 import { queryClient } from '@/lib/query-client';
-import { authService, currentUser, probeAuth, watchSessionExpiry, type AuthUser } from '@/features/auth/authService';
+import { authService, currentUser, loadCsrf, watchSessionExpiry, type AuthUser } from '@/features/auth/authService';
 import { nextSessionGeneration } from '@/features/auth/session';
 
 interface AuthContextType {
@@ -50,14 +50,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
     let active = true;
     const bootstrap = async () => {
       try {
-        // Decides the mode and sets the CSRF cookie before the first mutation, the login included.
-        const { registrationEnabled } = await probeAuth();
+        // Sets the CSRF cookie before the first mutation, the login included.
+        const { registrationEnabled } = await loadCsrf();
         const signedIn = await currentUser();
         if (!active) return;
         setRegistrationEnabled(registrationEnabled);
         if (signedIn) enter(signedIn);
       } catch {
-        // Fail closed: with the API out of reach no one is signed in, and the login probes again.
+        // Fail closed: with the API out of reach no one is signed in, and the login asks for the CSRF cookie again.
       } finally {
         if (active) setIsLoading(false);
       }
@@ -69,17 +69,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [enter]);
 
   // A 401 means the server already ended this session: forget the user, and the route guard sends to /auth.
-  useEffect(() => watchSessionExpiry(() => {
-    authService.forget();
-    enter(null);
-  }), [enter]);
+  useEffect(() => watchSessionExpiry(() => enter(null)), [enter]);
 
   const login = useCallback(async (email: string, password: string) => {
     enter(await authService.login(email, password));
   }, [enter]);
 
   const leave = useCallback(() => {
-    authService.forget();
     enter(null);
     localStorage.removeItem('oriens-user-preferences');
     localStorage.setItem('oriens-theme', 'light');

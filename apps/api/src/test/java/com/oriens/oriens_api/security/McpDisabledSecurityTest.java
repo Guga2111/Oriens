@@ -1,43 +1,36 @@
 package com.oriens.oriens_api.security;
 
-import com.auth0.jwt.JWT;
-import com.auth0.jwt.algorithms.Algorithm;
 import com.oriens.oriens_api.mcp.McpSecurity;
-import com.oriens.oriens_api.security.manager.CustomAuthManager;
-import com.oriens.oriens_api.service.UserServiceImpl;
+import com.oriens.oriens_api.support.WebSessionStubs;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.web.servlet.ResultMatcher;
 import org.springframework.web.bind.annotation.*;
-import java.time.Instant;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
+import static com.oriens.oriens_api.support.SignedIn.as;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(controllers=McpDisabledSecurityTest.Probe.class,properties={
- "JWT_SECRET=synthetic-disabled-mcp-test-only-0123456789-abcdefghijklmnopqrstuvwxyz",
  "oriens.mcp.enabled=false"})
-@Import({McpDisabledSecurityTest.Probe.class,SecurityConfig.class,JwtConfiguration.class,McpSecurity.class,com.oriens.oriens_api.CorsConfig.class})
+@Import({McpDisabledSecurityTest.Probe.class,SecurityConfig.class,WebSessionStubs.class,McpSecurity.class,com.oriens.oriens_api.CorsConfig.class})
 class McpDisabledSecurityTest {
  @RestController static class Probe {
   @GetMapping("/ordinary-proof") String ordinary(){return "ok";}
   @GetMapping("/mcp") String reserved(){return "unreachable";}
  }
- @MockitoBean CustomAuthManager manager;@MockitoBean UserServiceImpl users;
- @Autowired MockMvc mvc;@Autowired Algorithm algorithm;
- @Test void disabledMcpNeverFallsThroughToJwtRestAndNeedsNoMcpSecret()throws Exception{
-  String jwt="Bearer "+JWT.create().withSubject("synthetic@example.invalid").withClaim("role","USER").withExpiresAt(Instant.now().plusSeconds(60)).sign(algorithm);
-  mvc.perform(get("/ordinary-proof").header("Authorization",jwt)).andExpect(status().isOk());
+ @Autowired MockMvc mvc;
+ static final RequestPostProcessor SIGNED_IN=as("synthetic@example.invalid","USER");
+ @Test void disabledMcpNeverFallsThroughToTheWebChainAndNeedsNoMcpSecret()throws Exception{
+  mvc.perform(get("/ordinary-proof").with(SIGNED_IN)).andExpect(status().isOk());
   mvc.perform(get("/ordinary-proof")).andExpect(status().isUnauthorized());
-  mvc.perform(get("/mcp").header("Authorization",jwt)).andExpect(status().isNotFound());
-  mvc.perform(get("/oauth2/authorize").header("Authorization",jwt)).andExpect(status().isNotFound());
-  mvc.perform(get("/integrations/mcp/connections").header("Authorization",jwt)).andExpect(status().isNotFound());
+  // The web session never reaches the protocol chains (SessionAuthPostgresTest), so they are probed without it.
+  mvc.perform(get("/mcp")).andExpect(status().isNotFound());
+  mvc.perform(get("/oauth2/authorize")).andExpect(status().isNotFound());
+  mvc.perform(get("/integrations/mcp/connections")).andExpect(status().isNotFound());
  }
  static ResultMatcher framingDenied(){
   return result->{
@@ -46,12 +39,10 @@ class McpDisabledSecurityTest {
   };
  }
  @Test void restAndDisabledMcpChainsDenyFraming()throws Exception{
-  when(manager.authenticate(any())).thenThrow(new BadCredentialsException("synthetic"));
-  mvc.perform(post("/authenticate").contentType("application/json").content("{\"email\":\"synthetic@example.invalid\",\"password\":\"wrong\"}"))
-    .andExpect(status().isUnauthorized()).andExpect(framingDenied());
+  mvc.perform(post("/auth/login").contentType("application/json").content("{\"email\":\"synthetic@example.invalid\",\"password\":\"wrong\"}"))
+    .andExpect(status().isForbidden()).andExpect(framingDenied());
   mvc.perform(get("/ordinary-proof")).andExpect(status().isUnauthorized()).andExpect(framingDenied());
-  String jwt="Bearer "+JWT.create().withSubject("synthetic@example.invalid").withClaim("role","USER").withExpiresAt(Instant.now().plusSeconds(60)).sign(algorithm);
-  mvc.perform(get("/missing-proof").header("Authorization",jwt)).andExpect(status().isNotFound()).andExpect(framingDenied());
+  mvc.perform(get("/missing-proof").with(SIGNED_IN)).andExpect(status().isNotFound()).andExpect(framingDenied());
   mvc.perform(get("/mcp")).andExpect(status().isNotFound()).andExpect(framingDenied());
   mvc.perform(get("/oauth2/authorize")).andExpect(status().isNotFound()).andExpect(framingDenied());
  }

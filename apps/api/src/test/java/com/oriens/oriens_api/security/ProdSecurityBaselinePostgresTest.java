@@ -1,7 +1,7 @@
 package com.oriens.oriens_api.security;
 
-import com.auth0.jwt.JWT;
-import com.auth0.jwt.algorithms.Algorithm;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import com.oriens.oriens_api.support.HttpLogin;
 import com.oriens.oriens_api.controller.UserController;
 import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.entity.dto.UserCommands;
@@ -31,7 +31,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
@@ -48,7 +47,6 @@ import static org.mockito.Mockito.when;
 @ActiveProfiles("prod")
 @PostgresTest
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-    "JWT_SECRET=synthetic-prod-baseline-jwt-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789",
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-prod-baseline-attachment-0123456789-abcdefghijklmnop",
     "management.server.port=0",
     "spring.task.scheduling.enabled=false",
@@ -57,6 +55,7 @@ import static org.mockito.Mockito.when;
     "file.upload-task-dir=${java.io.tmpdir}/oriens-prod-baseline-tasks"
 })
 class ProdSecurityBaselinePostgresTest {
+    static final String PASSWORD = "synthetic-password";
     @MockitoBean FileStorageProjectService projectFiles;
     @MockitoBean FileStorageService profileFiles;
 
@@ -65,7 +64,7 @@ class ProdSecurityBaselinePostgresTest {
     @Autowired Environment environment;
     @Autowired UserRepository users;
     @Autowired UserController userController;
-    @Autowired Algorithm jwtAlgorithm;
+    @Autowired BCryptPasswordEncoder encoder;
     @Autowired ServletWebServerApplicationContext webContext;
 
     private final HttpClient http = HttpClient.newHttpClient();
@@ -117,7 +116,7 @@ class ProdSecurityBaselinePostgresTest {
         String body = "{\"name\":\"Bloqueado\",\"email\":\"" + email + "\",\"password\":\"synthetic\"}";
 
         HttpResponse<String> anonymous = http.send(
-            HttpRequest.newBuilder(uri("/user/register"))
+            HttpLogin.anonymous(http, base()).apply(HttpRequest.newBuilder(uri("/user/register")))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build(),
@@ -126,9 +125,8 @@ class ProdSecurityBaselinePostgresTest {
 
         User admin = createUser(UserRole.ADMIN);
         HttpResponse<String> authenticated = http.send(
-            HttpRequest.newBuilder(uri("/user/register"))
+            signIn(admin).apply(HttpRequest.newBuilder(uri("/user/register")))
                 .header("Content-Type", "application/json")
-                .header("Authorization", bearer(admin))
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build(),
             HttpResponse.BodyHandlers.ofString());
@@ -194,8 +192,7 @@ class ProdSecurityBaselinePostgresTest {
             + "--" + boundary + "--\r\n";
 
         HttpResponse<String> upload = http.send(
-            HttpRequest.newBuilder(uri("/user/" + owner.getId() + "/avatar"))
-                .header("Authorization", bearer(owner))
+            signIn(owner).apply(HttpRequest.newBuilder(uri("/user/" + owner.getId() + "/avatar")))
                 .header("X-Forwarded-Proto", "https")
                 .header("X-Forwarded-For", "198.51.100.9, 203.0.113.10")
                 .header("Content-Type", "multipart/form-data; boundary=" + boundary)
@@ -208,14 +205,22 @@ class ProdSecurityBaselinePostgresTest {
     }
 
     @Test
-    void cookieSessionStaysOffUntilTheFlagTurnsItOn() throws Exception {
-        assertThat(environment.getProperty("oriens.auth.session-enabled", Boolean.class)).isFalse();
-        assertThat(webContext.getBeanNamesForType(com.oriens.oriens_api.auth.WebSessions.class)).isEmpty();
-        assertThat(webContext.containsBean("webSessionFilter")).isFalse();
+    void cookieSessionIsTheOnlyLoginAndNeedsNoJwtSecret() throws Exception {
+        assertThat(environment.getProperty("JWT_SECRET")).isNull();
+        assertThat(webContext.getBeanNamesForType(com.oriens.oriens_api.auth.WebSessions.class)).hasSize(1);
+        assertThat(webContext.containsBean("webSessionFilter")).isTrue();
 
         HttpResponse<String> csrf = http.send(HttpRequest.newBuilder(uri("/auth/csrf")).GET().build(), HttpResponse.BodyHandlers.ofString());
-        assertThat(csrf.statusCode()).isEqualTo(401);
-        assertThat(csrf.headers().allValues("Set-Cookie")).isEmpty();
+        assertThat(csrf.statusCode()).isEqualTo(200);
+        assertThat(csrf.headers().allValues("Set-Cookie")).anyMatch(cookie -> cookie.startsWith("__Host-XSRF-TOKEN="));
+
+        User owner = createUser(UserRole.USER);
+        HttpResponse<String> tokenLogin = http.send(HttpLogin.anonymous(http, base()).apply(HttpRequest.newBuilder(uri("/authenticate")))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"email\":\"" + owner.getEmail() + "\",\"password\":\"" + PASSWORD + "\"}")).build(),
+            HttpResponse.BodyHandlers.ofString());
+        assertThat(tokenLogin.statusCode()).isEqualTo(401);
+        assertThat(tokenLogin.headers().firstValue("Authorization")).isEmpty();
     }
 
     private HttpResponse<String> preflight(String origin, String requestHeaders) throws Exception {
@@ -230,24 +235,25 @@ class ProdSecurityBaselinePostgresTest {
     }
 
     private URI uri(String path) {
-        return URI.create("http://127.0.0.1:" + port + path);
+        return URI.create(base() + path);
+    }
+
+    private String base() {
+        return "http://127.0.0.1:" + port;
+    }
+
+    private HttpLogin signIn(User user) throws Exception {
+        return HttpLogin.signIn(http, base(), user.getEmail(), PASSWORD);
     }
 
     private User createUser(UserRole role) {
         User u = new User();
         u.setName("Prod Test");
         u.setEmail(UUID.randomUUID() + "@example.invalid");
-        u.setPassword("synthetic");
+        u.setPassword(encoder.encode(PASSWORD));
         u.setRole(role);
         u.setUserPreferences(new UserPreferences(true, true, "light", null));
         return users.save(u);
     }
 
-    private String bearer(User user) {
-        return "Bearer " + JWT.create()
-            .withSubject(user.getEmail())
-            .withClaim("role", user.getRole().name())
-            .withExpiresAt(new Date(System.currentTimeMillis() + 60_000))
-            .sign(jwtAlgorithm);
-    }
 }

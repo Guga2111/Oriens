@@ -1,8 +1,8 @@
 package com.oriens.oriens_api.work;
 
+import com.oriens.oriens_api.support.SignedIn;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import com.oriens.oriens_api.support.PostgresTest;
-import com.auth0.jwt.JWT;
-import com.auth0.jwt.algorithms.Algorithm;
 import tools.jackson.databind.*;
 import com.oriens.oriens_api.controller.*;
 import com.oriens.oriens_api.entity.User;
@@ -30,7 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Manual portfolio (#119): positions, linked cash entries, ownership, idempotency and versions. */
 @SpringBootTest(classes=WorkApiPostgresTest.App.class,webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={
-    "JWT_SECRET=synthetic-p6-only-not-a-production-secret-0123456789-abcdefghijklmnop", "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz", "spring.jpa.hibernate.ddl-auto=validate",
+    "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz", "spring.jpa.hibernate.ddl-auto=validate",
     "spring.jpa.open-in-view=false","spring.jpa.show-sql=false","spring.jpa.properties.hibernate.jdbc.time_zone=UTC",
     "spring.jpa.properties.hibernate.generate_statistics=true","spring.task.scheduling.enabled=false"
 })
@@ -46,19 +46,18 @@ class InvestmentPostgresTest {
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate db;
     @Autowired UserRepository users;
-    @Autowired Algorithm algorithm;
     @Autowired UserCreatedListener signup;
     @Autowired EntityManagerFactory emf;
     @Autowired FinancialStatisticsService statistics;
-    Long owner,stranger;String token,other;
+    Long owner,stranger;RequestPostProcessor token,other;
 
     @BeforeEach void setup() {owner=user();stranger=user();token=token(owner);other=token(stranger);}
     Long user(){User u=new User();u.setName("Carteira");u.setEmail(UUID.randomUUID()+"@example.invalid");u.setPassword("synthetic");return users.save(u).getId();}
-    String token(Long id){return "Bearer "+JWT.create().withSubject(users.findById(id).orElseThrow().getEmail()).withClaim("userId",id).withClaim("username","Carteira").withExpiresAt(new Date(System.currentTimeMillis()+3600000)).sign(algorithm);}
+    RequestPostProcessor token(Long id){return SignedIn.as(users.findById(id).orElseThrow().getEmail(),"USER");}
     String root(){return "/financial/user/"+owner+"/investments";}
 
-    JsonNode call(MockHttpServletRequestBuilder request,String auth,Object body,String key,Long version,int expected)throws Exception {
-        request.header("Authorization",auth);
+    JsonNode call(MockHttpServletRequestBuilder request,RequestPostProcessor auth,Object body,String key,Long version,int expected)throws Exception {
+        request.with(auth);
         if(key!=null)request.header("Idempotency-Key",key);
         if(version!=null)request.header("If-Match","\""+version+"\"");
         if(body!=null)request.contentType("application/json").content(json.writeValueAsString(body));

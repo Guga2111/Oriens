@@ -7,14 +7,13 @@
   do ambiente `production` e o script gera a configuração remota com `umask 077`.
   [Variáveis](../../.env.example) · [Workflow](../../.github/workflows/deploy.yml) ·
   [Script de deploy](../../scripts/deploy.sh)
-- A API exige `JWT_SECRET` com pelo menos 64 bytes. A rotação invalida os JWTs
-  e os links de anexos assinados com o segredo anterior. `JwtConfigurationTest`
-  cobre a falha de inicialização para chave ausente, em branco ou curta, e a
-  rejeição de JWT da chave anterior. Para a chave do MCP, siga o procedimento de
-  rotação da integração.
-  [Configuração JWT](../../apps/api/src/main/java/com/oriens/oriens_api/security/JwtConfiguration.java) ·
+- O login não usa segredo de assinatura: a sessão fica no PostgreSQL
+  ([ADR 018](../decisions/018-sessao-cookie-idp-proprio.md)). `JWT_SECRET` só
+  valida links de anexos assinados antes de `ORIENS_ATTACHMENT_SIGNING_SECRET`
+  e fica no ambiente por uma release após o cutover. O deploy e o Compose ainda
+  o exigem com pelo menos 64 bytes. O PR6 da tarefa #196 o remove. Para a chave
+  do MCP, siga o procedimento de rotação da integração.
   [Assinatura dos anexos](../../apps/api/src/main/java/com/oriens/oriens_api/service/TaskAttachmentService.java) ·
-  [Teste JWT](../../apps/api/src/test/java/com/oriens/oriens_api/security/JwtConfigurationTest.java) ·
   [Rotação da chave MCP](mcp-operations-publication.md#rotação-da-chave-de-proteção)
 - Se um segredo real for exposto, reporte pelo canal privado, revogue ou
   rotacione o valor e remova a ocorrência do código. O CI verifica o histórico

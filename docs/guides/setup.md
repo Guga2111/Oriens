@@ -14,7 +14,8 @@ organização do repositório.
 ## Ambiente local
 
 Na raiz do repositório, use [.env.example](../../.env.example) como modelo para
-`.env` e configure `JWT_SECRET` com pelo menos 64 bytes. O Compose local
+`.env` e configure `JWT_SECRET` com pelo menos 64 bytes (exigido pelo Compose até o
+PR6 da tarefa #196). O Compose local
 publica API em `127.0.0.1:8080` e PostgreSQL em `5432`.
 Avatares e capas enviados nesse ambiente ficam em `/opt/oriens-uploads`
 dentro do contêiner da API e são descartados quando o contêiner é removido.
@@ -80,10 +81,9 @@ Abra o Vite em `http://localhost:5173`. Como o nginx em produção, o Vite repas
 sessão é da mesma origem da SPA, e o caminho do cookie de consentimento MCP é reescrito
 para `/api/integrations/mcp/`.
 
-O cliente decide o modo de login por `GET /auth/csrf`. Com
-`ORIENS_AUTH_SESSION_ENABLED=true`, ele entra por cookie `HttpOnly` com CSRF e não guarda
-token. Com a flag desligada (`401` ou `404`), ele usa o JWT legado até o PR5 do
-[ADR 018](../decisions/018-sessao-cookie-idp-proprio.md). Um erro `5xx` ou de rede não troca de modo.
+O cliente entra só pela sessão em cookie `HttpOnly` com CSRF
+([ADR 018](../decisions/018-sessao-cookie-idp-proprio.md)) e não guarda token. Ao abrir,
+ele chama `GET /auth/csrf` e `GET /auth/me`.
 
 Mantenha a API local em execução durante os testes E2E.
 

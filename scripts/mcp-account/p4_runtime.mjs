@@ -8,16 +8,20 @@ import { createRequire } from 'node:module';
 export const root=resolve(import.meta.dirname,'../../apps/client');
 const require=createRequire(root+'/package.json');
 export const { chromium }=require('@playwright/test');
-export const api=process.env.MCP_PROOF_ISSUER,front=process.env.MCP_PROOF_FRONTEND,jwt=process.env.MCP_PROOF_JWT;
+export const api=process.env.MCP_PROOF_ISSUER,front=process.env.MCP_PROOF_FRONTEND,xsrf=process.env.MCP_PROOF_XSRF;
 assert.equal(new URL(api).hostname,'127.0.0.1');assert.equal(new URL(front).hostname,'127.0.0.1');
-export const identity=JSON.parse(Buffer.from(jwt.replace(/^Bearer /,'').split('.')[1],'base64url').toString());
+/** The account session of the isolated API (ADR 018): browser cookies of the API host, and its header form. */
+export const session=process.env.MCP_PROOF_COOKIE.split(/;\s*/).map(pair=>{const at=pair.indexOf('=');return {name:pair.slice(0,at),value:pair.slice(at+1),url:api};});
+const sessionHeaders={Cookie:process.env.MCP_PROOF_COOKIE,'X-XSRF-TOKEN':xsrf};
+const me=await (await fetch(api+'/auth/me',{headers:sessionHeaders})).json();
+export const identity={userId:me.id,username:me.name};
 export async function start({build=true}={}) {
  if(build){const result=spawnSync('npm',['run','build'],{cwd:root,env:{...process.env,VITE_API_BASE_URL:api},encoding:'utf8'});assert.equal(result.status,0,result.stderr);}
  const server=createServer(async(req,res)=>{
   try {
    const url=new URL(req.url,front),file=url.pathname.startsWith('/assets/')?resolve(root,'dist','.'+url.pathname):resolve(root,'dist/index.html');
    let bytes=await readFile(file);
-   if(extname(file)==='.html'&&!url.searchParams.has('loggedOut')&&!req.headers.cookie?.includes('p4_no_session=1'))bytes=Buffer.from(bytes.toString().replace('<head>','<head><script>localStorage.setItem("authToken",'+JSON.stringify(jwt.replace(/^Bearer /,''))+');localStorage.setItem("oriens-theme","light");</script>'));
+   if(extname(file)==='.html')bytes=Buffer.from(bytes.toString().replace('<head>','<head><script>localStorage.setItem("oriens-theme","light");</script>'));
    res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2'}[extname(file)]||'application/octet-stream'),'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});res.end(bytes);
   }catch{res.writeHead(404);res.end();}
  });
@@ -37,6 +41,6 @@ export async function prepare(page) {
  });
 }
 export async function rest(path,method='GET',body) {
- const response=await fetch(api+path,{method,headers:{Authorization:jwt,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+ const response=await fetch(api+path,{method,headers:{...sessionHeaders,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
  assert.ok(response.ok,`REST ${method} ${path}: ${response.status}`);return response.json();
 }
