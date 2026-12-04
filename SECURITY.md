@@ -19,7 +19,7 @@ de issues e PRs públicos. Remova credenciais e dados de terceiros do material.
 
 | Fronteira | Guia vigente |
 |---|---|
-| Autenticação da SPA e JWT | [Sessão e JWT](docs/conventions/backend/security.md#sessão-e-jwt) |
+| Autenticação da SPA | [Sessão](docs/conventions/backend/security.md#sessão) |
 | Posse, vínculos e 404 | [Autorização](docs/conventions/backend/security.md#autorização-e-idor) |
 | Avatares, capas e anexos | [Uploads](docs/guides/security-uploads.md) |
 | CORS e limites de taxa | [CORS e limites de taxa](docs/guides/security-browser-and-rate-limits.md) |

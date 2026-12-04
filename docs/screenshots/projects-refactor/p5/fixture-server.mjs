@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 const root = path.resolve(process.argv[2] || 'apps/client/dist');
 const port = Number(process.argv[3] || 4177);
-const token = process.env.QA_TOKEN || ['eyJhbGciOiJub25lIn0', Buffer.from(JSON.stringify({ sub:'fixture@example.invalid', userId:1, username:'Demonstração', exp:4102444800 })).toString('base64url'), 'fixture'].join('.');
+// Live mode: the fixture holds the disposable API session (QA_COOKIE) and sends it with its CSRF header.
+const qaCookie = process.env.QA_COOKIE || '';
+const qaXsrf = (qaCookie.match(/(?:^|;\s*)(?:__Host-)?XSRF-TOKEN=([^;]+)/) || [])[1] || '';
 const fixtureInstant = new Date().toISOString();
 const date = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Recife',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 let taskLabels = [{id:201,name:'Frontend',color:'BLUE',version:0},{id:202,name:'Pesquisa',color:'YELLOW',version:0}];
@@ -46,14 +48,16 @@ http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');const u=url.pathname.replace(/^\/api(?=\/)/,'');const method=req.method;
   const send=(value,status=200)=>{res.statusCode=status;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value));};
   // Optional live mode is used only by WorkApiPostgresTest's disposable PostgreSQL run.
-  if(process.env.QA_API_ORIGIN && /^\/(task|task-labels|project)(\/|$)/.test(u)) {
+  if(process.env.QA_API_ORIGIN && /^\/(auth|task|task-labels|project)(\/|$)/.test(u)) {
     try { const raw=await new Promise(resolve=>{let data='';req.on('data',b=>data+=b);req.on('end',()=>resolve(data));});
-      const response=await fetch(process.env.QA_API_ORIGIN+u+url.search,{method,headers:{authorization:req.headers.authorization||'', 'content-type':'application/json', ...(req.headers['idempotency-key']?{'idempotency-key':req.headers['idempotency-key']}:{}), ...(req.headers['if-match']?{'if-match':req.headers['if-match']}:{}), ...(req.headers['x-project-version']?{'x-project-version':req.headers['x-project-version']}:{})},body:['GET','HEAD'].includes(method)?undefined:raw});
+      const response=await fetch(process.env.QA_API_ORIGIN+u+url.search,{method,headers:{cookie:qaCookie, 'x-xsrf-token':qaXsrf, 'content-type':'application/json', ...(req.headers['idempotency-key']?{'idempotency-key':req.headers['idempotency-key']}:{}), ...(req.headers['if-match']?{'if-match':req.headers['if-match']}:{}), ...(req.headers['x-project-version']?{'x-project-version':req.headers['x-project-version']}:{})},body:['GET','HEAD'].includes(method)?undefined:raw});
       res.statusCode=response.status;res.setHeader('Content-Type','application/json');res.end(await response.text());return;
     } catch { return send({message:'Disposable API unavailable'},502); }
   }
   const fail=()=>send({code:'VERSION_CONFLICT',message:'Dados desatualizados.',fieldErrors:[]},409);
   let body={};if(!['GET','HEAD'].includes(method)){let raw='';for await(const chunk of req)raw+=chunk;if(raw){try{body=JSON.parse(raw);}catch{return send({message:'Unsupported QA request'},400);}}}
+  if(u==='/auth/csrf')return send({registrationEnabled:false});
+  if(u==='/auth/me')return send({id:1,name:'Demonstração',email:'fixture@example.invalid',role:'USER'});
   if(u==='/__qa/reset'){({projects,columns,tasks,taskLabels}=structuredClone(initial));nextId=100;receipts.clear();return send({reset:true});}
   if(u==='/task-labels/user/1') {
     if(method==='GET')return send(taskLabels);
@@ -118,7 +122,7 @@ http.createServer(async(req,res)=>{
         constructor(...args){super(...(args.length?args:[instant]));}
         static now(){return new NativeDate(instant).getTime();}
       };
-    }`}localStorage.setItem('authToken',${JSON.stringify(token)});localStorage.setItem('oriens-theme',${JSON.stringify(url.searchParams.get('theme')||'light')});
+    }`}localStorage.setItem('oriens-theme',${JSON.stringify(url.searchParams.get('theme')||'light')});
     document.addEventListener('DOMContentLoaded',()=>{
       const qa=new URL(location.href).searchParams.get('qa');if(!qa)return;
       const clickText=(text)=>{const el=[...document.querySelectorAll('button,[role=menuitem]')].find(el=>el.textContent.trim()===text);if(el){el.click();return true;}return false;};

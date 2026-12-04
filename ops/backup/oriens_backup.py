@@ -33,7 +33,7 @@ META_SQL = ("SELECT current_setting('server_version_num'),"
 STEP_TIMEOUT = 20 * 60
 # Live credentials and sessions: a restored backup must not revive them (D54, #196). Schema kept,
 # rows not exported; web sessions and MCP connections are re-authenticated after a real restore.
-TOKEN_TABLES = ("password_reset_token", "spring_session", "spring_session_attributes",
+TOKEN_TABLES = ("spring_session", "spring_session_attributes",
                 "mcp_oauth_authorizations", "mcp_oauth_token_lookup",
                 "mcp_authorization_flows", "mcp_rate_windows")
 SERVICE_RULES = {

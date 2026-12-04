@@ -10,7 +10,9 @@ const add = (date,n) => {const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getU
 const span = (a,b) => {const out=[];for(let d=a;d<=b;d=add(d,1))out.push(d);return out;};
 const weekday = d => (new Date(d+'T12:00:00Z').getUTCDay()+6)%7+1;
 const amount = cents => `${cents<0?'-':''}${Math.trunc(Math.abs(cents)/100)}.${String(Math.abs(cents)%100).padStart(2,'0')}`;
-const token = process.env.QA_TOKEN || ['eyJhbGciOiJub25lIn0',Buffer.from(JSON.stringify({sub:'statistics@example.invalid',userId:1,username:'Conta de análise',exp:4102444800})).toString('base64url'),'fixture'].join('.');
+// Live mode: the fixture holds the disposable API session (QA_COOKIE) and sends it with its CSRF header.
+const qaCookie = process.env.QA_COOKIE || '';
+const qaXsrf = (qaCookie.match(/(?:^|;\s*)(?:__Host-)?XSRF-TOKEN=([^;]+)/) || [])[1] || '';
 const coverageFrom=add(today,-180);
 let next=5000;
 let tasks=span(add(today,-190),today).flatMap((date,i)=>weekday(date)<=5?Array.from({length:(i*7)%4},(_,j)=>({id:next++,title:['Revisar proposta','Concluir leitura técnica','Preparar apresentação','Atualizar portfólio'][j],completedAt:date,plannedDate:add(date,j===0?-1:0),dueDate:date,status:'CONCLUDED',projectId:j%2?20:10,projectTitle:j%2?'Estudos':'Site pessoal'})):[]);
@@ -39,11 +41,13 @@ http.createServer(async(req,res)=>{
  const send=(value,status=200)=>{res.statusCode=status;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value));};
  if(u==='/__qa/reset'&&!process.env.QA_API_ORIGIN){({tasks,habits,entries}=structuredClone(initial));receipts.clear();return send({reset:true});}
  const qa=new URL(req.headers.referer||'http://localhost').searchParams.get('state');
- if(process.env.QA_API_ORIGIN&&/^\/(statistics|habits|financial|task|project)(\/|$)/.test(u)){
+ if(process.env.QA_API_ORIGIN&&/^\/(auth|statistics|habits|financial|task|project)(\/|$)/.test(u)){
   let body='';for await(const c of req)body+=c;
-  const headers={'content-type':'application/json',authorization:req.headers.authorization||''};for(const name of ['idempotency-key','if-match','x-project-version'])if(req.headers[name])headers[name]=req.headers[name];
+  const headers={'content-type':'application/json',cookie:qaCookie,'x-xsrf-token':qaXsrf};for(const name of ['idempotency-key','if-match','x-project-version'])if(req.headers[name])headers[name]=req.headers[name];
   try{const r=await fetch(process.env.QA_API_ORIGIN+u+url.search,{method,headers,body:['GET','HEAD'].includes(method)?undefined:body});res.statusCode=r.status;res.setHeader('Content-Type',r.headers.get('content-type')||'application/json');return res.end(Buffer.from(await r.arrayBuffer()));}catch{return send({message:'Isolated API unavailable'},502);}
  }
+ if(u==='/auth/csrf')return send({registrationEnabled:false});
+ if(u==='/auth/me')return send({id:1,name:'Conta de análise',email:'statistics@example.invalid',role:'USER'});
  if(/^\/user\/\d+$/.test(u))return send({id:1,name:'Conta de análise',email:'statistics@example.invalid'});
  if(u.includes('preferences'))return send({notifications:false,sound:false,theme:new URL(req.headers.referer||'http://localhost').searchParams.get('theme')||'light'});
  if(u.startsWith('/notification'))return send([]);
@@ -81,6 +85,6 @@ http.createServer(async(req,res)=>{
  }
  if(url.pathname.startsWith('/api/'))return send({message:'Unknown synthetic route'},404);
  let file=path.resolve(root,'.'+url.pathname);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||fs.statSync(file).isDirectory())file=path.join(root,'index.html');const ext=path.extname(file);res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2'})[ext]||'application/octet-stream');let content=fs.readFileSync(file);
- if(ext==='.html')content=content.toString().replace('<head>',`<head><script>localStorage.setItem('authToken',${JSON.stringify(token)});localStorage.setItem('oriens-theme',${JSON.stringify(url.searchParams.get('theme')||'light')});{const NativeDate=Date;const instant=${JSON.stringify(instant)};window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[instant]));}static now(){return new NativeDate(instant).getTime();}};}</script>`);
+ if(ext==='.html')content=content.toString().replace('<head>',`<head><script>localStorage.setItem('oriens-theme',${JSON.stringify(url.searchParams.get('theme')||'light')});{const NativeDate=Date;const instant=${JSON.stringify(instant)};window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[instant]));}static now(){return new NativeDate(instant).getTime();}};}</script>`);
  res.end(content);
 }).listen(port,'127.0.0.1',()=>console.log(`Statistics synthetic production QA: http://127.0.0.1:${port}/stats`));

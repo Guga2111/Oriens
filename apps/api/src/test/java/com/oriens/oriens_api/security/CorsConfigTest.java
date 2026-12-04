@@ -25,6 +25,8 @@ class CorsConfigTest {
             assertThat(cors.getAllowedHeaders())
                 .contains("Content-Type", "Accept", "X-XSRF-TOKEN", "If-Match", "Idempotency-Key", "X-Project-Version", "Authorization")
                 .doesNotContain("*");
+            // PR5: no JWT is returned in a header any more, so the browser has no reason to read Authorization.
+            assertThat(cors.getExposedHeaders()).containsExactly("ETag", "X-Request-Id");
             assertThat(cors.getAllowCredentials()).isTrue();
         });
     }

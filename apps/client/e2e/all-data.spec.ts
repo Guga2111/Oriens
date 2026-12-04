@@ -3,15 +3,9 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { productNow } from "../src/lib/product-time";
 import { login, openExploreFilters } from "./helpers";
+import { apiSession } from "./global-setup";
 
 const API_BASE_URL = process.env.E2E_API_BASE_URL ?? "http://localhost:8080";
-
-function userIdFromToken(token: string): number {
-  const payload = JSON.parse(
-    Buffer.from(token.split(".")[1], "base64url").toString("utf8")
-  );
-  return payload.userId as number;
-}
 
 // P1.6 (§11.7): abas e filtro de arquivados vivem na URL; o link "Ver
 // arquivados" de /projects abre /all-data já no estado certo.
@@ -72,15 +66,13 @@ test("no mobile a tabela vira lista e a página não rola", async ({
 }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "mobile only");
 
-  const token = process.env.E2E_TOKEN;
-  if (!token) throw new Error("E2E_TOKEN ausente — globalSetup não rodou?");
-  const userId = userIdFromToken(token);
+  const { userId, headers } = apiSession();
   const today = productNow().date;
 
   const create = await fetch(`${API_BASE_URL}/task/user/${userId}`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${token}`,
+      ...headers,
       "Content-Type": "application/json",
       "Idempotency-Key": randomUUID(),
     },

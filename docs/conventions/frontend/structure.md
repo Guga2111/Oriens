@@ -19,7 +19,7 @@ src/
   types/                  Tipos dos contratos da API
   context/                Auth e Settings (estado global mínimo)
   features/<área>/        Serviço, regras e testes de uma área transversal. `features/auth/`: sessão por
-                          cookie, CSRF e o modo JWT legado (`legacyJwt.ts`, removido no PR5 do ADR 018)
+                          cookie e CSRF (ADR 018)
   __tests__/              Testes Vitest
 ```
 

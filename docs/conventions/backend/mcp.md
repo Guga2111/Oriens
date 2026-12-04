@@ -5,8 +5,8 @@ Complemente com o [guia de operação](../../guides/mcp-operations.md), as
 
 ## Contratos de gestão
 
-`/integrations/mcp/*` exige o JWT normal. Nunca usar access/refresh token MCP no
-REST. GET de conexões/detalhes/histórico usa somente o dono autenticado.
+`/integrations/mcp/*` exige a sessão normal da SPA (cookie e CSRF). Nunca usar
+access/refresh token MCP no REST. GET de conexões/detalhes/histórico usa somente o dono autenticado.
 A configuração OAuth exige PKCE dos clientes registrados e a configuração de
 segurança separa o transporte MCP das rotas de gestão.
 [Clientes OAuth](../../../apps/api/src/main/java/com/oriens/oriens_api/mcp/McpConfiguration.java) ·
@@ -25,8 +25,9 @@ Histórico aceita `page`, `pageSize`, `from`, `to`, `result`, com janela máxima
 são validados no servidor; até 1000 projetos selecionados precisam pertencer ao dono.
 
 A decisão OAuth exige versão do fluxo, `approve`, nome, escopos solicitados,
-allowlist e opção de tarefas avulsas. JWT, cookie e Origin conhecido são
-necessários; o primeiro acesso válido vincula o fluxo ao usuário. Expira em dez
+allowlist e opção de tarefas avulsas. Sessão com `X-XSRF-TOKEN`, cookie de
+correlação e Origin conhecido são necessários. A consulta do fluxo só lê; a
+decisão vincula o fluxo ao usuário, e outro usuário recebe 404. Expira em dez
 minutos e não pode ser reutilizado. A resposta entrega o callback validado para a
 interface redirecionar o navegador; o framework gera o código de 60 segundos.
 
@@ -76,7 +77,7 @@ que ainda não receberam a migração; os dados não desaparecem por reinício.
 `McpPostgresTest` cobre separação entre credenciais REST e MCP, consentimento
 com PKCE, escopos, posse, redução de acesso, revogação e rotação de refresh.
 `McpDisabledSecurityTest` verifica que as rotas reservadas ficam indisponíveis
-com a integração desabilitada, mesmo com JWT válido.
+com a integração desabilitada, mesmo para um usuário autenticado.
 [Teste OAuth e política](../../../apps/api/src/test/java/com/oriens/oriens_api/work/McpPostgresTest.java) ·
 [Teste com MCP desabilitado](../../../apps/api/src/test/java/com/oriens/oriens_api/security/McpDisabledSecurityTest.java) ·
 [Execução com PostgreSQL descartável](../../guides/setup.md#api)

@@ -5,7 +5,7 @@
 `CorsConfig` mantém uma lista explícita de origens, incluindo o Vite em
 `http://localhost:5173`. Com MCP habilitado, acrescenta a origem do frontend
 configurada para a integração. A política permite credenciais, aceita os
-cabeçalhos da requisição e expõe `Authorization`, `ETag` e `X-Request-Id`.
+cabeçalhos da requisição e expõe só `ETag` e `X-Request-Id`.
 Consulte o código para as origens e os métodos vigentes. CORS controla o
 acesso pelo navegador. A API continua validando autenticação e posse.
 [Configuração CORS](../../apps/api/src/main/java/com/oriens/oriens_api/CorsConfig.java) ·

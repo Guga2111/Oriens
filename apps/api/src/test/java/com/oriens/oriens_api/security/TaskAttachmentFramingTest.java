@@ -2,9 +2,8 @@ package com.oriens.oriens_api.security;
 
 import com.oriens.oriens_api.controller.TaskAttachmentController;
 import com.oriens.oriens_api.mcp.McpSecurity;
-import com.oriens.oriens_api.security.manager.CustomAuthManager;
 import com.oriens.oriens_api.service.TaskAttachmentService;
-import com.oriens.oriens_api.service.UserServiceImpl;
+import com.oriens.oriens_api.support.WebSessionStubs;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,12 +22,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(controllers=TaskAttachmentController.class,properties={
- "JWT_SECRET=synthetic-attachment-framing-test-only-0123456789-abcdefghijklmnopqrstuvwxyz",
  "oriens.mcp.enabled=false"})
-@Import({SecurityConfig.class,JwtConfiguration.class,McpSecurity.class,com.oriens.oriens_api.CorsConfig.class})
+@Import({SecurityConfig.class,WebSessionStubs.class,McpSecurity.class,com.oriens.oriens_api.CorsConfig.class})
 class TaskAttachmentFramingTest {
  @MockitoBean TaskAttachmentService attachments;@MockitoBean WorkOwner owner;
- @MockitoBean CustomAuthManager manager;@MockitoBean UserServiceImpl users;
  @Autowired MockMvc mvc;
  @Test void attachmentDownloadKeepsItsSandboxAndDeniesFraming(@TempDir Path dir)throws Exception{
   Path file=Files.write(dir.resolve("synthetic.png"),new byte[]{1,2,3});

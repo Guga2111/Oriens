@@ -1,8 +1,8 @@
 package com.oriens.oriens_api.work;
 
+import com.oriens.oriens_api.support.SignedIn;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import com.oriens.oriens_api.support.PostgresTest;
-import com.auth0.jwt.JWT;
-import com.auth0.jwt.algorithms.Algorithm;
 import com.oriens.oriens_api.configuration.ProductClockConfiguration;
 import com.oriens.oriens_api.contract.ContractFile;
 import com.oriens.oriens_api.entity.Notification;
@@ -35,13 +35,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * LazyInitializationException would surface as a 500.
  */
 @SpringBootTest(properties = {
-    "JWT_SECRET=synthetic-open-in-view-only-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789",
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
     "spring.jpa.hibernate.ddl-auto=validate", "spring.task.scheduling.enabled=false",
     "file.upload-dir=${java.io.tmpdir}/oriens-oiv-profile", "file.upload-project-dir=${java.io.tmpdir}/oriens-oiv-project",
-    "file.upload-task-dir=${java.io.tmpdir}/oriens-oiv-task",
-    // Cookie session on (ADR 018), so the /auth GET routes of the contract are swept too.
-    "oriens.auth.session-enabled=true"
+    "file.upload-task-dir=${java.io.tmpdir}/oriens-oiv-task"
 })
 @AutoConfigureMockMvc
 @PostgresTest
@@ -55,7 +52,6 @@ class OpenInViewPostgresTest {
 
     @Autowired MockMvc mvc;
     @Autowired JsonMapper json;
-    @Autowired Algorithm jwtAlgorithm;
     @Autowired UserRepository users;
     @Autowired NotificationRepository notifications;
     @Autowired ApplicationContext context;
@@ -69,8 +65,7 @@ class OpenInViewPostgresTest {
     void everyGetRouteAnswersWithoutAServerErrorAndWithoutASession() throws Exception {
         User owner = new User(); owner.setName("Pessoa"); owner.setEmail(UUID.randomUUID() + "@example.invalid"); owner.setPassword("synthetic");
         owner = users.save(owner);
-        String token = "Bearer " + JWT.create().withSubject(owner.getEmail()).withClaim("role", "ADMIN")
-            .withExpiresAt(new Date(System.currentTimeMillis() + 120_000)).sign(jwtAlgorithm);
+        RequestPostProcessor token = SignedIn.as(owner.getEmail(), "ADMIN");
         String user = owner.getId().toString();
         String today = LocalDate.now(ProductClockConfiguration.ZONE).toString();
 
@@ -83,7 +78,7 @@ class OpenInViewPostgresTest {
         JsonNode habit = send(post("/habits/user/" + user), "{\"name\":\"Ler\",\"weekdays\":[" + LocalDate.parse(today).getDayOfWeek().getValue()
             + "],\"startDate\":\"" + today + "\"}", token);
         var execution = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/habits/user/" + user + "/" + habit.path("id")
-            + "/executions/" + today).header("Authorization", token).contentType("application/json")
+            + "/executions/" + today).with(token).contentType("application/json")
             .content("{\"version\":" + habit.path("version") + ",\"completed\":true}")).andReturn().getResponse();
         assertThat(execution.getStatus()).as(execution.getContentAsString()).isEqualTo(200);
         send(post("/task/user/" + user), "{\"title\":\"Avulsa\",\"dueDate\":\"" + today + "\"}", token);
@@ -106,7 +101,8 @@ class OpenInViewPostgresTest {
             if (operation == null) continue;
             String path = resolve(route.getKey(), user, ids);
             if (path == null) { skipped.add(route.getKey()); continue; }
-            var request = get(path).header("Authorization", token);
+            // The web session never reaches the MCP chains (SessionAuthPostgresTest); the test principal would.
+            var request = EXPECTED_NOT_OK.containsKey(route.getKey()) ? get(path) : get(path).with(token);
             for (JsonNode parameter : operation.path("parameters")) {
                 if (!parameter.path("in").asString().equals("query") || !parameter.path("required").asBoolean()) continue;
                 String name = parameter.path("name").asString();
@@ -152,8 +148,8 @@ class OpenInViewPostgresTest {
         return matcher.appendTail(path).toString();
     }
 
-    private JsonNode send(MockHttpServletRequestBuilder request, String body, String token) throws Exception {
-        var response = mvc.perform(request.header("Authorization", token).header("Idempotency-Key", UUID.randomUUID().toString())
+    private JsonNode send(MockHttpServletRequestBuilder request, String body, RequestPostProcessor token) throws Exception {
+        var response = mvc.perform(request.with(token).header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json").content(body)).andReturn().getResponse();
         assertThat(response.getStatus()).as(response.getContentAsString()).isBetween(200, 299);
         return json.readTree(response.getContentAsString());

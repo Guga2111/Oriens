@@ -16,10 +16,9 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Authenticates the web chain from the session cookie. The principal keeps the e-mail, as the JWT subject did, and
- * the role comes from the database on every request. A request with an Authorization header is left to the legacy
- * JWT filter: the session is never read there, so a cookie only authenticates requests that passed the CSRF check.
- * Not a bean, so Spring Boot does not also register it as a servlet filter for every path.
+ * Authenticates the web chain from the session cookie, after the CSRF check. The principal is the e-mail and the
+ * role comes from the database on every request. Not a bean, so Spring Boot does not also register it as a servlet
+ * filter for every path.
  */
 public class SessionAuthenticationFilter extends OncePerRequestFilter {
     private final UserRepository users;
@@ -33,7 +32,7 @@ public class SessionAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        HttpSession session = request.getHeader("Authorization") == null ? request.getSession(false) : null;
+        HttpSession session = request.getSession(false);
         if (session != null) authenticate(session);
         chain.doFilter(request, response);
     }

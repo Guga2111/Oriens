@@ -244,6 +244,8 @@ class BackupTest(unittest.TestCase):
         dump = next(c.args[0] for c in spy.call_args_list if "pg_dump" in c.args[0])
         for required in ("spring_session", "spring_session_attributes"):
             self.assertIn(required, backup.TOKEN_TABLES)
+        # V18 dropped password_reset_token; pg_dump would fail on an --exclude-table-data with no match.
+        self.assertNotIn("password_reset_token", backup.TOKEN_TABLES)
         for table in backup.TOKEN_TABLES:
             self.assertIn(f"--exclude-table-data=public.{table}", dump)
         state = json.loads((host.root / "state/last.json").read_text())

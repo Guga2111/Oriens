@@ -4,16 +4,12 @@ import { expect, test, type APIRequestContext } from "@playwright/test";
 import { addDays, addMonths, format } from "date-fns";
 import { productDate, productNow } from "../src/lib/product-time";
 import { login } from "./helpers";
+import { apiSession } from "./global-setup";
 
 // Task 30 (docs/plans/2026-11-18-project-timeline-design.md §7.2): the timeline flow against the real API.
 const API_BASE_URL = process.env.E2E_API_BASE_URL ?? "http://localhost:8080";
 
-function session() {
-  const token = process.env.E2E_TOKEN;
-  if (!token) throw new Error("E2E_TOKEN ausente — globalSetup não rodou?");
-  const { userId } = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8"));
-  return { userId: userId as number, headers: { Authorization: `Bearer ${token}` } };
-}
+const session = apiSession;
 
 /** Project writes need an Idempotency-Key, and each task bumps the project version it must carry. */
 async function seedTimeline(request: APIRequestContext, suffix: string, today: string) {

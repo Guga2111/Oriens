@@ -1,8 +1,8 @@
 package com.oriens.oriens_api.work;
 
+import com.oriens.oriens_api.support.SignedIn;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import com.oriens.oriens_api.support.PostgresTest;
-import com.auth0.jwt.JWT;
-import com.auth0.jwt.algorithms.Algorithm;
 import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.repository.UserRepository;
 import com.oriens.oriens_api.service.FileStorageProjectService;
@@ -29,7 +29,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(classes = WorkApiPostgresTest.App.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-    "JWT_SECRET=synthetic-home-only-not-a-production-secret-0123456789-abcdefghijklmnop",
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
     "spring.jpa.hibernate.ddl-auto=validate", "spring.jpa.open-in-view=false", "spring.jpa.show-sql=false",
     "spring.jpa.properties.hibernate.generate_statistics=true", "spring.task.scheduling.enabled=false"
@@ -45,10 +44,9 @@ class WorkHomePostgresTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired UserRepository users;
-    @Autowired Algorithm algorithm;
     @Autowired JdbcTemplate jdbc;
     @Autowired EntityManagerFactory emf;
-    String token, other;
+    RequestPostProcessor token, other;
     long owner;
     static final String LINKS = "/work/home/quick-links";
     static final String RECENTS = "/work/home/recents";
@@ -65,12 +63,11 @@ class WorkHomePostgresTest {
         User user = new User(); user.setName("Pessoa"); user.setEmail(UUID.randomUUID() + "@example.invalid"); user.setPassword("synthetic");
         return users.save(user);
     }
-    String token(User user) {
-        return "Bearer " + JWT.create().withSubject(user.getEmail()).withClaim("role", "ADMIN")
-            .withExpiresAt(new Date(System.currentTimeMillis() + 600000)).sign(algorithm);
+    RequestPostProcessor token(User user) {
+        return SignedIn.as(user.getEmail(), "ADMIN");
     }
     JsonNode request(MockHttpServletRequestBuilder builder, String body, int expected) throws Exception {
-        String result = mvc.perform(builder.header("Authorization", token).header("Idempotency-Key", UUID.randomUUID().toString())
+        String result = mvc.perform(builder.with(token).header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json").content(body)).andExpect(status().is(expected)).andReturn().getResponse().getContentAsString();
         return result.isBlank() ? json.nullNode() : json.readTree(result);
     }
@@ -87,7 +84,7 @@ class WorkHomePostgresTest {
         JsonNode link = request(post(LINKS), INPUT, 201);
         long id = link.path("id").asLong();
         assertThat(request(get(LINKS), "", 200)).hasSize(1);
-        String mine = token; token = other;
+        var mine = token; token = other;
         assertThat(request(get(LINKS), "", 200)).isEmpty();
         request(patch(LINKS + "/" + id).header("If-Match", "\"0\""), INPUT, 404);
         request(delete(LINKS + "/" + id).header("If-Match", "\"0\""), "", 404);
@@ -113,11 +110,11 @@ class WorkHomePostgresTest {
     }
     @Test void creationReplaysWithoutDuplicatingAndProtectsLimit() throws Exception {
         String key = UUID.randomUUID().toString();
-        var builder = post(LINKS).header("Authorization", token).header("Idempotency-Key", key).contentType("application/json").content(INPUT);
+        var builder = post(LINKS).with(token).header("Idempotency-Key", key).contentType("application/json").content(INPUT);
         String first = mvc.perform(builder).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         String second = mvc.perform(builder).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         assertThat(json.readTree(first)).isEqualTo(json.readTree(second));
-        mvc.perform(post(LINKS).header("Authorization", token).header("Idempotency-Key", key).contentType("application/json").content(INPUT.replace("Projetos", "Outro")))
+        mvc.perform(post(LINKS).with(token).header("Idempotency-Key", key).contentType("application/json").content(INPUT.replace("Projetos", "Outro")))
             .andExpect(status().isConflict());
         for (int i = 1; i < 20; i++) request(post(LINKS), INPUT, 201);
         request(post(LINKS), INPUT, 400);
@@ -133,7 +130,7 @@ class WorkHomePostgresTest {
         assertThat(recent.get(0).path("type").asText()).isEqualTo("PROJECT");
         assertThat(request(get("/project/" + project), "", 200).path("version").asLong()).isZero();
         assertThat(request(get("/task/" + task), "", 200).path("version").asLong()).isZero();
-        String mine = token; token = other;
+        var mine = token; token = other;
         request(post(RECENTS), "{\"type\":\"PROJECT\",\"resourceId\":" + project + "}", 404);
         request(post(RECENTS), "{\"type\":\"TASK\",\"resourceId\":" + task + "}", 404);
         assertThat(request(get(RECENTS), "", 200)).isEmpty();
@@ -171,7 +168,7 @@ class WorkHomePostgresTest {
         long project = project();
         for (int i = 0; i < 19; i++) request(post(LINKS), INPUT, 201);
         try (var pool = Executors.newFixedThreadPool(2)) {
-            Callable<Integer> create = () -> mvc.perform(post(LINKS).header("Authorization", token).header("Idempotency-Key", UUID.randomUUID().toString())
+            Callable<Integer> create = () -> mvc.perform(post(LINKS).with(token).header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType("application/json").content(INPUT)).andReturn().getResponse().getStatus();
             var creates = pool.invokeAll(java.util.List.of(create, create));
             assertThat(java.util.List.of(creates.get(0).get(), creates.get(1).get())).containsExactlyInAnyOrder(201, 400);

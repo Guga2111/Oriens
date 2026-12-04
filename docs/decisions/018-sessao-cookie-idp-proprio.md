@@ -38,9 +38,9 @@ decisões 13 e 15, e adota as decisões 14 e 16 com Spring Session JDBC:
   sessões do usuário e expiram o cookie com os mesmos atributos.
 - **MCP:** `/oauth2/**`, `/mcp`, `/mcp/**` e `/.well-known/**` nunca carregam a
   sessão web. Essas rotas autenticam só pelos tokens do OAuth.
-- **Transição:** a flag `oriens.auth.session-enabled` fica desligada até o
-  cliente usar o cookie (PR4) e o cutover (PR5). Até lá, o JWT segue ativo.
-  Requisições com `Bearer` não leem a sessão e não exigem CSRF.
+- **Transição:** a flag `oriens.auth.session-enabled` ficou desligada até o
+  cliente usar o cookie (PR4). O cutover (PR5) removeu a flag, `/authenticate`,
+  os filtros JWT e o modo legado do cliente. A sessão é o único login web.
 
 Gatilhos de revisão: SSO entre os SaaS, MFA obrigatório, contas de
 organização (decisão 90) ou abertura a terceiros com e-mail transacional,

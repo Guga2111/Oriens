@@ -41,7 +41,7 @@ todas as rotas da API e é gerado a partir do código.
   [backup diário cifrado e ensaio de restauração](../ops/backup/README.md) e
   [operação do MCP](guides/mcp-operations.md).
 - [Política de segurança e reporte privado](../SECURITY.md), com os guias de
-  [JWT e posse](conventions/backend/security.md), [uploads](guides/security-uploads.md),
+  [sessão e posse](conventions/backend/security.md), [uploads](guides/security-uploads.md),
   [CORS e limites de taxa](guides/security-browser-and-rate-limits.md) e
   [segredos e logs](guides/security-secrets-and-logs.md). O
   [inventário de dados pessoais](data-inventory.md) lista dados, locais, acessos e retenção.

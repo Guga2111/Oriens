@@ -30,7 +30,6 @@ são lançamentos digitados pelo usuário.
 | Suporte | assunto, mensagem e e-mail do chamado | `support_tickets` (V1) | média |
 | Idempotência | resposta guardada de criações, com chave e `expires_at` | `creation_receipts` (V1) | média; `response_body` repete o dado criado |
 | MCP | conexões, escopos, projetos autorizados, tokens e auditoria | `mcp_connections`, `mcp_connection_scopes`, `mcp_connection_projects`, `mcp_oauth_authorizations`, `mcp_oauth_token_lookup`, `mcp_authorization_flows`, `mcp_audit_events`, `mcp_rate_windows` (V4) | alta |
-| Redefinição de senha | token e validade | `password_reset_token` (V1) | alta; sem uso no código (ver riscos) |
 
 Fonte: migrations V1 a V17 e [entidades JPA](../apps/api/src/main/java/com/oriens/oriens_api/entity). `statistics_coverage` (V3) e `shedlock` (V17) ficam fora: guardam só uma data global e as travas dos agendamentos, sem dado pessoal.
 
@@ -43,7 +42,7 @@ Fonte: migrations V1 a V17 e [entidades JPA](../apps/api/src/main/java/com/orien
 | `/opt/oriens-uploads/projects-pictures` | capas de projeto | leitura pública por URL (`/projects-pictures/**`) |
 | `/opt/oriens-uploads/task-attachments` | anexos privados | fora do diretório estático; download só com link assinado de 5 minutos |
 | Tokens e fluxos OAuth do MCP | valor cifrado em `encrypted_value` e `encrypted_request` | `mcp_oauth_token_lookup` guarda só o hash do token |
-| Navegador do usuário | JWT em `localStorage` (`authToken`) | expira em 16 horas |
+| Navegador do usuário | cookie `HttpOnly` `__Host-ORIENS_SESSION` com o id da sessão, e o token CSRF | a sessão fica no PostgreSQL (`spring_session*`, fora do backup) e vence após 16 horas sem uso ou 7 dias |
 | Logs do Nginx | IP, data, método, caminho (`$uri`) e user-agent | sem query string nem `Referer` |
 | Backups | `/var/backups/oriens` na VPS (root 0700): dump do banco e `tar` dos uploads, cifrados com `age`, uma vez por dia; **ainda não instalado** (PR #95). O plano Free do Supabase não tem backup automático | a única cópia fora da VPS é o snapshot semanal da Hostinger (2 retidos), que copia também esses arquivos cifrados. Decisão do CEO, sem R2 |
 
@@ -58,7 +57,7 @@ Fontes: [deploy](guides/deploy.md#anexos-privados-de-tarefas) ·
 
 | Quem | Acesso | Controle | Fonte |
 | --- | --- | --- | --- |
-| Usuário (SPA) | os próprios dados | JWT de 16 horas; consultas filtradas pelo dono; 404 para recurso de outra conta | [segurança](conventions/backend/security.md) |
+| Usuário (SPA) | os próprios dados | sessão em cookie com CSRF; consultas filtradas pelo dono; 404 para recurso de outra conta | [segurança](conventions/backend/security.md) |
 | Administrador (`ADMIN`) | lista de todos os usuários, troca de papéis e status ou prioridade de chamados | `@PreAuthorize("hasRole('ADMIN')")` em `/user/admin/**` e `/support/ticket/**` | [`UserController`](../apps/api/src/main/java/com/oriens/oriens_api/controller/UserController.java), [`SupportController`](../apps/api/src/main/java/com/oriens/oriens_api/controller/SupportController.java) |
 | Cliente MCP (Codex, Claude Code, OpenBot) | só o que o usuário autorizou na conexão | OAuth com PKCE, escopos por ação e projetos nomeados | [`docs/mcp.md`](mcp.md) · [ADR 004](decisions/004-mcp-oauth.md) |
 | Agentes de IA da software house | pelo MCP, como qualquer cliente; sem acesso direto ao banco | conexão do dono da conta, revogável; sem chave estática | [contrato MCP](conventions/backend/mcp.md) |
@@ -101,13 +100,13 @@ Os backups expiram pela retenção definida. Um dado excluído segue nos backups
 
 | # | Risco | Gravidade | Ação sugerida |
 | --- | --- | --- | --- |
-| 1 | Sem exportação de dados da conta, e a exclusão tende a falhar para toda conta (análise estática, **não testada em execução**). O cadastro cria tags padrão (`UserCreatedListener`) e `tags.user_id` é `ON DELETE RESTRICT`. `deleteUser` só chama `userRepository.delete`, e o JPA só cascateia `tasks`. Tabelas com `RESTRICT` para `users`: `password_reset_token`, `tags`, `financial_entry`, `notifications`, `support_tickets`, `project`, `tasks`, `creation_receipts` (V1), `task_labels` (V2), `habits` (V3) e `investments` (V15). Também não há rotina que apague os arquivos de `/opt/oriens-uploads`. LGPD, art. 18 (acesso e eliminação) | alta | teste de exclusão ponta a ponta, migration de cascata ou rotina de exclusão que apague também os arquivos; criar a exportação |
+| 1 | Sem exportação de dados da conta, e a exclusão tende a falhar para toda conta (análise estática, **não testada em execução**). O cadastro cria tags padrão (`UserCreatedListener`) e `tags.user_id` é `ON DELETE RESTRICT`. `deleteUser` só chama `userRepository.delete`, e o JPA só cascateia `tasks`. Tabelas com `RESTRICT` para `users`: `tags`, `financial_entry`, `notifications`, `support_tickets`, `project`, `tasks`, `creation_receipts` (V1), `task_labels` (V2), `habits` (V3) e `investments` (V15). Também não há rotina que apague os arquivos de `/opt/oriens-uploads`. LGPD, art. 18 (acesso e eliminação) | alta | teste de exclusão ponta a ponta, migration de cascata ou rotina de exclusão que apague também os arquivos; criar a exportação |
 | 2 | Cadastro público sem verificação de e-mail (`/user/register`) | importante | decisão D17; limite de taxa no login e no cadastro (fase 2) |
 | 3 | Backup só na VPS (decisão do CEO): origem e cópia dividem o disco, quem tem root apaga os backups, e a única cópia externa é o snapshot semanal (RPO de até 7 dias). Até a instalação não há backup algum | alta | instalar e ensaiar (#157); cópia periódica dos arquivos cifrados fora da VPS, sem custo; `docs/runbook.md` |
 | 4 | Avatares e capas têm leitura pública por URL | menor | manter só imagens; avaliar link assinado se a capa tiver dado sensível |
-| 5 | JWT em `localStorage` sofre exfiltração por XSS | importante | cookie `HttpOnly` com CSRF (fase 3) |
+| 5 | ~~JWT em `localStorage` sofre exfiltração por XSS~~ resolvido pela sessão em cookie `HttpOnly` com CSRF (ADR 018, tarefa #196) | — | — |
 | 6 | Dados financeiros e de localização podem ir a provedores de IA pelo MCP | importante | manter o consentimento por escopo; informar o usuário (`docs/mcp.md`) |
-| 7 | `password_reset_token` existe no schema e não aparece no código Java | menor | confirmar que não há fluxo ativo e planejar a remoção por migration |
+| 7 | ~~`password_reset_token` existe no schema e não aparece no código Java~~ resolvido: a V18 apagou a tabela (tarefa #196) | — | — |
 | 8 | Tabelas sem expiração (chamados, notificações, recibos) crescem sem limite | menor | definir prazo de retenção por tabela |
 | 9 | Termos de uso e política de privacidade não constam no repositório | importante | encaminhar à revisão jurídica |
 | 10 | Logs do Nginx guardam IP e user-agent sem prazo de rotação documentado | menor | definir a rotação (logrotate) e registrá-la |

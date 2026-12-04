@@ -26,13 +26,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @PostgresTest
 @SpringBootTest(properties = {
-    "JWT_SECRET=synthetic-contract-test-only-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789",
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
     "file.upload-dir=${java.io.tmpdir}/oriens-contract-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-contract-project",
     "springdoc.api-docs.enabled=true",
-    // Cookie session on (ADR 018), so the /auth routes are part of the contract before the cutover.
-    "oriens.auth.session-enabled=true",
     // MCP on, so the /integrations/mcp management routes are part of the contract.
     "oriens.mcp.enabled=true", "oriens.mcp.issuer=https://oriens.example.invalid",
     "oriens.mcp.frontend=https://oriens.example.invalid",
