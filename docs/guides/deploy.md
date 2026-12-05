@@ -67,8 +67,8 @@ mantendo API e SPA da mesma release. Na primeira adoção sem tag anterior,
 prepare e ensaie a recuperação por SHA descrita abaixo. A política de
 aprovação de cada deploy e a exceção de emergência permanecem vigentes.
 
-Se a API candidata falhar, o job registra os logs, para o container da candidata
-quando presente e termina com erro. Se a imagem em execução diverge da `latest`,
+Se a API candidata falhar, o job para a candidata e emite um diagnóstico fixo.
+Consulte os logs no host por canal restrito. Se a imagem em execução diverge da `latest`,
 o script aborta antes de publicar e imprime no log o Id e a revisão das imagens
 candidata, `latest` e em execução. A configuração ativa, a tag `latest` e a
 distribuição anterior ficam disponíveis para recuperação. A política de retenção

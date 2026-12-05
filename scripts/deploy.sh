@@ -220,7 +220,7 @@ rollback_previous() {
     has_healthcheck "$previous_id" || return 1
 
     if ! ORIENS_API_TAG="$approved_tag" docker compose --env-file .env -f docker-compose-prod.yml \
-        up -d --wait --wait-timeout 360 api; then
+        up -d --wait --wait-timeout 360 api > /dev/null 2>&1; then
         stop_failed_image "$previous_id"
         return 1
     fi
@@ -282,9 +282,8 @@ fi
 docker network inspect observability >/dev/null 2>&1 || docker network create observability >/dev/null
 
 echo "Aguardando a prontidão da API ${IMAGE_TAG}..."
-if ! next up -d --wait --wait-timeout 360 --force-recreate api; then
-    echo "::error::A API candidata não ficou pronta."
-    next logs --tail 100 api || true
+if ! next up -d --wait --wait-timeout 360 --force-recreate api > /dev/null 2>&1; then
+    echo "::error::A API candidata não ficou pronta. Consulte os logs no host por um canal restrito."
     recover_api
     exit 1
 fi

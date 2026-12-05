@@ -89,13 +89,17 @@ case "$command:$*" in
         [[ "$PWD" == "$TEST_REMOTE/projects/oriens" && -f "$3" && -f "$5" ]]
         [[ -z "${ORIENS_ATTACHMENT_SIGNING_SECRET+x}" ]]
         case "$6" in
-            config|logs)
+            config)
+                ;;
+            logs)
+                if [[ -n "${TEST_CONTAINER_LOG:-}" ]]; then printf '%s\n' "$TEST_CONTAINER_LOG" >&2; fi
                 ;;
             up)
                 [[ "$*" == *' --wait --wait-timeout 360 '* ]]
                 if [[ "$5" == docker-compose-prod.next.yml ]]; then
                     [[ "$ORIENS_API_TAG" == "$IMAGE_TAG" ]]
                     printf 'candidate image' > "$TEST_REMOTE/running"
+                    if [[ -n "${TEST_CONTAINER_LOG:-}" ]]; then printf '%s\n' "$TEST_CONTAINER_LOG" >&2; fi
                     [[ "${FAIL_READINESS:-0}" != 1 ]]
                 elif [[ "${SAME_RELEASE:-0}" == 1 ]]; then
                     [[ "$ORIENS_API_TAG" == "$IMAGE_TAG" ]]
@@ -288,10 +292,15 @@ class DeployTest(unittest.TestCase):
         self.assertFalse(any(command.startswith("docker compose ") for command in commands))
 
     def test_publish_tag_does_not_activate_spa_when_api_is_not_ready(self):
-        result, _ = self.deploy("publish-tag", FAIL_READINESS="1", **self.release_inputs())
+        private_log = f"oriens-api | java.lang.IllegalStateException: configuração de assinatura {SIGNING_SECRET}"
+        result, commands = self.deploy("publish-tag", FAIL_READINESS="1", TEST_CONTAINER_LOG=private_log,
+                                       **self.release_inputs())
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual((self.web / "index.html").read_text(), "old SPA")
         self.assertEqual((self.remote / "projects/oriens/.env").read_text(), "original environment")
+        self.assertNotIn(SIGNING_SECRET, result.stdout + result.stderr)
+        self.assertIn("Consulte os logs no host por um canal restrito", result.stdout)
+        self.assertFalse(any(" logs " in command for command in commands))
 
     def test_publish_tag_with_asset_copy_failure_keeps_previous_api_and_index(self):
         inputs = self.release_inputs()
