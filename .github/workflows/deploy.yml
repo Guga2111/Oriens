@@ -58,9 +58,29 @@ jobs:
       security-events: write
     uses: ./.github/workflows/checks.yml
 
+  scan-candidate:
+    name: Varrer o digest candidato à produção
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Aplicar a política D51 à imagem exata da tag
+        env:
+          IMAGE_REF: ${{ needs.preflight.outputs.image }}
+          TRIVY_IMAGE: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+        run: |
+          [[ "$IMAGE_REF" =~ ^ghcr\.io/guga2111/oriens-api@sha256:[a-f0-9]{64}$ ]]
+          docker run --rm -v "$PWD/.github/security:/policy:ro" "$TRIVY_IMAGE" image \
+            --image-src remote --platform linux/amd64 --scanners vuln \
+            --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /policy/trivyignore.yaml \
+            --exit-code 1 --no-progress --quiet "$IMAGE_REF"
+
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: [preflight, checks]
+    needs: [preflight, checks, scan-candidate]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
