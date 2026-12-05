@@ -1,0 +1,245 @@
+name: Build release artifacts
+
+on:
+  workflow_call:
+    inputs:
+      revision:
+        required: true
+        type: string
+      tag:
+        type: string
+        default: ''
+    outputs:
+      image_digest:
+        value: ${{ jobs.artifacts.outputs.image_digest }}
+      spa_sha256:
+        value: ${{ jobs.artifacts.outputs.spa_sha256 }}
+      artifact_id:
+        value: ${{ jobs.artifacts.outputs.artifact_id }}
+
+permissions:
+  contents: read
+
+jobs:
+  artifacts:
+    name: Build and verify release artifacts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      image_digest: ${{ steps.image.outputs.digest }}
+      spa_sha256: ${{ steps.spa.outputs.sha256 }}
+      artifact_id: ${{ steps.transfer.outputs.artifact-id }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      REVISION: ${{ inputs.revision }}
+      RELEASE_TAG: ${{ inputs.tag }}
+      TRIVY_IMAGE: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+
+    steps:
+      - name: Validar a revisão e o evento
+        env:
+          REPOSITORY: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$EVENT" == pull_request ]]; then
+            [[ -z "$RELEASE_TAG" ]]
+          else
+            [[ "$EVENT" == push && "$REF" == refs/heads/main && "$REPOSITORY" == Guga2111/Oriens ]]
+            [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            [[ "$REVISION" == "$GITHUB_SHA" ]]
+            [[ "$GITHUB_WORKFLOW_REF" == "Guga2111/Oriens/.github/workflows/release.yml@refs/heads/main" ]]
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.revision }}
+          persist-credentials: false
+
+      - name: Conferir o commit apontado pela tag de release
+        if: inputs.tag != ''
+        run: |
+          tag_ref="refs/tags/$RELEASE_TAG"
+          tag_revision=$(git ls-remote --exit-code origin "$tag_ref" "$tag_ref^{}" |
+            awk -v ref="$tag_ref" '$2 == ref { tag = $1 } $2 == ref "^{}" { peeled = $1 } END { print peeled ? peeled : tag }')
+          [[ "$tag_revision" == "$REVISION" && "$(git rev-parse HEAD)" == "$REVISION" ]]
+
+      - name: Conferir a versão única da release
+        run: |
+          version=$(jq -er '."." // ""' .release-please-manifest.json)
+          if [[ -z "$version" && -z "$RELEASE_TAG" ]]; then
+            exit 0
+          fi
+          if [[ -n "$RELEASE_TAG" ]]; then
+            [[ "$RELEASE_TAG" == "v$version" ]]
+          fi
+          jq -e --arg version "$version" '.version == $version' apps/client/package.json > /dev/null
+          jq -e --arg version "$version" '.version == $version and .packages[""].version == $version' \
+            apps/client/package-lock.json > /dev/null
+          python3 - "$version" <<'PYTHON'
+          import sys
+          from xml.etree import ElementTree
+
+          root = ElementTree.parse("apps/api/pom.xml").getroot()
+          namespace = {"m": "http://maven.apache.org/POM/4.0.0"}
+          if root.findtext("m:version", namespaces=namespace) != sys.argv[1]:
+              raise SystemExit("A versão do POM difere da versão da release.")
+          PYTHON
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: inputs.tag == ''
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: apps/api/pom.xml
+
+      - name: Provar a retomada da publicação com dados sintéticos
+        if: inputs.tag == ''
+        run: python3 -B -m unittest discover -s scripts/tests -p test_resolve_release_publish.py
+
+      - name: Validar o POM
+        if: inputs.tag == ''
+        working-directory: apps/api
+        run: ./mvnw -q validate
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/client/package-lock.json
+
+      - name: Construir e verificar o pacote da SPA
+        id: spa
+        working-directory: apps/client
+        env:
+          VITE_PUBLIC_GOOGLE_MAPS_API_KEY: ${{ vars.VITE_PUBLIC_GOOGLE_MAPS_API_KEY }}
+        run: |
+          npm ci
+          npm run build
+          test -s dist/index.html
+          archive="oriens-spa-${RELEASE_TAG:-proof}.tar.gz"
+          tar --sort=name --mtime="@$(git show -s --format=%ct HEAD)" \
+            --owner=0 --group=0 --numeric-owner -C dist -cf - . | gzip -n > "$RUNNER_TEMP/$archive"
+          cd "$RUNNER_TEMP"
+          sha256sum "$archive" > "$archive.sha256"
+          sha256sum --check --strict "$archive.sha256"
+          read -r sha _ < "$archive.sha256"
+          printf 'archive=%s\nsha256=%s\n' "$archive" "$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Gerar o tar OCI e conferir seu manifesto
+        id: image
+        run: |
+          mkdir "$RUNNER_TEMP/oriens-oci" "$RUNNER_TEMP/trivy-cache"
+          docker buildx build --pull --platform linux/amd64 --provenance=false --sbom=false \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$REVISION" \
+            --output "type=oci,dest=$RUNNER_TEMP/oriens-api.tar" apps/api
+          tar -xf "$RUNNER_TEMP/oriens-api.tar" -C "$RUNNER_TEMP/oriens-oci"
+          digest=$(jq -er '
+            .manifests | select(length == 1) | .[0] |
+            select(.mediaType == "application/vnd.oci.image.manifest.v1+json") |
+            .digest | select(test("^sha256:[0-9a-f]{64}$"))
+          ' "$RUNNER_TEMP/oriens-oci/index.json")
+          printf '%s  %s\n' "${digest#sha256:}" "$RUNNER_TEMP/oriens-oci/blobs/sha256/${digest#sha256:}" \
+            | sha256sum --check --strict
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Varrer a mesma imagem por digest antes de qualquer publicação
+        env:
+          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          trivy_image() {
+            docker run --rm \
+              -v "$RUNNER_TEMP/oriens-oci:/image:ro" \
+              -v "$RUNNER_TEMP/trivy-cache:/cache" \
+              -v "$PWD/.github/security:/policy:ro" \
+              "$TRIVY_IMAGE" image --input "/image@$IMAGE_DIGEST" --cache-dir /cache \
+              --exit-code 1 --no-progress --quiet --format json --output /dev/null "$@"
+          }
+          # D51: vulnerabilidades altas/críticas com correção. A saída pode conter segredos.
+          trivy_image --scanners vuln,secret --image-config-scanners secret \
+            --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /policy/trivyignore.yaml
+          # A regra de severidade da D51 não limita a detecção de segredos.
+          trivy_image --scanners secret --image-config-scanners secret --ignorefile /dev/null
+
+      - name: Provar a varredura e verificar recursos do JAR publicado
+        run: |
+          python3 -B -m unittest discover -s .github/security -p 'test_unpack_release_jar.py'
+          # --offline-scan evita que POMs extraídos disparem consultas ao Maven Central.
+          trivy_jar() {
+            docker run --rm --network none -v "$1:/scan:ro" "$TRIVY_IMAGE" fs \
+              --scanners secret --offline-scan --ignorefile /dev/null \
+              --exit-code "$2" --quiet --format json --output /dev/null /scan
+          }
+
+          proof=$(mktemp -d "$RUNNER_TEMP/trivy-jar-proof.XXXXXX")
+          python3 - "$proof" <<'PYTHON'
+          from io import BytesIO
+          from pathlib import Path
+          from secrets import choice
+          from string import ascii_letters, digits
+          import sys
+          from zipfile import ZipFile
+
+          root = Path(sys.argv[1])
+          synthetic = "token=ghp_" + "".join(choice(ascii_letters + digits) for _ in range(36))
+          dependency = BytesIO()
+          with ZipFile(dependency, "w") as jar:
+              jar.writestr("application.properties", synthetic)
+          for name in ("clean", "resource", "library"):
+              with ZipFile(root / f"{name}.jar", "w") as jar:
+                  config = synthetic if name == "resource" else "app.name=release-proof"
+                  jar.writestr("BOOT-INF/classes/application.properties", config)
+                  if name == "library":
+                      jar.writestr("BOOT-INF/lib/dependency.jar", dependency.getvalue())
+          PYTHON
+
+          for fixture in clean resource library; do
+            python3 -B .github/security/unpack_release_jar.py "$proof/$fixture.jar" "$proof/$fixture"
+            status=0
+            trivy_jar "$proof/$fixture" 17 || status=$?
+            expected=17
+            if [[ "$fixture" == clean ]]; then expected=0; fi
+            if [[ "$status" != "$expected" ]]; then
+              echo "::error::A prova Trivy do JAR retornou um resultado inesperado ($fixture)."
+              exit 1
+            fi
+          done
+
+          # Import locally from the verified single-manifest OCI layout. Never start the container.
+          scan_image="oriens-api:release-jar-scan"
+          skopeo copy --quiet "oci:$RUNNER_TEMP/oriens-oci" "docker-daemon:$scan_image"
+          container=$(docker create --network none "$scan_image")
+          trap 'docker rm --volumes "$container" > /dev/null' EXIT
+          docker cp "$container:/app/app.jar" "$RUNNER_TEMP/oriens-release.jar"
+          python3 -B .github/security/unpack_release_jar.py \
+            "$RUNNER_TEMP/oriens-release.jar" "$RUNNER_TEMP/oriens-jar-files"
+          status=0
+          trivy_jar "$RUNNER_TEMP/oriens-jar-files" 17 || status=$?
+          if [[ "$status" == 17 ]]; then
+            echo "::error::O Trivy encontrou um possível segredo no JAR publicado."
+            exit 1
+          elif [[ "$status" != 0 ]]; then
+            echo "::error::A varredura Trivy do JAR publicado não terminou."
+            exit 1
+          fi
+
+      - name: Transferir apenas os artefatos já verificados
+        if: inputs.tag != ''
+        id: transfer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: oriens-verified-release-${{ inputs.revision }}
+          path: |
+            ${{ runner.temp }}/oriens-api.tar
+            ${{ runner.temp }}/${{ steps.spa.outputs.archive }}
+            ${{ runner.temp }}/${{ steps.spa.outputs.archive }}.sha256
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: false

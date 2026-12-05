@@ -1,11 +1,10 @@
 # Deploy do Oriens
 
-O [workflow Deploy](../../.github/workflows/deploy.yml) executa em pushes para a `main`, o tronco
-([política de merge](merge-policy.md)), que passam pelo filtro de caminhos ou por disparo manual. Ele serializa
-a publicação no ambiente `production` e aguarda todos os
-[checks](../../.github/workflows/checks.yml).
-
-O [ADR de deploy](../decisions/007-deploy.md) registra a escolha dessa topologia.
+O [workflow Deploy](../../.github/workflows/deploy.yml) executa manualmente na
+`main`, com uma tag publicada no formato `vX.Y.Z`. Apenas `Guga2111` pode
+disparar ou reexecutar o workflow. O [ADR 016](../decisions/016-release-por-tag.md)
+define o deploy por digest. O [ADR 007](../decisions/007-deploy.md) registra a
+topologia do host.
 
 ## Aprovação do CEO
 
@@ -13,8 +12,8 @@ O job `deploy` usa o environment `production`. Com o CEO como revisor
 obrigatório, a execução para em *Waiting* antes de buscar segredos ou publicar
 (D20, D23). O CEO abre o run em **Actions**, clica em **Review deployments**,
 marca `production` e escolhe **Approve and deploy** ou **Reject**. Sem decisão,
-o GitHub cancela a espera em 30 dias. Com `concurrency`, só o push mais recente
-fica pendente. Registre a aprovação e o link do run na tarefa do Oriens.
+o GitHub cancela a espera em 30 dias. O workflow serializa os deploys em produção.
+Registre a aprovação, a tag, o digest e o link do run na tarefa do Oriens.
 
 Configuração, só pelo CEO, em **Settings → Environments → production**:
 `Required reviewers` = `Guga2111`, `Prevent self-review` desmarcado (o próprio
@@ -26,7 +25,6 @@ já aprovado. Regis pode reverter sem aprovação prévia para a release anterio
 validada, identificada pelo SHA e pelo ID da imagem registrados (`previous`), seguindo
 [Falha e rollback](#falha-e-rollback) direto na VPS. Ele avisa o CEO no Telegram na hora e
 registra o comando na tarefa do incidente. Versão nova sempre espera a aprovação.
-Tags `v*`, homologação e promoção por digest (D23) ficam para a fase 2.
 
 ## Destinos
 
@@ -42,39 +40,37 @@ Tags `v*`, homologação e promoção por digest (D23) ficam para a fase 2.
 
 ## Fluxo
 
-O workflow chama [scripts/deploy.sh](../../scripts/deploy.sh) em duas fases. As credenciais da VPS
-ficam no workflow, que configura o alias SSH `vps` com verificação da chave do host. As credenciais
-de banco e MCP são passadas só à fase de publicação.
+1. Em **Actions → Deploy → Run workflow**, selecione `main` e informe a tag estável publicada.
+   O workflow confere os dois atores (disparo e reexecução), o commit da tag no histórico da `main`
+   e os hashes do manifesto atestado por `release-artifacts.yml` no SHA da tag. As notas servem para consulta.
+2. Após os [checks](../../.github/workflows/checks.yml), o Trivy no digest autenticado e a aprovação em `production`, o workflow
+   reconfere o commit da tag e extrai seu Compose e vhost. O [validador](../../scripts/deploy_release.py) confere o tar.gz da SPA.
+3. O [script](../../scripts/deploy.sh) prepara `.env.next` via SSH com chave de host fixada, confere o SHA-256 da SPA na VPS
+   e faz pull anônimo de `ghcr.io/guga2111/oriens-api@sha256:…`. Confere digest, revisão OCI e healthcheck antes da troca.
+4. Com `ORIENS_NGINX_APPLY=true`, o instalador aplica o vhost antes da troca da API. Requer `API_PORT=8080`
+   e `WEB_ROOT=/var/www/oriens`. [Instalação e rollback do Nginx](../../ops/nginx/README.md).
+5. Os assets idênticos permanecem intactos e as substituições usam troca atômica. O Compose (`up --wait`) aguarda até
+   360 s por HTTP 200 em `/actuator/health/readiness`. Com a API pronta, o script promove a configuração e o `index.html`.
+   Em falha, restaura a configuração da imagem ativa ou tenta o rollback autorizado para a imagem anterior.
 
-| Comando | Entrada e execução |
-|---|---|
-| `./scripts/deploy.sh build` | `IMAGE_TAG` com o SHA completo do commit. Executa `npm ci` e `npm run build` em `apps/client` e constrói a imagem a partir de `apps/api`. O workflow fornece a chave pública do Google Maps ao cliente. |
-| `./scripts/deploy.sh publish` | Mesmo checkout, SHA, distribuição e imagem da fase de build. Usa o alias `vps`, `REMOTE_DIR`, `WEB_ROOT`, `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET`, `API_PORT` e `ORIENS_MCP_ENABLED`. Com MCP habilitado, também recebe issuer, origem do frontend, senha de criptografia, salt e a opção `ORIENS_MCP_OPENBOT_ENABLED`, falsa por padrão. `ROLLBACK_COMPATIBLE_PAIR` é opcional. `ORIENS_NGINX_APPLY` é falso por padrão. |
+### Chave de anexos
 
-A publicação envia a imagem via `docker save` e SSH, prepara o Compose e o `.env`
-em arquivos temporários e confere os uploads com o UID/GID da candidata. Execute
-com uma versão do Docker Compose que suporte `up --wait --wait-timeout`.
-Com `ORIENS_NGINX_APPLY=true`, a publicação também prepara o vhost versionado e,
-depois das verificações prévias, chama o instalador no host antes de substituir
-a API. O vhost exige `API_PORT=8080` e `WEB_ROOT=/var/www/oriens`. Falha no
-instalador interrompe a publicação antes de trocar a API ou extrair a SPA.
-[Provisionamento e rollback do Nginx](../../ops/nginx/README.md)
-
-O healthcheck interno exige HTTP 200 do Actuator `/actuator/health/readiness`
-na porta 8081. A prontidão exige o startup completo, incluindo Flyway e a
-validação do Hibernate, e acesso ao PostgreSQL. O Compose aguarda até 360 s.
-Depois da prontidão, o script guarda a antiga `latest` em `previous`, promove
-a configuração, aponta `latest` para a candidata e extrai a SPA em `WEB_ROOT`.
+Na janela autorizada, como usuário SSH do deploy na VPS, use `umask 077` e `openssl rand -hex 32` com saída redirecionada
+para o novo arquivo `~/projects/oriens/.attachment-signing-secret` de modo `0600`. Preserve um arquivo já provisionado.
+O script exige que o valor difira de `JWT_SECRET` e o inclui em `.env.next` antes de validar o Compose. A chave fica na VPS,
+fora dos logs. Preserve o arquivo privado no procedimento de recuperação do host.
 
 ## Falha e rollback
 
-Se a API candidata falhar, o job registra os logs, para o container da candidata
-quando presente e termina com erro. Se a imagem em execução diverge da `latest`,
-o script aborta antes de publicar e imprime no log o Id e a revisão das imagens
-candidata, `latest` e em execução. A configuração ativa, a tag `latest` e a
-distribuição anterior ficam disponíveis para recuperação. A política de retenção
-de imagens deve preservar os SHAs necessários antes de remover imagens antigas.
-Se o vhost já foi validado e instalado, ele continua atendendo no mesmo upstream.
+Para reverter por tag, dispare o workflow com a tag anterior ensaiada,
+mantendo API e SPA da mesma release. Na primeira adoção sem tag anterior,
+prepare e ensaie a recuperação por SHA descrita abaixo. A política de
+aprovação de cada deploy e a exceção de emergência permanecem vigentes.
+
+Na falha de prontidão, o script guarda até 64 KiB em `.deploy-last-readiness.log` no host (modo `0600`), antes da reversão.
+Consulte a amostra por canal restrito. Se a imagem em execução diverge da `latest`, o script aborta e registra IDs e revisões.
+A configuração ativa, `latest` e a SPA anterior ficam disponíveis. Preserve as imagens necessárias na política de limpeza.
+O vhost já instalado continua no mesmo upstream. Para atualizar o scan depois de uma falha, faça novo despacho na `main`.
 
 Para autorizar rollback automático, configure no ambiente `production` do
 GitHub a variável `ROLLBACK_COMPATIBLE_PAIR` com `SHA_CANDIDATA:SHA_ANTERIOR`
@@ -108,14 +104,14 @@ SSH e SCP. Valide na raiz com os comandos abaixo.
 ```sh
 bash -n scripts/deploy.sh
 bash -n apps/api/healthcheck.sh
-python3 -B -m unittest discover -s scripts/tests -p 'test_deploy.py' -v
+python3 -B -m unittest discover -s scripts/tests -p 'test_deploy*.py' -v
 ```
 
 ## Inventário de entradas
 
 | Entrada | Consumidor conhecido |
 |---|---|
-| `apps/api/Dockerfile` | Build local do Compose de desenvolvimento e do workflow de release, via `scripts/deploy.sh` |
+| `apps/api/Dockerfile` | Build local de desenvolvimento e geração da imagem no workflow Release |
 | `ops/compose/docker-compose.dev.yml` | Setup local com PostgreSQL de desenvolvimento |
 | `ops/compose/docker-compose-prod.yml` | Publicação da API no VPS via workflow Deploy |
 | `ops/compose/docker-compose.yml` | Modelo histórico de ECR/EC2 com placeholder de conta. Removido após confirmar a ausência de consumidores no repositório |
