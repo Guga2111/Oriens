@@ -9,6 +9,8 @@ on:
       - .github/workflows/release*.yml
       - .github/security/trivyignore.yaml
       - .github/security/*release_jar.py
+      - scripts/resolve_release_publish.sh
+      - scripts/tests/test_resolve_release_publish.py
       - release-please-config.json
       - .release-please-manifest.json
       - apps/api/.dockerignore
@@ -35,9 +37,9 @@ jobs:
       group: release-please-main
       cancel-in-progress: false
     outputs:
-      created: ${{ steps.release.outputs.release_created }}
-      tag: ${{ steps.release.outputs.tag_name }}
-      revision: ${{ steps.release.outputs.sha }}
+      ready: ${{ steps.publish.outputs.ready }}
+      tag: ${{ steps.publish.outputs.tag }}
+      revision: ${{ steps.publish.outputs.revision }}
     steps:
       - name: Obter token do App limitado a este repositório
         id: app
@@ -57,8 +59,24 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
+      - name: Conferir checkout do evento para retomada
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Resolver a release nova ou já criada no SHA do evento
+        id: publish
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_APP_SLUG: ${{ steps.app.outputs.app-slug }}
+        run: bash scripts/resolve_release_publish.sh
+
   publish:
-    if: needs.release-please.outputs.created == 'true'
+    if: ${{ !cancelled() && needs.release-please.outputs.ready == 'true' }}
     needs: release-please
     permissions:
       contents: write

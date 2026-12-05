@@ -82,6 +82,9 @@ case "$command:$*" in
     "docker:container stop oriens-api")
         rm "$TEST_REMOTE/running"
         ;;
+    "docker:logs --tail 100 oriens-api")
+        if [[ -n "${TEST_CONTAINER_LOG:-}" ]]; then printf '%s\n' "$TEST_CONTAINER_LOG" >&2; fi
+        ;;
     "docker:run --rm --network none "*)
         [[ "${FAIL_PERMISSIONS:-0}" != 1 ]]
         ;;
@@ -292,7 +295,8 @@ class DeployTest(unittest.TestCase):
         self.assertFalse(any(command.startswith("docker compose ") for command in commands))
 
     def test_publish_tag_does_not_activate_spa_when_api_is_not_ready(self):
-        private_log = f"oriens-api | java.lang.IllegalStateException: configuração de assinatura {SIGNING_SECRET}"
+        private_log = f"oriens-api | java.lang.IllegalStateException: configuração de assinatura {SIGNING_SECRET}\n"
+        private_log += "x" * 65_536
         result, commands = self.deploy("publish-tag", FAIL_READINESS="1", TEST_CONTAINER_LOG=private_log,
                                        **self.release_inputs())
         self.assertNotEqual(result.returncode, 0)
@@ -300,7 +304,10 @@ class DeployTest(unittest.TestCase):
         self.assertEqual((self.remote / "projects/oriens/.env").read_text(), "original environment")
         self.assertNotIn(SIGNING_SECRET, result.stdout + result.stderr)
         self.assertIn("Consulte os logs no host por um canal restrito", result.stdout)
-        self.assertFalse(any(" logs " in command for command in commands))
+        sample = self.remote / "projects/oriens/.deploy-last-readiness.log"
+        self.assertEqual(sample.read_bytes(), private_log.encode()[:65_536])
+        self.assertEqual(stat.S_IMODE(sample.stat().st_mode), 0o600)
+        self.assertLess(commands.index("docker logs --tail 100 oriens-api"), commands.index("docker container stop oriens-api"))
 
     def test_publish_tag_with_asset_copy_failure_keeps_previous_api_and_index(self):
         inputs = self.release_inputs()
@@ -465,11 +472,14 @@ class DeployTest(unittest.TestCase):
         self.assertFalse((prior / ".env.next").exists())
 
     def test_failed_readiness_restores_only_exact_approved_previous_image(self):
-        self.seed_previous_config()
+        prior = self.seed_previous_config()
         result, commands = self.deploy("publish", FAIL_READINESS="1",
+                                       TEST_CONTAINER_LOG="falha privada de prontidão",
                                        ROLLBACK_COMPATIBLE_PAIR=f"{IMAGE_TAG}:{PREVIOUS_TAG}")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(f"Versão anterior {PREVIOUS_TAG} restaurada e pronta", result.stdout)
+        self.assertEqual((prior / ".deploy-last-readiness.log").read_text(), "falha privada de prontidão\n")
+        self.assertNotIn("falha privada de prontidão", result.stdout + result.stderr)
         self.assertIn("docker compose --env-file .env -f docker-compose-prod.yml up -d --wait "
                       "--wait-timeout 360 api", commands)
         self.assertEqual((self.remote / "running").read_text(encoding="utf-8"), "original image")

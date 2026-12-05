@@ -243,6 +243,22 @@ recover_api() {
     fi
 }
 
+preserve_readiness_diagnostics() {
+    local sample
+    if ! sample=$(umask 077 && mktemp .deploy-readiness.XXXXXX); then
+        echo "::warning::Não foi possível preparar a amostra de diagnóstico no host."
+        return
+    fi
+    # A failed or truncated sample must not delay restoring the previous container.
+    timeout 10s docker logs --tail 100 oriens-api 2>&1 | head -c 65536 > "$sample" || true
+    if mv -T -- "$sample" .deploy-last-readiness.log; then
+        echo "Amostra privada preservada no host em .deploy-last-readiness.log."
+    else
+        rm -f -- "$sample" || true
+        echo "::warning::Não foi possível conservar a amostra de diagnóstico no host."
+    fi
+}
+
 if [[ -n "$IMAGE_REF" ]]; then
     prepare_tag_artifacts
 elif [[ -e .attachment-signing-secret || -L .attachment-signing-secret ]]; then
@@ -284,6 +300,7 @@ docker network inspect observability >/dev/null 2>&1 || docker network create ob
 echo "Aguardando a prontidão da API ${IMAGE_TAG}..."
 if ! next up -d --wait --wait-timeout 360 --force-recreate api > /dev/null 2>&1; then
     echo "::error::A API candidata não ficou pronta. Consulte os logs no host por um canal restrito."
+    preserve_readiness_diagnostics
     recover_api
     exit 1
 fi

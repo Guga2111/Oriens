@@ -81,7 +81,8 @@ usa o App e não publica. O merge aprovado gera a release, e a publicação dos
 artefatos exige um scan Trivy limpo. Antes de promover, verifique a prova atestada,
 os dois anexos da SPA e o manifesto da imagem por digest.
 
-Em caso de falha após a criação da GitHub Release, use **Re-run failed jobs** no
-mesmo run aprovado para reaproveitar o pacote verificado. O workflow aceita anexos
-existentes só com hashes idênticos aos do pacote. Trate divergências com o dono
-da release antes de promover.
+Uma Release já criada pelo App pode ser retomada pelo run do commit que mudou
+a versão, desde que o SHA do evento coincida com a tag. Se o pacote verificado já
+existir, use **Re-run failed jobs** no mesmo run para reaproveitá-lo enquanto
+estiver retido. O workflow aceita anexos existentes só com hashes idênticos.
+Para reavaliar a imagem antes de um novo deploy, use outro despacho na `main`.

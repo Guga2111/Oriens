@@ -97,6 +97,10 @@ jobs:
           cache: maven
           cache-dependency-path: apps/api/pom.xml
 
+      - name: Provar a retomada da publicação com dados sintéticos
+        if: inputs.tag == ''
+        run: python3 -B -m unittest discover -s scripts/tests -p test_resolve_release_publish.py
+
       - name: Validar o POM
         if: inputs.tag == ''
         working-directory: apps/api
