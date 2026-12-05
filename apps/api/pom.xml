@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>com.oriens</groupId>
 	<artifactId>oriens-api</artifactId>
-	<version>0.0.1-SNAPSHOT</version> <!-- x-release-please-version -->
+	<version>1.0.0</version> <!-- x-release-please-version -->
 	<name>oriens-api</name>
 	<description>API for Oriens, a daily task management application for personal use.</description>
 	<url/>
