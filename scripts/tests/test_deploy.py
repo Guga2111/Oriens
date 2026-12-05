@@ -120,6 +120,15 @@ case "$command:$*" in
             printf 'corruption' >> "$TEST_REMOTE/${2#vps:}"
         fi
         ;;
+    "cp:"*)
+        if [[ "$1" == -a && "${FAIL_SPA_COPY:-0}" == 1 ]]; then exit 1; fi
+        exec /bin/cp "$@"
+        ;;
+    "mv:"*)
+        if [[ "${@: -1}" == "$TEST_REMOTE/web/index.html" && "${FAIL_SPA_ACTIVATION:-0}" == 1 ]]; then exit 1; fi
+        if [[ "${@: -2:1}" == docker-compose-prod.next.yml && "${FAIL_CONFIG_PROMOTION:-0}" == 1 ]]; then exit 1; fi
+        exec /bin/mv "$@"
+        ;;
     "sudo:-n /usr/local/sbin/oriens-install-nginx")
         candidate="$TEST_REMOTE/proxy.next"
         cat > "$candidate"
@@ -174,7 +183,7 @@ class DeployTest(unittest.TestCase):
         stub = dependencies / "stub"
         stub.write_text(STUB, encoding="utf-8")
         stub.chmod(0o755)
-        for name in ("npm", "docker", "ssh", "scp", "sudo", "flock", "nginx"):
+        for name in ("npm", "docker", "ssh", "scp", "sudo", "flock", "nginx", "cp", "mv"):
             (dependencies / name).symlink_to(stub)
         self.env = {
             "PATH": f"{dependencies}:{os.defpath}",
@@ -207,6 +216,9 @@ class DeployTest(unittest.TestCase):
             secret.write_text(signing_secret + "\n", encoding="utf-8")
             secret.chmod(0o600)
         archive = self.root / f"oriens-spa-{RELEASE_TAG}.tar.gz"
+        assets = self.repo / "apps/client/dist/assets"
+        assets.mkdir()
+        (assets / "candidate.js").write_text("new asset", encoding="utf-8")
         with tarfile.open(archive, "w:gz") as contents:
             contents.add(self.repo / "apps/client/dist", arcname=".")
         spa_sha = hashlib.sha256(archive.read_bytes()).hexdigest()
@@ -238,7 +250,9 @@ class DeployTest(unittest.TestCase):
         self.assertFalse(any(command.startswith(("docker save", "docker login", "npm ")) for command in commands))
         pull = next(i for i, command in enumerate(commands) if f" pull {IMAGE_REF}" in command)
         readiness = next(i for i, command in enumerate(commands) if "--force-recreate api" in command)
+        activation = next(i for i, command in enumerate(commands) if command.endswith(f" {self.web}/index.html"))
         self.assertLess(pull, readiness)
+        self.assertLess(readiness, activation)
         self.assertNotIn(SIGNING_SECRET, result.stdout + result.stderr + "\n".join(commands))
 
     def test_publish_tag_with_corrupted_transfer_leaves_active_release_intact(self):
@@ -272,6 +286,33 @@ class DeployTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual((self.web / "index.html").read_text(), "old SPA")
         self.assertEqual((self.remote / "projects/oriens/.env").read_text(), "original environment")
+
+    def test_publish_tag_with_asset_copy_failure_keeps_previous_api_and_index(self):
+        result, commands = self.deploy("publish-tag", FAIL_SPA_COPY="1", **self.release_inputs())
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((self.remote / "running").read_text(), "original image")
+        self.assertEqual((self.web / "index.html").read_text(), "old SPA")
+        self.assertFalse(any("--force-recreate api" in command for command in commands))
+
+    def assert_previous_release_restored(self, **failure):
+        result, commands = self.deploy("publish-tag", **self.release_inputs(), **failure,
+                                       ROLLBACK_COMPATIBLE_PAIR=f"{IMAGE_TAG}:{PREVIOUS_TAG}")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Não foi possível ativar o par", result.stdout)
+        self.assertIn("restaurada e pronta", result.stdout)
+        self.assertIn("docker container stop oriens-api", commands)
+        self.assertEqual((self.remote / "running").read_text(), "original image")
+        self.assertEqual((self.remote / "latest").read_text(), "original image")
+        self.assertEqual((self.web / "index.html").read_text(), "old SPA")
+        prior = self.remote / "projects/oriens"
+        self.assertEqual((prior / ".env").read_text(), "original environment")
+        self.assertEqual((prior / "docker-compose-prod.yml").read_text(), "original compose")
+
+    def test_publish_tag_recovers_previous_release_when_index_activation_fails(self):
+        self.assert_previous_release_restored(FAIL_SPA_ACTIVATION="1")
+
+    def test_publish_tag_recovers_previous_release_when_config_promotion_fails(self):
+        self.assert_previous_release_restored(FAIL_CONFIG_PROMOTION="1")
 
     def test_build_runs_from_checkout_without_publish_credentials(self):
         result, commands = self.deploy("build")
@@ -316,7 +357,8 @@ class DeployTest(unittest.TestCase):
         reload = commands.index("nginx -s reload")
         start = next(index for index, command in enumerate(commands) if "--force-recreate api" in command)
         self.assertLess(stage, reload)
-        self.assertEqual(commands[reload - 2:reload], ["nginx -t", "nginx -t"])
+        self.assertEqual([command for command in commands[stage:reload] if command.startswith("nginx ")],
+                         ["nginx -t", "nginx -t"])
         self.assertLess(reload, start)
         self.assertLess(start, commands.index("ssh vps tar -xzf - -C /var/www/oriens"))
         self.assertEqual(self.active_vhost.read_bytes(), self.vhost.read_bytes())

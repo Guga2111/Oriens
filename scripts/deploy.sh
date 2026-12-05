@@ -62,11 +62,14 @@ unset ORIENS_ATTACHMENT_SIGNING_SECRET
 spa_stage=''
 docker_config=''
 web_index=''
+rollback_stage=''
+latest_updated=false
 cleanup() {
     rm -f -- .env.next docker-compose-prod.next.yml oriens-nginx.next.conf .spa.next.tar.gz
     if [[ -n "$spa_stage" ]]; then rm -rf -- "$spa_stage"; fi
     if [[ -n "$docker_config" ]]; then rm -rf -- "$docker_config"; fi
     if [[ -n "$web_index" ]]; then rm -f -- "$web_index"; fi
+    if [[ -n "$rollback_stage" ]]; then rm -rf -- "$rollback_stage"; fi
 }
 trap cleanup EXIT
 
@@ -110,17 +113,48 @@ prepare_tag_artifacts() {
     docker tag "$IMAGE_REF" "oriens-api:$IMAGE_TAG"
 }
 
-publish_spa() {
-    # Keep existing hashed assets and make the new index visible only after copying its assets.
-    local entry
+stage_spa() {
+    # Keep old hashed assets and install the candidate index under a temporary name.
+    local entry file
     shopt -s dotglob nullglob
     for entry in "$spa_stage"/*; do
         [[ "$entry" == "$spa_stage/index.html" ]] || cp -a -- "$entry" "$WEB_ROOT/"
     done
     web_index=$(mktemp "$WEB_ROOT/.index.XXXXXX")
     install -m 0644 "$spa_stage/index.html" "$web_index"
-    mv -T -- "$web_index" "$WEB_ROOT/index.html"
-    web_index=''
+    rollback_stage=$(mktemp -d .rollback.next.XXXXXX)
+    for file in .env docker-compose-prod.yml; do
+        if [[ -f "$file" ]]; then cp -p -- "$file" "$rollback_stage/"; fi
+    done
+}
+
+promote_configuration() {
+    if [[ -n "$previous_id" && "$previous_id" != "$candidate_id" ]]; then
+        docker tag "$previous_id" oriens-api:previous || return 1
+    fi
+    mv -T -- .env.next .env &&
+        mv -T -- docker-compose-prod.next.yml docker-compose-prod.yml &&
+        docker tag "$candidate_id" oriens-api:latest || return 1
+    latest_updated=true
+}
+
+restore_configuration() {
+    local file failed=0
+    for file in .env docker-compose-prod.yml; do
+        if [[ -f "$rollback_stage/$file" ]]; then
+            mv -T -- "$rollback_stage/$file" "$file" || failed=1
+        else
+            rm -f -- "$file" || failed=1
+        fi
+    done
+    if [[ "$latest_updated" == true ]]; then
+        if [[ -n "$previous_id" ]]; then
+            docker tag "$previous_id" oriens-api:latest || failed=1
+        else
+            docker image rm oriens-api:latest > /dev/null || failed=1
+        fi
+    fi
+    return "$failed"
 }
 
 image="oriens-api:${IMAGE_TAG}"
@@ -184,6 +218,13 @@ stop_failed_image() {
     fi
 }
 
+recover_api() {
+    stop_failed_image "$candidate_id"
+    if ! rollback_previous; then
+        echo "::error::Rollback automático indisponível ou falhou. Siga o guia de recuperação antes de reabrir escritas."
+    fi
+}
+
 if [[ -n "$IMAGE_REF" ]]; then
     prepare_tag_artifacts
 elif [[ -e .attachment-signing-secret || -L .attachment-signing-secret ]]; then
@@ -210,6 +251,9 @@ if [[ -n "$running_id" && "$running_id" != "$previous_id" ]]; then
     echo "executando: ${running_id:-<container sem imagem em execução>} (revisão $(revision_or_unknown "$running_id"))"
     exit 1
 fi
+if [[ -n "$IMAGE_REF" ]]; then
+    stage_spa
+fi
 if [[ "$ORIENS_NGINX_APPLY" == true ]]; then
     if ! sudo -n /usr/local/sbin/oriens-install-nginx < oriens-nginx.next.conf; then
         echo "::error::Falha ao instalar o Nginx. A API atual foi preservada."
@@ -223,21 +267,25 @@ echo "Aguardando a prontidão da API ${IMAGE_TAG}..."
 if ! next up -d --wait --wait-timeout 360 --force-recreate api; then
     echo "::error::A API candidata não ficou pronta."
     next logs --tail 100 api || true
-    stop_failed_image "$candidate_id"
-    if ! rollback_previous; then
-        echo "::error::Rollback automático indisponível ou falhou. Siga o guia de recuperação antes de reabrir escritas."
-    fi
+    recover_api
     exit 1
 fi
 
-if [[ -n "$previous_id" && "$previous_id" != "$candidate_id" ]]; then
-    docker tag "$previous_id" oriens-api:previous
-fi
-mv .env.next .env
-mv docker-compose-prod.next.yml docker-compose-prod.yml
-docker tag "$candidate_id" oriens-api:latest
 if [[ -n "$IMAGE_REF" ]]; then
-    publish_spa
+    if ! promote_configuration || ! mv -T -- "$web_index" "$WEB_ROOT/index.html"; then
+        echo "::error::Não foi possível ativar o par de API e SPA."
+        if ! restore_configuration; then
+            echo "::error::Preserve a manutenção e recupere a configuração em $rollback_stage."
+            rollback_stage=''
+            stop_failed_image "$candidate_id"
+            exit 1
+        fi
+        recover_api
+        exit 1
+    fi
+    web_index=''
+else
+    promote_configuration
 fi
 echo "API ${IMAGE_TAG} pronta."
 REMOTE
