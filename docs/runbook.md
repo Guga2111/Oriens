@@ -51,8 +51,7 @@ não se aplicam: o Oriens não tem nenhum dos dois. Ele avisa o CEO no Telegram 
 resultado. Qualquer correção ou versão nova espera a aprovação do CEO no
 environment `production`.
 
-Reversão: siga [Falha e rollback](guides/deploy.md#falha-e-rollback). Aponte `oriens-api:latest` para o SHA anterior
-validado e recrie só `api` com o `.env` compatível. Com migração incompatível, mantenha a manutenção e corrija para frente.
+Reversão: siga [Falha e rollback](guides/deploy.md#falha-e-rollback). Use a tag anterior ensaiada para restaurar a API e a SPA. Na estreia sem tag anterior, use a recuperação por SHA com o par preservado. Com migração incompatível, mantenha a manutenção e corrija para frente.
 Antes do PR5 da tarefa #196 o login era JWT: o `JWT_SECRET` fica no `.env` até o PR6, e a volta pede novo login (ADR 018).
 
 ## Limpeza de imagens da VPS

@@ -1,14 +1,13 @@
 name: Deploy
 
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - "docs/**"
-      - "**/*.md"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag publicada no formato vX.Y.Z
+        type: string
+        required: true
 
-# One deploy at a time; a newer push waits instead of cancelling a deploy mid-flight.
 concurrency:
   group: deploy-production
   cancel-in-progress: false
@@ -21,10 +20,39 @@ defaults:
     shell: bash
 
 jobs:
-  # Same checks a PR must pass (checks.yml); nothing is deployed unless they pass.
+  preflight:
+    name: Validar ator, tag e artefatos da release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      revision: ${{ steps.release.outputs.revision }}
+      image: ${{ steps.release.outputs.image }}
+      spa_sha256: ${{ steps.release.outputs.spa_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: false
+          persist-credentials: false
+      - name: Fixar o commit da tag e os hashes da Release
+        id: release
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B scripts/deploy_release.py dispatch "$RELEASE_TAG"
+          git fetch --no-tags origin "refs/tags/$RELEASE_TAG"
+          revision=$(git rev-parse --verify 'FETCH_HEAD^{commit}')
+          git merge-base --is-ancestor "$revision" HEAD || {
+            echo "::error::O commit da tag precisa pertencer ao histórico da main."
+            exit 1
+          }
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > "$RUNNER_TEMP/deploy-release.json"
+          python3 -B scripts/deploy_release.py resolve "$RELEASE_TAG" "$RUNNER_TEMP/deploy-release.json" >> "$GITHUB_OUTPUT"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+
   checks:
-    # Reusable workflows cannot elevate the caller's token permissions.
-    # Only the CodeQL job in checks.yml actually requests security-events: write.
+    needs: preflight
     permissions:
       contents: read
       security-events: write
@@ -32,31 +60,47 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: [checks]
+    needs: [preflight, checks]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment:
       name: production
       url: https://oriens.luisgosampaio.com
     env:
-      IMAGE_TAG: ${{ github.sha }}
+      RELEASE_TAG: ${{ inputs.tag }}
+      IMAGE_TAG: ${{ needs.preflight.outputs.revision }}
+      IMAGE_REF: ${{ needs.preflight.outputs.image }}
+      SPA_SHA256: ${{ needs.preflight.outputs.spa_sha256 }}
       REMOTE_DIR: projects/oriens
       WEB_ROOT: /var/www/oriens
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
+          fetch-tags: false
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: apps/client/package-lock.json
 
-      - name: Build frontend and API image
+      - name: Preparar o Compose, o vhost e a SPA do commit aprovado
         env:
-          VITE_PUBLIC_GOOGLE_MAPS_API_KEY: ${{ vars.VITE_PUBLIC_GOOGLE_MAPS_API_KEY }}
-        run: ./scripts/deploy.sh build
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_CONFIG_DIR: ${{ runner.temp }}/oriens-release-config
+          SPA_DIR: ${{ runner.temp }}/oriens-release-spa
+        run: |
+          python3 -B scripts/deploy_release.py dispatch "$RELEASE_TAG"
+          [[ "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags origin "refs/tags/$RELEASE_TAG"
+          [[ "$(git rev-parse --verify 'FETCH_HEAD^{commit}')" == "$IMAGE_TAG" ]]
+          git merge-base --is-ancestor "$IMAGE_TAG" HEAD
+          mkdir -p "$DEPLOY_CONFIG_DIR" "$SPA_DIR"
+          git show "$IMAGE_TAG:ops/compose/docker-compose-prod.yml" > "$DEPLOY_CONFIG_DIR/docker-compose-prod.yml"
+          git show "$IMAGE_TAG:ops/nginx/oriens.conf" > "$DEPLOY_CONFIG_DIR/oriens.conf"
+          archive="oriens-spa-$RELEASE_TAG.tar.gz"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir "$SPA_DIR" \
+            --pattern "$archive" --pattern "$archive.sha256"
+          python3 -B scripts/deploy_release.py verify-spa "$SPA_DIR/$archive" "$SPA_SHA256"
+          printf 'DEPLOY_CONFIG_DIR=%s\nSPA_DIR=%s\n' "$DEPLOY_CONFIG_DIR" "$SPA_DIR" >> "$GITHUB_ENV"
 
-      - name: Configure SSH
+      - name: Configurar SSH com a chave de host fixada
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
@@ -66,9 +110,11 @@ jobs:
           for name in VPS_HOST VPS_USER VPS_SSH_KEY VPS_KNOWN_HOSTS; do
             [ -n "${!name}" ] || { echo "::error::Secret $name não configurado"; exit 1; }
           done
+          [[ "$VPS_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.:-]*$ ]]
+          [[ "$VPS_USER" =~ ^[a-zA-Z_][a-zA-Z0-9_-]*$ ]]
           install -m 700 -d ~/.ssh
+          umask 077
           printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy
-          chmod 600 ~/.ssh/id_deploy
           printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
           cat > ~/.ssh/config <<EOF
           Host vps
@@ -79,7 +125,7 @@ jobs:
             StrictHostKeyChecking yes
           EOF
 
-      - name: Publish API and frontend, applying Nginx when enabled
+      - name: Promover a API por digest e a SPA verificada
         env:
           DB_URL: ${{ secrets.DB_URL }}
           DB_USER: ${{ secrets.DB_USER }}
@@ -90,9 +136,8 @@ jobs:
           ROLLBACK_COMPATIBLE_PAIR: ${{ vars.ROLLBACK_COMPATIBLE_PAIR }}
           ORIENS_MCP_ENABLED: ${{ vars.ORIENS_MCP_ENABLED || 'false' }}
           ORIENS_MCP_OPENBOT_ENABLED: ${{ vars.ORIENS_MCP_OPENBOT_ENABLED || 'false' }}
-          # The API serves MCP/OAuth at the public site root (nginx routes /mcp, /oauth2 and /.well-known there).
           ORIENS_MCP_ISSUER: https://oriens.luisgosampaio.com
           ORIENS_MCP_FRONTEND: https://oriens.luisgosampaio.com
           ORIENS_MCP_ENCRYPTION_PASSWORD: ${{ secrets.ORIENS_MCP_ENCRYPTION_PASSWORD }}
           ORIENS_MCP_ENCRYPTION_SALT: ${{ secrets.ORIENS_MCP_ENCRYPTION_SALT }}
-        run: ./scripts/deploy.sh publish
+        run: ./scripts/deploy.sh publish-tag

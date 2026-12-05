@@ -20,7 +20,7 @@ apagada no passo R5, depois do primeiro deploy por tag que der certo.
   continua aprovando o PR de release (versão), cada deploy e toda mudança em
   `.github/workflows/`. **Enquanto a proteção não estiver ativa, só o CEO faz
   merge na `main`.**
-- Todo push na `main` fora de `docs/**` e `*.md` dispara o deploy, que espera
+- O deploy é disparado manualmente na `main` com uma tag publicada e espera
   a aprovação em `production` ([guia de deploy](deploy.md)).
 
 ## Transição da `dev`
@@ -61,7 +61,7 @@ ativa a regra (Oriens #56, passo 1.2 da #177).
 | `security-codeql (javascript-typescript)` | `checks / security-codeql (javascript-typescript)` |
 
 Para proteger a `main`, selecione a primeira coluna. Os nomes da segunda
-coluna vêm da chamada reutilizada após o push para `main` ou disparo manual.
+coluna vêm da chamada reutilizada pelo deploy manual por tag.
 O job `deploy` espera a conclusão de `checks`. O check `CodeQL` da integração
 de code scanning é exibido à parte dos dois jobs `security-codeql (…)` do
 GitHub Actions. Consulte a [evidência dos runs](../plans/2026-11-22-ci-security-checks-evidence.md#execuções-no-github)

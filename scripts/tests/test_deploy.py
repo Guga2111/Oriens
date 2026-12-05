@@ -1,16 +1,21 @@
 """Run the real deploy shell, including its remote body, with local substitutes."""
 
+import hashlib
 import os
 from pathlib import Path
 import shutil
 import stat
 import subprocess
+import tarfile
 import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 IMAGE_TAG = "a" * 40
 PREVIOUS_TAG = "b" * 40
+RELEASE_TAG = "v1.0.0"
+IMAGE_REF = "ghcr.io/guga2111/oriens-api@sha256:" + "c" * 64
+SIGNING_SECRET = "d" * 64
 STUB = r"""#!/usr/bin/env bash
 set -euo pipefail
 command=${0##*/}
@@ -32,6 +37,14 @@ case "$command:$*" in
     "docker:load")
         [[ "$(cat)" == "test image" ]]
         printf 'candidate image' > "$TEST_REMOTE/$IMAGE_TAG"
+        ;;
+    "docker:--config "*" pull ghcr.io/guga2111/oriens-api@sha256:"*)
+        [[ "$4" == "$IMAGE_REF" && "$(cat "$2/config.json")" == '{"auths":{"ghcr.io":{}}}' ]]
+        [[ "${FAIL_PULL:-0}" != 1 ]]
+        ;;
+    "docker:image inspect --format {{range .RepoDigests}}"*)
+        [[ "$5" == "$IMAGE_REF" ]]
+        printf '%s\n' "${PULLED_REF:-$IMAGE_REF}"
         ;;
     "docker:image inspect --format {{.Id}} oriens-api:"*)
         cat "$TEST_REMOTE/${5#oriens-api:}"
@@ -56,6 +69,10 @@ case "$command:$*" in
             printf '%s' "${PREVIOUS_PROBE:-CMD}"
         fi
         ;;
+    "docker:tag ghcr.io/guga2111/oriens-api@sha256:"*)
+        [[ "$2" == "$IMAGE_REF" ]]
+        printf 'candidate image' > "$TEST_REMOTE/${3#oriens-api:}"
+        ;;
     "docker:tag "*)
         printf '%s' "$2" > "$TEST_REMOTE/${3#oriens-api:}"
         ;;
@@ -70,6 +87,7 @@ case "$command:$*" in
         ;;
     "docker:compose "*)
         [[ "$PWD" == "$TEST_REMOTE/projects/oriens" && -f "$3" && -f "$5" ]]
+        [[ -z "${ORIENS_ATTACHMENT_SIGNING_SECRET+x}" ]]
         case "$6" in
             config|logs)
                 ;;
@@ -98,6 +116,9 @@ case "$command:$*" in
     "scp:"*)
         [[ "$#" == 2 && "$2" == vps:* ]]
         cp "$1" "$TEST_REMOTE/${2#vps:}"
+        if [[ "$2" == *'/.spa.next.tar.gz' && "${DAMAGE_TRANSFER:-0}" == 1 ]]; then
+            printf 'corruption' >> "$TEST_REMOTE/${2#vps:}"
+        fi
         ;;
     "sudo:-n /usr/local/sbin/oriens-install-nginx")
         candidate="$TEST_REMOTE/proxy.next"
@@ -134,6 +155,7 @@ class DeployTest(unittest.TestCase):
         self.log.touch()
         (self.repo / "scripts").mkdir(parents=True)
         self.script = shutil.copy2(ROOT / "scripts/deploy.sh", self.repo / "scripts")
+        shutil.copy2(ROOT / "scripts/deploy_release.py", self.repo / "scripts")
         shutil.copy2(ROOT / "scripts/install-nginx.sh", self.repo / "scripts")
         (self.repo / "apps/api").mkdir(parents=True)
         (self.repo / "apps/client/dist").mkdir(parents=True)
@@ -171,12 +193,85 @@ class DeployTest(unittest.TestCase):
 
     def deploy(self, phase, **overrides):
         env = dict(self.env)
-        if phase == "publish":
+        if phase in {"publish", "publish-tag"}:
             env.update(self.publish_env)
         env.update(overrides)
         result = subprocess.run(["bash", self.script, phase], cwd=self.root, env=env,
                                 capture_output=True, text=True, timeout=20, check=False)
         return result, self.log.read_text(encoding="utf-8").splitlines()
+
+    def release_inputs(self, *, signing_secret=SIGNING_SECRET):
+        prior = self.seed_previous_config()
+        if signing_secret is not None:
+            secret = prior / ".attachment-signing-secret"
+            secret.write_text(signing_secret + "\n", encoding="utf-8")
+            secret.chmod(0o600)
+        archive = self.root / f"oriens-spa-{RELEASE_TAG}.tar.gz"
+        with tarfile.open(archive, "w:gz") as contents:
+            contents.add(self.repo / "apps/client/dist", arcname=".")
+        spa_sha = hashlib.sha256(archive.read_bytes()).hexdigest()
+        archive.with_name(archive.name + ".sha256").write_text(
+            f"{spa_sha}  {archive.name}\n", encoding="utf-8"
+        )
+        config = self.root / "release-config"
+        config.mkdir()
+        shutil.copy2(self.compose, config)
+        shutil.copy2(self.vhost, config)
+        (self.remote / "running").write_text("original image", encoding="utf-8")
+        self.web.mkdir()
+        (self.web / "index.html").write_text("old SPA", encoding="utf-8")
+        return {
+            "RELEASE_TAG": RELEASE_TAG, "IMAGE_REF": IMAGE_REF, "SPA_DIR": str(self.root),
+            "SPA_SHA256": spa_sha, "DEPLOY_CONFIG_DIR": str(config),
+        }
+
+    def test_publish_tag_pulls_verified_digest_and_keeps_host_signing_secret(self):
+        inputs = self.release_inputs()
+        result, commands = self.deploy("publish-tag", ORIENS_ATTACHMENT_SIGNING_SECRET="inherited", **inputs)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        remote = self.remote / "projects/oriens"
+        self.assertEqual((self.web / "index.html").read_text(), "build output")
+        self.assertIn(f"ORIENS_ATTACHMENT_SIGNING_SECRET='{SIGNING_SECRET}'\n", (remote / ".env").read_text())
+        self.assertEqual(stat.S_IMODE((remote / ".env").stat().st_mode), 0o600)
+        self.assertEqual((remote / ".attachment-signing-secret").read_text(), SIGNING_SECRET + "\n")
+        self.assertFalse((remote / ".spa.next.tar.gz").exists())
+        self.assertFalse(any(command.startswith(("docker save", "docker login", "npm ")) for command in commands))
+        pull = next(i for i, command in enumerate(commands) if f" pull {IMAGE_REF}" in command)
+        readiness = next(i for i, command in enumerate(commands) if "--force-recreate api" in command)
+        self.assertLess(pull, readiness)
+        self.assertNotIn(SIGNING_SECRET, result.stdout + result.stderr + "\n".join(commands))
+
+    def test_publish_tag_with_corrupted_transfer_leaves_active_release_intact(self):
+        result, commands = self.deploy("publish-tag", DAMAGE_TRANSFER="1", **self.release_inputs())
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((self.web / "index.html").read_text(), "old SPA")
+        self.assertFalse(any(command.startswith("docker ") for command in commands))
+
+    def test_publish_tag_without_signing_secret_stops_before_pull(self):
+        result, commands = self.deploy("publish-tag", **self.release_inputs(signing_secret=None))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Provisione .attachment-signing-secret", result.stdout)
+        self.assertEqual((self.web / "index.html").read_text(), "old SPA")
+        self.assertFalse(any(command.startswith("docker ") for command in commands))
+
+    def test_publish_tag_rejects_signing_secret_equal_to_jwt_secret(self):
+        result, commands = self.deploy("publish-tag", JWT_SECRET=SIGNING_SECRET, **self.release_inputs())
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("diferente de JWT_SECRET", result.stdout)
+        self.assertNotIn(SIGNING_SECRET, result.stdout + result.stderr + "\n".join(commands))
+
+    def test_publish_tag_rejects_unexpected_remote_digest(self):
+        result, commands = self.deploy("publish-tag", PULLED_REF="unexpected", **self.release_inputs())
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("digest da imagem baixada", result.stdout)
+        self.assertEqual((self.web / "index.html").read_text(), "old SPA")
+        self.assertFalse(any(command.startswith("docker compose ") for command in commands))
+
+    def test_publish_tag_does_not_activate_spa_when_api_is_not_ready(self):
+        result, _ = self.deploy("publish-tag", FAIL_READINESS="1", **self.release_inputs())
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((self.web / "index.html").read_text(), "old SPA")
+        self.assertEqual((self.remote / "projects/oriens/.env").read_text(), "original environment")
 
     def test_build_runs_from_checkout_without_publish_credentials(self):
         result, commands = self.deploy("build")

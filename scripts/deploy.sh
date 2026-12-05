@@ -17,10 +17,15 @@ build_release() {
 
 upload_release() {
     ssh vps "mkdir -p ~/${REMOTE_DIR} ${WEB_ROOT}"
-    docker save "oriens-api:${IMAGE_TAG}" | gzip | ssh vps 'gunzip | docker load'
-    scp ops/compose/docker-compose-prod.yml "vps:${REMOTE_DIR}/docker-compose-prod.next.yml"
+    if [[ -n "$IMAGE_REF" ]]; then
+        scp "$SPA_DIR/oriens-spa-$RELEASE_TAG.tar.gz" "vps:${REMOTE_DIR}/.spa.next.tar.gz"
+        scp "$DEPLOY_CONFIG_DIR/docker-compose-prod.yml" "vps:${REMOTE_DIR}/docker-compose-prod.next.yml"
+    else
+        docker save "oriens-api:${IMAGE_TAG}" | gzip | ssh vps 'gunzip | docker load'
+        scp ops/compose/docker-compose-prod.yml "vps:${REMOTE_DIR}/docker-compose-prod.next.yml"
+    fi
     if [[ "$ORIENS_NGINX_APPLY" == true ]]; then
-        scp ops/nginx/oriens.conf "vps:${REMOTE_DIR}/oriens-nginx.next.conf"
+        scp "${DEPLOY_CONFIG_DIR:-ops/nginx}/oriens.conf" "vps:${REMOTE_DIR}/oriens-nginx.next.conf"
     fi
 }
 
@@ -45,14 +50,78 @@ write_environment() {
 
     for name in "${names[@]}"; do
         printf "%s='%s'\n" "$name" "${!name}"
-    done | ssh vps "umask 077 && cat > ~/${REMOTE_DIR}/.env.next"
+    done | ssh vps "cd ~/${REMOTE_DIR} && umask 077 && tmp=\$(mktemp .env.next.XXXXXX) && (trap 'rm -f \"\$tmp\"' EXIT; cat > \"\$tmp\" && mv -T -- \"\$tmp\" .env.next)"
 }
 
 restart_api() {
-    ssh vps "IMAGE_TAG=${IMAGE_TAG} REMOTE_DIR=${REMOTE_DIR} ROLLBACK_COMPATIBLE_PAIR=${ROLLBACK_COMPATIBLE_PAIR:-} ORIENS_NGINX_APPLY=${ORIENS_NGINX_APPLY} bash -s" <<'REMOTE'
+    ssh vps "IMAGE_TAG=${IMAGE_TAG} IMAGE_REF=${IMAGE_REF} SPA_SHA256=${SPA_SHA256:-} WEB_ROOT=${WEB_ROOT} REMOTE_DIR=${REMOTE_DIR} ROLLBACK_COMPATIBLE_PAIR=${ROLLBACK_COMPATIBLE_PAIR:-} ORIENS_NGINX_APPLY=${ORIENS_NGINX_APPLY} bash -s" <<'REMOTE'
 set -euo pipefail
 cd ~/"${REMOTE_DIR}"
-trap 'rm -f .env.next docker-compose-prod.next.yml oriens-nginx.next.conf' EXIT
+# Compose gives inherited variables precedence over --env-file.
+unset ORIENS_ATTACHMENT_SIGNING_SECRET
+spa_stage=''
+docker_config=''
+web_index=''
+cleanup() {
+    rm -f -- .env.next docker-compose-prod.next.yml oriens-nginx.next.conf .spa.next.tar.gz
+    if [[ -n "$spa_stage" ]]; then rm -rf -- "$spa_stage"; fi
+    if [[ -n "$docker_config" ]]; then rm -rf -- "$docker_config"; fi
+    if [[ -n "$web_index" ]]; then rm -f -- "$web_index"; fi
+}
+trap cleanup EXIT
+
+prepare_signing_secret() {
+    local secret_file=.attachment-signing-secret secret entry
+    if [[ ! -f "$secret_file" || -L "$secret_file" || ! -O "$secret_file" \
+        || "$(stat -c '%a' "$secret_file")" != 600 ]]; then
+        echo "::error::Provisione .attachment-signing-secret como arquivo privado do usuário de deploy."
+        return 1
+    fi
+    secret=$(< "$secret_file")
+    if [[ ! "$secret" =~ ^[0-9a-f]{64}$ ]]; then
+        echo "::error::A chave de anexos precisa ser gerada com openssl rand -hex 32."
+        return 1
+    fi
+    while IFS= read -r entry; do
+        if [[ "$entry" == "JWT_SECRET='$secret'" ]]; then
+            echo "::error::A chave de anexos precisa ser diferente de JWT_SECRET."
+            return 1
+        fi
+    done < .env.next
+    printf "ORIENS_ATTACHMENT_SIGNING_SECRET='%s'\n" "$secret" >> .env.next
+}
+
+prepare_tag_artifacts() {
+    prepare_signing_secret
+    printf '%s  .spa.next.tar.gz\n' "$SPA_SHA256" | sha256sum --check --strict
+    spa_stage=$(mktemp -d .spa.next.XXXXXX)
+    tar --no-same-owner --no-same-permissions -xzf .spa.next.tar.gz -C "$spa_stage"
+    test -s "$spa_stage/index.html"
+
+    docker_config=$(mktemp -d)
+    # An explicit empty registry entry prevents discovery of the host credential store.
+    printf '%s\n' '{"auths":{"ghcr.io":{}}}' > "$docker_config/config.json"
+    docker --config "$docker_config" pull "$IMAGE_REF"
+    if ! docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGE_REF" \
+        | grep -Fx "$IMAGE_REF" > /dev/null; then
+        echo "::error::O digest da imagem baixada não corresponde à release."
+        return 1
+    fi
+    docker tag "$IMAGE_REF" "oriens-api:$IMAGE_TAG"
+}
+
+publish_spa() {
+    # Keep existing hashed assets and make the new index visible only after copying its assets.
+    local entry
+    shopt -s dotglob nullglob
+    for entry in "$spa_stage"/*; do
+        [[ "$entry" == "$spa_stage/index.html" ]] || cp -a -- "$entry" "$WEB_ROOT/"
+    done
+    web_index=$(mktemp "$WEB_ROOT/.index.XXXXXX")
+    install -m 0644 "$spa_stage/index.html" "$web_index"
+    mv -T -- "$web_index" "$WEB_ROOT/index.html"
+    web_index=''
+}
 
 image="oriens-api:${IMAGE_TAG}"
 next() {
@@ -115,6 +184,13 @@ stop_failed_image() {
     fi
 }
 
+if [[ -n "$IMAGE_REF" ]]; then
+    prepare_tag_artifacts
+elif [[ -e .attachment-signing-secret || -L .attachment-signing-secret ]]; then
+    # Keep the host key when using the legacy SHA path during recovery.
+    prepare_signing_secret
+fi
+
 candidate_id=$(docker image inspect --format '{{.Id}}' "$image")
 if [[ "$(image_revision "$candidate_id")" != "$IMAGE_TAG" ]] || ! has_healthcheck "$candidate_id"; then
     echo "::error::A imagem candidata precisa corresponder ao SHA da publicação e ter healthcheck."
@@ -160,6 +236,9 @@ fi
 mv .env.next .env
 mv docker-compose-prod.next.yml docker-compose-prod.yml
 docker tag "$candidate_id" oriens-api:latest
+if [[ -n "$IMAGE_REF" ]]; then
+    publish_spa
+fi
 echo "API ${IMAGE_TAG} pronta."
 REMOTE
 }
@@ -181,15 +260,28 @@ publish_release() {
     upload_release
     write_environment
     restart_api
-    # Publish only after Compose confirms the image's readiness probe.
-    tar -C apps/client/dist -czf - . | ssh vps "tar -xzf - -C ${WEB_ROOT}"
+    if [[ -z "$IMAGE_REF" ]]; then
+        # Publish only after Compose confirms the image's readiness probe.
+        tar -C apps/client/dist -czf - . | ssh vps "tar -xzf - -C ${WEB_ROOT}"
+    fi
 }
 
-[[ "$#" -eq 1 && "$1" =~ ^(build|publish)$ ]] || fail "Uso: scripts/deploy.sh {build|publish}"
+[[ "$#" -eq 1 && "$1" =~ ^(build|publish|publish-tag)$ ]] || fail "Uso: scripts/deploy.sh {build|publish|publish-tag}"
 [[ "${IMAGE_TAG:-}" =~ ^[a-f0-9]{40}$ ]] || fail "IMAGE_TAG precisa ser o SHA completo do commit"
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 case "$1" in
     build) build_release ;;
-    publish) publish_release ;;
+    publish)
+        IMAGE_REF=''
+        DEPLOY_CONFIG_DIR=''
+        publish_release
+        ;;
+    publish-tag)
+        [[ "${RELEASE_TAG:-}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "Informe uma tag no formato vX.Y.Z"
+        [[ "${IMAGE_REF:-}" =~ ^ghcr\.io/guga2111/oriens-api@sha256:[a-f0-9]{64}$ ]] || fail "Informe o digest da API da release"
+        [[ -s "${DEPLOY_CONFIG_DIR:?}/docker-compose-prod.yml" && -s "$DEPLOY_CONFIG_DIR/oriens.conf" ]] || fail "Compose ou vhost da tag ausente"
+        python3 -B scripts/deploy_release.py verify-spa "${SPA_DIR:?}/oriens-spa-$RELEASE_TAG.tar.gz" "${SPA_SHA256:?}"
+        publish_release
+        ;;
 esac
