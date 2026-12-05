@@ -1,4 +1,4 @@
-"""Validate the production dispatch and the artifacts recorded by Release."""
+"""Validate the production dispatch and the attested release artifacts."""
 
 import argparse
 import hashlib
@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import subprocess
 import tarfile
 
 
@@ -15,7 +16,8 @@ IMAGE_REPOSITORY = "ghcr.io/guga2111/oriens-api"
 ALLOWED_ACTORS = {"Guga2111"}
 TAG = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+")
 SHA256 = re.compile(r"[0-9a-f]{64}")
-MARKER = "<!-- oriens-release-artifacts -->"
+GIT_SHA = re.compile(r"[0-9a-f]{40}")
+SIGNER = f"{REPOSITORY}/.github/workflows/release-artifacts.yml"
 
 
 def validate_dispatch(tag, environment):
@@ -33,7 +35,20 @@ def validate_dispatch(tag, environment):
         raise ValueError("Informe uma tag no formato vX.Y.Z.")
 
 
-def validate_release(tag, release):
+def verify_attestation(manifest_path, revision):
+    if not GIT_SHA.fullmatch(revision):
+        raise ValueError("O SHA da tag precisa ser o SHA completo do commit.")
+    verification = subprocess.run(
+        ["gh", "attestation", "verify", str(manifest_path), "--repo", REPOSITORY,
+         "--signer-workflow", SIGNER, "--source-ref", "refs/heads/main",
+         "--source-digest", revision, "--signer-digest", revision, "--deny-self-hosted-runners"],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90, check=False,
+    )
+    if verification.returncode != 0:
+        raise ValueError("Não foi possível validar a atestação do workflow de release para este SHA.")
+
+
+def validate_release(tag, revision, release, verified_manifest):
     if (
         not TAG.fullmatch(tag)
         or release["tag_name"] != tag
@@ -42,31 +57,25 @@ def validate_release(tag, release):
     ):
         raise ValueError("A tag precisa ter uma release publicada e estável.")
 
-    body = release["body"].replace("\r\n", "\n")
-    if body.count(MARKER) != 1:
-        raise ValueError("A release precisa ter um único registro de artefatos verificados.")
+    manifest = json.loads(verified_manifest)
+    if manifest["tag"] != tag or manifest["revision"] != revision or not GIT_SHA.fullmatch(revision):
+        raise ValueError("A tag ou o SHA do manifesto diverge da release.")
+    image, spa_sha = manifest["image"], manifest["spa_sha256"]
+    if not re.fullmatch(rf"{re.escape(IMAGE_REPOSITORY)}@sha256:[0-9a-f]{{64}}", image) or not SHA256.fullmatch(spa_sha):
+        raise ValueError("O manifesto contém digest de imagem ou SHA-256 da SPA inválido.")
 
     archive = f"oriens-spa-{tag}.tar.gz"
-    records = body.split(MARKER, 1)[1].strip().splitlines()
-    if len(records) != 2:
-        raise ValueError("O registro precisa informar a imagem da API e o SHA-256 da SPA.")
-    image = re.fullmatch(
-        rf"- API \(OCI\): ({re.escape(IMAGE_REPOSITORY)}@sha256:[0-9a-f]{{64}})", records[0]
-    )
-    spa = re.fullmatch(rf"- SPA: {re.escape(archive)} \(SHA-256: ([0-9a-f]{{64}})\)", records[1])
-    if not image or not spa:
-        raise ValueError("A referência da API ou o SHA-256 da SPA é inválido.")
-
-    checksum = f"{spa[1]}  {archive}\n"
+    checksum = f"{spa_sha}  {archive}\n".encode()
     assets = release["assets"]
     for name, digest in (
-        (archive, spa[1]),
-        (archive + ".sha256", hashlib.sha256(checksum.encode()).hexdigest()),
+        (archive, spa_sha),
+        (archive + ".sha256", hashlib.sha256(checksum).hexdigest()),
+        (f"oriens-release-proof-{tag}.json", hashlib.sha256(verified_manifest).hexdigest()),
     ):
         matches = [asset for asset in assets if asset["name"] == name]
         if len(matches) != 1 or matches[0]["digest"] != "sha256:" + digest:
-            raise ValueError("Os dois anexos precisam ter hashes registrados e consistentes.")
-    return image[1], spa[1]
+            raise ValueError("Os anexos da Release divergem do manifesto atestado.")
+    return image, spa_sha
 
 
 def verify_spa(archive, expected):
@@ -103,7 +112,9 @@ def main():
     commands.add_parser("dispatch").add_argument("tag")
     resolve = commands.add_parser("resolve")
     resolve.add_argument("tag")
+    resolve.add_argument("revision")
     resolve.add_argument("release", type=Path)
+    resolve.add_argument("manifest", type=Path)
     verify = commands.add_parser("verify-spa")
     verify.add_argument("archive", type=Path)
     verify.add_argument("sha256")
@@ -113,11 +124,14 @@ def main():
         if args.command == "dispatch":
             validate_dispatch(args.tag, os.environ)
         elif args.command == "resolve":
-            image, spa = validate_release(args.tag, json.loads(args.release.read_text()))
+            verify_attestation(args.manifest, args.revision)
+            image, spa = validate_release(
+                args.tag, args.revision, json.loads(args.release.read_text()), args.manifest.read_bytes(),
+            )
             print(f"image={image}\nspa_sha256={spa}")
         else:
             verify_spa(args.archive, args.sha256)
-    except (KeyError, ValueError, OSError, TypeError, AttributeError, tarfile.TarError) as error:
+    except (KeyError, ValueError, OSError, TypeError, AttributeError, tarfile.TarError, subprocess.TimeoutExpired) as error:
         # For malformed external metadata, keep the error free of its contents.
         if type(error) is ValueError:
             parser.exit(1, f"{error}\n")

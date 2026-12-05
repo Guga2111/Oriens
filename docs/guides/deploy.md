@@ -42,9 +42,9 @@ registra o comando na tarefa do incidente. Versão nova sempre espera a aprovaç
 
 1. Em **Actions → Deploy → Run workflow**, selecione `main` e informe a tag estável publicada.
    O workflow confere os dois atores (disparo e reexecução), o commit da tag no histórico da `main`
-   e os hashes dos dois anexos da SPA em **Artefatos verificados** na Release.
-2. Após os [checks](../../.github/workflows/checks.yml), o Trivy no digest candidato e o aceite de `production`, o workflow reconfere o commit da tag
-   e extrai seu Compose e vhost. O [validador](../../scripts/deploy_release.py) confere a integridade do tar.gz da SPA.
+   e os hashes do manifesto atestado por `release-artifacts.yml` no SHA da tag. As notas servem para consulta.
+2. Após os [checks](../../.github/workflows/checks.yml), o Trivy no digest autenticado e a aprovação em `production`, o workflow
+   reconfere o commit da tag e extrai seu Compose e vhost. O [validador](../../scripts/deploy_release.py) confere o tar.gz da SPA.
 3. O [script](../../scripts/deploy.sh) prepara `.env.next` via SSH com chave de host fixada, confere o SHA-256 da SPA na VPS
    e faz pull anônimo de `ghcr.io/guga2111/oriens-api@sha256:…`. Confere digest, revisão OCI e healthcheck antes da troca.
 4. Com `ORIENS_NGINX_APPLY=true`, o instalador aplica o vhost antes da troca da API. Requer `API_PORT=8080`

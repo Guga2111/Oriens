@@ -1,6 +1,6 @@
 # ADR 016 · Release por tag e deploy pelo digest
 
-- **Status** — proposto para aceite no R2. As decisões de trunk e visibilidade do pacote foram aprovadas em 01/12/2026.
+- **Status** — aceito no R2. A emenda de proveniência no R3 tem parecer técnico de Vesemir e aguarda aprovação de workflows pelo CEO.
 - **Data** — 03/12/2026.
 - **Tarefa** — [Oriens #177](https://oriens.luisgosampaio.com/tasks?task=177).
 - **Decisores** — CEO (aceite), Vesemir (desenho técnico), Dijkstra (coordenação).
@@ -19,7 +19,7 @@ repositório para que o PR de release dispare os checks. O release-please inicia
 v1.0.0 e mantém a versão do POM e dos dois manifests npm junto ao changelog.
 O merge do PR de release cria a tag e a GitHub Release.
 
-O [workflow de artefatos](../../.github/workflows/release-artifacts.yml) monta a imagem
+O [workflow de build](../../.github/workflows/release-build.yml) monta a imagem
 da API uma vez para linux/amd64. O Trivy varre pelo digest o manifesto do tar OCI
 exportado. A cópia para o GHCR preserva o mesmo digest e a leitura do manifesto remoto
 confirma o hash. Achados de vulnerabilidade altos/críticos com correção e achados de
@@ -29,10 +29,23 @@ com Trivy. A prova em CI usa dados sintéticos em um recurso e em um JAR aninhad
 Segredos de runtime entram apenas na VPS. Iorweth revisa mudanças no Dockerfile e na varredura.
 Se houver vazamento, primeiro rotacione o segredo, depois remova a versão.
 
-A SPA segue como arquivo estático servido pelo Nginx. A Release registra a referência
-da API por digest e o SHA-256 do tar.gz da SPA, que acompanha um arquivo .sha256.
-Somente trate uma release como pronta para promoção quando os dois hashes estiverem
-registrados na seção **Artefatos verificados** e os dois anexos estiverem presentes.
+A SPA segue como arquivo estático servido pelo Nginx. Os dois anexos da SPA
+são o tar.gz e o arquivo .sha256.
+
+### Emenda do R3 — origem dos artefatos
+
+O build transfere o OCI e os anexos verificados dentro do mesmo run. Só o
+[job de publicação](../../.github/workflows/release-artifacts.yml) tem permissão de
+assinatura. A tag, o checkout do build e o SHA do evento de push na `main`
+precisam coincidir. O job atesta um manifesto com tag, SHA, referência OCI por
+digest e SHA-256 da SPA e o anexa à Release. Repetições aceitam o mesmo par.
+
+O deploy verifica a atestação dos bytes do manifesto para o repositório,
+workflow assinante e SHA da tag na `main` antes de usar os digests. Releases sem
+prova válida ficam inelegíveis. A seção **Artefatos verificados** nas notas é
+informativa. O Trivy aplica a D51 ao digest autenticado antes da aprovação
+em `production`, além dos checks habituais da `main`. Após o aceite, o deploy
+reconfere o SHA da tag e os bytes da SPA. Reversões por tag passam pelo mesmo gate.
 
 ## Divergência da D22 e alternativa
 
@@ -65,10 +78,10 @@ usa Google Maps. O job de release lê essa chave pública fora de production.
 
 O PR de release precisa dos checks e da revisão independente. O build do PR não
 usa o App e não publica. O merge aprovado gera a release, e a publicação dos
-artefatos exige um scan Trivy limpo. Verifique a seção **Artefatos verificados**,
-os dois anexos da SPA e o manifesto da imagem por digest antes de promover.
+artefatos exige um scan Trivy limpo. Antes de promover, verifique a prova atestada,
+os dois anexos da SPA e o manifesto da imagem por digest.
 
 Em caso de falha após a criação da GitHub Release, use **Re-run failed jobs** no
-mesmo run aprovado para manter os dados da release. O workflow reaproveita anexos
-somente se os hashes coincidirem e recusa alteração quando os digests já estão
-registrados. Trate qualquer divergência com o dono da release antes de promover.
+mesmo run aprovado para reaproveitar o pacote verificado. O workflow aceita anexos
+existentes só com hashes idênticos aos do pacote. Trate divergências com o dono
+da release antes de promover.

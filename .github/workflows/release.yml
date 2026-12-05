@@ -23,7 +23,7 @@ permissions:
 jobs:
   verify:
     if: github.event_name == 'pull_request'
-    uses: ./.github/workflows/release-artifacts.yml
+    uses: ./.github/workflows/release-build.yml
     with:
       revision: ${{ github.sha }}
 
@@ -63,6 +63,8 @@ jobs:
     permissions:
       contents: write
       packages: write
+      attestations: write
+      id-token: write
     uses: ./.github/workflows/release-artifacts.yml
     with:
       revision: ${{ needs.release-please.outputs.revision }}

@@ -24,6 +24,9 @@ jobs:
     name: Validar ator, tag e artefatos da release
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      attestations: read
     outputs:
       revision: ${{ steps.release.outputs.revision }}
       image: ${{ steps.release.outputs.image }}
@@ -34,7 +37,7 @@ jobs:
           fetch-depth: 0
           fetch-tags: false
           persist-credentials: false
-      - name: Fixar o commit da tag e os hashes da Release
+      - name: Fixar o commit da tag e verificar o manifesto atestado
         id: release
         env:
           RELEASE_TAG: ${{ inputs.tag }}
@@ -48,7 +51,12 @@ jobs:
             exit 1
           }
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > "$RUNNER_TEMP/deploy-release.json"
-          python3 -B scripts/deploy_release.py resolve "$RELEASE_TAG" "$RUNNER_TEMP/deploy-release.json" >> "$GITHUB_OUTPUT"
+          proof="oriens-release-proof-$RELEASE_TAG.json"
+          mkdir -p "$RUNNER_TEMP/oriens-release-proof"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --dir "$RUNNER_TEMP/oriens-release-proof" --pattern "$proof"
+          python3 -B scripts/deploy_release.py resolve "$RELEASE_TAG" "$revision" \
+            "$RUNNER_TEMP/deploy-release.json" "$RUNNER_TEMP/oriens-release-proof/$proof" >> "$GITHUB_OUTPUT"
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
 
   checks:
