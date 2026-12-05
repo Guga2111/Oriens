@@ -62,6 +62,7 @@ unset ORIENS_ATTACHMENT_SIGNING_SECRET
 spa_stage=''
 docker_config=''
 web_index=''
+web_asset=''
 rollback_stage=''
 latest_updated=false
 cleanup() {
@@ -69,6 +70,7 @@ cleanup() {
     if [[ -n "$spa_stage" ]]; then rm -rf -- "$spa_stage"; fi
     if [[ -n "$docker_config" ]]; then rm -rf -- "$docker_config"; fi
     if [[ -n "$web_index" ]]; then rm -f -- "$web_index"; fi
+    if [[ -n "$web_asset" ]]; then rm -f -- "$web_asset"; fi
     if [[ -n "$rollback_stage" ]]; then rm -rf -- "$rollback_stage"; fi
 }
 trap cleanup EXIT
@@ -114,11 +116,21 @@ prepare_tag_artifacts() {
 }
 
 stage_spa() {
-    # Keep old hashed assets and install the candidate index under a temporary name.
-    local entry file
-    shopt -s dotglob nullglob
-    for entry in "$spa_stage"/*; do
-        [[ "$entry" == "$spa_stage/index.html" ]] || cp -a -- "$entry" "$WEB_ROOT/"
+    # Never write directly into a file the current index may be serving.
+    local entry destination file
+    shopt -s dotglob nullglob globstar
+    for entry in "$spa_stage"/**/*; do
+        [[ -f "$entry" && "$entry" != "$spa_stage/index.html" ]] || continue
+        destination="$WEB_ROOT/${entry#"$spa_stage/"}"
+        if [[ -f "$destination" ]] && cmp -s -- "$entry" "$destination"; then
+            continue
+        fi
+        mkdir -p -- "${destination%/*}"
+        web_asset=$(mktemp "${destination%/*}/.asset.XXXXXX")
+        cp -- "$entry" "$web_asset"
+        chmod 0644 -- "$web_asset"
+        mv -T -- "$web_asset" "$destination"
+        web_asset=''
     done
     web_index=$(mktemp "$WEB_ROOT/.index.XXXXXX")
     install -m 0644 "$spa_stage/index.html" "$web_index"
@@ -194,9 +206,15 @@ has_healthcheck() {
 
 rollback_previous() {
     local approved_tag
-    [[ "$ROLLBACK_COMPATIBLE_PAIR" == "$IMAGE_TAG:"* && -n "$previous_id" ]] || return 1
-    approved_tag="${ROLLBACK_COMPATIBLE_PAIR#*:}"
-    [[ "$approved_tag" != "$IMAGE_TAG" && -f .env && -f docker-compose-prod.yml ]] || return 1
+    [[ -n "$previous_id" && -f .env && -f docker-compose-prod.yml ]] || return 1
+    if [[ "$previous_id" == "$candidate_id" && "$running_id" == "$candidate_id" ]]; then
+        # A retry of the active image restores its old config without changing the release.
+        approved_tag="$IMAGE_TAG"
+    else
+        [[ "$ROLLBACK_COMPATIBLE_PAIR" == "$IMAGE_TAG:"* ]] || return 1
+        approved_tag="${ROLLBACK_COMPATIBLE_PAIR#*:}"
+        [[ "$approved_tag" != "$IMAGE_TAG" ]] || return 1
+    fi
     [[ "$approved_tag" == "$(image_revision "$previous_id")" ]] || return 1
     [[ "$(docker image inspect --format '{{.Id}}' "oriens-api:${approved_tag}")" == "$previous_id" ]] || return 1
     has_healthcheck "$previous_id" || return 1

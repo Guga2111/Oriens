@@ -49,9 +49,9 @@ registra o comando na tarefa do incidente. Versão nova sempre espera a aprovaç
    e faz pull anônimo de `ghcr.io/guga2111/oriens-api@sha256:…`. Confere digest, revisão OCI e healthcheck antes da troca.
 4. Com `ORIENS_NGINX_APPLY=true`, o instalador aplica o vhost antes da troca da API. Requer `API_PORT=8080`
    e `WEB_ROOT=/var/www/oriens`. [Instalação e rollback do Nginx](../../ops/nginx/README.md).
-5. Os arquivos da SPA são preparados antes da troca da API. O Compose (`up --wait`) aguarda até 360 s por HTTP 200
-   em `/actuator/health/readiness` na porta interna 8081. Com a API pronta, o script promove a configuração e ativa o
-   `index.html` com troca atômica. Se a promoção falhar, restaura a configuração e tenta o rollback autorizado.
+5. Os assets idênticos permanecem intactos e as substituições usam troca atômica. O Compose (`up --wait`) aguarda até
+   360 s por HTTP 200 em `/actuator/health/readiness`. Com a API pronta, o script promove a configuração e o `index.html`.
+   Em falha, restaura a configuração da imagem ativa ou tenta o rollback autorizado para a imagem anterior.
 
 ### Chave de anexos
 

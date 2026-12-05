@@ -97,6 +97,9 @@ case "$command:$*" in
                     [[ "$ORIENS_API_TAG" == "$IMAGE_TAG" ]]
                     printf 'candidate image' > "$TEST_REMOTE/running"
                     [[ "${FAIL_READINESS:-0}" != 1 ]]
+                elif [[ "${SAME_RELEASE:-0}" == 1 ]]; then
+                    [[ "$ORIENS_API_TAG" == "$IMAGE_TAG" ]]
+                    printf 'candidate image' > "$TEST_REMOTE/running"
                 else
                     [[ "$ORIENS_API_TAG" == "$PREVIOUS_TAG" ]]
                     printf 'original image' > "$TEST_REMOTE/running"
@@ -121,7 +124,10 @@ case "$command:$*" in
         fi
         ;;
     "cp:"*)
-        if [[ "$1" == -a && "${FAIL_SPA_COPY:-0}" == 1 ]]; then exit 1; fi
+        if [[ "${@: -1}" == "$TEST_REMOTE/web/"*'/.asset.'* && "${FAIL_SPA_COPY:-0}" == 1 ]]; then
+            printf 'partial copy' > "${@: -1}"
+            exit 1
+        fi
         exec /bin/cp "$@"
         ;;
     "mv:"*)
@@ -288,11 +294,27 @@ class DeployTest(unittest.TestCase):
         self.assertEqual((self.remote / "projects/oriens/.env").read_text(), "original environment")
 
     def test_publish_tag_with_asset_copy_failure_keeps_previous_api_and_index(self):
-        result, commands = self.deploy("publish-tag", FAIL_SPA_COPY="1", **self.release_inputs())
+        inputs = self.release_inputs()
+        active = self.web / "assets/candidate.js"
+        active.parent.mkdir()
+        old_content = b"old asset" * 1024
+        active.write_bytes(old_content)
+        result, commands = self.deploy("publish-tag", FAIL_SPA_COPY="1", **inputs)
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual((self.remote / "running").read_text(), "original image")
         self.assertEqual((self.web / "index.html").read_text(), "old SPA")
+        self.assertEqual(active.read_bytes(), old_content)
+        self.assertEqual(list(active.parent.iterdir()), [active])
         self.assertFalse(any("--force-recreate api" in command for command in commands))
+
+    def test_publish_tag_skips_a_verified_identical_asset(self):
+        inputs = self.release_inputs()
+        active = self.web / "assets/candidate.js"
+        active.parent.mkdir()
+        active.write_text("new asset", encoding="utf-8")
+        result, commands = self.deploy("publish-tag", FAIL_SPA_COPY="1", **inputs)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(any(command.startswith("cp ") and "/.asset." in command for command in commands))
 
     def assert_previous_release_restored(self, **failure):
         result, commands = self.deploy("publish-tag", **self.release_inputs(), **failure,
@@ -313,6 +335,17 @@ class DeployTest(unittest.TestCase):
 
     def test_publish_tag_recovers_previous_release_when_config_promotion_fails(self):
         self.assert_previous_release_restored(FAIL_CONFIG_PROMOTION="1")
+
+    def test_republishing_active_tag_recovers_same_image_without_cross_version_approval(self):
+        inputs = self.release_inputs()
+        for name in ("latest", "running"):
+            (self.remote / name).write_text("candidate image", encoding="utf-8")
+        result, _ = self.deploy("publish-tag", SAME_RELEASE="1", FAIL_SPA_ACTIVATION="1", **inputs)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("restaurada e pronta", result.stdout)
+        self.assertEqual((self.remote / "running").read_text(), "candidate image")
+        self.assertEqual((self.web / "index.html").read_text(), "old SPA")
+        self.assertEqual((self.remote / "projects/oriens/.env").read_text(), "original environment")
 
     def test_build_runs_from_checkout_without_publish_credentials(self):
         result, commands = self.deploy("build")
