@@ -57,8 +57,10 @@ registra o comando na tarefa do incidente. Versão nova sempre espera a aprovaç
 
 Na janela autorizada, como usuário SSH do deploy na VPS, use `umask 077` e `openssl rand -hex 32` com saída redirecionada
 para o novo arquivo `~/projects/oriens/.attachment-signing-secret` de modo `0600`. Preserve um arquivo já provisionado.
-O script exige que o valor difira de `JWT_SECRET` e o inclui em `.env.next` antes de validar o Compose. A chave fica na VPS,
-fora dos logs. Preserve o arquivo privado no procedimento de recuperação do host.
+O script o inclui em `.env.next` antes de validar o Compose. A chave fica na VPS,
+fora dos logs. O deploy não envia mais `JWT_SECRET` e o remove do ambiente remoto. Só as tags da lista fechada do
+script (`v1.0.0`) recebem, quando o Compose as exige, um valor descartável gerado na VPS a cada deploy
+(`umask 077`, `openssl rand -hex 64`, sem impressão). Outra tag que exigir `JWT_SECRET` falha antes do pull. Preserve o arquivo privado no procedimento de recuperação do host.
 
 ## Falha e rollback
 

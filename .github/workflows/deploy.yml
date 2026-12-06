@@ -158,7 +158,6 @@ jobs:
           DB_URL: ${{ secrets.DB_URL }}
           DB_USER: ${{ secrets.DB_USER }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
-          JWT_SECRET: ${{ secrets.JWT_SECRET }}
           API_PORT: ${{ vars.API_PORT || '8080' }}
           ORIENS_NGINX_APPLY: ${{ vars.ORIENS_NGINX_APPLY || 'false' }}
           ROLLBACK_COMPATIBLE_PAIR: ${{ vars.ROLLBACK_COMPATIBLE_PAIR }}

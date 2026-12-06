@@ -17,7 +17,7 @@ upload_release() {
 
 write_environment() {
     local name value
-    local -a names=(DB_URL DB_USER DB_PASSWORD JWT_SECRET API_PORT ORIENS_MCP_ENABLED)
+    local -a names=(DB_URL DB_USER DB_PASSWORD API_PORT ORIENS_MCP_ENABLED)
     if [[ "${ORIENS_MCP_ENABLED:-}" == true ]]; then
         names+=(ORIENS_MCP_ISSUER ORIENS_MCP_FRONTEND ORIENS_MCP_ENCRYPTION_PASSWORD ORIENS_MCP_ENCRYPTION_SALT)
         if [[ -n "${ORIENS_MCP_OPENBOT_ENABLED:-}" ]]; then
@@ -32,7 +32,6 @@ write_environment() {
             *"'"*|*$'\n'*) fail "$name não pode conter aspas simples nem quebra de linha" ;;
         esac
     done
-    [[ "$(printf '%s' "$JWT_SECRET" | wc -c)" -ge 64 ]] || fail "JWT_SECRET precisa de pelo menos 64 bytes"
 
     for name in "${names[@]}"; do
         printf "%s='%s'\n" "$name" "${!name}"
@@ -40,11 +39,13 @@ write_environment() {
 }
 
 restart_api() {
-    ssh vps "IMAGE_TAG=${IMAGE_TAG} IMAGE_REF=${IMAGE_REF} SPA_SHA256=${SPA_SHA256:-} WEB_ROOT=${WEB_ROOT} REMOTE_DIR=${REMOTE_DIR} ROLLBACK_COMPATIBLE_PAIR=${ROLLBACK_COMPATIBLE_PAIR:-} ORIENS_NGINX_APPLY=${ORIENS_NGINX_APPLY} bash -s" <<'REMOTE'
+    ssh vps "RELEASE_TAG=${RELEASE_TAG} IMAGE_TAG=${IMAGE_TAG} IMAGE_REF=${IMAGE_REF} SPA_SHA256=${SPA_SHA256:-} WEB_ROOT=${WEB_ROOT} REMOTE_DIR=${REMOTE_DIR} ROLLBACK_COMPATIBLE_PAIR=${ROLLBACK_COMPATIBLE_PAIR:-} ORIENS_NGINX_APPLY=${ORIENS_NGINX_APPLY} bash -s" <<'REMOTE'
 set -euo pipefail
 cd ~/"${REMOTE_DIR}"
 # Compose gives inherited variables precedence over --env-file.
-unset ORIENS_ATTACHMENT_SIGNING_SECRET
+unset ORIENS_ATTACHMENT_SIGNING_SECRET JWT_SECRET
+# Tags whose Compose still requires JWT_SECRET (Oriens #196 PR6). Close the list; remove it in Oriens #208.
+legacy_jwt_tags=(v1.0.0)
 spa_stage=''
 docker_config=''
 web_index=''
@@ -82,7 +83,29 @@ prepare_signing_secret() {
     printf "ORIENS_ATTACHMENT_SIGNING_SECRET='%s'\n" "$secret" >> .env.next
 }
 
+# The listed tags declare JWT_SECRET as required in Compose, although their API only used it to verify
+# attachment links signed before Oriens #196 PR2. Give them a throwaway value generated here, never from
+# GitHub and never printed, so a rollback to them still starts. Any other tag requiring it is refused.
+prepare_legacy_jwt_secret() {
+    local tag value listed=false
+    grep -Eq '[$][{]JWT_SECRET:?[?]' docker-compose-prod.next.yml || return 0
+    for tag in "${legacy_jwt_tags[@]}"; do
+        if [[ "$tag" == "$RELEASE_TAG" ]]; then listed=true; fi
+    done
+    if [[ "$listed" != true ]]; then
+        echo "::error::O Compose de $RELEASE_TAG exige JWT_SECRET, e só ${legacy_jwt_tags[*]} pode recebê-lo."
+        return 1
+    fi
+    value=$(umask 077 && openssl rand -hex 64) || return 1
+    if [[ ! "$value" =~ ^[0-9a-f]{128}$ ]]; then
+        echo "::error::Não foi possível gerar o JWT_SECRET descartável da tag."
+        return 1
+    fi
+    printf "JWT_SECRET='%s'\n" "$value" >> .env.next
+}
+
 prepare_tag_artifacts() {
+    prepare_legacy_jwt_secret
     prepare_signing_secret
     printf '%s  .spa.next.tar.gz\n' "$SPA_SHA256" | sha256sum --check --strict
     spa_stage=$(mktemp -d .spa.next.XXXXXX)
