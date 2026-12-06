@@ -344,7 +344,7 @@ class SessionAuthPostgresTest {
 
     /** A second, independent instance on the same database, configured from the command line like production. */
     private String[] restartArguments() {
-        // No JWT_SECRET: after the cutover the API starts without it (PR6 drops the attachment fallback).
+        // No JWT_SECRET: the API never reads it (Oriens #196, PR6).
         List<String> arguments = new ArrayList<>(List.of("--" + ATTACHMENTS_PROPERTY, "--server.port=0",
             "--management.server.port=0", "--spring.task.scheduling.enabled=false"));
         for (String name : List.of("spring.datasource.url", "spring.datasource.username", "spring.datasource.password",

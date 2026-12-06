@@ -58,5 +58,6 @@ redefinição de senha ou bloqueio de conta.
 - Um novo login para todos os usuários na virada (cutover limpo).
 - Os dados de `spring_session*` ficam fora do backup, porque são credenciais vivas.
 - A sessão depende do PostgreSQL. Sem banco, o login também para.
-- `JWT_SECRET` permanece por uma release após o cutover para permitir rollback.
+- `JWT_SECRET` permaneceu por uma release após o cutover para permitir rollback. O PR6 da tarefa #196
+  o removeu da API e do Compose; links de anexo assinados com ele deixaram de abrir.
 - Plano completo e controles: `FASE3_SESSAO_MCP.md` da tarefa #196.

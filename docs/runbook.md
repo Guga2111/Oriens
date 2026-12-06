@@ -52,7 +52,7 @@ resultado. Qualquer correção ou versão nova espera a aprovação do CEO no
 environment `production`.
 
 Reversão: siga [Falha e rollback](guides/deploy.md#falha-e-rollback). Use a tag anterior ensaiada para restaurar a API e a SPA. Na estreia sem tag anterior, use a recuperação por SHA com o par preservado. Com migração incompatível, mantenha a manutenção e corrija para frente.
-Antes do PR5 da tarefa #196 o login era JWT: o `JWT_SECRET` fica no `.env` até o PR6, e a volta pede novo login (ADR 018).
+A API não lê mais `JWT_SECRET` desde o PR6 da tarefa #196. A `v1.0.0` e as tags anteriores ainda o exigem no Compose: para voltar a elas, recoloque no `.env` um valor novo de 64 bytes ou mais, diferente da chave de anexos. A volta pede novo login (ADR 018).
 
 ## Limpeza de imagens da VPS
 

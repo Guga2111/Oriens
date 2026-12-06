@@ -8,7 +8,7 @@ O Compose de desenvolvimento lê `.env` na raiz e repassa as opções MCP para
 o Spring. O recurso continua desligado quando `ORIENS_MCP_ENABLED` não é definido.
 A porta da API de desenvolvimento fica restrita a `127.0.0.1`.
 
-No arquivo `.env`, preserve o `JWT_SECRET` existente até o PR6 da tarefa #196 e configure:
+No arquivo `.env`, configure:
 
 ```dotenv
 ORIENS_MCP_ENABLED=true

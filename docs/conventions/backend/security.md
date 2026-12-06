@@ -93,5 +93,8 @@ credenciais delegadas.
 `SessionAuthPostgresTest` cobre login, CSRF, expiração, revogação e o fim do JWT.
 `ProdSecurityBaselinePostgresTest` cobre os cookies `__Host-` e a subida sem
 `JWT_SECRET`. Nos testes, `SignedIn` e `HttpLogin` autenticam pelo mesmo cookie.
+Links de anexo usam só `ORIENS_ATTACHMENT_SIGNING_SECRET`, com 32 bytes ou mais;
+sem ela a API não sobe. `TaskAttachmentSigningTest` cobre a subida e a recusa de
+links assinados com o antigo `JWT_SECRET`.
 [SessionAuthPostgresTest](../../../apps/api/src/test/java/com/oriens/oriens_api/auth/SessionAuthPostgresTest.java) ·
 [ProdSecurityBaselinePostgresTest](../../../apps/api/src/test/java/com/oriens/oriens_api/security/ProdSecurityBaselinePostgresTest.java)
