@@ -27,6 +27,8 @@ do deploy da `v1.0.0`, o primeiro por tag ([arquivo da `dev`](#arquivo-da-dev)).
 
 - A tag anotada `archive/dev-2026-12-01` aponta para o último commit da `dev`,
   `3b3d9ec`. Nenhum PR aberto apontava para a `dev` quando ela foi apagada.
+  O commit não é ancestral da `main`, então busque a tag antes dos comandos
+  abaixo: `git fetch origin tag archive/dev-2026-12-01`.
 - Branch antiga criada a partir da `dev`:
   `git rebase --onto origin/main archive/dev-2026-12-01 <branch>`, push e PR
   para a `main`.
