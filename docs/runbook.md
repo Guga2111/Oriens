@@ -52,7 +52,7 @@ resultado. Qualquer correção ou versão nova espera a aprovação do CEO no
 environment `production`.
 
 Reversão: siga [Falha e rollback](guides/deploy.md#falha-e-rollback). Use a tag anterior ensaiada para restaurar a API e a SPA. O deploy não aceita mais SHA; uma versão sem tag só volta pela recuperação manual de emergência. Com migração incompatível, mantenha a manutenção e corrija para frente.
-A API não lê mais `JWT_SECRET` desde o PR6 da tarefa #196, e o deploy não o recebe do GitHub. O Compose da `v1.0.0` ainda o exige: para essa tag, que está na lista fechada do `deploy.sh`, o script gera na VPS um valor descartável a cada deploy. Outra tag que exigir a variável falha. A volta pede novo login (ADR 018). A remoção do tratamento está na tarefa #208 e acontece quando a `v1.0.0` deixar de ser alvo de rollback.
+A API não lê mais `JWT_SECRET` desde o PR6 da tarefa #196, e o deploy não o recebe do GitHub. O Compose da `v1.0.0` ainda o exige: para essa tag, que está na lista fechada do `deploy.sh`, o script gera na VPS um valor descartável a cada deploy. Outra tag que exigir a variável falha. Só a volta para uma versão anterior ao PR5, como a `8319295`, pede novo login (ADR 018). A remoção do tratamento está na tarefa #208 e acontece quando a `v1.0.0` deixar de ser alvo de rollback.
 
 ## Limpeza de imagens da VPS
 
