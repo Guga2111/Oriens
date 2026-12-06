@@ -15,6 +15,16 @@ export interface MoneyDay { date: string; income: MoneyAmount; expenses: MoneyAm
 export interface CategoryTotal { tagId: number; name: string; amount: MoneyAmount; entries: number }
 export interface FinanceData { period: AnalysisPeriod; current: Money; previous: Money; days: MoneyDay[]; categories: CategoryTotal[]; automaticEntries: number }
 export type HabitState = 'DONE' | 'PENDING' | 'MISSED' | 'OPTIONAL' | 'OFF' | 'PAUSED' | 'OUTSIDE';
+export type HabitOccurrenceState = 'DONE' | 'PENDING' | 'MISSED' | 'OPTIONAL' | 'UPCOMING';
+export interface HabitOccurrence {
+  habitId: number;
+  name: string;
+  date: string;
+  state: HabitOccurrenceState;
+  weeklyTarget: number | null;
+  weekDone: number | null;
+  version: number;
+}
 /** `weeklyTarget` set: that many executions per week on any day; otherwise one on each of `weekdays`. */
 export interface HabitSchedule { startDate: string; endDate: string | null; weekdays: number[]; weeklyTarget: number | null }
 export interface HabitDay { date: string; state: HabitState }

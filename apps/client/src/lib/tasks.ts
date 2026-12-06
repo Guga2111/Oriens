@@ -1,4 +1,5 @@
 import type { Task, TaskStatus } from "@/types/task";
+import type { HabitOccurrence } from "@/types/statistics";
 import { PRIORITY_ORDER } from "@/lib/labels";
 
 export interface TaskPeriod {
@@ -72,28 +73,34 @@ function sortByStartTime(tasks: Task[]): Task[] {
 }
 
 /**
- * Descrição do PageHeader de /tasks, calculada da mesma lista `tasks[]` que
- * alimenta as seções (fonte única, SPEC §11.1).
+ * Descrição do PageHeader de /tasks, calculada das mesmas listas `tasks[]` e
+ * `habits[]` que alimentam as seções (fonte única, SPEC §11.1 + S1).
+ * Ocorrências `OPTIONAL` não concluídas não entram no total previsto.
  */
-export function describeDay(tasks: Task[]): string {
-  tasks = tasks.filter(task => task.status !== "CANCELLED");
-  if (tasks.length === 0) return "Nenhuma tarefa";
+export function describeDay(tasks: Task[], habits: readonly HabitOccurrence[] = []): string {
+  const activeTasks = tasks.filter(task => task.status !== "CANCELLED");
+  const expectedHabits = habits.filter(habit => habit.state !== "OPTIONAL");
+  const total = activeTasks.length + expectedHabits.length;
+  if (total === 0) return "Nenhuma tarefa";
 
-  const concluded = tasks.filter((task) => task.status === "CONCLUDED").length;
-  const onDoing = tasks.filter((task) => task.status === "ON_DOING").length;
-  const parts = [`${concluded} de ${tasks.length} concluídas`];
+  const concludedTasks = activeTasks.filter((task) => task.status === "CONCLUDED").length;
+  const completedHabits = expectedHabits.filter((habit) => habit.state === "DONE").length;
+  const concluded = concludedTasks + completedHabits;
+  const onDoing = activeTasks.filter((task) => task.status === "ON_DOING").length;
+  const suffix = expectedHabits.length > 0 ? "concluídos" : "concluídas";
+  const parts = [`${concluded} de ${total} ${suffix}`];
 
   if (onDoing > 0) {
     parts.push(`${onDoing} em andamento`);
   }
 
   const next = sortByStartTime(
-    tasks.filter((task) => task.status !== "CONCLUDED" && task.status !== "CANCELLED")
+    activeTasks.filter((task) => task.status !== "CONCLUDED" && task.status !== "CANCELLED")
   )[0];
 
   if (next) {
     parts.push(next.startTime ? `próxima às ${next.startTime.slice(0, 5)} — ${next.title}` : `sem horário — ${next.title}`);
-  } else {
+  } else if (concluded === total) {
     parts.push("Tudo concluído");
   }
 

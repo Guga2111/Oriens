@@ -1,5 +1,5 @@
 import api from './api';
-import type { ActivityData, ActivityStreakData, FinanceData, HabitsData, Habit, HabitCommand, Interval, PlanningData, TaskEvidencePage } from '@/types/statistics';
+import type { ActivityData, ActivityStreakData, FinanceData, HabitsData, Habit, HabitCommand, HabitOccurrence, Interval, PlanningData, TaskEvidencePage } from '@/types/statistics';
 
 export const statisticsService = {
   streak: async (user: number, signal?: AbortSignal) => (await api.get<ActivityStreakData>(`/statistics/user/${user}/streak`, { signal })).data,
@@ -7,6 +7,15 @@ export const statisticsService = {
   planning: async (user: number, period: Interval, signal?: AbortSignal) => (await api.get<PlanningData>(`/statistics/user/${user}/planning`, { params: period, signal })).data,
   finance: async (user: number, period: Interval, signal?: AbortSignal) => (await api.get<FinanceData>(`/statistics/user/${user}/finance`, { params: period, signal })).data,
   habits: async (user: number, period: Interval, signal?: AbortSignal) => (await api.get<HabitsData>(`/habits/user/${user}`, { params: period, signal })).data,
+  habitOccurrences: async (user: number, startDate: string, endDate: string, signal?: AbortSignal): Promise<HabitOccurrence[]> => {
+    const { data } = await api.get<HabitOccurrence[]>(`/habits/user/${user}/occurrences`, {
+      params: { startDate, endDate },
+      signal,
+    });
+    return Array.isArray(data) ? data : [];
+  },
+  toggleHabitOccurrence: async (user: number, habitId: number, date: string, version: number, completed: boolean): Promise<Habit> =>
+    (await api.put<Habit>(`/habits/user/${user}/${habitId}/executions/${date}`, { version, completed })).data,
   tasks: async (user: number, period: Interval, kind: string, page: number, projectId?: number, unassigned = false, signal?: AbortSignal) =>
     (await api.get<TaskEvidencePage>(`/statistics/user/${user}/tasks`, { params: { ...period, kind, page, size: 20, projectId, unassigned }, signal })).data,
   writeHabit: async (user: number, command: HabitCommand): Promise<Habit> => {

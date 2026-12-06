@@ -369,6 +369,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/habits/user/{userId}/occurrences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HabitController_occurrences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/habits/user/{userId}/{id}": {
         parameters: {
             query?: never;
@@ -1861,6 +1877,20 @@ export interface components {
             /** Format: date */
             startDate: string;
             weekdays?: number[];
+            /** Format: int32 */
+            weeklyTarget?: number;
+        };
+        HabitOccurrence: {
+            /** Format: date */
+            date?: string;
+            /** Format: int64 */
+            habitId?: number;
+            name?: string;
+            state?: string;
+            /** Format: int64 */
+            version?: number;
+            /** Format: int32 */
+            weekDone?: number;
             /** Format: int32 */
             weeklyTarget?: number;
         };
@@ -3702,6 +3732,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    HabitController_occurrences: {
+        parameters: {
+            query: {
+                startDate: string;
+                endDate: string;
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HabitOccurrence"][];
                 };
             };
         };
