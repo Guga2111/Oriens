@@ -7,7 +7,7 @@ tarefas da seção [Entregas no Oriens](#entregas-no-oriens); nenhuma linha de c
 migração ou dependência foi escrita nesta etapa. As decisões da tabela de
 [decisões que exigem aprovação](#decisões-que-exigem-aprovação) seguem pendentes.
 
-Base do discovery: `origin/dev` em `3b3d9ec`. Tudo abaixo foi confirmado no código versionado; os
+Base do discovery: código de `origin/dev` em `3b3d9ec` (a `dev` foi congelada depois; a spec e os PRs seguem a `main`). Tudo abaixo foi confirmado no código versionado; os
 pontos que são inferência estão marcados como **a verificar**. Não existe grafo do `graphify` no
 repositório, então a leitura foi direta no código e nos guias.
 
@@ -520,13 +520,13 @@ datas no Roadmap, F8 materialização de ocorrências se surgirem lembretes ou c
 
 ## Fluxo de entrega
 
-- Branch base e alvo dos PRs: `dev`. Sem branch de integração: cada fatia é independente e aditiva.
-- Branch da tarefa: `feat/goals-habits-<tarefa>-<resumo>`. Os checks do CI rodam para PRs com destino `dev`, `main` ou `refac/**`.
+- Branch base e alvo dos PRs: `main` (a `dev` está congelada, conforme o [AGENTS.md](../../AGENTS.md) e a [política de merge](../guides/merge-policy.md)). Sem branch de integração: cada fatia é independente e aditiva.
+- Branch da tarefa: `feat/goals-habits-<tarefa>-<resumo>`. Os checks do CI rodam para PRs com destino `main`.
 - Antes de abrir o PR, rode `code-review` e `security-review` sobre o diff contra a base e registre o resultado na
   descrição, conforme [revisão de PR](../guides/pull-request-review.md).
 - Portões de aprovação: nenhuma fatia começa antes da aprovação desta spec e das decisões D1 a D3 (S1 exige D1, D12 e D15).
   S4 exige D2 a D8 e D14. Mudança de schema, contrato público, remoção de dados e identidade visual pede nova aprovação.
-- Encerramento: cada PR vai direto para `dev`.
+- Encerramento: cada PR vai direto para `main`, por squash.
 
 ## Validação e evidência
 
