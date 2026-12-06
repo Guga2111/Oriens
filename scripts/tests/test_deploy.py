@@ -21,23 +21,6 @@ set -euo pipefail
 command=${0##*/}
 printf '%s\n' "$command $*" >> "$TEST_LOG"
 case "$command:$*" in
-    "npm:ci")
-        [[ "$PWD" == "$TEST_REPO/apps/client" && "${FAIL_BUILD:-0}" != 1 ]]
-        ;;
-    "npm:run build")
-        [[ "$PWD" == "$TEST_REPO/apps/client" ]]
-        ;;
-    "docker:build "*)
-        [[ "$PWD" == "$TEST_REPO" && -d "${@: -1}" ]]
-        ;;
-    "docker:save "*)
-        [[ "${FAIL_UPLOAD:-0}" != 1 ]] || exit 1
-        printf 'test image'
-        ;;
-    "docker:load")
-        [[ "$(cat)" == "test image" ]]
-        printf 'candidate image' > "$TEST_REMOTE/$IMAGE_TAG"
-        ;;
     "docker:--config "*" pull ghcr.io/guga2111/oriens-api@sha256:"*)
         [[ "$4" == "$IMAGE_REF" && "$(cat "$2/config.json")" == '{"auths":{"ghcr.io":{}}}' ]]
         [[ "${FAIL_PULL:-0}" != 1 ]]
@@ -179,7 +162,6 @@ class DeployTest(unittest.TestCase):
         self.script = shutil.copy2(ROOT / "scripts/deploy.sh", self.repo / "scripts")
         shutil.copy2(ROOT / "scripts/deploy_release.py", self.repo / "scripts")
         shutil.copy2(ROOT / "scripts/install-nginx.sh", self.repo / "scripts")
-        (self.repo / "apps/api").mkdir(parents=True)
         (self.repo / "apps/client/dist").mkdir(parents=True)
         (self.repo / "apps/client/dist/index.html").write_text("build output", encoding="utf-8")
         (self.repo / "ops/compose").mkdir(parents=True)
@@ -196,7 +178,8 @@ class DeployTest(unittest.TestCase):
         stub = dependencies / "stub"
         stub.write_text(STUB, encoding="utf-8")
         stub.chmod(0o755)
-        for name in ("npm", "docker", "ssh", "scp", "sudo", "flock", "nginx", "cp", "mv"):
+        # npm and image builds are unreachable: only published tags deploy (Oriens #177, R4).
+        for name in ("docker", "ssh", "scp", "sudo", "flock", "nginx", "cp", "mv"):
             (dependencies / name).symlink_to(stub)
         self.env = {
             "PATH": f"{dependencies}:{os.defpath}",
@@ -213,10 +196,9 @@ class DeployTest(unittest.TestCase):
             "ORIENS_MCP_ENABLED": "false",
         }
 
-    def deploy(self, phase, **overrides):
+    def deploy(self, phase="publish-tag", **overrides):
         env = dict(self.env)
-        if phase in {"publish", "publish-tag"}:
-            env.update(self.publish_env)
+        env.update(self.publish_env)
         env.update(overrides)
         result = subprocess.run(["bash", self.script, phase], cwd=self.root, env=env,
                                 capture_output=True, text=True, timeout=20, check=False)
@@ -363,25 +345,13 @@ class DeployTest(unittest.TestCase):
         self.assertEqual((self.web / "index.html").read_text(), "old SPA")
         self.assertEqual((self.remote / "projects/oriens/.env").read_text(), "original environment")
 
-    def test_build_runs_from_checkout_without_publish_credentials(self):
-        result, commands = self.deploy("build")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(commands, ["npm ci", "npm run build",
-                                    f"docker build --label org.opencontainers.image.revision={IMAGE_TAG} "
-                                    f"-t oriens-api:{IMAGE_TAG} apps/api"])
-
-    def test_failed_build_does_not_build_api_or_connect(self):
-        result, commands = self.deploy("build", FAIL_BUILD="1")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(commands, ["npm ci"])
-
-    def test_publish_transfers_compose_and_only_publishes_frontend_after_probe(self):
-        result, commands = self.deploy("publish", ORIENS_MCP_ENABLED="true",
+    def test_publish_tag_transfers_release_compose_and_mcp_environment(self):
+        result, commands = self.deploy(ORIENS_MCP_ENABLED="true",
                                        ORIENS_MCP_OPENBOT_ENABLED="true",
                                        ORIENS_MCP_ISSUER="https://test.invalid",
                                        ORIENS_MCP_FRONTEND="https://test.invalid",
                                        ORIENS_MCP_ENCRYPTION_PASSWORD="synthetic",
-                                       ORIENS_MCP_ENCRYPTION_SALT="synthetic")
+                                       ORIENS_MCP_ENCRYPTION_SALT="synthetic", **self.release_inputs())
         self.assertEqual(result.returncode, 0, result.stderr)
         remote_dir = self.remote / "projects/oriens"
         self.assertEqual((remote_dir / self.compose.name).read_bytes(), self.compose.read_bytes())
@@ -390,34 +360,45 @@ class DeployTest(unittest.TestCase):
         self.assertIn("ORIENS_MCP_OPENBOT_ENABLED='true'\n", env_file.read_text(encoding="utf-8"))
         self.assertIn("ORIENS_MCP_ISSUER='https://test.invalid'\n", env_file.read_text(encoding="utf-8"))
         self.assertEqual(stat.S_IMODE(env_file.stat().st_mode), 0o600)
-        self.assertEqual((self.web / "index.html").read_text(encoding="utf-8"), "build output")
         readiness = commands.index("docker compose --env-file .env.next -f docker-compose-prod.next.yml "
                                    "up -d --wait --wait-timeout 360 --force-recreate api")
-        self.assertLess(commands.index("docker load"), readiness)
         self.assertLess(readiness, commands.index("docker tag candidate image oriens-api:latest"))
-        self.assertLess(readiness, commands.index(f"ssh vps tar -xzf - -C {self.web}"))
         self.assertEqual((self.remote / "previous").read_text(encoding="utf-8"), "original image")
         self.assertFalse(any(command.startswith(("sudo ", "nginx ")) for command in commands))
 
+    def test_only_publish_tag_is_accepted(self):
+        inputs = self.release_inputs()
+        for phase in ("build", "publish"):
+            with self.subTest(phase=phase):
+                result, commands = self.deploy(phase, **inputs)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Uso: scripts/deploy.sh publish-tag", result.stderr)
+                self.assertEqual(commands, [])
+
     def test_proxy_is_installed_and_validated_before_api_replacement_and_spa(self):
-        result, commands = self.deploy("publish", ORIENS_NGINX_APPLY="true", WEB_ROOT="/var/www/oriens")
+        inputs = self.release_inputs()
+        result, commands = self.deploy(ORIENS_NGINX_APPLY="true", WEB_ROOT="/var/www/oriens", **inputs)
         self.assertEqual(result.returncode, 0, result.stderr)
-        stage = commands.index("scp ops/nginx/oriens.conf vps:projects/oriens/oriens-nginx.next.conf")
+        stage = commands.index(f"scp {inputs['DEPLOY_CONFIG_DIR']}/oriens.conf "
+                               "vps:projects/oriens/oriens-nginx.next.conf")
         reload = commands.index("nginx -s reload")
         start = next(index for index, command in enumerate(commands) if "--force-recreate api" in command)
         self.assertLess(stage, reload)
         self.assertEqual([command for command in commands[stage:reload] if command.startswith("nginx ")],
                          ["nginx -t", "nginx -t"])
         self.assertLess(reload, start)
-        self.assertLess(start, commands.index("ssh vps tar -xzf - -C /var/www/oriens"))
+        activation = next(index for index, command in enumerate(commands)
+                          if command.endswith(f" {self.web}/index.html"))
+        self.assertLess(start, activation)
         self.assertEqual(self.active_vhost.read_bytes(), self.vhost.read_bytes())
         self.assertFalse((self.remote / "projects/oriens/oriens-nginx.next.conf").exists())
-        self.assertTrue((self.web / "index.html").is_file())
+        self.assertEqual((self.web / "index.html").read_text(encoding="utf-8"), "build output")
 
     def test_invalid_proxy_restores_vhost_and_aborts_before_starting_api(self):
-        prior = self.seed_previous_config()
-        result, commands = self.deploy("publish", ORIENS_NGINX_APPLY="true", WEB_ROOT="/var/www/oriens",
-                                       FAIL_NGINX_VALIDATION="1")
+        inputs = self.release_inputs()
+        prior = self.remote / "projects/oriens"
+        result, commands = self.deploy(ORIENS_NGINX_APPLY="true", WEB_ROOT="/var/www/oriens",
+                                       FAIL_NGINX_VALIDATION="1", **inputs)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("A API atual foi preservada", result.stdout)
         self.assertNotIn("nginx -s reload", commands)
@@ -425,57 +406,52 @@ class DeployTest(unittest.TestCase):
         self.assertEqual(self.active_vhost.read_text(encoding="utf-8"), "original vhost\n")
         self.assertEqual((prior / ".env").read_text(encoding="utf-8"), "original environment")
         self.assertFalse((prior / "oriens-nginx.next.conf").exists())
-        self.assertFalse((self.web / "index.html").exists())
+        self.assertEqual((self.web / "index.html").read_text(encoding="utf-8"), "old SPA")
 
     def test_proxy_rejects_unrecognized_flag_or_mismatched_web_settings(self):
+        inputs = self.release_inputs()
         for settings in ({"ORIENS_NGINX_APPLY": "yes"}, {"ORIENS_NGINX_APPLY": "true"},
                          {"ORIENS_NGINX_APPLY": "true", "WEB_ROOT": "/var/www/oriens", "API_PORT": "8082"}):
             with self.subTest(settings=settings):
-                result, commands = self.deploy("publish", **settings)
+                result, commands = self.deploy(**settings, **inputs)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(commands, [])
 
-    def test_failed_image_upload_does_not_restart_or_publish(self):
-        result, commands = self.deploy("publish", FAIL_UPLOAD="1")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertFalse(any(command.startswith(("scp ", "docker compose ", "ssh vps tar ")) for command in commands))
-
     def test_invalid_secret_preserves_remote_environment_and_skips_restart(self):
-        prior = self.remote / "projects/oriens/.env"
-        prior.parent.mkdir(parents=True)
-        prior.write_text("original", encoding="utf-8")
-        result, commands = self.deploy("publish", DB_PASSWORD="invalid'quote")
+        result, commands = self.deploy(DB_PASSWORD="invalid'quote", **self.release_inputs())
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("DB_PASSWORD não pode conter aspas simples", result.stderr)
         self.assertNotIn("invalid'quote", result.stderr)
-        self.assertEqual(prior.read_text(encoding="utf-8"), "original")
+        prior = self.remote / "projects/oriens/.env"
+        self.assertEqual(prior.read_text(encoding="utf-8"), "original environment")
         self.assertFalse(any(command.startswith("docker compose") for command in commands))
 
     def seed_previous_config(self):
         prior = self.remote / "projects/oriens"
-        prior.mkdir(parents=True)
+        prior.mkdir(parents=True, exist_ok=True)
         (prior / ".env").write_text("original environment", encoding="utf-8")
         (prior / "docker-compose-prod.yml").write_text("original compose", encoding="utf-8")
         return prior
 
     def test_failed_readiness_preserves_previous_state_and_stops_unapproved_candidate(self):
-        prior = self.seed_previous_config()
-        result, commands = self.deploy("publish", FAIL_READINESS="1")
+        inputs = self.release_inputs()
+        prior = self.remote / "projects/oriens"
+        result, commands = self.deploy(FAIL_READINESS="1", **inputs)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Rollback automático indisponível", result.stdout)
         self.assertIn("docker container stop oriens-api", commands)
         self.assertEqual((self.remote / "latest").read_text(encoding="utf-8"), "original image")
         self.assertFalse((self.remote / "running").exists())
-        self.assertFalse((self.web / "index.html").exists())
+        self.assertEqual((self.web / "index.html").read_text(encoding="utf-8"), "old SPA")
         self.assertEqual((prior / ".env").read_text(encoding="utf-8"), "original environment")
         self.assertEqual((prior / "docker-compose-prod.yml").read_text(encoding="utf-8"), "original compose")
         self.assertFalse((prior / ".env.next").exists())
 
     def test_failed_readiness_restores_only_exact_approved_previous_image(self):
-        prior = self.seed_previous_config()
-        result, commands = self.deploy("publish", FAIL_READINESS="1",
-                                       TEST_CONTAINER_LOG="falha privada de prontidão",
-                                       ROLLBACK_COMPATIBLE_PAIR=f"{IMAGE_TAG}:{PREVIOUS_TAG}")
+        inputs = self.release_inputs()
+        prior = self.remote / "projects/oriens"
+        result, commands = self.deploy(FAIL_READINESS="1", TEST_CONTAINER_LOG="falha privada de prontidão",
+                                       ROLLBACK_COMPATIBLE_PAIR=f"{IMAGE_TAG}:{PREVIOUS_TAG}", **inputs)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(f"Versão anterior {PREVIOUS_TAG} restaurada e pronta", result.stdout)
         self.assertEqual((prior / ".deploy-last-readiness.log").read_text(), "falha privada de prontidão\n")
@@ -483,38 +459,39 @@ class DeployTest(unittest.TestCase):
         self.assertIn("docker compose --env-file .env -f docker-compose-prod.yml up -d --wait "
                       "--wait-timeout 360 api", commands)
         self.assertEqual((self.remote / "running").read_text(encoding="utf-8"), "original image")
-        self.assertFalse((self.web / "index.html").exists())
+        self.assertEqual((self.web / "index.html").read_text(encoding="utf-8"), "old SPA")
 
     def test_previous_image_with_wrong_revision_cannot_be_restored(self):
-        self.seed_previous_config()
-        result, commands = self.deploy("publish", FAIL_READINESS="1", PREVIOUS_REVISION="c" * 40,
-                                       ROLLBACK_COMPATIBLE_PAIR=f"{IMAGE_TAG}:{PREVIOUS_TAG}")
+        result, commands = self.deploy(FAIL_READINESS="1", PREVIOUS_REVISION="c" * 40,
+                                       ROLLBACK_COMPATIBLE_PAIR=f"{IMAGE_TAG}:{PREVIOUS_TAG}",
+                                       **self.release_inputs())
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Rollback automático indisponível", result.stdout)
         self.assertFalse(any(command.startswith("docker compose --env-file .env ") for command in commands))
 
     def test_upload_permissions_failure_leaves_running_image_untouched(self):
-        self.seed_previous_config()
+        inputs = self.release_inputs()
         running = self.remote / "running"
-        running.write_text("original image", encoding="utf-8")
-        result, commands = self.deploy("publish", FAIL_PERMISSIONS="1")
+        result, commands = self.deploy(FAIL_PERMISSIONS="1", **inputs)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Prepare as permissões", result.stdout)
         self.assertFalse(any(" up -d" in command for command in commands))
         self.assertEqual(running.read_text(encoding="utf-8"), "original image")
 
     def test_candidate_without_healthcheck_cannot_replace_the_running_image(self):
-        prior = self.seed_previous_config()
-        result, commands = self.deploy("publish", CANDIDATE_PROBE="NONE")
+        inputs = self.release_inputs()
+        prior = self.remote / "projects/oriens"
+        result, commands = self.deploy(CANDIDATE_PROBE="NONE", **inputs)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("ter healthcheck", result.stdout)
         self.assertFalse(any(" up -d" in command for command in commands))
         self.assertEqual((prior / ".env").read_text(encoding="utf-8"), "original environment")
 
     def test_image_without_revision_label_reports_unknown(self):
+        inputs = self.release_inputs()
         running = self.remote / "running"
         running.write_text("different image", encoding="utf-8")
-        result, commands = self.deploy("publish", MISSING_REVISION="1")
+        result, commands = self.deploy(MISSING_REVISION="1", **inputs)
         self.assertNotEqual(result.returncode, 0)
         # `index` on a missing label is empty with exit 0, never a blank revision.
         self.assertIn("tag latest: original image (revisão <sem imagem ou sem rótulo>)",
@@ -523,9 +500,10 @@ class DeployTest(unittest.TestCase):
         self.assertFalse(any(" up -d" in command for command in commands))
 
     def test_running_image_must_match_latest_to_start_replacement(self):
+        inputs = self.release_inputs()
         running = self.remote / "running"
         running.write_text("different image", encoding="utf-8")
-        result, commands = self.deploy("publish")
+        result, commands = self.deploy(**inputs)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("imagem em execução diverge da tag latest", result.stdout)
         self.assertIn(f"candidata:  candidate image (revisão {IMAGE_TAG})", result.stdout)
@@ -536,15 +514,16 @@ class DeployTest(unittest.TestCase):
         self.assertEqual(running.read_text(encoding="utf-8"), "different image")
 
     def test_unsafe_destination_fails_before_contacting_remote(self):
-        result, commands = self.deploy("publish", REMOTE_DIR="projects/oriens; exit 0")
+        result, commands = self.deploy(REMOTE_DIR="projects/oriens; exit 0", **self.release_inputs())
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("REMOTE_DIR", result.stderr)
         self.assertEqual(commands, [])
 
     def test_dynamic_or_invalid_port_fails_before_contacting_remote(self):
+        inputs = self.release_inputs()
         for port in ("0", "65536", "08080", "127.0.0.1"):
             with self.subTest(port=port):
-                result, commands = self.deploy("publish", API_PORT=port)
+                result, commands = self.deploy(API_PORT=port, **inputs)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("API_PORT", result.stderr)
                 self.assertEqual(commands, [])
