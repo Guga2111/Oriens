@@ -48,7 +48,11 @@ export function useHabitWrites() {
     const habit = await statisticsService.writeHabit(userId, command);
     // Writes are confirmed independently of a failed refresh. Never repeat creation to refresh.
     try {
-      await Promise.all(['habits', 'streak'].map(domain => client.invalidateQueries({ queryKey: workKey(userId, 'statistics', domain) }, { throwOnError: true })));
+      await Promise.all([
+        client.invalidateQueries({ queryKey: workKey(userId, 'statistics', 'habits') }, { throwOnError: true }),
+        client.invalidateQueries({ queryKey: workKey(userId, 'statistics', 'streak') }, { throwOnError: true }),
+        client.invalidateQueries({ queryKey: workKey(userId, 'habits/occurrences') }, { throwOnError: true }),
+      ]);
       return { habit, refreshFailed: false };
     } catch { return { habit, refreshFailed: true }; }
   } });

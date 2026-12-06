@@ -72,4 +72,57 @@ class HabitCalendarTest {
             done("2026-11-09", "2026-11-12"), "2026-11-15");
         assertThat(week(calendar, "2026-11-09")).containsExactly("DONE", "MISSED", "MISSED", "DONE", "OPTIONAL", "OPTIONAL", "PENDING");
     }
+
+    @Test void fixedOccurrenceProjectsUpcomingInFutureAndOmitsOffPausedAndOutside() {
+        // Fixed Mon (1), Wed (3), Fri (5), paused on Fri 2026-11-13, ended on Tue 2026-11-17.
+        var calendar = new HabitCalendar(
+            d("2026-11-09"),
+            d("2026-11-17"),
+            List.of(fixed(List.of(1, 3, 5), "2026-11-09", null)),
+            List.of(new Pause(d("2026-11-13"), d("2026-11-13"))),
+            done("2026-11-09"),
+            d("2026-11-11")
+        );
+        // Before start -> OUTSIDE (omitted)
+        assertThat(calendar.occurrence(d("2026-11-08"))).isEmpty();
+        // Past done -> DONE
+        assertThat(calendar.occurrence(d("2026-11-09"))).contains(new HabitCalendar.DayOccurrence("DONE", null, null));
+        // Unscheduled weekday -> OFF (omitted)
+        assertThat(calendar.occurrence(d("2026-11-10"))).isEmpty();
+        // Today -> PENDING
+        assertThat(calendar.occurrence(d("2026-11-11"))).contains(new HabitCalendar.DayOccurrence("PENDING", null, null));
+        // Paused future day -> PAUSED (omitted)
+        assertThat(calendar.occurrence(d("2026-11-13"))).isEmpty();
+        // Future scheduled day -> UPCOMING
+        assertThat(calendar.occurrence(d("2026-11-16"))).contains(new HabitCalendar.DayOccurrence("UPCOMING", null, null));
+        // After end / archived -> OUTSIDE (omitted)
+        assertThat(calendar.occurrence(d("2026-11-18"))).isEmpty();
+    }
+
+    @Test void weeklyOccurrenceOmitsFutureDaysAndReportsQuotaAndOptional() {
+        // 3x/week starting Mon 2026-11-09; today is Wed 2026-11-11 with 1 execution on Mon.
+        var calendar = calendar(List.of(weekly(3, "2026-11-09", null)), done("2026-11-09"), "2026-11-11");
+        assertThat(calendar.occurrence(d("2026-11-09"))).contains(new HabitCalendar.DayOccurrence("DONE", 3, 1));
+        assertThat(calendar.occurrence(d("2026-11-10"))).contains(new HabitCalendar.DayOccurrence("OPTIONAL", 3, 1));
+        assertThat(calendar.occurrence(d("2026-11-11"))).contains(new HabitCalendar.DayOccurrence("PENDING", 3, 1));
+        // Future days are omitted for weekly-target habits.
+        assertThat(calendar.occurrence(d("2026-11-12"))).isEmpty();
+        assertThat(calendar.occurrence(d("2026-11-15"))).isEmpty();
+    }
+
+    @Test void weeklyOccurrenceInShortenedWeekUsesProratedQuota() {
+        // Starts Wed 2026-11-04 (5 days in force -> prorated quota = 4), today is Fri 2026-11-06, 1 done.
+        var calendar = new HabitCalendar(
+            d("2026-11-04"),
+            null,
+            List.of(weekly(5, "2026-11-04", null)),
+            List.of(),
+            done("2026-11-04"),
+            d("2026-11-06")
+        );
+        assertThat(calendar.occurrence(d("2026-11-03"))).isEmpty();
+        assertThat(calendar.occurrence(d("2026-11-04"))).contains(new HabitCalendar.DayOccurrence("DONE", 4, 1));
+        assertThat(calendar.occurrence(d("2026-11-05"))).contains(new HabitCalendar.DayOccurrence("OPTIONAL", 4, 1));
+        assertThat(calendar.occurrence(d("2026-11-06"))).contains(new HabitCalendar.DayOccurrence("PENDING", 4, 1));
+    }
 }

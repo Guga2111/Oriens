@@ -1481,6 +1481,52 @@
         "tags" : [ "habit-controller" ]
       }
     },
+    "/habits/user/{userId}/occurrences" : {
+      "get" : {
+        "operationId" : "HabitController_occurrences",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "startDate",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "endDate",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/HabitOccurrence"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "habit-controller" ]
+      }
+    },
     "/habits/user/{userId}/{id}" : {
       "put" : {
         "operationId" : "HabitController_update",
@@ -5874,6 +5920,37 @@
           }
         },
         "required" : [ "name", "startDate" ]
+      },
+      "HabitOccurrence" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "habitId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "weekDone" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weeklyTarget" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
       },
       "HabitSummary" : {
         "type" : "object",

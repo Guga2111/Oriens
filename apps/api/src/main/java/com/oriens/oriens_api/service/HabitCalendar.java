@@ -25,6 +25,8 @@ record HabitCalendar(LocalDate from, LocalDate until, List<Schedule> schedules, 
     /** States on which an execution may be recorded or removed. */
     static final Set<String> EXECUTABLE = Set.of("DONE", "PENDING", "MISSED", "OPTIONAL");
 
+    record DayOccurrence(String state, Integer weeklyTarget, Integer weekDone) {}
+
     String state(LocalDate day) {
         if (!inForce(day)) return "OUTSIDE";
         if (paused(day)) return "PAUSED";
@@ -40,16 +42,65 @@ record HabitCalendar(LocalDate from, LocalDate until, List<Schedule> schedules, 
         return day.equals(today) ? "PENDING" : "MISSED";
     }
 
-    /** Whether the unmet weekly quota of a flexible day's week falls on that open day. */
-    private boolean charged(LocalDate day) {
+    /**
+     * Projects one day as an occurrence for the Today / occurrences API.
+     *
+     * <p>Days outside force, paused or off are omitted. For future dates ({@code day > today}),
+     * fixed-weekday schedules project as {@code UPCOMING} and weekly-target schedules are omitted.
+     */
+    Optional<DayOccurrence> occurrence(LocalDate day) {
+        if (!inForce(day) || paused(day)) return Optional.empty();
+        Schedule schedule = schedule(day);
+        if (schedule == null) return Optional.empty();
+        if (schedule.weeklyTarget() == null) {
+            return fixedOccurrence(day, schedule);
+        }
+        return weeklyOccurrence(day);
+    }
+
+    private Optional<DayOccurrence> fixedOccurrence(LocalDate day, Schedule schedule) {
+        if (!schedule.weekdays().contains(day.getDayOfWeek().getValue())) return Optional.empty();
+        if (day.isAfter(today)) return Optional.of(new DayOccurrence("UPCOMING", null, null));
+        if (executions.contains(day)) return Optional.of(new DayOccurrence("DONE", null, null));
+        String state = day.equals(today) ? "PENDING" : "MISSED";
+        return Optional.of(new DayOccurrence(state, null, null));
+    }
+
+    private Optional<DayOccurrence> weeklyOccurrence(LocalDate day) {
+        if (day.isAfter(today)) return Optional.empty();
+        WeekQuota quota = weekQuota(day);
+        String state;
+        if (executions.contains(day)) {
+            state = "DONE";
+        } else if (!charged(day, quota)) {
+            state = "OPTIONAL";
+        } else {
+            state = day.equals(today) ? "PENDING" : "MISSED";
+        }
+        return Optional.of(new DayOccurrence(state, quota.target(), quota.done()));
+    }
+
+    private record WeekQuota(List<LocalDate> week, int target, int done) {}
+
+    private WeekQuota weekQuota(LocalDate day) {
         LocalDate monday = day.with(DayOfWeek.MONDAY);
         List<LocalDate> week = monday.datesUntil(monday.plusDays(7)).filter(this::flexible).toList();
-        int target = schedule(week.get(week.size() - 1)).weeklyTarget();
+        int rawTarget = schedule(week.get(week.size() - 1)).weeklyTarget();
         // Pauses, start/end dates and mid-week schedule changes shrink the week: prorate, rounding up.
-        long quota = (target * week.size() + 6) / 7;
-        long remaining = quota - week.stream().filter(executions::contains).count();
+        int target = (rawTarget * week.size() + 6) / 7;
+        int done = (int) week.stream().filter(executions::contains).count();
+        return new WeekQuota(week, target, done);
+    }
+
+    /** Whether the unmet weekly quota of a flexible day's week falls on that open day. */
+    private boolean charged(LocalDate day) {
+        return charged(day, weekQuota(day));
+    }
+
+    private boolean charged(LocalDate day, WeekQuota quota) {
+        long remaining = quota.target() - quota.done();
         if (remaining <= 0) return false;
-        List<LocalDate> open = week.stream().filter(d -> !executions.contains(d))
+        List<LocalDate> open = quota.week().stream().filter(d -> !executions.contains(d))
             .sorted(Comparator.comparing((LocalDate d) -> !d.equals(today)).thenComparing(Comparator.reverseOrder()))
             .toList();
         return open.indexOf(day) < remaining;
