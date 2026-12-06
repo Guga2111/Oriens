@@ -2,10 +2,9 @@
 
 Spec de 06/12/2026 para o módulo de Trabalho do projeto Oriens. O objetivo e as tarefas do
 backlog serão registrados após a aprovação (nenhum item foi criado no Oriens por esta spec).
-Estado: **rascunho aguardando aprovação**. A aprovação desta spec autoriza apenas a criação das
-tarefas da seção [Entregas no Oriens](#entregas-no-oriens); nenhuma linha de código de produção,
-migração ou dependência foi escrita nesta etapa. As decisões da tabela de
-[decisões que exigem aprovação](#decisões-que-exigem-aprovação) seguem pendentes.
+Estado: **rascunho; decisões D1 a D15 aprovadas em 06/12/2026**, aguardando o protótipo e o fechamento da spec.
+A aprovação final autoriza apenas a criação das tarefas da seção [Entregas no Oriens](#entregas-no-oriens);
+nenhuma linha de código de produção, migração ou dependência foi escrita nesta etapa.
 
 Base do discovery: código de `origin/dev` em `3b3d9ec` (a `dev` foi congelada depois; a spec e os PRs seguem a `main`). Tudo abaixo foi confirmado no código versionado; os
 pontos que são inferência estão marcados como **a verificar**. Não existe grafo do `graphify` no
@@ -457,21 +456,21 @@ Teclado e rótulos: checkbox com nome "Concluir hábito <nome>", foco visível, 
 
 | Decisão | Proposta | Estado |
 | --- | --- | --- |
-| D1. Hábito na Hoje: ocorrência virtual × tarefa materializada | Ocorrência virtual (A2-A), sem linha em `tasks` e sem job | pendente |
-| D2. Metas/marcos × `Objective` de projeto, e nomes de UI | Domínio novo, coexistindo; UI "Metas"/"Marcos"; reusa `ObjectiveStatus` | pendente |
-| D3. Schema V18 (`start_time`) e V19 (metas, marcos, FKs, `tasks.milestone_id`) | Aditivo conforme o esboço, FKs compostas, `RESTRICT` | pendente |
-| D4. Cardinalidade hábito→meta/marco | N:1 opcional, marco sempre da meta do hábito; sem N:N | pendente |
-| D5. Tarefa vinculada a marco | `tasks.milestone_id` no MVP; tarefa direto na meta fica para F4 | pendente |
-| D6. Conclusão e progresso | Status manual; progresso calculado (marcos e tarefas); critério como texto; janela de atenção de 7 dias | pendente |
-| D7. Excluir hábito | MVP só arquiva; exclusão definitiva é remoção de dados (F1) | pendente |
-| D8. Excluir meta/marco | Desvincula hábitos e tarefas, não apaga; confirmação com contagens | pendente |
-| D9. Timeline do Roadmap | Primitivas existentes, sem biblioteca | pendente |
-| D10. Navegação e rotas | Itens Metas e Hábitos em Trabalho; `/goals?view=` e `/habits` | pendente |
-| D11. Horário do hábito | Vigência a partir de amanhã; sem lembretes no MVP | pendente |
-| D12. Faltas na Hoje e meta semanal | Sem rolagem de `MISSED`; `OPTIONAL` em "Hábitos livres", recolhido | pendente |
-| D13. Hábitos na visão semana de Hoje | Fora do MVP (F5), Hoje só no modo dia | pendente |
-| D14. MCP | Sem impacto; `milestoneId` fora das tools; teste de contrato | pendente |
-| D15. Fuso | Mantém Recife (ADR 011); fuso por usuário fora do escopo | pendente |
+| D1. Hábito na Hoje: ocorrência virtual × tarefa materializada | Ocorrência virtual (A2-A), sem linha em `tasks` e sem job | aprovada em 06/12/2026 |
+| D2. Metas/marcos × `Objective` de projeto, e nomes de UI | Domínio novo, coexistindo; UI "Metas"/"Marcos"; reusa `ObjectiveStatus` | aprovada em 06/12/2026 |
+| D3. Schema V18 (`start_time`) e V19 (metas, marcos, FKs, `tasks.milestone_id`) | Aditivo conforme o esboço, FKs compostas, `RESTRICT` | aprovada em 06/12/2026 |
+| D4. Cardinalidade hábito→meta/marco | N:1 opcional, marco sempre da meta do hábito; sem N:N | aprovada em 06/12/2026 |
+| D5. Tarefa vinculada a marco | `tasks.milestone_id` no MVP; tarefa direto na meta fica para F4 | aprovada em 06/12/2026 |
+| D6. Conclusão e progresso | Status manual; progresso calculado (marcos e tarefas); critério como texto; janela de atenção de 7 dias | aprovada em 06/12/2026 |
+| D7. Excluir hábito | MVP só arquiva; exclusão definitiva é remoção de dados (F1) | aprovada em 06/12/2026 |
+| D8. Excluir meta/marco | Desvincula hábitos e tarefas, não apaga; confirmação com contagens | aprovada em 06/12/2026 |
+| D9. Timeline do Roadmap | Primitivas existentes, sem biblioteca | aprovada em 06/12/2026 |
+| D10. Navegação e rotas | Itens Metas e Hábitos em Trabalho; `/goals?view=` e `/habits` | aprovada em 06/12/2026 |
+| D11. Horário do hábito | Vigência a partir de amanhã; sem lembretes no MVP | aprovada em 06/12/2026 |
+| D12. Faltas na Hoje e meta semanal | Sem rolagem de `MISSED`; `OPTIONAL` em "Hábitos livres", recolhido | aprovada em 06/12/2026 |
+| D13. Hábitos na visão semana de Hoje | Fora do MVP (F5), Hoje só no modo dia | aprovada em 06/12/2026 |
+| D14. MCP | Sem impacto; `milestoneId` fora das tools; teste de contrato | aprovada em 06/12/2026 |
+| D15. Fuso | Mantém Recife (ADR 011); fuso por usuário fora do escopo | aprovada em 06/12/2026 |
 
 ## Referências
 
