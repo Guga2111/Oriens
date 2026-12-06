@@ -17,7 +17,7 @@ upload_release() {
 
 write_environment() {
     local name value
-    local -a names=(DB_URL DB_USER DB_PASSWORD JWT_SECRET API_PORT ORIENS_MCP_ENABLED)
+    local -a names=(DB_URL DB_USER DB_PASSWORD API_PORT ORIENS_MCP_ENABLED)
     if [[ "${ORIENS_MCP_ENABLED:-}" == true ]]; then
         names+=(ORIENS_MCP_ISSUER ORIENS_MCP_FRONTEND ORIENS_MCP_ENCRYPTION_PASSWORD ORIENS_MCP_ENCRYPTION_SALT)
         if [[ -n "${ORIENS_MCP_OPENBOT_ENABLED:-}" ]]; then
@@ -32,7 +32,6 @@ write_environment() {
             *"'"*|*$'\n'*) fail "$name não pode conter aspas simples nem quebra de linha" ;;
         esac
     done
-    [[ "$(printf '%s' "$JWT_SECRET" | wc -c)" -ge 64 ]] || fail "JWT_SECRET precisa de pelo menos 64 bytes"
 
     for name in "${names[@]}"; do
         printf "%s='%s'\n" "$name" "${!name}"
@@ -62,7 +61,7 @@ cleanup() {
 trap cleanup EXIT
 
 prepare_signing_secret() {
-    local secret_file=.attachment-signing-secret secret entry
+    local secret_file=.attachment-signing-secret secret
     if [[ ! -f "$secret_file" || -L "$secret_file" || ! -O "$secret_file" \
         || "$(stat -c '%a' "$secret_file")" != 600 ]]; then
         echo "::error::Provisione .attachment-signing-secret como arquivo privado do usuário de deploy."
@@ -73,13 +72,23 @@ prepare_signing_secret() {
         echo "::error::A chave de anexos precisa ser gerada com openssl rand -hex 32."
         return 1
     fi
-    while IFS= read -r entry; do
-        if [[ "$entry" == "JWT_SECRET='$secret'" ]]; then
-            echo "::error::A chave de anexos precisa ser diferente de JWT_SECRET."
-            return 1
-        fi
-    done < .env.next
     printf "ORIENS_ATTACHMENT_SIGNING_SECRET='%s'\n" "$secret" >> .env.next
+    prepare_legacy_jwt_secret "$secret"
+}
+
+# Tags up to v1.0.0 declare JWT_SECRET as required in Compose, although their API only used it to verify
+# attachment links signed before Oriens #196 PR2. Give them a throwaway value generated here, never from
+# GitHub and never printed, so a rollback to them still starts. Drop this once v1.0.0 is no longer a
+# rollback target (docs/runbook.md).
+prepare_legacy_jwt_secret() {
+    local value
+    grep -Eq '[$][{]JWT_SECRET:?[?]' docker-compose-prod.next.yml || return 0
+    value=$(umask 077 && openssl rand -hex 64) || return 1
+    if [[ ! "$value" =~ ^[0-9a-f]{128}$ || "$value" == "$1" ]]; then
+        echo "::error::Não foi possível gerar o JWT_SECRET descartável da tag."
+        return 1
+    fi
+    printf "JWT_SECRET='%s'\n" "$value" >> .env.next
 }
 
 prepare_tag_artifacts() {
