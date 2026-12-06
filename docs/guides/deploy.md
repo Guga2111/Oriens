@@ -62,10 +62,11 @@ fora dos logs. Preserve o arquivo privado no procedimento de recuperação do ho
 
 ## Falha e rollback
 
-Para reverter por tag, dispare o workflow com a tag anterior ensaiada,
-mantendo API e SPA da mesma release. Na primeira adoção sem tag anterior,
-prepare e ensaie a recuperação por SHA descrita abaixo. A política de
-aprovação de cada deploy e a exceção de emergência permanecem vigentes.
+O script só publica tags (`scripts/deploy.sh publish-tag`). O caminho antigo por
+SHA, com build no runner e `docker save` até a VPS, foi removido (#177, R4). Para
+reverter, dispare o workflow com a tag anterior ensaiada, mantendo API e SPA da
+mesma release. A política de aprovação de cada deploy e a exceção de emergência
+permanecem vigentes.
 
 Na falha de prontidão, o script guarda até 64 KiB em `.deploy-last-readiness.log` no host (modo `0600`), antes da reversão.
 Consulte a amostra por canal restrito. Se a imagem em execução diverge da `latest`, o script aborta e registra IDs e revisões.
@@ -98,8 +99,8 @@ posteriores ao backup. [Backup e restore](database-operations.md) ·
 
 ## Prova isolada
 
-Os testes executam o shell local e remoto com substitutos para npm, Docker,
-SSH e SCP. Valide na raiz com os comandos abaixo.
+Os testes executam o shell local e remoto com substitutos para Docker, SSH e
+SCP. Um build ou `docker save` falharia como comando inesperado. Valide na raiz com os comandos abaixo.
 
 ```sh
 bash -n scripts/deploy.sh

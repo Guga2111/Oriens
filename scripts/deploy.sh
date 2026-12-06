@@ -6,26 +6,12 @@ fail() {
     exit 1
 }
 
-build_release() {
-    (
-        cd apps/client
-        npm ci
-        npm run build
-    )
-    docker build --label "org.opencontainers.image.revision=${IMAGE_TAG}" -t "oriens-api:${IMAGE_TAG}" apps/api
-}
-
 upload_release() {
     ssh vps "mkdir -p ~/${REMOTE_DIR} ${WEB_ROOT}"
-    if [[ -n "$IMAGE_REF" ]]; then
-        scp "$SPA_DIR/oriens-spa-$RELEASE_TAG.tar.gz" "vps:${REMOTE_DIR}/.spa.next.tar.gz"
-        scp "$DEPLOY_CONFIG_DIR/docker-compose-prod.yml" "vps:${REMOTE_DIR}/docker-compose-prod.next.yml"
-    else
-        docker save "oriens-api:${IMAGE_TAG}" | gzip | ssh vps 'gunzip | docker load'
-        scp ops/compose/docker-compose-prod.yml "vps:${REMOTE_DIR}/docker-compose-prod.next.yml"
-    fi
+    scp "$SPA_DIR/oriens-spa-$RELEASE_TAG.tar.gz" "vps:${REMOTE_DIR}/.spa.next.tar.gz"
+    scp "$DEPLOY_CONFIG_DIR/docker-compose-prod.yml" "vps:${REMOTE_DIR}/docker-compose-prod.next.yml"
     if [[ "$ORIENS_NGINX_APPLY" == true ]]; then
-        scp "${DEPLOY_CONFIG_DIR:-ops/nginx}/oriens.conf" "vps:${REMOTE_DIR}/oriens-nginx.next.conf"
+        scp "$DEPLOY_CONFIG_DIR/oriens.conf" "vps:${REMOTE_DIR}/oriens-nginx.next.conf"
     fi
 }
 
@@ -259,12 +245,7 @@ preserve_readiness_diagnostics() {
     fi
 }
 
-if [[ -n "$IMAGE_REF" ]]; then
-    prepare_tag_artifacts
-elif [[ -e .attachment-signing-secret || -L .attachment-signing-secret ]]; then
-    # Keep the host key when using the legacy SHA path during recovery.
-    prepare_signing_secret
-fi
+prepare_tag_artifacts
 
 candidate_id=$(docker image inspect --format '{{.Id}}' "$image")
 if [[ "$(image_revision "$candidate_id")" != "$IMAGE_TAG" ]] || ! has_healthcheck "$candidate_id"; then
@@ -285,9 +266,7 @@ if [[ -n "$running_id" && "$running_id" != "$previous_id" ]]; then
     echo "executando: ${running_id:-<container sem imagem em execução>} (revisão $(revision_or_unknown "$running_id"))"
     exit 1
 fi
-if [[ -n "$IMAGE_REF" ]]; then
-    stage_spa
-fi
+stage_spa
 if [[ "$ORIENS_NGINX_APPLY" == true ]]; then
     if ! sudo -n /usr/local/sbin/oriens-install-nginx < oriens-nginx.next.conf; then
         echo "::error::Falha ao instalar o Nginx. A API atual foi preservada."
@@ -305,22 +284,18 @@ if ! next up -d --wait --wait-timeout 360 --force-recreate api > /dev/null 2>&1;
     exit 1
 fi
 
-if [[ -n "$IMAGE_REF" ]]; then
-    if ! promote_configuration || ! mv -T -- "$web_index" "$WEB_ROOT/index.html"; then
-        echo "::error::Não foi possível ativar o par de API e SPA."
-        if ! restore_configuration; then
-            echo "::error::Preserve a manutenção e recupere a configuração em $rollback_stage."
-            rollback_stage=''
-            stop_failed_image "$candidate_id"
-            exit 1
-        fi
-        recover_api
+if ! promote_configuration || ! mv -T -- "$web_index" "$WEB_ROOT/index.html"; then
+    echo "::error::Não foi possível ativar o par de API e SPA."
+    if ! restore_configuration; then
+        echo "::error::Preserve a manutenção e recupere a configuração em $rollback_stage."
+        rollback_stage=''
+        stop_failed_image "$candidate_id"
         exit 1
     fi
-    web_index=''
-else
-    promote_configuration
+    recover_api
+    exit 1
 fi
+web_index=''
 echo "API ${IMAGE_TAG} pronta."
 REMOTE
 }
@@ -342,28 +317,14 @@ publish_release() {
     upload_release
     write_environment
     restart_api
-    if [[ -z "$IMAGE_REF" ]]; then
-        # Publish only after Compose confirms the image's readiness probe.
-        tar -C apps/client/dist -czf - . | ssh vps "tar -xzf - -C ${WEB_ROOT}"
-    fi
 }
 
-[[ "$#" -eq 1 && "$1" =~ ^(build|publish|publish-tag)$ ]] || fail "Uso: scripts/deploy.sh {build|publish|publish-tag}"
-[[ "${IMAGE_TAG:-}" =~ ^[a-f0-9]{40}$ ]] || fail "IMAGE_TAG precisa ser o SHA completo do commit"
+# Only published tags deploy (Oriens #177, R4). IMAGE_TAG is the tag's commit, resolved by the workflow.
+[[ "$#" -eq 1 && "$1" == publish-tag ]] || fail "Uso: scripts/deploy.sh publish-tag"
+[[ "${IMAGE_TAG:-}" =~ ^[a-f0-9]{40}$ ]] || fail "IMAGE_TAG precisa ser o SHA completo do commit da tag"
+[[ "${RELEASE_TAG:-}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "Informe uma tag no formato vX.Y.Z"
+[[ "${IMAGE_REF:-}" =~ ^ghcr\.io/guga2111/oriens-api@sha256:[a-f0-9]{64}$ ]] || fail "Informe o digest da API da release"
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-
-case "$1" in
-    build) build_release ;;
-    publish)
-        IMAGE_REF=''
-        DEPLOY_CONFIG_DIR=''
-        publish_release
-        ;;
-    publish-tag)
-        [[ "${RELEASE_TAG:-}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "Informe uma tag no formato vX.Y.Z"
-        [[ "${IMAGE_REF:-}" =~ ^ghcr\.io/guga2111/oriens-api@sha256:[a-f0-9]{64}$ ]] || fail "Informe o digest da API da release"
-        [[ -s "${DEPLOY_CONFIG_DIR:?}/docker-compose-prod.yml" && -s "$DEPLOY_CONFIG_DIR/oriens.conf" ]] || fail "Compose ou vhost da tag ausente"
-        python3 -B scripts/deploy_release.py verify-spa "${SPA_DIR:?}/oriens-spa-$RELEASE_TAG.tar.gz" "${SPA_SHA256:?}"
-        publish_release
-        ;;
-esac
+[[ -s "${DEPLOY_CONFIG_DIR:?}/docker-compose-prod.yml" && -s "$DEPLOY_CONFIG_DIR/oriens.conf" ]] || fail "Compose ou vhost da tag ausente"
+python3 -B scripts/deploy_release.py verify-spa "${SPA_DIR:?}/oriens-spa-$RELEASE_TAG.tar.gz" "${SPA_SHA256:?}"
+publish_release
