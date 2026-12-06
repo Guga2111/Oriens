@@ -1,9 +1,9 @@
 # Política de merge na `main`
 
 O Oriens é trunk-based desde a transição R1 da tarefa #177 (decisão do CEO de
-01/12/2026, opção A). A `main` é o tronco e a branch padrão. A `dev` está
-congelada: não abra PR para ela. Ela vira a tag `archive/dev-2026-12-01` e é
-apagada no passo R5, depois do primeiro deploy por tag que der certo.
+01/12/2026, opção A). A `main` é o tronco e a branch padrão. A `dev` foi
+arquivada na tag `archive/dev-2026-12-01` e apagada no R5, em 06/12/2026, depois
+do deploy da `v1.0.0`, o primeiro por tag ([arquivo da `dev`](#arquivo-da-dev)).
 
 ## Fluxo
 
@@ -23,16 +23,18 @@ apagada no passo R5, depois do primeiro deploy por tag que der certo.
 - O deploy é disparado manualmente na `main` com uma tag publicada e espera
   a aprovação em `production` ([guia de deploy](deploy.md)).
 
-## Transição da `dev`
+## Arquivo da `dev`
 
-- O último PR de release leva o que ficou na `dev` para a `main` com
-  **Create a merge commit**, nunca squash: o merge preserva a história da `dev`
-  na `main`, e o rebase abaixo continua sem conflito.
-- Branch viva criada a partir da `dev`, depois dessa release:
-  `git rebase --onto origin/main origin/dev <branch>`, push e PR para a `main`.
-  Em PR aberto para a `dev`, troque a base para a `main` depois do rebase.
-- PRs do Dependabot abertos para a `dev` são fechados. O Dependabot reabre as
-  atualizações na `main` na próxima rodada semanal.
+- A tag anotada `archive/dev-2026-12-01` aponta para o último commit da `dev`,
+  `3b3d9ec`. Nenhum PR aberto apontava para a `dev` quando ela foi apagada.
+  O commit não é ancestral da `main`, então busque a tag antes dos comandos
+  abaixo: `git fetch origin tag archive/dev-2026-12-01`.
+- Branch antiga criada a partir da `dev`:
+  `git rebase --onto origin/main archive/dev-2026-12-01 <branch>`, push e PR
+  para a `main`.
+- Para reverter e recriar a `dev` no mesmo commit, só com autorização do CEO:
+  `git push origin 'archive/dev-2026-12-01^{commit}:refs/heads/dev'`. Confira
+  com `git ls-remote origin refs/heads/dev`. A tag continua como referência.
 
 ## Proteção da `main`
 
@@ -89,8 +91,8 @@ Só o dono, como admin, aplica os passos 1 a 3.
    - `Restrict deletions` e `Block force pushes`;
    - `Require a pull request before merging`, com `Required approvals` = `0`
      (a revisão independente é registrada no PR e no Oriens) e
-     `Allowed merge methods` = `Merge` e `Squash`. O `Merge` serve à última
-     release da `dev` e sai no R5;
+     `Allowed merge methods` = `Merge` e `Squash`. O `Merge` servia à última
+     release da `dev`; com o R5 concluído, o dono pode retirá-lo;
    - `Require status checks to pass`. Em *Add checks*, digite cada nome da
      primeira coluna da tabela e escolha a origem **GitHub Actions**. Deixe
      `Require branches to be up to date before merging` desmarcado.

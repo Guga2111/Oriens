@@ -123,7 +123,7 @@ PostgreSQL são ignorados, porque exigem migração própria. Dependabot acompan
 checksum do binário Gitleaks, instalados por URL no shell, precisam de manutenção explícita.
 
 Em 2026-11-26, o grafo, os alertas e as atualizações de segurança estavam
-desabilitados. Os PRs de versão de npm eram abertos para a `dev`, hoje congelada.
+desabilitados. Os PRs de versão de npm eram abertos para a `dev`, hoje arquivada em `archive/dev-2026-12-01`.
 O CodeQL versionado executou nos PRs e no deploy, e o default setup estava
 sem configuração. Em PRs de bot e de fork, mantenha `pull_request` e o token
 restrito do workflow para upload CodeQL.

@@ -36,7 +36,7 @@ Consulte as [skills do Oriens](docs/guides/agent-skills.md) para o fluxo da tare
 ## Critérios de pronto
 
 - Branch curta a partir da `main`, PR para a `main` e merge por squash. A `dev`
-  está congelada. Siga a [política de merge](docs/guides/merge-policy.md).
+  foi arquivada na tag `archive/dev-2026-12-01` e apagada. Siga a [política de merge](docs/guides/merge-policy.md).
 - Use `security-review` e `code-review` em todo PR conforme o
   [fluxo de revisão](docs/guides/pull-request-review.md).
 - Mudança de comportamento tem teste. Correção tem teste que falhava antes.
