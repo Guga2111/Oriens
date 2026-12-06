@@ -14,8 +14,8 @@ organização do repositório.
 ## Ambiente local
 
 Na raiz do repositório, use [.env.example](../../.env.example) como modelo para
-`.env` e configure `JWT_SECRET` com pelo menos 64 bytes (exigido pelo Compose até o
-PR6 da tarefa #196). O Compose local
+`.env` e configure `ORIENS_ATTACHMENT_SIGNING_SECRET` com pelo menos 32 bytes; sem
+ela a API não sobe. O Compose local
 publica API em `127.0.0.1:8080` e PostgreSQL em `5432`.
 Avatares e capas enviados nesse ambiente ficam em `/opt/oriens-uploads`
 dentro do contêiner da API e são descartados quando o contêiner é removido.

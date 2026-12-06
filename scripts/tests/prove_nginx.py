@@ -36,7 +36,6 @@ SPOOF_HEADERS = {
 PROXIED_PATHS = (
     ("GET", "/api/ping", "/ping", "api"),
     ("POST", "/api/auth/login", "/auth/login", "api"),
-    ("POST", "/api/authenticate", "/authenticate", "api"),
     ("POST", "/api/user/register", "/user/register", "api"),
     ("POST", "/api/task/42/attachments", "/task/42/attachments", "api"),
     ("GET", "/api/task/attachments/content/1/file", "/task/attachments/content/1/file", "api"),
@@ -115,10 +114,6 @@ def verify_proxy_security(request_fn):
     assert 429 in login_statuses, login_statuses
     assert login_429_headers.get_all("X-Robots-Tag") == ["noindex"]
 
-    auth_status, auth_headers, _ = request_fn("/api/authenticate", method="POST", data=b"{}")
-    assert auth_status == 429, auth_status
-    assert auth_headers.get_all("X-Robots-Tag") == ["noindex"]
-
     # Burst on registration route (oriens_register zone: rate=5r/m burst=3 nodelay).
     reg_statuses = []
     reg_429_headers = None
@@ -152,7 +147,7 @@ class ProxyProof:
         wait_until(lambda: docker("exec", self.db, "pg_isready", "-h", "127.0.0.1", "-U", "postgres",
                                   check=False).returncode == 0)
         docker("run", "-d", "--name", self.api, "--network", self.network, "--cpus", "1", "--memory", "512m",
-               "-e", "SPRING_PROFILES_ACTIVE=prod", "-e", f"JWT_SECRET={'x' * 64}",
+               "-e", "SPRING_PROFILES_ACTIVE=prod", "-e", f"ORIENS_ATTACHMENT_SIGNING_SECRET={'x' * 64}",
                "-e", f"DB_URL=jdbc:postgresql://{self.db}:5432/oriens_proxy_proof",
                "-e", "DB_USER=postgres", "-e", "DB_PASSWORD=synthetic",
                "-e", "ORIENS_MCP_ENABLED=true", "-e", f"ORIENS_MCP_ISSUER={ORIGIN}",

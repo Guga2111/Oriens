@@ -32,10 +32,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** Oriens #196 (PR2): attachment signing fails closed and accepts JWT_SECRET only as a verification fallback. */
+/** Oriens #196 (PR6): attachment links are signed and verified only with ORIENS_ATTACHMENT_SIGNING_SECRET. */
 class TaskAttachmentSigningTest {
     private static final String SIGNING_SECRET = "synthetic-attachment-signing-test-only-0123456789-abcdefghijklmnopqrstuvwxyz";
-    private static final String LEGACY_JWT_SECRET = "synthetic-legacy-jwt-test-only-0123456789-abcdefghijklmnopqrstuvwxyz";
+    /** The key links were signed with before PR2; it no longer verifies anything, even when still in the environment. */
+    private static final String OLD_JWT_SECRET = "synthetic-legacy-jwt-test-only-0123456789-abcdefghijklmnopqrstuvwxyz";
     private static final Instant NOW = Instant.parse("2026-12-03T12:00:00Z");
 
     private ApplicationContextRunner context(Path dir) {
@@ -55,40 +56,29 @@ class TaskAttachmentSigningTest {
     }
 
     @Test
-    void missingBlankShortOrEqualToJwtSecretPreventsStartup(@TempDir Path dir) {
+    void missingBlankOrShortSigningSecretPreventsStartup(@TempDir Path dir) {
         ApplicationContextRunner runner = context(dir);
-        // Missing
-        runner.withPropertyValues("JWT_SECRET=" + LEGACY_JWT_SECRET)
-            .run(c -> assertThat(c).hasFailed());
+        // Missing, even with the old JWT_SECRET still present
+        runner.run(c -> assertThat(c).hasFailed());
+        runner.withPropertyValues("JWT_SECRET=" + OLD_JWT_SECRET).run(c -> assertThat(c).hasFailed());
         // Empty
-        runner.withPropertyValues("ORIENS_ATTACHMENT_SIGNING_SECRET=", "JWT_SECRET=" + LEGACY_JWT_SECRET)
-            .run(c -> assertThat(c).hasFailed());
+        runner.withPropertyValues("ORIENS_ATTACHMENT_SIGNING_SECRET=").run(c -> assertThat(c).hasFailed());
         // Whitespace-only even with >= 32 bytes
-        runner.withPropertyValues("ORIENS_ATTACHMENT_SIGNING_SECRET=" + " ".repeat(40), "JWT_SECRET=" + LEGACY_JWT_SECRET)
-            .run(c -> assertThat(c).hasFailed());
+        runner.withPropertyValues("ORIENS_ATTACHMENT_SIGNING_SECRET=" + " ".repeat(40)).run(c -> assertThat(c).hasFailed());
         // 31 bytes (below 32-byte minimum)
-        runner.withPropertyValues("ORIENS_ATTACHMENT_SIGNING_SECRET=" + "a".repeat(31), "JWT_SECRET=" + LEGACY_JWT_SECRET)
-            .run(c -> assertThat(c).hasFailed());
-        // Equal to JWT_SECRET
-        runner.withPropertyValues("ORIENS_ATTACHMENT_SIGNING_SECRET=" + LEGACY_JWT_SECRET, "JWT_SECRET=" + LEGACY_JWT_SECRET)
-            .run(c -> assertThat(c).hasFailed());
+        runner.withPropertyValues("ORIENS_ATTACHMENT_SIGNING_SECRET=" + "a".repeat(31)).run(c -> assertThat(c).hasFailed());
     }
 
     @Test
-    void distinctSecretOfAtLeast32BytesStartsWithOrWithoutLegacyJwtSecret(@TempDir Path dir) {
-        ApplicationContextRunner runner = context(dir);
-        runner.withPropertyValues("ORIENS_ATTACHMENT_SIGNING_SECRET=" + "k".repeat(32), "JWT_SECRET=" + LEGACY_JWT_SECRET)
-            .run(c -> assertThat(c).hasNotFailed());
-        runner.withPropertyValues("ORIENS_ATTACHMENT_SIGNING_SECRET=" + SIGNING_SECRET)
+    void signingSecretOfAtLeast32BytesStartsWithoutJwtSecret(@TempDir Path dir) {
+        context(dir).withPropertyValues("ORIENS_ATTACHMENT_SIGNING_SECRET=" + "k".repeat(32))
             .run(c -> assertThat(c).hasNotFailed());
     }
 
     @Test
-    void issuesWithDedicatedKeyAndVerifiesBothDedicatedAndLegacyJwtSignatures(@TempDir Path dir) throws Exception {
+    void signsAndVerifiesOnlyWithTheSigningSecret(@TempDir Path dir) throws Exception {
         TaskRepository tasks = mock(TaskRepository.class);
-        TaskLabelService labels = mock(TaskLabelService.class);
         TaskAttachmentRepository attachments = mock(TaskAttachmentRepository.class);
-        PlatformTransactionManager tx = mock(PlatformTransactionManager.class);
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
         Long owner = 7L;
@@ -101,38 +91,23 @@ class TaskAttachmentSigningTest {
         when(tasks.findByIdAndUserId(taskId, owner)).thenReturn(Optional.of(new Task()));
         when(attachments.findByIdAndTaskIdAndUserId(id, taskId, owner)).thenReturn(Optional.of(item));
 
-        TaskAttachmentService service = new TaskAttachmentService(
-            tasks, labels, attachments, tx, clock, dir.toString(), SIGNING_SECRET, LEGACY_JWT_SECRET);
+        TaskAttachmentService service = new TaskAttachmentService(tasks, mock(TaskLabelService.class), attachments,
+            mock(PlatformTransactionManager.class), clock, dir.toString(), SIGNING_SECRET);
 
         TaskAttachmentService.DownloadLink link = service.issue(owner, taskId, id, false);
         long expires = link.expiresAt().getEpochSecond();
         String issuedSignature = queryParam(link.url(), "signature");
-
-        String expectedCurrent = hmac(SIGNING_SECRET, owner, taskId, id, expires);
-        String expectedLegacy = hmac(LEGACY_JWT_SECRET, owner, taskId, id, expires);
-        String unknownSignature = hmac("synthetic-unknown-key-0123456789-abcdefghijklmnopqrstuvwxyz", owner, taskId, id, expires);
-
-        assertThat(issuedSignature).isEqualTo(expectedCurrent);
-        assertThat(issuedSignature).isNotEqualTo(expectedLegacy);
-
-        // Current key verifies
+        assertThat(issuedSignature).isEqualTo(hmac(SIGNING_SECRET, owner, taskId, id, expires));
         assertThat(service.download(owner, taskId, id, expires, issuedSignature).contentType()).isEqualTo("image/png");
-        // Legacy JWT_SECRET fallback verifies existing links during transition window
-        assertThat(service.download(owner, taskId, id, expires, expectedLegacy).contentType()).isEqualTo("image/png");
-        // Unknown key, tampered payload and expired timestamp are rejected
-        assertThatThrownBy(() -> service.download(owner, taskId, id, expires, unknownSignature))
+
+        // A link signed with the old JWT_SECRET is refused like any other key: reopening the attachment issues a new one.
+        assertThatThrownBy(() -> service.download(owner, taskId, id, expires, hmac(OLD_JWT_SECRET, owner, taskId, id, expires)))
             .isInstanceOf(WorkDomainException.class);
+        // Tampered payload and expired timestamp are rejected
         assertThatThrownBy(() -> service.download(owner + 1, taskId, id, expires, issuedSignature))
             .isInstanceOf(WorkDomainException.class);
         assertThatThrownBy(() -> service.download(owner, taskId, id, NOW.getEpochSecond(),
                 hmac(SIGNING_SECRET, owner, taskId, id, NOW.getEpochSecond())))
-            .isInstanceOf(WorkDomainException.class);
-
-        // Without legacy JWT_SECRET configured, only the dedicated signing key verifies
-        TaskAttachmentService withoutLegacy = new TaskAttachmentService(
-            tasks, labels, attachments, tx, clock, dir.toString(), SIGNING_SECRET, "");
-        assertThat(withoutLegacy.download(owner, taskId, id, expires, issuedSignature).contentType()).isEqualTo("image/png");
-        assertThatThrownBy(() -> withoutLegacy.download(owner, taskId, id, expires, expectedLegacy))
             .isInstanceOf(WorkDomainException.class);
     }
 

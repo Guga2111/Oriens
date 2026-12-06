@@ -8,11 +8,12 @@
   [Variáveis](../../.env.example) · [Workflow](../../.github/workflows/deploy.yml) ·
   [Script de deploy](../../scripts/deploy.sh)
 - O login não usa segredo de assinatura: a sessão fica no PostgreSQL
-  ([ADR 018](../decisions/018-sessao-cookie-idp-proprio.md)). `JWT_SECRET` só
-  valida links de anexos assinados antes de `ORIENS_ATTACHMENT_SIGNING_SECRET`
-  e fica no ambiente por uma release após o cutover. O deploy e o Compose ainda
-  o exigem com pelo menos 64 bytes. O PR6 da tarefa #196 o remove. Para a chave
-  do MCP, siga o procedimento de rotação da integração.
+  ([ADR 018](../decisions/018-sessao-cookie-idp-proprio.md)). Links de anexos
+  são assinados e verificados só com `ORIENS_ATTACHMENT_SIGNING_SECRET`, de pelo
+  menos 32 bytes; sem ela a API não sobe. A API e o Compose não leem mais
+  `JWT_SECRET` (tarefa #196, PR6): um link assinado com ele é recusado, e reabrir
+  o anexo pela aplicação gera um link novo. Para a chave do MCP, siga o
+  procedimento de rotação da integração.
   [Assinatura dos anexos](../../apps/api/src/main/java/com/oriens/oriens_api/service/TaskAttachmentService.java) ·
   [Rotação da chave MCP](mcp-operations-publication.md#rotação-da-chave-de-proteção)
 - Se um segredo real for exposto, reporte pelo canal privado, revogue ou

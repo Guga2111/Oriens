@@ -88,17 +88,17 @@ class NginxVhostSecurityTest(unittest.TestCase):
         locations = parse_https_locations()
         for route, zone in (
             ("location = /api/auth/login", "zone=oriens_auth"),
-            ("location = /api/authenticate", "zone=oriens_auth"),
             ("location = /api/user/register", "zone=oriens_register"),
         ):
             self.assertIn(route, locations)
             self.assertTrue(locations[route]["proxy_pass"], route)
             self.assertTrue(any(zone in directive for directive in locations[route]["limit_req"]), route)
 
-    def test_compose_files_preserve_jwt_secret_and_safe_auth_defaults(self):
+    def test_compose_files_drop_jwt_secret_and_keep_safe_auth_defaults(self):
         for rel in ("ops/compose/docker-compose-prod.yml", "ops/compose/docker-compose.dev.yml"):
             text = (ROOT / rel).read_text(encoding="utf-8")
-            self.assertIn("JWT_SECRET: ${JWT_SECRET:?Configure JWT_SECRET no ambiente}", text, rel)
+            # Oriens #196 PR6: attachments sign only with their own key, so JWT_SECRET is gone.
+            self.assertNotIn("JWT_SECRET", text, rel)
             self.assertIn("ORIENS_ATTACHMENT_SIGNING_SECRET: ${ORIENS_ATTACHMENT_SIGNING_SECRET:-}", text, rel)
             self.assertIn("ORIENS_AUTH_REGISTRATION_ENABLED: ${ORIENS_AUTH_REGISTRATION_ENABLED:-false}", text, rel)
             # Oriens #196 PR5: the cookie session is the only login, so the flag is gone.

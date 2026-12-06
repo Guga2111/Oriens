@@ -55,20 +55,17 @@ public class TaskAttachmentService {
     private final Clock clock;
     private final Path directory;
     private final SecretKeySpec signingKey;
-    private final SecretKeySpec legacyVerificationKey;
 
     public TaskAttachmentService(TaskRepository tasks, TaskLabelService labels, TaskAttachmentRepository attachments,
             PlatformTransactionManager manager, Clock clock, @Value("${file.upload-task-dir}") String directory,
-            @Value("${ORIENS_ATTACHMENT_SIGNING_SECRET}") String signingSecret,
-            @Value("${JWT_SECRET:}") String legacyJwtSecret) {
+            @Value("${ORIENS_ATTACHMENT_SIGNING_SECRET}") String signingSecret) {
         this.tasks = tasks;
         this.labels = labels;
         this.attachments = attachments;
         transaction = new TransactionTemplate(manager);
         this.clock = clock;
         this.directory = Path.of(directory).toAbsolutePath().normalize();
-        this.signingKey = requireSigningKey(signingSecret, legacyJwtSecret);
-        this.legacyVerificationKey = legacyKey(legacyJwtSecret);
+        this.signingKey = requireSigningKey(signingSecret);
     }
 
     public record Upload(UUID id, String kind, String contentType) {}
@@ -203,11 +200,7 @@ public class TaskAttachmentService {
         byte[] supplied;
         try { supplied = Base64.getUrlDecoder().decode(signature); }
         catch (IllegalArgumentException e) { throw missing(); }
-        boolean valid = MessageDigest.isEqual(supplied, sign(signingKey, owner, taskId, id, expires));
-        if (legacyVerificationKey != null) {
-            valid |= MessageDigest.isEqual(supplied, sign(legacyVerificationKey, owner, taskId, id, expires));
-        }
-        if (!valid) throw missing();
+        if (!MessageDigest.isEqual(supplied, sign(signingKey, owner, taskId, id, expires))) throw missing();
         TaskAttachment item = resolve(owner, taskId, id);
         return new Download(new FileSystemResource(path(id)), item.getContentType());
     }
@@ -233,7 +226,7 @@ public class TaskAttachmentService {
         }
     }
 
-    private static SecretKeySpec requireSigningKey(String signingSecret, String legacyJwtSecret) {
+    private static SecretKeySpec requireSigningKey(String signingSecret) {
         if (signingSecret == null || signingSecret.isBlank()) {
             throw new IllegalArgumentException("ORIENS_ATTACHMENT_SIGNING_SECRET must contain at least 32 bytes");
         }
@@ -241,16 +234,7 @@ public class TaskAttachmentService {
         if (signingBytes.length < MIN_SIGNING_SECRET_BYTES) {
             throw new IllegalArgumentException("ORIENS_ATTACHMENT_SIGNING_SECRET must contain at least 32 bytes");
         }
-        if (legacyJwtSecret != null && !legacyJwtSecret.isBlank()
-                && MessageDigest.isEqual(signingBytes, legacyJwtSecret.getBytes(StandardCharsets.UTF_8))) {
-            throw new IllegalArgumentException("ORIENS_ATTACHMENT_SIGNING_SECRET must differ from JWT_SECRET");
-        }
         return new SecretKeySpec(signingBytes, "HmacSHA256");
-    }
-
-    private static SecretKeySpec legacyKey(String legacyJwtSecret) {
-        if (legacyJwtSecret == null || legacyJwtSecret.isBlank()) return null;
-        return new SecretKeySpec(legacyJwtSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
     }
 
     @Scheduled(fixedDelay = 300_000)
