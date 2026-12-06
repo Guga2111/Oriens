@@ -62,6 +62,7 @@ outro motivo, não amplie o problema.
 | `src/__tests__/task-labels.test.tsx`, `project-detail-a9-dialogs.test.tsx` | Instáveis sob carga (timeout de 5 s) |
 | Provas de navegador opcionais (`P5_BROWSER_PROOF`, `LABEL_BROWSER_PROOF`, `MCP_P3_BROWSER_PROOF`) | Desatualizadas pela UI: a tarefa abre no painel de detalhes, sem `#task-planned`, e o Financeiro lista lançamentos fora do resumo. Entram pela sessão em cookie (#196, PR5); `task-labels` e `statistics` ainda fixam o Brave do macOS |
 | `scripts/tests/prove_nginx.py` (modo Docker) | O login da prova ainda usa o `/api/authenticate` removido (#196, PR5 e PR6) e o cadastro, desligado por padrão; precisa entrar pela sessão em cookie. O modo `--local-nginx` não depende disso |
+| `spring.task.scheduling.enabled=false` nos testes | Não é propriedade do Spring Boot e não desliga nada: os `@Scheduled` rodam nos contextos de teste. Um teste que chama job com `@SchedulerLock` pelo proxy pode ser pulado pela trava; chame o alvo (`AopTestUtils`) como em `SessionAuthPostgresTest` |
 
 **Resolvido em 2026-11-16** (branch `fix/security-and-ui-conventions`): regras de [ESLint](frontend/design-tokens.md#cores-só-tokens-semânticos); migração de
 todos os `<button>`, `<input>`, `<select>`, `<label>` e `<table>` crus para shadcn (restam só as duas exceções
