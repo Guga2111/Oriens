@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/Guga2111/Oriens/compare/v1.0.0...v1.1.0) (2026-12-06)
+
+
+### Features
+
+* **security:** sign attachment links only with their own key and drop JWT_SECRET ([#136](https://github.com/Guga2111/Oriens/issues/136)) ([5ac5fe9](https://github.com/Guga2111/Oriens/commit/5ac5fe9754655bec34f75ec96515d2c0e72c1f25))
+
 ## 1.0.0 (2026-12-05)
 
 
