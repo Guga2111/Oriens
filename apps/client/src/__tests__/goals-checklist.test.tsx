@@ -250,53 +250,179 @@ describe('lib/goal-checklist', () => {
 });
 
 describe('GoalChecklist (/goals?view=checklist) (S5B)', () => {
-  it('renderiza hierarquia completa, stepper rail por status/atraso, outOfGoalRange e hábitos separados sem checkbox', async () => {
-    const goal = makeGoal();
+  it('renderiza hierarquia completa, colapso inteligente, stepper rail, ON_DOING indeterminado e hábitos com tag laranja', async () => {
+    const goal = makeGoal({
+      milestones: [
+        makeMilestone({
+          id: 101,
+          title: '01 Fundamentos',
+          status: 'CONCLUDED',
+          completedTasks: 1,
+          nonCancelledTasks: 1,
+          tasks: [
+            {
+              id: 501,
+              title: 'Concluir curso de SQL',
+              status: 'CONCLUDED',
+              priority: 'MEDIUM',
+              plannedDate: null,
+              dueDate: null,
+              projectId: null,
+              version: 4,
+            },
+          ],
+          habits: [],
+        }),
+        makeMilestone({
+          id: 102,
+          title: '02 Conceitos avançados',
+          status: 'ON_DOING',
+          dueDate: '2027-02-15',
+          completedTasks: 1,
+          nonCancelledTasks: 3,
+          tasks: [
+            {
+              id: 502,
+              title: 'Resolver 20 exercícios',
+              status: 'PENDING',
+              priority: 'HIGH',
+              plannedDate: null,
+              dueDate: null,
+              projectId: null,
+              version: 2,
+            },
+            {
+              id: 503,
+              title: 'Estudar índices',
+              status: 'CONCLUDED',
+              priority: 'MEDIUM',
+              plannedDate: null,
+              dueDate: null,
+              projectId: null,
+              version: 1,
+            },
+            {
+              id: 504,
+              title: 'Praticar locks no PostgreSQL',
+              status: 'ON_DOING',
+              priority: 'HIGH',
+              plannedDate: null,
+              dueDate: null,
+              projectId: null,
+              version: 1,
+            },
+          ],
+          habits: [
+            {
+              id: 801,
+              name: 'Estudar SQL',
+              goalId: 10,
+              milestoneId: 102,
+              startTime: '19:00:00',
+              weekdays: [3, 7],
+              weeklyTarget: null,
+              archivedOn: null,
+              version: 1,
+              completed: 6,
+              expected: 8,
+              currentStreak: 3,
+              longestStreak: 5,
+            },
+          ],
+        }),
+        makeMilestone({
+          id: 103,
+          title: '03 Projetos',
+          status: 'PENDING',
+          dueDate: '2026-12-01',
+          outOfGoalRange: true,
+          completedTasks: 0,
+          nonCancelledTasks: 0,
+          tasks: [],
+          habits: [],
+        }),
+      ],
+    });
+    const secondGoal = makeGoal({
+      id: 20,
+      title: 'Correr meia maratona',
+      completedMilestones: 0,
+      nonCancelledMilestones: 1,
+      milestones: [
+        makeMilestone({
+          id: 201,
+          goalId: 20,
+          title: 'Treino base 10km',
+          status: 'ON_DOING',
+        }),
+      ],
+      habits: [],
+    });
+
     vi.mocked(api.get).mockResolvedValue({
-      data: { windowDays: 28, timezone: 'America/Recife', goals: [goal] },
+      data: { windowDays: 28, timezone: 'America/Recife', goals: [goal, secondGoal] },
     });
 
     renderWork(<GoalsPage />, '/goals?view=checklist');
 
     expect(await screen.findByText('Tornar-se Engenheiro Júnior')).toBeInTheDocument();
-    expect(screen.getByText('Carreira')).toBeInTheDocument();
     expect(screen.getByText('1/3 marcos')).toBeInTheDocument();
+    expect(screen.getByText('Marcos (3)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Novo marco' })).toBeInTheDocument();
+
+    // P1-10: only the 1st goal opens by default; 2nd goal stays collapsed; CONCLUDED milestone stays collapsed
+    expect(screen.queryByText('Treino base 10km')).not.toBeInTheDocument();
+    expect(screen.queryByText('Concluir curso de SQL')).not.toBeInTheDocument();
 
     // P0-9: header title column uses basis-full sm:basis-60 so mobile never crushes title to 1-2 chars
-    const goalHeading = screen.getByRole('heading', { name: 'Tornar-se Engenheiro Júnior' });
-    const headerLeftBlock = goalHeading.parentElement?.parentElement;
+    const goalTitleBtn = screen.getByRole('button', {
+      name: 'Abrir detalhes da meta Tornar-se Engenheiro Júnior',
+    });
+    const headerLeftBlock = goalTitleBtn.parentElement;
     expect(headerLeftBlock?.className).toContain('basis-full');
     expect(headerLeftBlock?.className).toContain('sm:basis-60');
 
+    // P1-11: clicking goal title opens GoalDetailSheet directly
+    await userEvent.click(goalTitleBtn);
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Tornar-se Engenheiro Júnior');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
     // P0-2: overdue milestone badge uses outlined negative token (no bg-destructive)
-    const overdueBadge = screen.getByText('Atrasado há 5 dias');
+    const overdueBadge = screen.getByText('Atrasada');
     expect(overdueBadge.className).toContain('border-negative/50');
     expect(overdueBadge.className).toContain('text-negative');
     expect(overdueBadge.className).not.toContain('bg-destructive');
 
-    // Stepper rail states communicated by accessible text
+    // P2-3 & Stepper rail states communicated by accessible text
     expect(screen.getByText('Marco concluído')).toBeInTheDocument();
     expect(screen.getByText('Marco em andamento')).toBeInTheDocument();
     expect(screen.getByText('Marco atrasado')).toBeInTheDocument();
-    expect(screen.getByText('Fora do período da meta')).toBeInTheDocument();
+    expect(screen.getByText('Fora do período')).toBeInTheDocument();
 
-    // Tasks rendered with checkboxes
-    expect(screen.getByRole('checkbox', { name: 'Reabrir tarefa Concluir curso de SQL' })).toBeChecked();
+    // P1-12: ON_DOING milestone is open; tasks show checked, unchecked, and indeterminate + "Em andamento" chip
+    expect(screen.getByRole('checkbox', { name: 'Reabrir tarefa Estudar índices' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Concluir tarefa Resolver 20 exercícios' })).not.toBeChecked();
+    const doingCheckbox = screen.getByRole('checkbox', {
+      name: 'Concluir tarefa Praticar locks no PostgreSQL',
+    });
+    expect(doingCheckbox).toHaveAttribute('data-state', 'indeterminate');
+    const tasksList = screen.getByRole('list', { name: 'Tarefas de 02 Conceitos avançados' });
+    expect(within(tasksList).getByText('Em andamento')).toBeInTheDocument();
 
-    // Milestone supporting habits and goal habits rendered with rate + streak and NEVER checkboxes
-    const milestoneHabitsList = screen.getByRole('list', { name: 'Hábitos de apoio do marco' });
+    // P1-13: Milestone supporting habits and goal habits use orange [↻ Hábito] tag without checkboxes
+    const milestoneHabitsList = screen.getByRole('list', { name: 'Hábitos de apoio' });
+    expect(within(milestoneHabitsList).getByText('Hábito')).toBeInTheDocument();
     expect(within(milestoneHabitsList).getByText('Estudar SQL')).toBeInTheDocument();
     expect(within(milestoneHabitsList).getByText('Qua · Dom')).toBeInTheDocument();
-    expect(within(milestoneHabitsList).getByText(/6 de 8 \(75%\)/)).toBeInTheDocument();
-    expect(within(milestoneHabitsList).getByText('3 dias')).toBeInTheDocument();
+    expect(within(milestoneHabitsList).getByText(/75% · 6 de 8 · sequência 3 dias/)).toBeInTheDocument();
     expect(within(milestoneHabitsList).queryByRole('checkbox')).not.toBeInTheDocument();
 
     const goalHabitsList = screen.getByRole('list', { name: 'Hábitos ligados à meta' });
+    expect(within(goalHabitsList).getByText('Hábito')).toBeInTheDocument();
     expect(within(goalHabitsList).getByText('Ler 10 páginas')).toBeInTheDocument();
     expect(within(goalHabitsList).getByText('Todos os dias')).toBeInTheDocument();
-    expect(within(goalHabitsList).getByText(/12 de 14 \(85,7%\)/)).toBeInTheDocument();
-    expect(within(goalHabitsList).getByText('4 dias')).toBeInTheDocument();
+    expect(within(goalHabitsList).getByText(/85,7% · 12 de 14 · sequência 4 dias/)).toBeInTheDocument();
     expect(within(goalHabitsList).queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
@@ -446,8 +572,9 @@ describe('GoalChecklist (/goals?view=checklist) (S5B)', () => {
 
     renderWork(<GoalsPage />, '/goals?view=checklist');
 
-    const banner = await screen.findByRole('status');
-    expect(banner).toHaveTextContent(/Todas as tarefas deste marco foram concluídas/i);
+    const bannerText = await screen.findByText(/Todas as 2 tarefas deste marco foram concluídas/i);
+    const banner = bannerText.closest('[role="status"]') as HTMLElement;
+    expect(banner).toBeInTheDocument();
     // D6: status is NOT automatically changed before user clicks
     expect(api.patch).not.toHaveBeenCalled();
 
@@ -555,6 +682,8 @@ describe('GoalChecklist (/goals?view=checklist) (S5B)', () => {
     expect(screen.queryByText('Tornar-se Engenheiro Júnior')).not.toBeInTheDocument();
     // Goal without milestones shows '—' progress
     expect(screen.getByText('—')).toBeInTheDocument();
+    // P2-6: banner with "Ver todas as metas (N)" is visible when filtered by ?goal=
+    expect(screen.getByRole('button', { name: 'Ver todas as metas (2)' })).toBeInTheDocument();
 
     // Clear goal filter -> both appear
     await userEvent.click(screen.getByRole('button', { name: /Filtrar metas/i }));

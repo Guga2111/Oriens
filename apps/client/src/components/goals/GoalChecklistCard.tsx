@@ -1,19 +1,18 @@
 import { useState } from 'react';
 import {
-  CalendarDays,
+  AlertTriangle,
   ChevronDown,
   ChevronRight,
   Eye,
   MoreHorizontal,
   Pencil,
   Plus,
-  Repeat,
   Trash2,
 } from 'lucide-react';
 import { ObjectiveStatusPicker } from '@/components/projects/ObjectiveProperties';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   DropdownMenu,
@@ -26,20 +25,22 @@ import { formatChecklistProgress, shouldShowConcludeMilestoneBanner } from '@/li
 import {
   formatGoalDeadline,
   formatGoalPeriod,
+  goalProgressPercent,
   goalStatusDotClass,
   OVERDUE_BADGE_CLASS,
   resolveGoalIcon,
 } from '@/lib/goal-icons';
 import type { ObjectiveStatus } from '@/lib/objectives';
-import { formatRate } from '@/lib/statistics';
 import { cn } from '@/lib/utils';
 import type { GoalTreeNode, MilestoneTaskView, MilestoneTreeNode } from '@/types/goals';
+import { MiniProgressPie } from './GoalSummaryCards';
 import { GoalChecklistHabitsStrip } from './GoalChecklistHabitsStrip';
 import { GoalChecklistMilestoneItem } from './GoalChecklistMilestoneItem';
 
 export interface GoalChecklistCardProps {
   goal: GoalTreeNode;
   today: string;
+  defaultOpen: boolean;
   busy: boolean;
   busyTaskId: number | null;
   creatingTaskMilestoneId: number | null;
@@ -62,6 +63,7 @@ export interface GoalChecklistCardProps {
 export function GoalChecklistCard({
   goal,
   today,
+  defaultOpen,
   busy,
   busyTaskId,
   creatingTaskMilestoneId,
@@ -76,10 +78,18 @@ export function GoalChecklistCard({
   onEditMilestone,
   onDeleteMilestone,
 }: GoalChecklistCardProps) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(defaultOpen);
+  const [prevDefaultOpen, setPrevDefaultOpen] = useState(defaultOpen);
+  if (defaultOpen !== prevDefaultOpen) {
+    setPrevDefaultOpen(defaultOpen);
+    if (defaultOpen) setOpen(true);
+  }
+
   const GoalIcon = resolveGoalIcon(goal.icon);
   const deadline = formatGoalDeadline(goal.dueDate, goal.status, today);
   const overdue = Boolean(deadline?.overdue);
+  const progress = goalProgressPercent(goal.completedMilestones, goal.nonCancelledMilestones);
+  const goalPct = progress !== null ? progress : goal.status === 'CONCLUDED' ? 100 : null;
   const progressText = formatChecklistProgress(
     goal.completedMilestones,
     goal.nonCancelledMilestones,
@@ -89,139 +99,151 @@ export function GoalChecklistCard({
   return (
     <Card className="overflow-hidden">
       <Collapsible open={open} onOpenChange={setOpen}>
-        <CardHeader className="space-y-3 pb-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 basis-full flex-1 items-start gap-3 sm:basis-60">
-              <CollapsibleTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="mt-0.5 size-8 shrink-0"
-                  aria-label={`${open ? 'Recolher' : 'Expandir'} meta ${goal.title}`}
-                >
-                  {open ? (
-                    <ChevronDown aria-hidden className="size-4 text-muted-foreground" />
-                  ) : (
-                    <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
-                  )}
-                </Button>
-              </CollapsibleTrigger>
+        <div className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-2 px-3 py-3 transition-colors hover:bg-accent/40">
+          <div className="flex min-w-0 basis-full flex-1 items-center gap-2.5 sm:basis-60">
+            <CollapsibleTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-7 shrink-0 max-md:min-h-0 max-md:min-w-0"
+                aria-label={`${open ? 'Recolher' : 'Expandir'} meta ${goal.title}`}
+              >
+                {open ? (
+                  <ChevronDown aria-hidden className="size-4 text-muted-foreground" />
+                ) : (
+                  <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
+                )}
+              </Button>
+            </CollapsibleTrigger>
 
-              <span className="relative flex size-9 shrink-0 items-center justify-center rounded-md border bg-muted/40 text-foreground">
-                <GoalIcon aria-hidden className="size-4" />
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => onOpenGoalDetail(goal, null)}
+              aria-label={`Abrir detalhes da meta ${goal.title}`}
+              className="flex h-auto min-w-0 flex-1 items-center justify-start gap-3 whitespace-normal px-0 py-0 text-left font-normal hover:bg-transparent max-md:min-h-0 max-md:min-w-0"
+            >
+              <span className="relative flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                <GoalIcon aria-hidden className="!size-5" />
                 <span
                   aria-hidden
                   className={cn(
-                    'absolute -right-1 -top-1 size-2.5 rounded-full ring-2 ring-card',
+                    'absolute -bottom-0.5 -right-0.5 size-2 rounded-full ring-2 ring-card',
                     goalStatusDotClass(goal.status, overdue),
                   )}
                 />
               </span>
 
               <div className="min-w-0 flex-1">
-                {goal.category && (
-                  <p className="truncate text-xs font-medium text-muted-foreground">{goal.category}</p>
-                )}
-                <h2 className="break-words text-base font-semibold text-foreground">{goal.title}</h2>
+                <h2 className="truncate text-sm font-semibold text-foreground hover:underline">
+                  {goal.title}
+                </h2>
                 {goal.description && (
-                  <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{goal.description}</p>
+                  <p className="truncate text-xs text-muted-foreground">{goal.description}</p>
                 )}
               </div>
-            </div>
-
-            <div className="flex shrink-0 flex-wrap items-center gap-1.5 pl-11 sm:pl-0">
-              <ObjectiveStatusPicker
-                label={`Status da meta ${goal.title}`}
-                value={goal.status}
-                disabled={busy}
-                onChange={next => onGoalStatusChange(goal, next)}
-              />
-
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-8"
-                    disabled={busy}
-                    aria-label={`Ações da meta ${goal.title}`}
-                  >
-                    <MoreHorizontal aria-hidden className="size-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => onOpenGoalDetail(goal, null)}>
-                    <Eye aria-hidden className="mr-2 size-3.5" />
-                    Abrir detalhes
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => onAddMilestone(goal)}>
-                    <Plus aria-hidden className="mr-2 size-3.5" />
-                    Adicionar marco
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => onEditGoal(goal)}>
-                    <Pencil aria-hidden className="mr-2 size-3.5" />
-                    Editar meta
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    className="text-destructive focus:text-destructive"
-                    onSelect={() => onDeleteGoal(goal)}
-                  >
-                    <Trash2 aria-hidden className="mr-2 size-3.5" />
-                    Excluir meta
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
+            </Button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-11 text-xs text-muted-foreground">
-            <span
-              className="font-medium tabular-nums text-foreground"
-              aria-label={`Progresso da meta: ${progressText === '—' ? 'sem marcos' : progressText}`}
-            >
-              {progressText}
-            </span>
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 pl-9 sm:shrink-0 sm:pl-0">
+            {goal.nonCancelledMilestones > 0 ? (
+              <span
+                className="inline-flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground"
+                aria-label={`Progresso da meta: ${progressText}`}
+              >
+                <MiniProgressPie percent={goalPct} />
+                {progressText}
+              </span>
+            ) : (
+              <span
+                className="text-xs tabular-nums text-muted-foreground"
+                aria-label="Progresso da meta: sem marcos"
+              >
+                —
+              </span>
+            )}
 
-            <span className="inline-flex items-center gap-1">
-              <CalendarDays aria-hidden className="size-3.5 shrink-0" />
+            <span className="text-xs tabular-nums text-muted-foreground">
               {formatGoalPeriod(goal.startDate, goal.dueDate, true)}
             </span>
 
-            {deadline && (
-              <Badge
-                variant={deadline.overdue ? 'property' : 'secondary'}
-                className={
-                  deadline.overdue
-                    ? OVERDUE_BADGE_CLASS
-                    : 'h-5 rounded-md px-1.5 text-xs font-normal'
-                }
-              >
-                {deadline.label}
+            <ObjectiveStatusPicker
+              density="compact"
+              label={`Status da meta ${goal.title}`}
+              value={goal.status}
+              disabled={busy}
+              onChange={next => onGoalStatusChange(goal, next)}
+            />
+
+            {overdue && (
+              <Badge variant="property" className={OVERDUE_BADGE_CLASS}>
+                <AlertTriangle aria-hidden />
+                Atrasada
               </Badge>
             )}
 
-            {goal.consistencyRate !== null && (
-              <span className="inline-flex items-center gap-1 tabular-nums">
-                <Repeat aria-hidden className="size-3.5 shrink-0" />
-                Consistência {formatRate(Math.round(goal.consistencyRate * 100))}
-              </span>
-            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-7 max-md:min-h-0 max-md:min-w-0"
+                  disabled={busy}
+                  aria-label={`Ações da meta ${goal.title}`}
+                >
+                  <MoreHorizontal aria-hidden className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => onOpenGoalDetail(goal, null)}>
+                  <Eye aria-hidden className="mr-2 size-3.5" />
+                  Abrir detalhes
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => onAddMilestone(goal)}>
+                  <Plus aria-hidden className="mr-2 size-3.5" />
+                  Adicionar marco
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => onEditGoal(goal)}>
+                  <Pencil aria-hidden className="mr-2 size-3.5" />
+                  Editar meta
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  className="text-destructive focus:text-destructive"
+                  onSelect={() => onDeleteGoal(goal)}
+                >
+                  <Trash2 aria-hidden className="mr-2 size-3.5" />
+                  Excluir meta
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
-        </CardHeader>
+        </div>
 
         <CollapsibleContent>
-          <CardContent className="space-y-4 border-t pt-4">
+          <div className="border-t px-4 py-3 sm:pl-12">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-2xs font-medium uppercase tracking-wider text-muted-foreground">
+                Marcos ({goal.milestones.length})
+              </p>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-6 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground max-md:min-h-0 max-md:min-w-0"
+                onClick={() => onAddMilestone(goal)}
+              >
+                <Plus aria-hidden className="!size-3" />
+                Novo marco
+              </Button>
+            </div>
+
             {goal.milestones.length === 0 ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
-                <span>Nenhum marco cadastrado nesta meta ainda.</span>
-                <Button type="button" variant="outline" size="sm" onClick={() => onAddMilestone(goal)}>
-                  <Plus aria-hidden className="size-3.5" />
-                  Adicionar marco
-                </Button>
-              </div>
+              <p className="py-2 text-xs text-muted-foreground">
+                Sem marcos ainda. Quebre a meta em marcos para acompanhar o progresso passo a passo.
+              </p>
             ) : (
               <ol className="space-y-0" aria-label={`Marcos de ${goal.title}`}>
                 {goal.milestones.map((milestone, index) => (
@@ -231,7 +253,6 @@ export function GoalChecklistCard({
                     today={today}
                     isLast={index === goal.milestones.length - 1}
                     defaultOpen={
-                      index === 0 ||
                       milestone.status === 'ON_DOING' ||
                       shouldShowConcludeMilestoneBanner(milestone)
                     }
@@ -248,15 +269,16 @@ export function GoalChecklistCard({
                 ))}
               </ol>
             )}
+          </div>
 
-            {goal.habits.length > 0 && (
+          {goal.habits.length > 0 && (
+            <div className="border-t bg-muted/25 px-4 py-2.5 sm:pl-12">
               <GoalChecklistHabitsStrip
                 title="Hábitos ligados à meta"
                 habits={goal.habits}
-                className="border-t pt-4"
               />
-            )}
-          </CardContent>
+            </div>
+          )}
         </CollapsibleContent>
       </Collapsible>
     </Card>

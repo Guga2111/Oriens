@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { GanttChart, LayoutGrid, ListChecks, Plus, Target } from 'lucide-react';
+import { ChartGantt, Flag, LayoutDashboard, ListTree, Plus } from 'lucide-react';
 import { HeaderActions } from '@/components/common/HeaderActions';
 import { HeaderFilterButton } from '@/components/common/HeaderFilterButton';
 import { HeaderSearch } from '@/components/common/HeaderSearch';
-import { PageHeader } from '@/components/common/PageHeader';
 import { ViewSwitcher, type ViewOption } from '@/components/common/ViewSwitcher';
 import { GoalChecklist, GoalChecklistSkeleton } from '@/components/goals/GoalChecklist';
 import { GoalDetailSheet } from '@/components/goals/GoalDetailSheet';
@@ -35,19 +34,14 @@ import { useGoalsSummary, useGoalsTree } from '@/hooks/useGoals';
 import { useProductToday } from '@/hooks/useProductToday';
 import { GOAL_STATUSES, goalViewFromParam } from '@/lib/goal-icons';
 import type { ObjectiveStatus } from '@/lib/objectives';
+import { cn } from '@/lib/utils';
 import type { GoalTreeNode, GoalViewMode, MilestoneTreeNode } from '@/types/goals';
 
 const VIEW_OPTIONS: readonly ViewOption<GoalViewMode>[] = [
-  { value: 'summary', label: 'Resumo', icon: LayoutGrid },
-  { value: 'checklist', label: 'Checklist', icon: ListChecks },
-  { value: 'roadmap', label: 'Roadmap', icon: GanttChart },
+  { value: 'summary', label: 'Resumo', icon: LayoutDashboard },
+  { value: 'checklist', label: 'Checklist', icon: ListTree },
+  { value: 'roadmap', label: 'Roadmap', icon: ChartGantt },
 ];
-
-const VIEW_DESCRIPTIONS: Record<GoalViewMode, string> = {
-  summary: 'Acompanhe o progresso dos marcos, prazos e consistência dos hábitos ligados às suas metas.',
-  checklist: 'Hierarquia de metas, marcos, tarefas e hábitos de apoio em um só lugar.',
-  roadmap: 'Linha do tempo das suas metas e marcos por período.',
-};
 
 function GoalFilterMenu({
   goals,
@@ -146,12 +140,15 @@ function GoalsViewContent({
   isError,
   allGoalsCount,
   visibleGoals,
+  selectedGoalId,
   focusedGoal,
   summaryData,
   hasActiveFilters,
+  hasExplicitStatusFilter,
   onRetry,
   onCreateGoal,
   onClearFilters,
+  onClearGoalFilter,
   onOpenGoalDetail,
   onAddMilestone,
   onEditGoal,
@@ -165,12 +162,15 @@ function GoalsViewContent({
   isError: boolean;
   allGoalsCount: number;
   visibleGoals: GoalTreeNode[];
+  selectedGoalId: number | null;
   focusedGoal: GoalTreeNode | null;
   summaryData: import('@/types/goals').GoalSummaryResponse | undefined;
   hasActiveFilters: boolean;
+  hasExplicitStatusFilter: boolean;
   onRetry: () => void;
   onCreateGoal: () => void;
   onClearFilters: () => void;
+  onClearGoalFilter: () => void;
   onOpenGoalDetail: (goal: GoalTreeNode, milestoneId?: number | null) => void;
   onAddMilestone: (goal: GoalTreeNode) => void;
   onEditGoal: (goal: GoalTreeNode) => void;
@@ -202,7 +202,7 @@ function GoalsViewContent({
       <Empty className="border bg-card">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <Target aria-hidden />
+            <Flag aria-hidden />
           </EmptyMedia>
           <EmptyTitle>Crie sua primeira meta</EmptyTitle>
           <EmptyDescription>
@@ -241,9 +241,12 @@ function GoalsViewContent({
     return (
       <GoalSummary
         goals={visibleGoals}
+        allGoalsCount={allGoalsCount}
         focusedGoal={focusedGoal}
+        hasExplicitStatusFilter={hasExplicitStatusFilter}
         summary={summaryData}
         today={today}
+        onClearGoalFilter={onClearGoalFilter}
         onOpenGoalDetail={onOpenGoalDetail}
         onAddMilestone={onAddMilestone}
       />
@@ -254,7 +257,10 @@ function GoalsViewContent({
     return (
       <GoalChecklist
         goals={visibleGoals}
+        allGoalsCount={allGoalsCount}
+        focusedGoalId={selectedGoalId}
         today={today}
+        onClearGoalFilter={onClearGoalFilter}
         onOpenGoalDetail={onOpenGoalDetail}
         onAddMilestone={onAddMilestone}
         onEditGoal={onEditGoal}
@@ -268,7 +274,10 @@ function GoalsViewContent({
   return (
     <GoalTimeline
       goals={visibleGoals}
+      allGoalsCount={allGoalsCount}
+      isFilteredGoal={selectedGoalId !== null}
       today={today}
+      onClearGoalFilter={onClearGoalFilter}
       onOpenGoalDetail={onOpenGoalDetail}
     />
   );
@@ -303,7 +312,6 @@ function useGoalsPageQueries(view: GoalViewMode, selectedGoalId: number | null) 
     summaryEnabled,
     isLoading: tree.isPending || (summaryEnabled && summary.isPending),
     isError: tree.isError || (summaryEnabled && summary.isError),
-    isFetching: tree.isFetching || (summaryEnabled && summary.isFetching),
   };
 }
 
@@ -333,7 +341,7 @@ export function GoalsPage() {
     milestone: MilestoneTreeNode;
   } | null>(null);
 
-  const { tree, summary, allGoals, summaryEnabled, isLoading, isError, isFetching } =
+  const { tree, summary, allGoals, summaryEnabled, isLoading, isError } =
     useGoalsPageQueries(view, selectedGoalId);
 
   const visibleGoals = useMemo(
@@ -377,42 +385,60 @@ export function GoalsPage() {
   };
 
   const hasActiveFilters = selectedStatuses.length > 0 || selectedGoalId !== null || search.trim().length > 0;
+  const fullBleedRoadmap =
+    view === 'roadmap' && !isLoading && !isError && allGoals.length > 0 && visibleGoals.length > 0;
 
   return (
-    <div className="flex min-w-0 w-full flex-col gap-5">
-      <PageHeader
-        title="Metas"
-        description={VIEW_DESCRIPTIONS[view]}
-        isLoading={isFetching}
-      />
+    <section
+      aria-labelledby="goals-title"
+      className={cn(
+        'flex min-w-0 w-full flex-col gap-5',
+        fullBleedRoadmap && '-mx-page -mt-4 -mb-4 gap-0 md:-mx-12 md:-mt-9 md:-mb-6',
+      )}
+    >
+      {/* The breadcrumb names the page, as on ProjectsPage and HabitsPage; the h1 stays for screen readers. */}
+      <h1 id="goals-title" className="sr-only">
+        Metas
+      </h1>
 
       <HeaderActions>
+        {view !== 'summary' && (
+          <HeaderSearch
+            label="Buscar metas"
+            inputLabel="Buscar metas e marcos"
+            placeholder="Buscar meta ou marco…"
+            value={search}
+            onChange={setSearch}
+            open={searchOpen}
+            onOpenChange={setSearchOpen}
+            className={searchOpen ? 'max-sm:w-28 max-sm:[&_input]:px-7' : undefined}
+          />
+        )}
         <ViewSwitcher<GoalViewMode>
           views={VIEW_OPTIONS}
           value={view}
           onChange={handleViewChange}
           label="Alternar visão de metas"
         />
-        <HeaderSearch
-          label="Buscar metas"
-          inputLabel="Buscar metas e marcos"
-          placeholder="Buscar metas…"
-          value={search}
-          onChange={setSearch}
-          open={searchOpen}
-          onOpenChange={setSearchOpen}
-        />
-        <GoalFilterMenu
-          goals={allGoals}
-          selectedGoalId={selectedGoalId}
-          selectedStatuses={selectedStatuses}
-          onSelectGoal={handleSelectGoalFilter}
-          onToggleStatus={handleToggleStatus}
-          onClear={handleClearFilters}
-        />
-        <Button type="button" size="sm" onClick={() => setGoalEditorState({ open: true, goal: null })}>
+        {view !== 'summary' && (
+          <GoalFilterMenu
+            goals={allGoals}
+            selectedGoalId={selectedGoalId}
+            selectedStatuses={selectedStatuses}
+            onSelectGoal={handleSelectGoalFilter}
+            onToggleStatus={handleToggleStatus}
+            onClear={handleClearFilters}
+          />
+        )}
+        <Button
+          type="button"
+          size="sm"
+          aria-label="Nova meta"
+          className="max-sm:px-2"
+          onClick={() => setGoalEditorState({ open: true, goal: null })}
+        >
           <Plus aria-hidden />
-          Nova meta
+          <span className="max-sm:hidden">Nova meta</span>
         </Button>
       </HeaderActions>
 
@@ -423,12 +449,15 @@ export function GoalsPage() {
         isError={isError}
         allGoalsCount={allGoals.length}
         visibleGoals={visibleGoals}
+        selectedGoalId={selectedGoalId}
         focusedGoal={focusedGoal}
         summaryData={summary.data}
         hasActiveFilters={hasActiveFilters}
+        hasExplicitStatusFilter={selectedStatuses.length > 0}
         onRetry={handleRetry}
         onCreateGoal={() => setGoalEditorState({ open: true, goal: null })}
         onClearFilters={handleClearFilters}
+        onClearGoalFilter={() => handleSelectGoalFilter(null)}
         onOpenGoalDetail={(goal, milestoneId = null) => setSheetState({ goalId: goal.id, milestoneId })}
         onAddMilestone={goal => setMilestoneEditorState({ open: true, goal, milestone: null })}
         onEditGoal={goal => setGoalEditorState({ open: true, goal })}
@@ -495,7 +524,7 @@ export function GoalsPage() {
           setDeletingMilestone(null);
         }}
       />
-    </div>
+    </section>
   );
 }
 

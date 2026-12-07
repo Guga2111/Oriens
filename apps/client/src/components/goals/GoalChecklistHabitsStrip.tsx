@@ -1,5 +1,7 @@
-import { Clock, Flame, Repeat } from 'lucide-react';
+import { Repeat } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { formatGoalHabitRecurrence, formatHabitTime } from '@/lib/goal-checklist';
+import { COMPACT_CHIP_CLASS } from '@/lib/goal-icons';
 import { formatStreakValue } from '@/lib/habits';
 import { formatRate, rate } from '@/lib/statistics';
 import { cn } from '@/lib/utils';
@@ -23,12 +25,11 @@ export function GoalChecklistHabitsStrip({
   if (habits.length === 0) return null;
 
   return (
-    <div className={cn('space-y-2', className)}>
-      <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-        <Repeat aria-hidden className="size-3.5 shrink-0" />
-        <span>{title}</span>
-      </div>
-      <ul className="space-y-1.5" aria-label={title}>
+    <div className={cn(className)}>
+      <p className="mb-1 text-2xs font-medium uppercase tracking-wider text-muted-foreground">
+        {title}
+      </p>
+      <ul aria-label={title}>
         {habits.map(habit => {
           const habitRate = rate(habit.completed, habit.expected);
           const weekly = habit.weeklyTarget !== null;
@@ -38,41 +39,29 @@ export function GoalChecklistHabitsStrip({
           return (
             <li
               key={habit.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-card/80 px-3 py-2 text-sm"
+              className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 text-xs"
             >
-              <div className="flex min-w-0 flex-1 items-center gap-2">
-                <Repeat aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="truncate font-medium text-foreground" title={habit.name}>
-                  {habit.name}
-                </span>
-                <span className="hidden text-xs text-muted-foreground sm:inline">·</span>
-                <span className="text-xs text-muted-foreground">{recurrence}</span>
-                {formattedTime && (
-                  <span className="inline-flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
-                    <Clock aria-hidden className="size-3 shrink-0" />
-                    {formattedTime}
-                  </span>
+              <Badge
+                variant="property"
+                className={cn(
+                  COMPACT_CHIP_CLASS,
+                  'border-primary/40 text-primary [&_svg]:!text-primary',
                 )}
-              </div>
-
-              <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums text-muted-foreground">
-                <span aria-label={`Taxa de consistência: ${formatRate(habitRate)}`}>
-                  {habit.completed} de {habit.expected} ({formatRate(habitRate)})
-                </span>
-                <span
-                  className="inline-flex items-center gap-1 font-medium text-foreground"
-                  aria-label={`Sequência atual: ${formatStreakValue(habit.currentStreak, weekly)}`}
-                >
-                  <Flame
-                    aria-hidden
-                    className={cn(
-                      'size-3.5 shrink-0',
-                      habit.currentStreak > 0 ? 'text-streak' : 'text-muted-foreground',
-                    )}
-                  />
-                  {formatStreakValue(habit.currentStreak, weekly)}
-                </span>
-              </div>
+              >
+                <Repeat aria-hidden />
+                Hábito
+              </Badge>
+              <span className="min-w-28 flex-1 truncate text-sm text-foreground" title={habit.name}>
+                {habit.name}
+              </span>
+              <span className="text-muted-foreground">{recurrence}</span>
+              {formattedTime && (
+                <span className="tabular-nums text-muted-foreground">{formattedTime}</span>
+              )}
+              <span className="tabular-nums text-muted-foreground">
+                {formatRate(habitRate)} · {habit.completed} de {habit.expected} · sequência{' '}
+                {formatStreakValue(habit.currentStreak, weekly)}
+              </span>
             </li>
           );
         })}

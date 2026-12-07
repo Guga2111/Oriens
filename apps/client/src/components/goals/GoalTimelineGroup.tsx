@@ -1,15 +1,14 @@
 import type { FocusEvent } from 'react';
 import { cva } from 'class-variance-authority';
-import { AlertTriangle, Check, ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { ObjectiveStatusIcon } from '@/components/projects/ObjectiveProperties';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   formatGoalPeriod,
-  goalStatusDotClass,
+  goalProgressPercent,
   goalStatusLabel,
-  resolveGoalIcon,
 } from '@/lib/goal-icons';
 import {
   goalTimelineAccessibleLabel,
@@ -42,19 +41,19 @@ const revealFocused = (event: FocusEvent<HTMLElement>) => {
 };
 
 const barVariants = cva(
-  `row-start-1 min-w-0 justify-start self-center overflow-clip px-0 max-md:min-h-0 max-md:min-w-0 ${focusClearOfSidebar}`,
+  `relative row-start-1 min-w-0 justify-start self-center overflow-clip px-0 font-normal text-foreground max-md:min-h-0 max-md:min-w-0 ${focusClearOfSidebar}`,
   {
     variants: {
       kind: {
-        goal: 'h-7 rounded-md text-xs font-medium',
-        milestone: 'h-6 rounded-sm text-xs font-normal',
+        goal: 'h-8 rounded-sm text-xs font-medium',
+        milestone: 'h-7 rounded-sm text-xs font-normal',
       },
       tone: {
-        idle: 'bg-muted-foreground/25 text-foreground hover:bg-muted-foreground/35',
-        started: 'bg-state-started/35 text-foreground hover:bg-state-started/45',
-        done: 'bg-state-completed/25 text-foreground hover:bg-state-completed/35',
-        cancelled: 'bg-state-cancelled/20 text-muted-foreground hover:bg-state-cancelled/30',
-        overdue: 'border border-negative bg-negative/15 text-negative hover:bg-negative/25',
+        idle: 'bg-muted-foreground/30 hover:bg-muted-foreground/40',
+        started: 'bg-state-started/40 hover:bg-state-started/50',
+        done: 'bg-state-completed/30 hover:bg-state-completed/40',
+        cancelled: 'bg-state-cancelled/25 hover:bg-state-cancelled/35',
+        overdue: 'border-2 border-negative bg-card hover:bg-muted',
       },
       clippedStart: { true: 'rounded-l-none' },
       clippedEnd: { true: 'rounded-r-none' },
@@ -71,6 +70,7 @@ interface GoalTimelineBarProps {
   span: ObjectiveSpan;
   placement: Placement;
   tone: GoalTimelineTone;
+  progress: number | null;
   overdue: boolean;
   outOfGoalRange?: boolean;
   scale: ObjectiveScale;
@@ -87,6 +87,7 @@ function GoalTimelineBar({
   span,
   placement,
   tone,
+  progress,
   overdue,
   outOfGoalRange = false,
   scale,
@@ -105,7 +106,6 @@ function GoalTimelineBar({
     overdue,
     outOfGoalRange,
   });
-  const Icon = overdue ? AlertTriangle : tone === 'done' ? Check : null;
   const periodText = formatGoalPeriod(startDate, dueDate, false);
   const statusText = goalStatusLabel(status);
 
@@ -128,10 +128,20 @@ function GoalTimelineBar({
               clippedEnd: placement.clippedEnd,
             })}
           >
+            {progress !== null && progress > 0 && (
+              <span
+                aria-hidden
+                data-progress-fill
+                className="pointer-events-none absolute inset-y-0 left-0 bg-foreground/10"
+                style={{ width: `${progress}%` }}
+              />
+            )}
             {inside && (
-              <span className="sticky left-objective-timeline-sidebar flex min-w-0 items-center gap-1.5 px-2">
-                {Icon && <Icon aria-hidden className="size-3.5 shrink-0" />}
-                <span className={cn('truncate', tone === 'done' && 'line-through')}>{title}</span>
+              <span className="sticky left-objective-timeline-sidebar relative flex min-w-0 items-center gap-1.5 px-2.5">
+                {overdue && (
+                  <span className="shrink-0 font-medium text-negative">Atrasada ·</span>
+                )}
+                <span className="truncate">{title}</span>
               </span>
             )}
           </Button>
@@ -154,14 +164,10 @@ function GoalTimelineBar({
         <span
           aria-hidden
           style={{ gridColumn: `${afterBar + 1} / -1` }}
-          className={cn(
-            'row-start-1 flex min-w-0 items-center gap-1 self-center truncate pl-2 text-xs',
-            overdue ? 'font-medium text-negative' : 'text-muted-foreground',
-            tone === 'done' && 'line-through',
-          )}
+          className="row-start-1 self-center truncate pl-2 text-xs text-muted-foreground"
         >
-          {Icon && <Icon aria-hidden className="size-3 shrink-0" />}
-          <span className="truncate">{title}</span>
+          {overdue && <span className="font-medium text-negative">Atrasada · </span>}
+          {title}
         </span>
       )}
     </>
@@ -184,6 +190,7 @@ function MilestoneTimelineRow({
   onOpenGoalDetail: (goal: GoalTreeNode, milestoneId?: number | null) => void;
 }) {
   const { milestone, span, placement, overdue, tone } = row;
+  const progress = goalProgressPercent(milestone.completedTasks, milestone.nonCancelledTasks);
   const label = goalTimelineAccessibleLabel({
     kind: 'marco',
     title: milestone.title,
@@ -196,8 +203,8 @@ function MilestoneTimelineRow({
   });
 
   return (
-    <div className={cn('group/ms relative grid h-11 border-b border-muted/70 bg-muted/10 sm:h-10', grid)}>
-      <div className={cn(goalTimelineSidebarCell, 'pl-7 pr-2 sm:pl-9 sm:pr-3')}>
+    <div className={cn('group/ms relative grid h-11 hover:bg-accent/50', grid)}>
+      <div className={cn(goalTimelineSidebarCell, 'pl-8 pr-4 sm:pl-10')}>
         <Button
           type="button"
           variant={null}
@@ -206,13 +213,13 @@ function MilestoneTimelineRow({
           aria-hidden={placement ? true : undefined}
           aria-label={placement ? undefined : label}
           onClick={() => onOpenGoalDetail(goal, milestone.id)}
-          className="size-full min-w-0 justify-between gap-2 rounded-none px-1.5 text-left text-xs font-normal text-foreground group-hover/ms:bg-accent/50"
+          className="size-full min-w-0 justify-between gap-2 rounded-none px-0 text-left text-sm font-normal text-foreground group-hover/ms:bg-accent/50"
         >
-          <span className="flex min-w-0 items-center gap-1.5">
+          <span className="flex min-w-0 items-center gap-2">
             <ObjectiveStatusIcon status={milestone.status} />
-            <span className={cn('truncate', overdue && 'text-negative')}>{milestone.title}</span>
+            <span className="truncate">{milestone.title}</span>
           </span>
-          <span className="hidden shrink-0 text-2xs tabular-nums text-muted-foreground sm:inline">
+          <span className="hidden shrink-0 text-xs tabular-nums text-muted-foreground sm:inline">
             {formatDuration(span)}
           </span>
         </Button>
@@ -227,6 +234,7 @@ function MilestoneTimelineRow({
           span={span}
           placement={placement}
           tone={tone}
+          progress={progress}
           overdue={overdue}
           outOfGoalRange={milestone.outOfGoalRange}
           scale={scale}
@@ -256,7 +264,7 @@ export function GoalTimelineGroup({
   onOpenGoalDetail: (goal: GoalTreeNode, milestoneId?: number | null) => void;
 }) {
   const { goal, span, placement, overdue, tone, milestones } = group;
-  const GoalIcon = resolveGoalIcon(goal.icon);
+  const progress = goalProgressPercent(goal.completedMilestones, goal.nonCancelledMilestones);
   const hasMilestones = milestones.length > 0;
   const Chevron = open ? ChevronDown : ChevronRight;
   const goalLabel = goalTimelineAccessibleLabel({
@@ -271,22 +279,22 @@ export function GoalTimelineGroup({
 
   return (
     <Collapsible open={open} onOpenChange={onOpenChange}>
-      <div className={cn('group/row relative grid h-11 border-b border-muted hover:bg-accent/40', grid)}>
-        <div className={cn(goalTimelineSidebarCell, 'gap-1 px-1.5 sm:px-2.5')}>
+      <div className={cn('group/row relative grid h-11 hover:bg-accent/50', grid)}>
+        <div className={cn(goalTimelineSidebarCell, 'gap-1 pl-2 pr-4')}>
           {hasMilestones ? (
             <CollapsibleTrigger asChild>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="size-7 shrink-0"
+                className="size-6 shrink-0 max-md:min-h-0 max-md:min-w-0"
                 aria-label={open ? `Recolher marcos de ${goal.title}` : `Expandir marcos de ${goal.title}`}
               >
                 <Chevron aria-hidden className="size-3.5" />
               </Button>
             </CollapsibleTrigger>
           ) : (
-            <span aria-hidden className="size-7 shrink-0" />
+            <span aria-hidden className="size-6 shrink-0" />
           )}
           <Button
             type="button"
@@ -296,22 +304,11 @@ export function GoalTimelineGroup({
             aria-hidden={placement ? true : undefined}
             aria-label={placement ? undefined : goalLabel}
             onClick={() => onOpenGoalDetail(goal, null)}
-            className="size-full min-w-0 justify-between gap-2 rounded-none px-1 text-left font-normal group-hover/row:bg-accent/40"
+            className="size-full min-w-0 justify-between gap-2 rounded-none px-0 text-left text-sm font-normal text-foreground group-hover/row:bg-accent/50"
           >
             <span className="flex min-w-0 items-center gap-2">
-              <span className="relative flex size-6 shrink-0 items-center justify-center rounded border bg-muted/40 text-foreground">
-                <GoalIcon aria-hidden className="size-3.5" />
-                <span
-                  aria-hidden
-                  className={cn(
-                    'absolute -right-0.5 -top-0.5 size-2 rounded-full ring-1 ring-card',
-                    goalStatusDotClass(goal.status, overdue),
-                  )}
-                />
-              </span>
-              <span className={cn('truncate text-sm font-medium', overdue && 'text-negative')}>
-                {goal.title}
-              </span>
+              <ObjectiveStatusIcon status={goal.status} />
+              <span className="truncate font-medium">{goal.title}</span>
             </span>
             <span className="hidden shrink-0 text-xs tabular-nums text-muted-foreground sm:inline">
               {formatDuration(span)}
@@ -328,6 +325,7 @@ export function GoalTimelineGroup({
             span={span}
             placement={placement}
             tone={tone}
+            progress={progress}
             overdue={overdue}
             scale={scale}
             days={days}

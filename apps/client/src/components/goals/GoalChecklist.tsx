@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { WorkFeedback } from '@/components/common/WorkFeedback';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   useCreateMilestoneTask,
@@ -18,19 +19,77 @@ type PendingConclusion =
   | { kind: 'goal'; goal: GoalTreeNode; openCount: number }
   | { kind: 'milestone'; goal: GoalTreeNode; milestone: MilestoneTreeNode; openCount: number };
 
+function GoalConclusionConfirmDialog({
+  pending,
+  onClose,
+  onConfirm,
+}: {
+  pending: PendingConclusion | null;
+  onClose: () => void;
+  onConfirm: (item: PendingConclusion) => Promise<void>;
+}) {
+  const isGoal = pending?.kind === 'goal';
+  return (
+    <ConfirmDialog
+      open={Boolean(pending)}
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
+      title={
+        isGoal
+          ? 'Concluir meta com marcos abertos?'
+          : 'Concluir marco com tarefas abertas?'
+      }
+      objectName={
+        pending
+          ? pending.kind === 'goal'
+            ? pending.goal.title
+            : pending.milestone.title
+          : ''
+      }
+      confirmLabel={isGoal ? 'Concluir meta' : 'Concluir marco'}
+      description={
+        pending?.kind === 'goal' ? (
+          <>
+            A meta <strong>{pending.goal.title}</strong> ainda possui{' '}
+            <strong>
+              {pending.openCount}{' '}
+              {pending.openCount === 1 ? 'marco aberto' : 'marcos abertos'}
+            </strong>
+            . Concluir a meta não concluirá os marcos automaticamente. Deseja continuar?
+          </>
+        ) : pending?.kind === 'milestone' ? (
+          <>
+            O marco <strong>{pending.milestone.title}</strong> ainda possui{' '}
+            <strong>
+              {pending.openCount}{' '}
+              {pending.openCount === 1 ? 'tarefa aberta' : 'tarefas abertas'}
+            </strong>
+            . Concluir o marco não concluirá as tarefas automaticamente. Deseja continuar?
+          </>
+        ) : null
+      }
+      onConfirm={async () => {
+        if (!pending) return;
+        await onConfirm(pending);
+      }}
+    />
+  );
+}
+
 export function GoalChecklistSkeleton() {
   return (
-    <div className="space-y-4" role="status" aria-label="Carregando checklist de metas">
+    <div className="space-y-3" role="status" aria-label="Carregando checklist de metas">
       {[0, 1].map(item => (
-        <div key={item} className="space-y-4 rounded-lg border bg-card p-5">
+        <div key={item} className="space-y-4 rounded-lg border bg-card p-4">
           <div className="flex items-center gap-3">
-            <Skeleton className="size-8 rounded-md" />
-            <Skeleton className="size-9 rounded-md" />
+            <Skeleton className="size-7 rounded-md" />
+            <Skeleton className="size-10 rounded-lg" />
             <div className="flex-1 space-y-2">
               <Skeleton className="h-4 w-56" />
               <Skeleton className="h-3 w-40" />
             </div>
-            <Skeleton className="h-7 w-28" />
+            <Skeleton className="h-6 w-28" />
           </div>
           <div className="space-y-2.5 border-t pt-4 pl-6">
             <Skeleton className="h-4 w-48" />
@@ -45,7 +104,10 @@ export function GoalChecklistSkeleton() {
 
 export interface GoalChecklistProps {
   goals: GoalTreeNode[];
+  allGoalsCount?: number;
+  focusedGoalId?: number | null;
   today: string;
+  onClearGoalFilter?: () => void;
   onOpenGoalDetail: (goal: GoalTreeNode, milestoneId?: number | null) => void;
   onAddMilestone: (goal: GoalTreeNode) => void;
   onEditGoal: (goal: GoalTreeNode) => void;
@@ -56,7 +118,10 @@ export interface GoalChecklistProps {
 
 export function GoalChecklist({
   goals,
+  allGoalsCount,
+  focusedGoalId = null,
   today,
+  onClearGoalFilter,
   onOpenGoalDetail,
   onAddMilestone,
   onEditGoal,
@@ -166,14 +231,30 @@ export function GoalChecklist({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
+      {focusedGoalId !== null && onClearGoalFilter && (
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="text-muted-foreground">Filtrando por 1 meta</span>
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="h-auto p-0 text-xs font-medium max-md:min-h-0 max-md:min-w-0"
+            onClick={onClearGoalFilter}
+          >
+            Ver todas as metas ({allGoalsCount ?? goals.length})
+          </Button>
+        </div>
+      )}
+
       {actionError !== null && <WorkFeedback error={actionError} />}
 
-      {goals.map(goal => (
+      {goals.map((goal, index) => (
         <GoalChecklistCard
           key={goal.id}
           goal={goal}
           today={today}
+          defaultOpen={focusedGoalId !== null ? goal.id === focusedGoalId : index === 0}
           busy={busy}
           busyTaskId={busyTaskId}
           creatingTaskMilestoneId={creatingTaskMilestoneId}
@@ -190,53 +271,14 @@ export function GoalChecklist({
         />
       ))}
 
-      <ConfirmDialog
-        open={Boolean(pendingConclusion)}
-        onOpenChange={open => {
-          if (!open) setPendingConclusion(null);
-        }}
-        title={
-          pendingConclusion?.kind === 'goal'
-            ? 'Concluir meta com marcos abertos?'
-            : 'Concluir marco com tarefas abertas?'
-        }
-        objectName={
-          pendingConclusion?.kind === 'goal'
-            ? pendingConclusion.goal.title
-            : (pendingConclusion?.milestone.title ?? '')
-        }
-        confirmLabel={pendingConclusion?.kind === 'goal' ? 'Concluir meta' : 'Concluir marco'}
-        description={
-          pendingConclusion?.kind === 'goal' ? (
-            <>
-              A meta <strong>{pendingConclusion.goal.title}</strong> ainda possui{' '}
-              <strong>
-                {pendingConclusion.openCount}{' '}
-                {pendingConclusion.openCount === 1 ? 'marco aberto' : 'marcos abertos'}
-              </strong>
-              . Concluir a meta não concluirá os marcos automaticamente. Deseja continuar?
-            </>
-          ) : pendingConclusion?.kind === 'milestone' ? (
-            <>
-              O marco <strong>{pendingConclusion.milestone.title}</strong> ainda possui{' '}
-              <strong>
-                {pendingConclusion.openCount}{' '}
-                {pendingConclusion.openCount === 1 ? 'tarefa aberta' : 'tarefas abertas'}
-              </strong>
-              . Concluir o marco não concluirá as tarefas automaticamente. Deseja continuar?
-            </>
-          ) : null
-        }
-        onConfirm={async () => {
-          if (!pendingConclusion) return;
-          if (pendingConclusion.kind === 'goal') {
-            await applyGoalStatus(pendingConclusion.goal, 'CONCLUDED');
+      <GoalConclusionConfirmDialog
+        pending={pendingConclusion}
+        onClose={() => setPendingConclusion(null)}
+        onConfirm={async pending => {
+          if (pending.kind === 'goal') {
+            await applyGoalStatus(pending.goal, 'CONCLUDED');
           } else {
-            await applyMilestoneStatus(
-              pendingConclusion.goal,
-              pendingConclusion.milestone,
-              'CONCLUDED',
-            );
+            await applyMilestoneStatus(pending.goal, pending.milestone, 'CONCLUDED');
           }
           setPendingConclusion(null);
         }}

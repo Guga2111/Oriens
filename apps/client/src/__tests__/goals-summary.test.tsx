@@ -298,11 +298,30 @@ describe('GoalSummary — Visão Resumo Editorial (/goals e /goals?view=summary)
       nonCancelledMilestones: 0,
       milestones: [],
     });
+    const goalConcluded = makeGoal({
+      id: 30,
+      title: 'Dominar Docker',
+      description: 'Containers em produção',
+      category: 'DevOps',
+      icon: 'cloud',
+      dueDate: '2026-11-20',
+      status: 'CONCLUDED',
+      completedMilestones: 1,
+      nonCancelledMilestones: 1,
+      milestones: [],
+      linkedHabitsCount: 0,
+    });
     const summaryData = makeSummary();
 
     vi.mocked(api.get).mockImplementation(async url => {
       if (url === '/goals/user/7/tree') {
-        return { data: { windowDays: 28, timezone: 'America/Recife', goals: [goalMain, goalNoMilestones] } };
+        return {
+          data: {
+            windowDays: 28,
+            timezone: 'America/Recife',
+            goals: [goalMain, goalNoMilestones, goalConcluded],
+          },
+        };
       }
       if (url === '/goals/user/7/summary') {
         return { data: summaryData };
@@ -318,46 +337,60 @@ describe('GoalSummary — Visão Resumo Editorial (/goals e /goals?view=summary)
       '/goals',
     );
 
-    // Default view is summary (without ?view= param)
+    // Default view is summary (without ?view= param) and hides HeaderSearch/GoalFilterMenu
     const bento = await screen.findByLabelText('Resumo de metas');
     expect(bento.className).toContain('lg:grid-cols-12');
+    expect(screen.getByRole('heading', { level: 1, name: 'Metas' })).toHaveClass('sr-only');
+    expect(screen.queryByRole('button', { name: 'Buscar metas' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Filtrar metas/i })).not.toBeInTheDocument();
 
-    // Presentation cards with progress ring (33% and 1/3 marcos; — without milestones)
+    // Editorial header "Metas em foco" filters out CONCLUDED goals and shows count
+    expect(screen.getByRole('heading', { name: 'Metas em foco' })).toBeInTheDocument();
+    expect(screen.getByText('2 ativas · 1 concluída')).toBeInTheDocument();
+    expect(screen.queryByText('Dominar Docker')).not.toBeInTheDocument();
+
+    // Presentation cards with editorial surface, friendly timeRemaining, MiniProgressPie and overdue badge
     const mainCardButton = screen.getByRole('button', {
       name: 'Abrir detalhes da meta Tornar-se Engenheiro Júnior',
     });
     expect(mainCardButton).toBeInTheDocument();
-    expect(mainCardButton.className).toContain('[&_svg[data-ring]]:size-12');
-    const ringSvg = mainCardButton.querySelector('svg[data-ring]');
-    expect(ringSvg).not.toBeNull();
-    expect(ringSvg?.getAttribute('class')).toContain('!size-12');
-    expect(screen.getByText('33%')).toBeInTheDocument();
-    expect(screen.getByText('1/3 marcos')).toBeInTheDocument();
-    expect(screen.getByText('Carreira')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: /Progresso de Correr meia maratona: sem marcos/i })).toBeInTheDocument();
+    expect(within(mainCardButton).getByText('33%')).toBeInTheDocument();
+    expect(within(mainCardButton).getByText('Faltam 7 meses')).toBeInTheDocument();
+    expect(within(mainCardButton).getByText('Carreira')).toBeInTheDocument();
 
-    // Overdue presentation badge uses outlined negative token (WCAG AA dark mode, no bg-destructive)
-    const overdueCardBadge = screen.getByText('Atrasado há 5 dias');
+    const overdueCardButton = screen.getByRole('button', {
+      name: 'Abrir detalhes da meta Correr meia maratona',
+    });
+    expect(within(overdueCardButton).getByText('Sem marcos')).toBeInTheDocument();
+    expect(within(overdueCardButton).getByText('Venceu há 5 dias')).toBeInTheDocument();
+    const overdueCardBadge = within(overdueCardButton).getByText('Atrasada');
     expect(overdueCardBadge.className).toContain('border-negative/50');
     expect(overdueCardBadge.className).toContain('text-negative');
     expect(overdueCardBadge.className).not.toContain('bg-destructive');
 
     // Clicking presentation card opens GoalDetailSheet WITHOUT redirecting
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Abrir detalhes da meta Tornar-se Engenheiro Júnior' }),
-    );
+    await userEvent.click(mainCardButton);
     const sheet = await screen.findByRole('dialog');
     expect(sheet).toHaveTextContent('Tornar-se Engenheiro Júnior');
     expect(screen.getByTestId('location-probe')).toHaveTextContent('/goals');
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-    // Consistency 28 days with 10-block segmented bar and Info popover reminding D6
+    // Consistency 28 days with 10-block segmented bar, Info popover reminding D6, and clickable rows
     expect(screen.getByText('Consistência · 28 dias')).toBeInTheDocument();
     const consistencyBar = screen.getByRole('progressbar', {
       name: /Consistência de Tornar-se Engenheiro Júnior: 75% \(6\/8\)/i,
     });
     expect(consistencyBar.children).toHaveLength(10);
+
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: /Abrir detalhes da meta Tornar-se Engenheiro Júnior: consistência 75%/i,
+      }),
+    );
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Tornar-se Engenheiro Júnior');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     await userEvent.click(screen.getByRole('button', { name: 'Sobre consistência de hábitos' }));
     expect(
@@ -365,24 +398,35 @@ describe('GoalSummary — Visão Resumo Editorial (/goals e /goals?view=summary)
     ).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
 
-    // Weekly pulse with radial gauge and 3 explicit mini cards
-    expect(screen.getByText('Pulso da semana')).toBeInTheDocument();
+    // Weekly pulse with compact horizontal banner and 3 short non-truncating mini cards
+    const pulseHeading = screen.getByText('Pulso da semana');
+    const pulseCard = pulseHeading.parentElement?.parentElement as HTMLElement;
+    expect(pulseHeading).toBeInTheDocument();
     expect(
-      screen.getByRole('img', { name: /Taxa semanal de hábitos: 75%, 6 de 8 cumpridos/i }),
+      within(pulseCard).getByRole('img', { name: /Taxa semanal de hábitos: 75%, 6 de 8 cumpridos/i }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Metas ativas')).toBeInTheDocument();
+    expect(within(pulseCard).getByText('6 / 8')).toBeInTheDocument();
+    expect(within(pulseCard).getByText('ocorrências feitas')).toBeInTheDocument();
+    expect(within(pulseCard).getByText('Metas')).toBeInTheDocument();
+    expect(within(pulseCard).getByText('Em curso')).toBeInTheDocument();
+    expect(within(pulseCard).getByText('Hábitos')).toBeInTheDocument();
 
-    // Needs attention: all 3 factual types in 2-line hierarchy; clicking opens GoalDetailSheet
+    // Needs attention: uniform outlined negative badges for all 3 factual types + factual footer
     expect(screen.getByText('Precisa de atenção')).toBeInTheDocument();
     const attentionList = screen.getByRole('list', { name: 'Itens que precisam de atenção' });
     const overdueGoalBadge = within(attentionList).getByText('Prazo vencido');
     const overdueMsBadge = within(attentionList).getByText('Marco atrasado');
-    expect(overdueGoalBadge.className).toContain('border-negative/50');
+    const habitMissedBadge = within(attentionList).getByText('2 faltas · 7d');
+    expect(overdueGoalBadge.className).toContain('border-negative/40');
     expect(overdueGoalBadge.className).toContain('text-negative');
     expect(overdueGoalBadge.className).not.toContain('bg-destructive');
-    expect(overdueMsBadge.className).toContain('border-negative/50');
+    expect(overdueMsBadge.className).toContain('border-negative/40');
     expect(overdueMsBadge.className).not.toContain('bg-destructive');
-    expect(within(attentionList).getByText('2 faltas · 7d')).toBeInTheDocument();
+    expect(habitMissedBadge.className).toContain('border-negative/40');
+    expect(habitMissedBadge.className).toContain('text-negative');
+    expect(
+      screen.getByText('Só fatos: prazo vencido, marco vencido ou falta nos últimos 7 dias.'),
+    ).toBeInTheDocument();
     const attentionCard = attentionList.closest('div')?.parentElement;
     expect(attentionCard?.innerHTML).not.toContain('bg-destructive');
 
@@ -437,9 +481,17 @@ describe('GoalSummary — Visão Resumo Editorial (/goals e /goals?view=summary)
       return { data: {} };
     });
 
-    renderWork(<GoalsPage />, '/goals?view=summary&goal=10');
+    renderWork(
+      <>
+        <LocationProbe />
+        <GoalsPage />
+      </>,
+      '/goals?view=summary&goal=10',
+    );
 
     expect(await screen.findByLabelText('Resumo da meta Tornar-se Engenheiro Júnior')).toBeInTheDocument();
+    const clearGoalBtn = screen.getByRole('button', { name: 'Ver todas as metas (1)' });
+    expect(clearGoalBtn).toBeInTheDocument();
 
     // Summary API called with goalId: 10
     expect(api.get).toHaveBeenCalledWith(
@@ -477,7 +529,13 @@ describe('GoalSummary — Visão Resumo Editorial (/goals e /goals?view=summary)
     await userEvent.click(within(upcomingGrid).getByRole('button', { name: 'Abrir marco 02 Conceitos avançados' }));
     const sheet = await screen.findByRole('dialog');
     expect(within(sheet).getByText('02 Conceitos avançados')).toBeInTheDocument();
-    expect(within(sheet).getByText('3/4 tarefas')).toBeInTheDocument();
+    expect(within(sheet).getByText(/3\/4 tarefas/i)).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    // Clicking "Ver todas as metas" clears ?goal=
+    await userEvent.click(clearGoalBtn);
+    expect(screen.getByTestId('location-probe')).toHaveTextContent('/goals?view=summary');
   });
 
   it('renderiza estados carregando (Skeleton), vazio ("Crie sua primeira meta") e erro (Alert + nova tentativa)', async () => {
@@ -515,6 +573,6 @@ describe('GoalSummary — Visão Resumo Editorial (/goals e /goals?view=summary)
 
     await userEvent.click(within(alert).getByRole('button', { name: 'Tentar novamente' }));
     expect(await screen.findByLabelText('Resumo de metas')).toBeInTheDocument();
-    expect(screen.getByText(/Tudo em dia nos últimos 7 dias/i)).toBeInTheDocument();
+    expect(screen.getByText(/Nenhum atraso ou falta nos últimos 7 dias/i)).toBeInTheDocument();
   });
 });

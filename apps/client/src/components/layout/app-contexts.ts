@@ -3,8 +3,8 @@ import { ChartDonutIcon } from '@phosphor-icons/react/dist/csr/ChartDonut';
 import { ReadCvLogoIcon } from '@phosphor-icons/react/dist/csr/ReadCvLogo';
 import { TipJarIcon } from '@phosphor-icons/react/dist/csr/TipJar';
 import {
-  Briefcase, CalendarCheck, ChartLine, Headset,
-  House, LifeBuoy, PiggyBank, Landmark, ReceiptText, Repeat, Settings, Shield, Target, Telescope, type LucideIcon,
+  Briefcase, CalendarCheck, ChartLine, Flag, Headset,
+  House, LifeBuoy, PiggyBank, Landmark, ReceiptText, Repeat, Settings, Shield, Telescope, type LucideIcon,
 } from 'lucide-react';
 
 type ContextNavItem = {
@@ -32,7 +32,7 @@ export const appContexts: AppContext[] = [
       { label: 'Início', icon: House, url: '/home' },
       { label: 'Hoje', icon: CalendarCheck, url: '/tasks' },
       { label: 'Projetos', icon: Briefcase, url: '/projects', prefixes: ['/tasks/project'] },
-      { label: 'Metas', icon: Target, url: '/goals' },
+      { label: 'Metas', icon: Flag, url: '/goals' },
       { label: 'Hábitos', icon: Repeat, url: '/habits' },
       { label: 'Explorar', icon: Telescope, url: '/all-data' },
     ],

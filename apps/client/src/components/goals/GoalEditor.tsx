@@ -22,9 +22,11 @@ import {
   useUpdateMilestone,
 } from '@/hooks/useGoals';
 import {
+  formatGoalPeriod,
   GOAL_ICONS,
   isMilestoneOutOfGoalRange,
   normalizeGoalIconKey,
+  resolveGoalIcon,
   validateGoalFields,
 } from '@/lib/goal-icons';
 import type { ObjectiveStatus } from '@/lib/objectives';
@@ -175,6 +177,7 @@ function GoalPeriodFields({
             id={`${idPrefix}-start`}
             label="Data de início"
             value={startDate}
+            max={dueDate || undefined}
             disabled={disabled}
             invalid={!!dateError}
             onChange={next => onChange(next, dueDate)}
@@ -186,6 +189,7 @@ function GoalPeriodFields({
             id={`${idPrefix}-due`}
             label="Data de término"
             value={dueDate}
+            min={startDate || undefined}
             disabled={disabled}
             invalid={!!dateError}
             onChange={next => onChange(startDate, next)}
@@ -490,6 +494,7 @@ export function MilestoneEditorDialog({
 }
 
 function MilestoneFormFields({
+  goal,
   formId,
   draft,
   errors,
@@ -497,6 +502,7 @@ function MilestoneFormFields({
   disabled,
   onChange,
 }: {
+  goal: GoalTreeNode;
   formId: string;
   draft: MilestoneDraft;
   errors: { titleError: string; dateError: string };
@@ -504,8 +510,21 @@ function MilestoneFormFields({
   disabled: boolean;
   onChange: (draft: MilestoneDraft) => void;
 }) {
+  const GoalIcon = resolveGoalIcon(goal.icon);
   return (
-    <FieldGroup>
+    <FieldGroup className="gap-4">
+      <div className="flex items-center gap-2.5 rounded-lg border bg-muted/35 px-3 py-2 text-xs">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-card text-muted-foreground shadow-sm">
+          <GoalIcon aria-hidden className="size-3.5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-medium text-foreground">{goal.title}</p>
+          <p className="tabular-nums text-muted-foreground">
+            {formatGoalPeriod(goal.startDate, goal.dueDate, true)}
+          </p>
+        </div>
+      </div>
+
       <Field data-invalid={!!errors.titleError || undefined}>
         <FieldLabel htmlFor={`${formId}-title`}>Título do marco</FieldLabel>
         <Input
@@ -679,6 +698,7 @@ function MilestoneEditorForm({
     >
       <form id={formId} noValidate className="space-y-4" onSubmit={event => void handleSubmit(event)}>
         <MilestoneFormFields
+          goal={goal}
           formId={formId}
           draft={draft}
           errors={errors}

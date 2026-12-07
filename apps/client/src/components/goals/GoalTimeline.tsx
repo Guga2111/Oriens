@@ -1,16 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useSearchParams } from 'react-router';
-import { CalendarDays, Maximize2, Minimize2 } from 'lucide-react';
+import { Maximize2, Minimize2 } from 'lucide-react';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { GoalTimelineGroup, goalTimelineSidebarCell } from '@/components/goals/GoalTimelineGroup';
 import { ObjectiveStatusIcon } from '@/components/projects/ObjectiveProperties';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTimelineScroll } from '@/hooks/useTimelineScroll';
 import { formatLongDate } from '@/lib/date';
-import { goalStatusLabel, resolveGoalIcon } from '@/lib/goal-icons';
 import {
   goalTimelineWindow,
   layoutGoalTimeline,
@@ -75,9 +73,9 @@ function GoalTimelineGridHeader({
     <div aria-hidden className={cn('relative grid h-12 grid-rows-2 border-b text-muted-foreground', grid)}>
       <div
         data-timeline-label
-        className={cn(goalTimelineSidebarCell, 'row-span-2 justify-between gap-3 px-3 text-xs font-medium sm:px-4')}
+        className={cn(goalTimelineSidebarCell, 'row-span-2 justify-between gap-3 px-4 text-sm')}
       >
-        <span>Meta / Marco</span>
+        <span>Metas e marcos</span>
         <span className="hidden sm:inline">Duração</span>
       </div>
       {upper.map(segment => (
@@ -87,7 +85,7 @@ function GoalTimelineGridHeader({
           className="row-start-1 flex min-w-0 items-center justify-between gap-2 px-2"
         >
           {segment.aside && <span className="order-last shrink-0 text-2xs">{segment.aside}</span>}
-          <span className="sticky left-objective-timeline-sidebar truncate bg-card pr-2 text-xs font-medium capitalize text-foreground">
+          <span className="sticky left-objective-timeline-sidebar truncate bg-card pr-2 text-sm capitalize text-foreground">
             {segment.label}
           </span>
         </div>
@@ -122,69 +120,45 @@ function GoalTimelineGridHeader({
   );
 }
 
-function GoalTimelineUndatedList({
+function GoalTimelineUndatedSection({
   items,
-  hasDatedItems,
+  grid,
   onOpenGoalDetail,
 }: {
   items: GoalTimelineUndatedItem[];
-  hasDatedItems: boolean;
+  grid: string;
   onOpenGoalDetail: (goal: GoalTreeNode, milestoneId?: number | null) => void;
 }) {
   if (items.length === 0) return null;
 
   return (
-    <section aria-labelledby="roadmap-undated-heading" className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="roadmap-undated-heading" className="text-sm font-semibold text-foreground">
-          Sem prazo ({items.length})
-        </h2>
-        <p className="text-xs text-muted-foreground">
-          {hasDatedItems
-            ? 'Clique em um item para abrir os detalhes e definir datas.'
-            : 'Defina datas de início ou término nos detalhes para exibir a barra na linha do tempo.'}
-        </p>
-      </div>
-      <ul className="divide-y rounded-lg border bg-card" aria-label="Metas e marcos sem prazo">
-        {items.map(item => {
-          const Icon = item.kind === 'goal' ? resolveGoalIcon(item.goal.icon) : null;
-          return (
-            <li key={item.key}>
+    <section aria-labelledby="roadmap-undated-heading" className="border-t">
+      <h2
+        id="roadmap-undated-heading"
+        className="sticky left-0 w-fit px-4 py-2 text-xs font-medium text-muted-foreground"
+      >
+        Sem prazo ({items.length})
+      </h2>
+      <ul aria-label="Metas e marcos sem prazo">
+        {items.map(item => (
+          <li key={item.key} className={cn('group/row relative grid h-11 hover:bg-accent/50', grid)}>
+            <div className={cn(goalTimelineSidebarCell, 'px-4')}>
               <Button
                 type="button"
-                variant="ghost"
-                className="h-auto min-h-11 w-full justify-between gap-3 rounded-none px-3 py-2.5 text-left font-normal first:rounded-t-lg last:rounded-b-lg"
+                variant={null}
+                size={null}
                 onClick={() => onOpenGoalDetail(item.goal, item.milestone?.id ?? null)}
+                className="size-full min-w-0 justify-between gap-2 rounded-none px-0 text-left text-sm font-normal text-foreground group-hover/row:bg-accent/50"
               >
-                <span className="flex min-w-0 items-center gap-2.5">
-                  {Icon ? (
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded border bg-muted/40 text-foreground">
-                      <Icon aria-hidden className="size-3.5" />
-                    </span>
-                  ) : (
-                    <span className="flex size-7 shrink-0 items-center justify-center text-muted-foreground">
-                      <ObjectiveStatusIcon status={item.status} />
-                    </span>
-                  )}
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium text-foreground">{item.title}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {item.kind === 'milestone'
-                        ? `Marco · ${item.subtitle}`
-                        : item.subtitle
-                          ? `Meta · ${item.subtitle}`
-                          : 'Meta sem período definido'}
-                    </span>
-                  </span>
-                </span>
-                <Badge variant="outline" className="shrink-0 gap-1 text-xs font-normal">
+                <span className="flex min-w-0 items-center gap-2">
                   <ObjectiveStatusIcon status={item.status} />
-                  <span>{goalStatusLabel(item.status)}</span>
-                </Badge>
+                  <span className="truncate">{item.title}</span>
+                </span>
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">—</span>
               </Button>
-            </li>
-          );
-        })}
+            </div>
+          </li>
+        ))}
       </ul>
     </section>
   );
@@ -199,19 +173,25 @@ function formatRoadmapCount(goalsCount: number, milestonesCount: number): string
 
 /**
  * Goals Roadmap view (B · Editorial) built over `lib/timeline.ts` and `lib/objective-timeline.ts`.
- * Consumes the same `useGoalsTree` data as Checklist with zero duplicated state.
+ * Fills the full page content area via `[data-fill-page]` matching `ObjectiveTimeline`.
  */
 export function GoalTimeline({
   goals,
+  allGoalsCount,
+  isFilteredGoal = false,
   today,
+  onClearGoalFilter,
   onOpenGoalDetail,
 }: {
   goals: GoalTreeNode[];
+  allGoalsCount?: number;
+  isFilteredGoal?: boolean;
   today: string;
+  onClearGoalFilter?: () => void;
   onOpenGoalDetail: (goal: GoalTreeNode, milestoneId?: number | null) => void;
 }) {
   const [params, setParams] = useSearchParams();
-  const scale = parseObjectiveScale(params.get('scale'));
+  const scale = parseObjectiveScale(params.get('scale') ?? 'month');
   const period = useMemo(() => goalTimelineWindow(scale, today, goals), [scale, today, goals]);
   const layout = useMemo(() => layoutGoalTimeline(goals, period, today), [goals, period, today]);
   const [toggled, setToggled] = useState<Record<number, boolean>>({});
@@ -245,7 +225,7 @@ export function GoalTimeline({
     setParams(
       previous => {
         const next = new URLSearchParams(previous);
-        if (value === 'week') next.delete('scale');
+        if (value === 'month') next.delete('scale');
         else next.set('scale', value);
         return next;
       },
@@ -259,118 +239,128 @@ export function GoalTimeline({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-5">
-      <section
-        ref={frame}
-        aria-label="Roadmap de metas"
-        className={cn(
-          'flex min-w-0 flex-col overflow-hidden rounded-lg border bg-card',
-          fullscreen && 'overflow-y-auto rounded-none border-0',
-        )}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2.5 sm:px-4">
-          <span className="text-2xs tabular-nums text-muted-foreground">
-            {formatRoadmapCount(layout.datedGoalsCount, layout.datedMilestonesCount)}
-          </span>
-          <div className="flex flex-wrap items-center gap-2">
-            <SegmentedControl
-              label="Escala do roadmap"
-              options={OBJECTIVE_SCALES}
-              value={scale}
-              onChange={setScale}
-            />
-            <Button type="button" variant="outline" size="sm" onClick={() => scrollTo(today, true)}>
-              Hoje
-            </Button>
-            {canFullscreen && (
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="size-8"
-                aria-label={fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
-                aria-pressed={fullscreen}
-                onClick={toggleFullscreen}
-              >
-                {fullscreen ? <Minimize2 aria-hidden className="size-4" /> : <Maximize2 aria-hidden className="size-4" />}
-              </Button>
-            )}
-          </div>
+    <section
+      ref={frame}
+      data-fill-page
+      aria-label="Roadmap de metas"
+      className={cn('flex min-w-0 flex-col bg-card', fullscreen && 'overflow-y-auto')}
+    >
+      {isFilteredGoal && onClearGoalFilter && (
+        <div className="flex items-center justify-between gap-2 border-b bg-muted/20 px-page py-1.5 text-xs md:px-6">
+          <span className="text-muted-foreground">Filtrando por 1 meta</span>
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="h-auto p-0 text-xs font-medium max-md:min-h-0 max-md:min-w-0"
+            onClick={onClearGoalFilter}
+          >
+            Ver todas as metas ({allGoalsCount ?? goals.length})
+          </Button>
         </div>
+      )}
 
-        {todayColumn !== null && <span className="sr-only">Hoje é {formatLongDate(today)}</span>}
+      <div className="flex flex-wrap items-center justify-end gap-2 border-b px-page py-2 md:px-6">
+        <span className="text-2xs tabular-nums text-muted-foreground">
+          {formatRoadmapCount(layout.datedGoalsCount, layout.datedMilestonesCount)}
+        </span>
+        <SegmentedControl
+          label="Escala do roadmap"
+          options={OBJECTIVE_SCALES}
+          value={scale}
+          onChange={setScale}
+        />
+        <Button type="button" variant="outline" size="sm" onClick={() => scrollTo(today, true)}>
+          Hoje
+        </Button>
+        {canFullscreen && (
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="size-7"
+            aria-label={fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+            aria-pressed={fullscreen}
+            onClick={toggleFullscreen}
+          >
+            {fullscreen ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+          </Button>
+        )}
+      </div>
 
-        {layout.groups.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 px-4 py-10 text-center">
-            <CalendarDays aria-hidden className="size-6 text-muted-foreground" />
-            <p className="text-sm font-medium text-foreground">Nenhuma meta ou marco com período definido</p>
-            <p className="max-w-md text-xs text-muted-foreground">
-              Adicione datas de início ou término em uma meta ou marco na lista Sem prazo abaixo para visualizar o
-              roadmap.
-            </p>
-          </div>
-        ) : (
-          <ScrollArea orientation="horizontal" className="w-full">
-            <div
-              ref={content}
-              className="relative w-max min-w-full pb-2"
-              style={{ '--timeline-days': period.days } as CSSProperties}
-            >
-              <div aria-hidden className={cn('pointer-events-none absolute inset-0 grid', grid)}>
-                {lower.map(segment => (
-                  <div
-                    key={segment.key}
-                    style={{ gridColumn: gridColumn(segment), gridRow: 1 }}
-                    className="border-l border-muted"
-                  />
-                ))}
-                <div className={cn(goalTimelineSidebarCell, 'row-start-1')} />
-              </div>
+      {todayColumn !== null && <span className="sr-only">Hoje é {formatLongDate(today)}</span>}
 
-              <GoalTimelineGridHeader
-                scale={scale}
-                grid={grid}
-                period={period}
-                todayColumn={todayColumn}
+      <ScrollArea
+        orientation="horizontal"
+        className="w-full flex-1 [&_[data-radix-scroll-area-viewport]>div]:!flex [&_[data-radix-scroll-area-viewport]>div]:min-h-full [&_[data-radix-scroll-area-viewport]>div]:flex-col"
+      >
+        <div
+          ref={content}
+          className="relative w-max min-w-full flex-1 pb-2"
+          style={{ '--timeline-days': period.days } as CSSProperties}
+        >
+          <div aria-hidden className={cn('pointer-events-none absolute inset-0 grid', grid)}>
+            {lower.map(segment => (
+              <div
+                key={segment.key}
+                style={{ gridColumn: gridColumn(segment), gridRow: 1 }}
+                className="border-l border-muted"
               />
+            ))}
+            <div className={cn(goalTimelineSidebarCell, 'row-start-1')} />
+          </div>
 
-              <div role="list" aria-label="Metas e marcos na linha do tempo">
-                {layout.groups.map(group => (
-                  <div key={group.goal.id} role="listitem">
-                    <GoalTimelineGroup
-                      group={group}
-                      scale={scale}
-                      grid={grid}
-                      days={period.days}
-                      open={toggled[group.goal.id] ?? true}
-                      onOpenChange={nextOpen =>
-                        setToggled(prev => ({ ...prev, [group.goal.id]: nextOpen }))
-                      }
-                      onOpenGoalDetail={onOpenGoalDetail}
-                    />
-                  </div>
-                ))}
-              </div>
+          <GoalTimelineGridHeader
+            scale={scale}
+            grid={grid}
+            period={period}
+            todayColumn={todayColumn}
+          />
 
-              {todayColumn !== null && (
-                <div aria-hidden className={cn('pointer-events-none absolute inset-0 grid', grid)}>
-                  <div
-                    data-timeline-today
-                    className="bg-now/10"
-                    style={{ gridColumn: gridColumn({ column: todayColumn, span: 1 }), gridRow: 1 }}
+          {layout.groups.length === 0 ? (
+            <div className="sticky left-0 w-fit px-6 py-8 text-sm text-muted-foreground">
+              <p className="font-medium text-foreground">Nenhuma meta ou marco com período definido</p>
+              <p className="mt-1 text-xs">
+                Defina datas de início ou término nos detalhes para exibir a barra na linha do tempo.
+              </p>
+            </div>
+          ) : (
+            <div role="list" aria-label="Metas e marcos na linha do tempo">
+              {layout.groups.map(group => (
+                <div key={group.goal.id} role="listitem">
+                  <GoalTimelineGroup
+                    group={group}
+                    scale={scale}
+                    grid={grid}
+                    days={period.days}
+                    open={toggled[group.goal.id] ?? true}
+                    onOpenChange={nextOpen =>
+                      setToggled(prev => ({ ...prev, [group.goal.id]: nextOpen }))
+                    }
+                    onOpenGoalDetail={onOpenGoalDetail}
                   />
                 </div>
-              )}
+              ))}
             </div>
-          </ScrollArea>
-        )}
-      </section>
+          )}
 
-      <GoalTimelineUndatedList
-        items={layout.undated}
-        hasDatedItems={layout.groups.length > 0}
-        onOpenGoalDetail={onOpenGoalDetail}
-      />
-    </div>
+          <GoalTimelineUndatedSection
+            items={layout.undated}
+            grid={grid}
+            onOpenGoalDetail={onOpenGoalDetail}
+          />
+
+          {todayColumn !== null && (
+            <div aria-hidden className={cn('pointer-events-none absolute inset-0 grid', grid)}>
+              <div
+                data-timeline-today
+                className="bg-now/10"
+                style={{ gridColumn: gridColumn({ column: todayColumn, span: 1 }), gridRow: 1 }}
+              />
+            </div>
+          )}
+        </div>
+      </ScrollArea>
+    </section>
   );
 }
