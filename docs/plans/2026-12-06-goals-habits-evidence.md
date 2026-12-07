@@ -283,3 +283,44 @@ Registro cumulativo de validação das fatias definidas na
 - **Ambiente local Node 26:** a execução local da suíte Vitest utilizou `NODE_OPTIONS=--no-experimental-webstorage` para evitar conflito com `jsdom` em Node `v26.3.0` (o CI usa Node 22).
 - **Playwright / regressão visual:** não foram executados testes E2E em navegador nem capturas visuais de desktop/celular nos dois temas nesta rodada; a conferência visual com a API local ativa permanece registrada como lacuna.
 - **Fora do escopo S6 (mantido para S7):** visão Roadmap/Timeline (`/goals?view=roadmap`).
+
+## S7 — Metas: Visão Roadmap (`/goals?view=roadmap`) e validação E2E/visual consolidada
+
+- **Escopo entregue (frontend; sem alteração de API nem novas dependências, reutilizando `lib/timeline.ts` e `lib/objective-timeline.ts` — D9):**
+  - Regras puras da timeline de metas:
+    - [`lib/goal-timeline.ts`](../../apps/client/src/lib/goal-timeline.ts): `isGoalItemOverdue`, `goalTimelineTone`, `goalTimelineWindow` (reutilizando `objectiveWindow` sobre todas as metas e marcos datados, inclusive marcos fora do período da meta), `layoutGoalTimeline` (separa grupos datados e lista unificada `Sem prazo` com metas e marcos sem período) e `goalTimelineAccessibleLabel` (rótulo acessível completo com tipo, título, status por texto, período, duração, atraso e aviso de fora do período).
+  - Componentes da visão Roadmap — B · Editorial:
+    - [`GoalTimeline.tsx`](../../apps/client/src/components/goals/GoalTimeline.tsx): consome os mesmos dados da Checklist (`useGoalsTree` via `GoalsPage`, sem estado duplicado nem chamada a `/summary`), escalas **Semana | Mês | Trimestre** sincronizadas em `?scale=`, botão **Hoje** com rolagem respeitando `prefers-reduced-motion` (`useTimelineScroll`), botão de tela cheia (`Maximize2`/`Minimize2`), faixa vertical de Hoje (`bg-now/10` + `sr-only`), `GoalTimelineSkeleton`, estado vazio sem metas datadas com orientação e seção **`Sem prazo (N)`** clicável para abrir o `GoalDetailSheet`.
+    - [`GoalTimelineGroup.tsx`](../../apps/client/src/components/goals/GoalTimelineGroup.tsx): linhas de Meta com Marcos como filhos recolhíveis (`Collapsible`), barras posicionadas por `startDate..dueDate` sem colisão visual (uma linha por meta/marco), destaque de metas e marcos ativos atrasados no token `negative` com ícone e texto (nunca só cor), foco acessível fora da coluna fixa (`scroll-ml-objective-timeline-sidebar` em [`tailwind.config.ts`](../../apps/client/tailwind.config.ts) + `scrollIntoView` em `:focus-visible`), tooltips de período/status e densidade compacta no celular.
+    - [`GoalsPage.tsx`](../../apps/client/src/pages/GoalsPage.tsx): integração de `GoalTimeline` e `GoalTimelineSkeleton` em `/goals?view=roadmap`, remoção dos placeholders transitórios (`GoalOverviewCard` e `GoalsSkeleton`), sincronização completa com `HeaderSearch` e filtros de Status + Meta (`?goal=`).
+  - Validação visual/Playwright:
+    - [`e2e/visual/fixtures.ts`](../../apps/client/e2e/visual/fixtures.ts): adição das rotas sintéticas padrão `/goals/user/1/tree` e `/habits/user/1/occurrences` para compatibilidade da suíte visual com `SidebarGoals` e `DashboardPage`.
+    - [`e2e/visual/goals-roadmap.spec.ts`](../../apps/client/e2e/visual/goals-roadmap.spec.ts): verificação em Chromium real nos 4 perfis (`desktop-light`, `desktop-dark`, `mobile-light`, `mobile-dark`) cobrindo renderização, faixa de hoje, ausência de overflow horizontal na página, escalas `?scale=`, marcos recolhíveis, lista `Sem prazo (N)` e abertura/fechamento do `GoalDetailSheet`.
+
+### Comandos executados e resultados (S7)
+
+| Área | Comando | Resultado |
+| --- | --- | --- |
+| Cliente (lint + tsc + complexidade) | `cd apps/client && npm run lint` | 0 erros (18 avisos pré-existentes fora dos arquivos alterados; complexidade ≤ 20 por função) |
+| Cliente (Vitest) | `cd apps/client && NODE_OPTIONS=--no-experimental-webstorage npm test` | 68 arquivos de teste, 511 testes passaram, 0 falhas (inclui 5 testes novos em `goals-roadmap.test.tsx`) |
+| Cliente (build) | `cd apps/client && npm run build` | OK (`vite build` concluído) |
+| Cliente (Playwright visual — 4 perfis) | `cd apps/client && npx playwright test -c playwright.visual.config.ts e2e/visual/goals-roadmap.spec.ts` | 4/4 passaram (`desktop-light`, `desktop-dark`, `mobile-light`, `mobile-dark`, zero overflow horizontal) |
+| Documentação | `python3 -B scripts/check-docs-links.py` e `python3 -B -m unittest discover -s scripts/tests -p 'test_check_docs_links.py' -v` | OK |
+
+### Lacunas e observações da S7
+
+- **Ambiente local Node 26:** a execução local da suíte Vitest utilizou `NODE_OPTIONS=--no-experimental-webstorage` para evitar conflito com `jsdom` em Node `v26.3.0` (o CI usa Node 22).
+- **E2E full-stack com API local (`npm run test:e2e`) e baselines PNG em Docker:** a verificação em navegador da S7 foi executada com Playwright (`playwright.visual.config.ts`) sobre rotas sintéticas nos 4 perfis (desktop/mobile, claro/escuro). A execução da suíte `npm run test:e2e` contra a API local ativa (PostgreSQL + Spring Boot em `127.0.0.1:8080`) e a comparação de baselines PNG no contêiner `linux/amd64` ficam registradas como lacuna para a rodada de CI / integração final.
+
+## Resumo consolidado (S1–S7)
+
+| Fatia | Entrega principal | Status | Cobertura de validação |
+| --- | --- | --- | --- |
+| **S1** | Ocorrências virtuais de hábitos na Hoje (`GET /habits/user/{id}/occurrences`, `FOR NO KEY UPDATE`, `HabitOccurrenceRow`) | Concluída | API unitário + PostgreSQL dedicado + Vitest + lint/build |
+| **S2** | Horário opcional de hábito (Flyway `V19`, vigência amanhã, faixas horárias na Hoje) | Concluída | API unitário + PostgreSQL dedicado (V19) + Vitest + lint/build |
+| **S3** | Página `/habits`, `DELETE …/pauses/{startDate}`, streak atual/maior e tour guiado | Concluída | API unitário + PostgreSQL dedicado + Vitest + lint/build |
+| **S4** | Domínio Metas/Marcos (Flyway `V20`, CRUD `If-Match`/`Idempotency-Key`, vínculos hábito/tarefa, contrato MCP fechado) | Concluída | API unitário + PostgreSQL dedicado (`GoalsPostgresTest`, `McpP2PostgresTest`) + OpenAPI/tipos + Vitest |
+| **S5A** | Shell `/goals`, `SidebarGoals`, editores, `GoalDetailSheet` e vínculos em Hoje e Hábitos | Concluída | Vitest + lint/build + docs |
+| **S5B** | Visão Checklist Editorial (`/goals?view=checklist`) com stepper rail, tarefas inline, banner D6 e faixas de hábitos | Concluída | Vitest + lint/build + docs |
+| **S6** | Visão Resumo Editorial (`/goals?view=summary`, padrão) com bento 8/4, Consistência 28d, Pulso e Atenção factual | Concluída | Vitest + lint/build + docs |
+| **S7** | Visão Roadmap Editorial (`/goals?view=roadmap`) sobre `lib/timeline.ts` + validação Playwright em 4 perfis | Concluída | Vitest (68 arquivos / 511 testes) + Playwright visual (4/4) + lint/build + docs |

@@ -26,7 +26,7 @@ export default {
           ...Object.fromEntries(['week', 'fortnight', 'month'].map(scale => [`timeline-${scale}`, `var(--timeline-label-width) repeat(var(--timeline-days), var(--timeline-day-${scale}))`])),
           ...Object.fromEntries(['week', 'month', 'quarter'].map(scale => [`objective-timeline-${scale}`, `var(--objective-timeline-sidebar-width) repeat(var(--timeline-days), var(--timeline-day-${scale}))`])) },
         inset: { 'timeline-label': 'var(--timeline-label-width)', 'objective-timeline-sidebar': 'var(--objective-timeline-sidebar-width)' },
-        scrollMargin: { 'timeline-label': 'var(--timeline-label-width)' },
+        scrollMargin: { 'timeline-label': 'var(--timeline-label-width)', 'objective-timeline-sidebar': 'var(--objective-timeline-sidebar-width)' },
         width: { 'mobile-navigation': 'var(--mobile-navigation-width)', 'board-column': 'var(--board-column-width)', 'popover-trigger': 'var(--radix-popover-trigger-width)' },
         aspectRatio: { 'project-cover': 'var(--project-cover-ratio)' },
   		fontFamily: {
