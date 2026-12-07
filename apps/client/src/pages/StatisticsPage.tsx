@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { addDays, startOfMonth, subDays, subYears } from 'date-fns';
 import { RefreshCw } from 'lucide-react';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -9,7 +10,7 @@ import { AnalysisPanel, AnalysisEmpty, QueryContent } from '@/components/statist
 import { ActivityCalendar } from '@/components/statistics/ActivityCalendar';
 import { ActivityStreak } from '@/components/statistics/ActivityStreak';
 import { StatisticsPeriodPicker } from '@/components/statistics/StatisticsPeriodPicker';
-import { HabitManager, HabitMatrix } from '@/components/statistics/HabitAnalysis';
+import { HabitMatrix } from '@/components/statistics/HabitAnalysis';
 import { FinanceChart } from '@/components/statistics/AnalysisCharts';
 import { StatisticsEvidence, type Evidence } from '@/components/statistics/StatisticsEvidence';
 import { useActivity, useActivityStreak, useFinanceStatistics, useHabitStatistics, usePlanning } from '@/hooks/useStatistics';
@@ -22,12 +23,13 @@ import { cn } from '@/lib/utils';
 import type { Interval } from '@/types/statistics';
 
 export function StatisticsPage() {
+  const navigate = useNavigate();
   const today = useProductToday();
   const [mode, setMode] = useState('30');
   const [period, setPeriod] = useState<Interval>(() => ({ startDate: dateKey(subDays(productDate(today), 29)), endDate: today }));
   const [annualEnd, setAnnualEnd] = useState(today), oldToday = useRef(today);
   const [allCategories, setAllCategories] = useState(false);
-  const [selection, setSelection] = useState<Evidence | null>(null), [manageHabits, setManageHabits] = useState(false);
+  const [selection, setSelection] = useState<Evidence | null>(null);
   const opener = useRef<HTMLElement>(null);
   useEffect(() => {
     if (mode !== 'custom') setPeriod({ startDate: dateKey(mode === 'month' ? startOfMonth(productDate(today)) : subDays(productDate(today), Number(mode) - 1)), endDate: today });
@@ -43,7 +45,6 @@ export function StatisticsPage() {
   const activeDays = days.filter(d => d.total > 0).length, partialCoverage = days.some(d => !d.covered);
   const stamps = queries.map(q => q.dataUpdatedAt).filter(Boolean), updatedAt = stamps.length ? Math.min(...stamps) : null;
   function evidence(next: Evidence, element: HTMLElement) { opener.current = element; setSelection(next); }
-  function openHabits(element: HTMLElement) { opener.current = element; setManageHabits(true); }
   const comparison = `Anterior: ${intervalLabel(previous)}`;
   return <div className="statistics-screen flex min-w-0 w-full flex-col gap-4">
     <PageHeader className="w-full" title="Estatísticas" description={<> {intervalLabel(period)}{period.endDate === today ? ' · período parcial, hoje em andamento' : ''}</>} isLoading={updating}
@@ -64,8 +65,8 @@ export function StatisticsPage() {
           {data.overdue === 0 ? <p className="text-sm text-muted-foreground">Nenhuma tarefa com prazo ultrapassado hoje.</p> : <div className="flex flex-col gap-1">{data.overdueByProject.slice(0, 3).map(group => <Button key={group.projectId ?? 'none'} type="button" variant="link" className="h-auto justify-between gap-3 px-0 py-0.5 text-left font-normal text-foreground underline-offset-auto" onClick={e => evidence({ kind: 'overdue', period: { startDate: today, endDate: today }, projectId: group.projectId ?? undefined, projectName: group.title, unassigned: group.projectId === null }, e.currentTarget)}><span className="truncate">{group.title}</span><span className="tabular-nums">{group.total}</span></Button>)}</div>}
         </div>}</QueryContent>
       </AnalysisPanel>
-      <AnalysisPanel title="Hábitos" description={intervalLabel(period)} className="xl:col-span-7" action={<Button variant="link" onClick={e => openHabits(e.currentTarget)}>Gerenciar</Button>}>
-        <QueryContent query={habits} label="hábitos">{data => data.habits.length === 0 ? <AnalysisEmpty title="Comece um hábito" description="Escolha dias fixos e registre uma execução por dia programado." action={<Button onClick={e => openHabits(e.currentTarget)}>Cadastrar hábito</Button>} /> : <div className="flex flex-col gap-3"><div className="flex flex-wrap items-baseline justify-between gap-2"><p><strong className="text-2xl font-semibold tabular-nums">{formatRate(rate(data.completed, data.expected))}</strong><span className="text-sm text-muted-foreground"> · {data.completed}/{data.expected} ocorrências</span></p><span className="text-xs text-muted-foreground">{rateChange(data.completed, data.expected, data.previousCompleted, data.previousExpected)}</span></div><HabitMatrix habits={data.habits} period={period} today={today} compact onManage={() => { opener.current = document.activeElement as HTMLElement; setManageHabits(true); }} /></div>}</QueryContent>
+      <AnalysisPanel title="Hábitos" description={intervalLabel(period)} className="xl:col-span-7" action={<Button variant="link" asChild><Link to="/habits">Gerenciar hábitos</Link></Button>}>
+        <QueryContent query={habits} label="hábitos">{data => data.habits.length === 0 ? <AnalysisEmpty title="Comece um hábito" description="Escolha dias fixos e registre uma execução por dia programado." action={<Button asChild><Link to="/habits">Cadastrar hábito</Link></Button>} /> : <div className="flex flex-col gap-3"><div className="flex flex-wrap items-baseline justify-between gap-2"><p><strong className="text-2xl font-semibold tabular-nums">{formatRate(rate(data.completed, data.expected))}</strong><span className="text-sm text-muted-foreground"> · {data.completed}/{data.expected} ocorrências</span></p><span className="text-xs text-muted-foreground">{rateChange(data.completed, data.expected, data.previousCompleted, data.previousExpected)}</span></div><HabitMatrix habits={data.habits} period={period} today={today} compact onManage={() => void navigate('/habits')} /></div>}</QueryContent>
       </AnalysisPanel>
       <AnalysisPanel title="Financeiro registrado" description={intervalLabel(period)} className="xl:col-span-8" action={<Button variant="link" onClick={e => evidence({ kind: 'finance', period }, e.currentTarget)}>Lançamentos</Button>}>
         <QueryContent query={finance} label="resumo financeiro">{data => <div className="flex flex-col gap-3">
@@ -80,6 +81,5 @@ export function StatisticsPage() {
     </div>
     <div className="flex w-full flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><p>Reabrir/excluir tarefas ou reagendar o planejamento altera o histórico. {comparison} · mesma duração{period.endDate === today ? '; período atual ainda parcial' : ''}.</p><Button variant="link" onClick={e => evidence({ kind: 'completed', period }, e.currentTarget)}>Explorar conclusões · {tasks.data?.total ?? '—'}</Button></div>
     {selection && <StatisticsEvidence key={JSON.stringify(selection)} selection={selection} onClose={() => setSelection(null)} opener={opener} />}
-    <HabitManager open={manageHabits} onOpenChange={setManageHabits} today={today} opener={opener} />
   </div>;
 }

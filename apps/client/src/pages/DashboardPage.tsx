@@ -13,6 +13,7 @@ import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from "@/components/u
 import { CreateTaskDialog } from "@/components/dashboard/CreateTaskDialog";
 import { useMemo, useRef, useState } from "react";
 import { useTaskDay, useTaskWeek } from "@/hooks/useWork";
+import { useTodayHabits } from "@/hooks/useHabitOccurrences";
 import {
   format,
   subDays,
@@ -27,6 +28,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EditTaskDialog } from "@/components/dashboard/EditTaskDialog";
 import { WeekView } from "@/components/dashboard/WeekView";
 import { TaskSection } from "@/components/dashboard/TaskSection";
+import { OptionalHabitsSection, TodayHabitRows, TodayHabitsAlert } from "@/components/dashboard/TodayHabits";
 import { DayLine } from "@/components/dashboard/DayLine";
 import { PageHeader } from "@/components/common/PageHeader";
 import { TaskPeek } from "@/components/tasks/TaskPeek";
@@ -93,17 +95,18 @@ export function DashboardPage() {
   };
 
   const searchTerm = taskSearch.trim().toLocaleLowerCase('pt-BR');
+  const habits = useTodayHabits(format(currentDate, "yyyy-MM-dd"), viewMode === "day", searchTerm);
   const matchesSearch = (task: Task) => !searchTerm || [task.title, task.description].some(value => value?.toLocaleLowerCase('pt-BR').includes(searchTerm));
   const visibleTasks = tasks.filter(matchesSearch);
   const previousPlans = (day.data?.previousPlans ?? []).filter(matchesSearch);
   const deadlineAttention = (day.data?.deadlineAttention ?? []).filter(matchesSearch);
-  const periods = groupTasksByPeriod(visibleTasks);
+  const periods = groupTasksByPeriod(visibleTasks, habits.scheduled);
   const openTaskPlaceholder = useMemo(() => openTaskId
     ? [...tasks, ...(day.data?.previousPlans ?? []), ...(day.data?.deadlineAttention ?? [])].find(task => task.id === openTaskId)
     : undefined, [openTaskId, tasks, day.data]);
 
   const isToday = isSameDay(currentDate, productDate(today));
-  const hasSearchResults = visibleTasks.length > 0 || (viewMode === 'day' && isToday && (previousPlans.length > 0 || deadlineAttention.length > 0));
+  const hasSearchResults = visibleTasks.length > 0 || habits.scheduled.length > 0 || habits.optional.length > 0 || (viewMode === 'day' && isToday && (previousPlans.length > 0 || deadlineAttention.length > 0));
   const noSearchResults = !!searchTerm && !isInitialLoading && !error && !hasSearchResults;
   const longDate = format(currentDate, "EEEE, d 'de' MMMM", { locale: ptBR });
   const longDateCapitalized =
@@ -123,7 +126,7 @@ export function DashboardPage() {
   const description = isInitialLoading
     ? undefined
     : viewMode === "day"
-      ? describeDay(tasks)
+      ? describeDay(tasks, habits.occurrences)
       : describeWeek(tasks);
 
   return (
@@ -240,6 +243,7 @@ export function DashboardPage() {
               aria-live="polite"
             >
               <h2 className="text-lg font-medium">{isToday ? 'Planejado para hoje' : 'Planejado para este dia'}</h2>
+              <TodayHabitsAlert isError={habits.isError} onRetry={habits.refetch} />
               {periods.map((period) => (
                 <TaskSection
                   key={period.id}
@@ -252,9 +256,24 @@ export function DashboardPage() {
                   onOpenTask={openTask}
                   onAddTask={() => openCreateTask(currentDate)}
                   isLoading={isInitialLoading}
+                  leadingItems={<TodayHabitRows occurrences={period.habits} onAfterToggle={afterWrite} onRefresh={habits.refetch} />}
+                  extraCount={period.habits.length}
                 />
               ))}
-              <TaskSection title="Sem horário" emptyLabel="Nenhuma tarefa sem horário." tasks={visibleTasks.filter(t => !t.startTime).sort(compareTaskPriority)} onUpdateTasks={afterWrite} onEditTask={setEditingTask} onOpenTask={openTask} onAddTask={() => openCreateTask()} isLoading={isInitialLoading} />
+              <TaskSection
+                title="Sem horário"
+                emptyLabel="Nenhuma tarefa sem horário."
+                tasks={visibleTasks.filter(t => !t.startTime).sort(compareTaskPriority)}
+                onUpdateTasks={afterWrite}
+                onEditTask={setEditingTask}
+                onOpenTask={openTask}
+                onAddTask={() => openCreateTask()}
+                isLoading={isInitialLoading}
+                leadingItems={<TodayHabitRows occurrences={habits.unscheduled} onAfterToggle={afterWrite} onRefresh={habits.refetch} />}
+                extraCount={habits.unscheduled.length}
+                leadingSkeleton={habits.isPending}
+              />
+              <OptionalHabitsSection occurrences={habits.optional} onAfterToggle={afterWrite} onRefresh={habits.refetch} />
               {isToday && <>
                 <TaskSection title="Pendentes de dias anteriores" timeRange="Planejamento anterior preservado até você reagendar." emptyLabel="Nenhuma pendência de dias anteriores." tasks={previousPlans} onUpdateTasks={afterWrite} onEditTask={setEditingTask} onOpenTask={openTask} isLoading={isInitialLoading} />
                 <TaskSection title="Prazos que precisam de atenção" timeRange="Prazo final hoje ou ultrapassado; o planejamento não muda." emptyLabel="Nenhum prazo precisando de atenção." tasks={deadlineAttention} onUpdateTasks={afterWrite} onEditTask={setEditingTask} onOpenTask={openTask} isLoading={isInitialLoading} />

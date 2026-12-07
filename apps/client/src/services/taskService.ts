@@ -35,9 +35,10 @@ export const taskService = {
     (await api.get<PlanningCount>(`/task/user/${user}/planning-count`, { params: { date, excludeTaskId }, signal })).data,
   patchTask: async (id: number, body: TaskPatch) => {
     const path = `/task/${id}`;
-    const response = body.descriptionDoc === undefined
-      ? await api.patch<TaskMutation>(path, body)
-      : await api.patch<TaskMutation>(path, body, { headers: { 'If-Match': `"${body.version}"` } });
+    const sendIfMatch = body.descriptionDoc !== undefined || body.milestoneId !== undefined;
+    const response = sendIfMatch
+      ? await api.patch<TaskMutation>(path, body, { headers: { 'If-Match': `"${body.version}"` } })
+      : await api.patch<TaskMutation>(path, body);
     return response.data;
   },
   createTask: async (user: number, body: TaskCreation, key: string) =>

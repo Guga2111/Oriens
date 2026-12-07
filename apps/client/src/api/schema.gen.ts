@@ -353,6 +353,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/goals/user/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["GoalController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/goals/user/{userId}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GoalController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/goals/user/{userId}/tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GoalController_tree"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/goals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["GoalController_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["GoalController_patch"];
+        trace?: never;
+    };
+    "/goals/{id}/milestones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["GoalController_createMilestone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/goals/{id}/milestones/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["GoalController_orderMilestones"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/goals/{id}/milestones/{milestoneId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["GoalController_deleteMilestone"];
+        options?: never;
+        head?: never;
+        patch: operations["GoalController_patchMilestone"];
+        trace?: never;
+    };
     "/habits/user/{userId}": {
         parameters: {
             query?: never;
@@ -363,6 +475,22 @@ export interface paths {
         get: operations["HabitController_summary"];
         put?: never;
         post: operations["HabitController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/habits/user/{userId}/occurrences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HabitController_occurrences"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -428,6 +556,22 @@ export interface paths {
         put?: never;
         post: operations["HabitController_pause"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/habits/user/{userId}/{id}/pauses/{startDate}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["HabitController_resumePause"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1676,6 +1820,30 @@ export interface components {
             /** Format: int64 */
             projectVersion?: number;
         };
+        CreateGoal: {
+            category?: string;
+            completionCriteria?: string;
+            description?: string;
+            /** Format: date */
+            dueDate?: string;
+            icon?: string;
+            /** Format: date */
+            startDate?: string;
+            /** @enum {string} */
+            status?: "BACKLOG" | "PENDING" | "ON_DOING" | "PAUSED" | "CONCLUDED" | "CANCELLED";
+            title?: string;
+        };
+        CreateMilestone: {
+            completionCriteria?: string;
+            description?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: date */
+            startDate?: string;
+            /** @enum {string} */
+            status?: "BACKLOG" | "PENDING" | "ON_DOING" | "PAUSED" | "CONCLUDED" | "CANCELLED";
+            title?: string;
+        };
         CreateObjective: {
             description?: string;
             /** Format: date */
@@ -1705,6 +1873,8 @@ export interface components {
             dueDate?: string;
             labelIds?: number[];
             location?: components["schemas"]["Location"];
+            /** Format: int64 */
+            milestoneId?: number;
             /** Format: int64 */
             objectiveId?: number;
             /** Format: date */
@@ -1828,6 +1998,163 @@ export interface components {
             /** Format: int64 */
             tagId: number;
         };
+        GoalAttentionItem: {
+            /** Format: date */
+            dueDate?: string;
+            /** Format: int64 */
+            goalId?: number;
+            goalTitle?: string;
+            /** Format: int64 */
+            habitId?: number;
+            habitName?: string;
+            kind?: string;
+            /** Format: date */
+            lastMissedDate?: string;
+            /** Format: int64 */
+            milestoneId?: number;
+            milestoneTitle?: string;
+            /** Format: int32 */
+            missedCount?: number;
+        };
+        GoalConsistencyItem: {
+            category?: string;
+            /** Format: int64 */
+            completed?: number;
+            /** Format: int64 */
+            expected?: number;
+            /** Format: int64 */
+            goalId?: number;
+            icon?: string;
+            /** Format: double */
+            rate?: number;
+            title?: string;
+        };
+        GoalDeletion: {
+            /** Format: int64 */
+            deletedMilestonesCount?: number;
+            /** Format: int64 */
+            detachedHabitsCount?: number;
+            /** Format: int64 */
+            detachedTasksCount?: number;
+            /** Format: int64 */
+            id?: number;
+        };
+        GoalHabitView: {
+            /** Format: date */
+            archivedOn?: string;
+            /** Format: int64 */
+            completed?: number;
+            /** Format: int32 */
+            currentStreak?: number;
+            /** Format: int64 */
+            expected?: number;
+            /** Format: int64 */
+            goalId?: number;
+            /** Format: int64 */
+            id?: number;
+            /** Format: int32 */
+            longestStreak?: number;
+            /** Format: int64 */
+            milestoneId?: number;
+            name?: string;
+            /** Format: time-local */
+            startTime?: string;
+            /** Format: int64 */
+            version?: number;
+            weekdays?: number[];
+            /** Format: int32 */
+            weeklyTarget?: number;
+        };
+        GoalSummaryResponse: {
+            attention?: components["schemas"]["GoalAttentionItem"][];
+            /** Format: int32 */
+            attentionDays?: number;
+            consistency?: components["schemas"]["GoalConsistencyItem"][];
+            /** Format: int64 */
+            goalId?: number;
+            timezone?: string;
+            weeklyPulse?: components["schemas"]["GoalWeeklyPulse"];
+            /** Format: int32 */
+            windowDays?: number;
+        };
+        GoalTreeNode: {
+            category?: string;
+            /** Format: int64 */
+            completedMilestones?: number;
+            completionCriteria?: string;
+            /** Format: int64 */
+            consistencyCompleted?: number;
+            /** Format: int64 */
+            consistencyExpected?: number;
+            /** Format: double */
+            consistencyRate?: number;
+            description?: string;
+            /** Format: date */
+            dueDate?: string;
+            habits?: components["schemas"]["GoalHabitView"][];
+            icon?: string;
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            linkedHabitsCount?: number;
+            /** Format: int64 */
+            linkedTasksCount?: number;
+            milestones?: components["schemas"]["MilestoneTreeNode"][];
+            /** Format: int64 */
+            nonCancelledMilestones?: number;
+            /** Format: int32 */
+            position?: number;
+            /** Format: date */
+            startDate?: string;
+            /** @enum {string} */
+            status?: "BACKLOG" | "PENDING" | "ON_DOING" | "PAUSED" | "CONCLUDED" | "CANCELLED";
+            title?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        GoalTreeResponse: {
+            goals?: components["schemas"]["GoalTreeNode"][];
+            timezone?: string;
+            /** Format: int32 */
+            windowDays?: number;
+        };
+        GoalView: {
+            category?: string;
+            completionCriteria?: string;
+            description?: string;
+            /** Format: date */
+            dueDate?: string;
+            icon?: string;
+            /** Format: int64 */
+            id?: number;
+            /** Format: int32 */
+            position?: number;
+            /** Format: date */
+            startDate?: string;
+            /** @enum {string} */
+            status?: "BACKLOG" | "PENDING" | "ON_DOING" | "PAUSED" | "CONCLUDED" | "CANCELLED";
+            title?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        GoalWeeklyPulse: {
+            /** Format: int64 */
+            activeGoals?: number;
+            /** Format: int64 */
+            concludedMilestones?: number;
+            /** Format: int64 */
+            habitCompleted?: number;
+            /** Format: int64 */
+            habitExpected?: number;
+            /** Format: double */
+            habitRate?: number;
+            /** Format: int64 */
+            inProgressMilestones?: number;
+            /** Format: date */
+            weekEnd?: string;
+            /** Format: date */
+            weekStart?: string;
+        };
         Habit: {
             /** Format: date */
             archivedOn?: string;
@@ -1835,13 +2162,19 @@ export interface components {
             completed?: number;
             /** Format: date */
             createdOn?: string;
+            /** Format: int32 */
+            currentStreak?: number;
             days?: components["schemas"]["Day"][];
             /** Format: date */
             endDate?: string;
             /** Format: int64 */
             expected?: number;
+            goal?: components["schemas"]["HabitGoalRef"];
             /** Format: int64 */
             id?: number;
+            /** Format: int32 */
+            longestStreak?: number;
+            milestone?: components["schemas"]["HabitMilestoneRef"];
             name?: string;
             pauses?: components["schemas"]["Pause"][];
             /** Format: int64 */
@@ -1851,16 +2184,52 @@ export interface components {
             schedules?: components["schemas"]["Schedule"][];
             /** Format: date */
             startDate?: string;
+            /** Format: time-local */
+            startTime?: string;
             /** Format: int64 */
             version?: number;
+        };
+        HabitGoalRef: {
+            /** Format: int64 */
+            id?: number;
+            title?: string;
         };
         HabitInput: {
             /** Format: date */
             endDate?: string;
+            /** Format: int64 */
+            goalId?: number;
+            /** Format: int64 */
+            milestoneId?: number;
             name: string;
             /** Format: date */
             startDate: string;
+            /** Format: time-local */
+            startTime?: string;
             weekdays?: number[];
+            /** Format: int32 */
+            weeklyTarget?: number;
+        };
+        HabitMilestoneRef: {
+            /** Format: int64 */
+            id?: number;
+            title?: string;
+        };
+        HabitOccurrence: {
+            /** Format: date */
+            date?: string;
+            goal?: components["schemas"]["HabitGoalRef"];
+            /** Format: int64 */
+            habitId?: number;
+            milestone?: components["schemas"]["HabitMilestoneRef"];
+            name?: string;
+            /** Format: time-local */
+            startTime?: string;
+            state?: string;
+            /** Format: int64 */
+            version?: number;
+            /** Format: int32 */
+            weekDone?: number;
             /** Format: int32 */
             weeklyTarget?: number;
         };
@@ -1979,6 +2348,83 @@ export interface components {
             allowedProjectIds?: number[];
             name?: string;
             scopes?: string[];
+            /** Format: int64 */
+            version?: number;
+        };
+        MilestoneDeletion: {
+            /** Format: int64 */
+            detachedHabitsCount?: number;
+            /** Format: int64 */
+            detachedTasksCount?: number;
+            /** Format: int64 */
+            goalId?: number;
+            /** Format: int64 */
+            milestoneId?: number;
+        };
+        MilestoneTaskView: {
+            /** Format: date */
+            dueDate?: string;
+            /** Format: int64 */
+            id?: number;
+            /** Format: date */
+            plannedDate?: string;
+            /** @enum {string} */
+            priority?: "LOW" | "MEDIUM" | "HIGH" | "URGENT" | "NONE";
+            /** Format: int64 */
+            projectId?: number;
+            /** @enum {string} */
+            status?: "BACKLOG" | "PENDING" | "ON_DOING" | "CANCELLED" | "CONCLUDED";
+            title?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        MilestoneTreeNode: {
+            /** Format: int64 */
+            completedTasks?: number;
+            completionCriteria?: string;
+            description?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: int64 */
+            goalId?: number;
+            habits?: components["schemas"]["GoalHabitView"][];
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            linkedHabitsCount?: number;
+            /** Format: int64 */
+            linkedTasksCount?: number;
+            /** Format: int64 */
+            nonCancelledTasks?: number;
+            outOfGoalRange?: boolean;
+            /** Format: int32 */
+            position?: number;
+            /** Format: date */
+            startDate?: string;
+            /** @enum {string} */
+            status?: "BACKLOG" | "PENDING" | "ON_DOING" | "PAUSED" | "CONCLUDED" | "CANCELLED";
+            tasks?: components["schemas"]["MilestoneTaskView"][];
+            title?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        MilestoneView: {
+            completionCriteria?: string;
+            description?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: int64 */
+            goalId?: number;
+            /** Format: int64 */
+            id?: number;
+            outOfGoalRange?: boolean;
+            /** Format: int32 */
+            position?: number;
+            /** Format: date */
+            startDate?: string;
+            /** @enum {string} */
+            status?: "BACKLOG" | "PENDING" | "ON_DOING" | "PAUSED" | "CONCLUDED" | "CANCELLED";
+            title?: string;
             /** Format: int64 */
             version?: number;
         };
@@ -2105,6 +2551,9 @@ export interface components {
             columnIds?: number[];
             /** Format: int64 */
             projectVersion?: number;
+        };
+        OrderMilestones: {
+            milestoneIds?: number[];
         };
         OverdueGroup: {
             /** Format: int64 */
@@ -2281,6 +2730,34 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        PatchGoal: {
+            category?: string;
+            completionCriteria?: string;
+            description?: string;
+            /** Format: date */
+            dueDate?: string;
+            icon?: string;
+            /** Format: date */
+            startDate?: string;
+            /** @enum {string} */
+            status?: "BACKLOG" | "PENDING" | "ON_DOING" | "PAUSED" | "CONCLUDED" | "CANCELLED";
+            title?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        PatchMilestone: {
+            completionCriteria?: string;
+            description?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: date */
+            startDate?: string;
+            /** @enum {string} */
+            status?: "BACKLOG" | "PENDING" | "ON_DOING" | "PAUSED" | "CONCLUDED" | "CANCELLED";
+            title?: string;
+            /** Format: int64 */
+            version?: number;
+        };
         PatchObjective: {
             description?: string;
             /** Format: date */
@@ -2314,6 +2791,8 @@ export interface components {
             dueDate?: string;
             labelIds?: number[];
             location?: components["schemas"]["Location"];
+            /** Format: int64 */
+            milestoneId?: number;
             /** Format: int64 */
             objectiveId?: number;
             /** Format: date */
@@ -2530,6 +3009,8 @@ export interface components {
             endDate?: string;
             /** Format: date */
             startDate?: string;
+            /** Format: time-local */
+            startTime?: string;
             weekdays?: number[];
             /** Format: int32 */
             weeklyTarget?: number;
@@ -2698,6 +3179,8 @@ export interface components {
             id?: number;
             labels?: components["schemas"]["LabelView"][];
             location?: components["schemas"]["Location"];
+            /** Format: int64 */
+            milestoneId?: number;
             objective?: components["schemas"]["ObjectiveLink"];
             /** Format: int64 */
             objectiveId?: number;
@@ -2727,7 +3210,13 @@ export interface components {
             date?: string;
         };
         Update: {
+            /** Format: int64 */
+            goalId?: number;
+            /** Format: int64 */
+            milestoneId?: number;
             name: string;
+            /** Format: time-local */
+            startTime?: string;
             /** Format: int64 */
             version: number;
             weekdays?: number[];
@@ -3653,6 +4142,246 @@ export interface operations {
             };
         };
     };
+    GoalController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateGoal"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    GoalController_summary: {
+        parameters: {
+            query?: {
+                windowDays?: number;
+                attentionDays?: number;
+                goalId?: number;
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoalSummaryResponse"];
+                };
+            };
+        };
+    };
+    GoalController_tree: {
+        parameters: {
+            query?: {
+                windowDays?: number;
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoalTreeResponse"];
+                };
+            };
+        };
+    };
+    GoalController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoalDeletion"];
+                };
+            };
+        };
+    };
+    GoalController_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchGoal"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoalView"];
+                };
+            };
+        };
+    };
+    GoalController_createMilestone: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMilestone"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    GoalController_orderMilestones: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderMilestones"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MilestoneView"][];
+                };
+            };
+        };
+    };
+    GoalController_deleteMilestone: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+                milestoneId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MilestoneDeletion"];
+                };
+            };
+        };
+    };
+    GoalController_patchMilestone: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: number;
+                milestoneId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchMilestone"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MilestoneView"];
+                };
+            };
+        };
+    };
     HabitController_summary: {
         parameters: {
             query: {
@@ -3702,6 +4431,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    HabitController_occurrences: {
+        parameters: {
+            query: {
+                startDate: string;
+                endDate: string;
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HabitOccurrence"][];
                 };
             };
         };
@@ -3803,6 +4557,32 @@ export interface operations {
                 "application/json": components["schemas"]["PauseInput"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Habit"];
+                };
+            };
+        };
+    };
+    HabitController_resumePause: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                userId: number;
+                id: number;
+                startDate: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -15,6 +16,12 @@ interface TaskSectionProps {
   onAddTask?: () => void;
   onOpenTask?: (task: Task) => void;
   isLoading?: boolean;
+  /** Optional non-task rows (e.g. habit occurrences) rendered at the top of the section list. */
+  leadingItems?: ReactNode;
+  /** Count of leading items included in the section counter. */
+  extraCount?: number;
+  /** Shows independent loading skeletons for leading items while tasks remain visible. */
+  leadingSkeleton?: boolean;
 }
 
 /**
@@ -31,8 +38,15 @@ export function TaskSection({
   onAddTask,
   onOpenTask,
   isLoading = false,
+  leadingItems,
+  extraCount = 0,
+  leadingSkeleton = false,
 }: TaskSectionProps) {
   const headingId = `period-${title.toLowerCase()}`;
+  const totalCount = tasks.length + extraCount;
+  const countLabel = extraCount > 0
+    ? `${totalCount} ${totalCount === 1 ? 'item' : 'itens'}`
+    : `${tasks.length} ${tasks.length === 1 ? 'tarefa' : 'tarefas'}`;
 
   return (
     <Collapsible defaultOpen asChild>
@@ -50,7 +64,7 @@ export function TaskSection({
             {timeRange && <p className="pl-5 text-xs text-muted-foreground">{timeRange}</p>}
           </div>
           <p className="shrink-0 whitespace-nowrap text-sm font-medium tabular-nums text-muted-foreground">
-            {tasks.length} {tasks.length === 1 ? 'tarefa' : 'tarefas'}
+            {countLabel}
           </p>
         </div>
 
@@ -61,25 +75,36 @@ export function TaskSection({
                 <Skeleton key={index} className="h-10 w-full" />
               ))}
             </div>
-          ) : tasks.length > 0 ? (
-            <ul role="list">
-              {tasks.map((task) => (
-                <TaskRow
-                  key={task.id}
-                  task={task}
-                  onUpdate={onUpdateTasks}
-                  onEdit={onEditTask}
-                  onOpen={onOpenTask}
-                />
-              ))}
-            </ul>
           ) : (
-            <div className="flex items-center gap-3 py-3 text-sm text-muted-foreground">
-              <span>{emptyLabel}</span>
-              {onAddTask && <Button variant="ghost" size="sm" className="max-md:h-11" onClick={onAddTask}>
-                Adicionar
-              </Button>}
-            </div>
+            <>
+              {leadingSkeleton && (
+                <div className="flex flex-col gap-2 py-2" aria-label="Carregando hábitos">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              )}
+              {totalCount > 0 ? (
+                <ul role="list">
+                  {leadingItems}
+                  {tasks.map((task) => (
+                    <TaskRow
+                      key={task.id}
+                      task={task}
+                      onUpdate={onUpdateTasks}
+                      onEdit={onEditTask}
+                      onOpen={onOpenTask}
+                    />
+                  ))}
+                </ul>
+              ) : !leadingSkeleton && (
+                <div className="flex items-center gap-3 py-3 text-sm text-muted-foreground">
+                  <span>{emptyLabel}</span>
+                  {onAddTask && <Button variant="ghost" size="sm" className="max-md:h-11" onClick={onAddTask}>
+                    Adicionar
+                  </Button>}
+                </div>
+              )}
+            </>
           )}
         </CollapsibleContent>
       </section>

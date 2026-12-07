@@ -66,7 +66,7 @@ public class WorkReadService {
             var document = descriptions.read(t.getDescriptionDoc());
             String descriptionText = document == null ? null : TaskDescriptionCodec.plainText(document.content());
             return new TaskView(t.getId(), owner, t.getTitle(), t.getDescription(), t.getProjectId(), t.getObjectiveId(), t.getColumnId(),
-                t.getPosition(), t.getPlannedDate(), t.getStartTime(), t.getDueDate(), t.getPriority(), t.getStatus(), t.getCompletedAt(),
+                t.getMilestoneId(), t.getPosition(), t.getPlannedDate(), t.getStartTime(), t.getDueDate(), t.getPriority(), t.getStatus(), t.getCompletedAt(),
                 t.getCreatedAt(), t.getLocation(), t.getVersion(), p == null ? null : new ProjectLink(p.getId(), p.getTitle(), p.getArchived(), p.getVersion(), p.getImageUrl()),
                 o == null ? null : new ObjectiveLink(o.getId(), o.getTitle()), c == null ? null : new ColumnLink(c.getId(), c.getName(), c.getKind()),
                 labels.getOrDefault(t.getId(), List.of()), descriptionText, includeDocument ? document : null);

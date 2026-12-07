@@ -8,7 +8,7 @@ import { renderWork } from './work-fixtures';
 describe('contextos do shell', () => {
   it.each([
     ['/tasks', 'work'], ['/tasks/', 'work'], ['/tasks/project/9', 'work'],
-    ['/projects', 'work'], ['/all-data', 'work'], ['/financial', 'financial'], ['/financial/entries', 'financial'],
+    ['/projects', 'work'], ['/goals', 'work'], ['/habits', 'work'], ['/all-data', 'work'], ['/financial', 'financial'], ['/financial/entries', 'financial'],
     ['/financial/', 'financial'], ['/stats', 'statistics'], ['/config', 'settings'],
     ['/support', 'settings'], ['/admin/support', 'settings'], ['/admin/management', 'settings'],
     ['/admin/new-section', 'settings'], ['/financial-other', 'work'], ['/stats-other', 'work'],
@@ -37,5 +37,18 @@ describe('contextos do shell', () => {
     expect(icon('Estatísticas').innerHTML).toBe(filled);
     expect(icon('Configurações')).toHaveClass('lucide-settings');
     expect(icon('Configurações')).not.toHaveAttribute('weight');
+  });
+
+  it('ordena a navegação de Trabalho conforme a spec (Início, Hoje, Projetos, Metas, Hábitos, Explorar)', () => {
+    const work = getAppContext('/goals');
+    expect(work.items.map(item => item.label)).toEqual([
+      'Início',
+      'Hoje',
+      'Projetos',
+      'Metas',
+      'Hábitos',
+      'Explorar',
+    ]);
+    expect(work.items.find(item => item.label === 'Metas')?.url).toBe('/goals');
   });
 });

@@ -70,7 +70,7 @@ class StatisticsPostgresTest {
         task(stranger,"Outra conta",null,"2026-11-13",null,"CONCLUDED");
         assertThat(get(root()+"/streak").path("days").asLong()).isEqualTo(2);
         assertThat(get(root()+"/streak").path("throughDate").asText()).isEqualTo("2026-11-12");
-        var h=habits.create(owner,new com.oriens.oriens_api.entity.dto.statistics.HabitViews.Input("Hoje",List.of(5),null,LocalDate.parse("2026-11-13"),null));
+        var h=habits.create(owner,new com.oriens.oriens_api.entity.dto.statistics.HabitViews.Input("Hoje",List.of(5),null,LocalDate.parse("2026-11-13"),null,null));
         habits.execute(owner,h.id(),LocalDate.parse("2026-11-13"),new com.oriens.oriens_api.entity.dto.statistics.HabitViews.Execution(0L,true));
         assertThat(get(root()+"/streak").path("days").asLong()).isEqualTo(3);
         task(owner,"Hoje também",null,"2026-11-13",null,"CONCLUDED");
@@ -257,7 +257,7 @@ class StatisticsPostgresTest {
             var second=pool.submit(()->tx.execute(status->generator.generate()));
             assertThat(first.get(10,java.util.concurrent.TimeUnit.SECONDS)+second.get(10,java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(1);
             assertThat(db.queryForObject("select count(*) from financial_entry where parent_entry_id=?",Long.class,parent)).isEqualTo(1);
-            var h=habits.create(owner,new com.oriens.oriens_api.entity.dto.statistics.HabitViews.Input("Concorrente",List.of(5),null,LocalDate.parse("2026-11-13"),null));
+            var h=habits.create(owner,new com.oriens.oriens_api.entity.dto.statistics.HabitViews.Input("Concorrente",List.of(5),null,LocalDate.parse("2026-11-13"),null,null));
             java.util.concurrent.Callable<Boolean> execute=()->{try{habits.execute(owner,h.id(),LocalDate.parse("2026-11-13"),new com.oriens.oriens_api.entity.dto.statistics.HabitViews.Execution(0L,true));return true;}catch(com.oriens.oriens_api.exception.WorkDomainException e){assertThat(e.getCode()).isEqualTo("VERSION_CONFLICT");return false;}};
             var one=pool.submit(execute);var two=pool.submit(execute);
             assertThat(List.of(one.get(10,java.util.concurrent.TimeUnit.SECONDS),two.get(10,java.util.concurrent.TimeUnit.SECONDS))).containsExactlyInAnyOrder(true,false);

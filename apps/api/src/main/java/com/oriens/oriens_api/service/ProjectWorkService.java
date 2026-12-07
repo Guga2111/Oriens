@@ -31,6 +31,7 @@ public class ProjectWorkService {
     private final TaskAttachmentService attachments;
     private final ProjectRepository projects;
     private final ObjectiveRepository objectives;
+    private final MilestoneRepository milestones;
     private final ProjectColumnRepository columns;
     private final TaskRepository tasks;
     private final UserRepository users;
@@ -281,7 +282,7 @@ public class ProjectWorkService {
         Task task = Task.builder().user(owner(ownerId)).title(title(command.title(), 200, "title"))
                 .priority(command.priority() == null ? Priority.NONE : command.priority())
                 .plannedDate(command.plannedDate()).startTime(command.startTime()).dueDate(command.dueDate())
-                .location(command.location()).build();
+                .location(command.location()).milestoneId(validateMilestone(ownerId, command.milestoneId())).build();
         applyDescription(task, ownerId, command.description(), command.descriptionDoc(), command.description() != null);
         validatePlanning(task);
         if (project == null) {
@@ -384,6 +385,7 @@ public class ProjectWorkService {
             positions(columnTasks(locked.get(originalProjectId), oldColumnId).stream().filter(t -> !t.getId().equals(id)).toList());
         }
         if (command.has("labelIds")) taskLabels.replace(task, command.getLabelIds(), command.getVersion());
+        applyMilestone(ownerId, task, command);
         em.flush();
         if (structural) for (Project project : locked.values()) structuralChange(project);
         activity.recordTaskPlacement(locked.get(originalProjectId), target, previousPlacement, task);
@@ -483,6 +485,13 @@ public class ProjectWorkService {
         return objective;
     }
     private void validateObjective(Project project, Long id) { if (id != null) objective(project.getId(), id); }
+    private Long validateMilestone(Long ownerId, Long milestoneId) {
+        if (milestoneId != null && milestones.findByIdAndUserId(milestoneId, ownerId).isEmpty()) throw notFound();
+        return milestoneId;
+    }
+    private void applyMilestone(Long ownerId, Task task, PatchTask command) {
+        if (command.has("milestoneId")) task.setMilestoneId(validateMilestone(ownerId, command.getMilestoneId()));
+    }
     private List<ProjectColumn> board(Project project) { return columns.findByProjectIdOrderByPositionAscIdAsc(project.getId()); }
     private List<Task> columnTasks(Project project, Long id) { return tasks.findByProjectIdAndColumnIdOrderByPositionAscIdAsc(project.getId(), id); }
     private ProjectColumn column(Project project, Long id) {

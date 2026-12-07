@@ -40,13 +40,14 @@ it('consome DayResponse com planejadas/concluídas e RangeResponse com tasks ao 
 it('não aplica resposta do dia anterior depois da navegação', async () => {
   let resolveOld: (response: { data: DayResponse }) => void;
   let firstDate: string;
-  vi.mocked(api.get).mockImplementation((_url, config) => {
+  vi.mocked(api.get).mockImplementation((url, config) => {
+    if (url === '/habits/user/7/occurrences') return Promise.resolve({ data: [] });
     firstDate ??= config.params.date;
     if (config.params.date === firstDate) return new Promise(resolve => { resolveOld = resolve; });
     return Promise.resolve({ data: { ...emptyDay(config.params.date), planned: [{ ...task, title: 'Dia selecionado', startTime: '12:00:00' }] } });
   });
   renderWork(<DashboardPage />);
-  await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(vi.mocked(api.get).mock.calls.filter(([url]) => url === '/task/user/7')).toHaveLength(1));
   await userEvent.click(screen.getByRole('button', { name: 'Próximo dia' }));
   const afternoon = (await screen.findByRole('heading', { name: 'Tarde' })).closest('section')!;
   expect(await within(afternoon).findByText('Dia selecionado')).toBeInTheDocument();
@@ -56,8 +57,15 @@ it('não aplica resposta do dia anterior depois da navegação', async () => {
 });
 
 it('falha de consulta permite tentar novamente com o novo envelope vazio', async () => {
-  vi.mocked(api.get).mockRejectedValueOnce(new Error('offline'))
-    .mockImplementation(async (_url, config) => ({ data: emptyDay(config.params.date) }));
+  let failTasks = true;
+  vi.mocked(api.get).mockImplementation(async (url, config) => {
+    if (url === '/habits/user/7/occurrences') return { data: [] };
+    if (failTasks) {
+      failTasks = false;
+      throw new Error('offline');
+    }
+    return { data: emptyDay(config.params.date) };
+  });
   renderWork(<DashboardPage />);
   expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar suas tarefas.');
   await userEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));

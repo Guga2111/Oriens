@@ -13,7 +13,7 @@ import org.springframework.security.access.AccessDeniedException;
 import java.util.*;
 
 @RestControllerAdvice(assignableTypes = {
-    com.oriens.oriens_api.mcp.McpController.class, WorkHomeController.class, ProjectController.class,
+    com.oriens.oriens_api.mcp.McpController.class, WorkHomeController.class, ProjectController.class, GoalController.class,
     TaskController.class, TaskAttachmentController.class, TaskLabelController.class, StatisticsController.class,
     HabitController.class, FinancialEntryController.class, InvestmentController.class, TagController.class,
     UserController.class, NotificationController.class, SupportController.class,

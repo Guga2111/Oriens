@@ -15,18 +15,40 @@ export interface MoneyDay { date: string; income: MoneyAmount; expenses: MoneyAm
 export interface CategoryTotal { tagId: number; name: string; amount: MoneyAmount; entries: number }
 export interface FinanceData { period: AnalysisPeriod; current: Money; previous: Money; days: MoneyDay[]; categories: CategoryTotal[]; automaticEntries: number }
 export type HabitState = 'DONE' | 'PENDING' | 'MISSED' | 'OPTIONAL' | 'OFF' | 'PAUSED' | 'OUTSIDE';
+export type HabitOccurrenceState = 'DONE' | 'PENDING' | 'MISSED' | 'OPTIONAL' | 'UPCOMING';
+export interface HabitGoalRef {
+  id: number;
+  title: string;
+}
+export interface HabitMilestoneRef {
+  id: number;
+  title: string;
+}
+export interface HabitOccurrence {
+  habitId: number;
+  name: string;
+  date: string;
+  state: HabitOccurrenceState;
+  startTime: string | null;
+  weeklyTarget: number | null;
+  weekDone: number | null;
+  version: number;
+  goal?: HabitGoalRef | null;
+  milestone?: HabitMilestoneRef | null;
+}
 /** `weeklyTarget` set: that many executions per week on any day; otherwise one on each of `weekdays`. */
-export interface HabitSchedule { startDate: string; endDate: string | null; weekdays: number[]; weeklyTarget: number | null }
+export interface HabitSchedule { startDate: string; endDate: string | null; weekdays: number[]; weeklyTarget: number | null; startTime: string | null }
 export interface HabitDay { date: string; state: HabitState }
-export interface Habit { id: number; name: string; createdOn: string; startDate: string; endDate: string | null; archivedOn: string | null; version: number; schedules: HabitSchedule[]; pauses: Interval[]; days: HabitDay[]; completed: number; expected: number; previousCompleted: number; previousExpected: number }
+export interface Habit { id: number; name: string; createdOn: string; startDate: string; endDate: string | null; archivedOn: string | null; version: number; startTime: string | null; schedules: HabitSchedule[]; pauses: Interval[]; days: HabitDay[]; completed: number; expected: number; previousCompleted: number; previousExpected: number; currentStreak: number; longestStreak: number; goal?: HabitGoalRef | null; milestone?: HabitMilestoneRef | null }
 export interface HabitsData { period: AnalysisPeriod; coverageFrom: string; habits: Habit[]; days: DayCount[]; previousDays: DayCount[]; completed: number; expected: number; previousCompleted: number; previousExpected: number }
-export interface HabitFrequency { weekdays: number[] | null; weeklyTarget: number | null }
-export interface HabitInput extends HabitFrequency { name: string; startDate: string; endDate: string | null }
+export interface HabitFrequency { weekdays: number[] | null; weeklyTarget: number | null; startTime?: string | null }
+export interface HabitInput extends HabitFrequency { name: string; startDate: string; endDate: string | null; goalId?: number | null; milestoneId?: number | null }
 export type HabitCommand =
   | { action: 'create'; input: HabitInput; key: string }
-  | ({ action: 'update'; habit: Habit; name: string } & HabitFrequency)
+  | ({ action: 'update'; habit: Habit; name: string; goalId?: number | null; milestoneId?: number | null } & HabitFrequency)
   | { action: 'execution'; habit: Habit; date: string; completed: boolean }
   | { action: 'pause'; habit: Habit; startDate: string; endDate: string }
+  | { action: 'resumePause'; habit: Habit; startDate: string }
   | { action: 'archive'; habit: Habit };
 export interface ActivityCell { date: string; tasks: number | null; habits: number | null; total: number; covered: boolean; partial: boolean; future: boolean }
 export type TaskEvidencePage = Page<TaskEvidence>;

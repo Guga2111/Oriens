@@ -79,35 +79,43 @@ public class WorkCreationService {
         } catch (IllegalArgumentException e) { throw fail("INVALID_REQUEST", "Idempotency-Key deve ser UUID."); }
     }
     private Object normalized(Object payload) {
-        if (payload instanceof com.oriens.oriens_api.entity.dto.statistics.HabitViews.Input h) {
-            ObjectNode normalized = mapper.valueToTree(new com.oriens.oriens_api.entity.dto.statistics.HabitViews.Input(trim(h.name()),
-                h.weekdays() == null ? null : h.weekdays().stream().sorted(Comparator.nullsFirst(Comparator.naturalOrder())).toList(), h.weeklyTarget(), h.startDate(), h.endDate()));
-            // Preserve the hash of fixed-weekday creation receipts for uncertain retries after upgrade.
-            if (h.weeklyTarget() == null) normalized.remove("weeklyTarget");
-            return normalized;
-        }
+        if (payload instanceof com.oriens.oriens_api.entity.dto.statistics.HabitViews.Input h) return normalizeHabit(h);
         if (payload instanceof CreateProject p) return new CreateProject(trim(p.title()), p.mode(), p.description(), p.color(),
             p.objectives() == null ? List.of() : p.objectives().stream().map(o -> o == null ? null : new NewObjective(trim(o.title()), o.dueDate())).toList());
-        if (payload instanceof CreateTask t) {
-            List<Long> ids = t.labelIds() == null ? List.of() : t.labelIds().stream().sorted(Comparator.nullsFirst(Comparator.naturalOrder())).toList();
-            ObjectNode normalized = mapper.valueToTree(new CreateTask(trim(t.title()), t.description(), t.projectId(), t.projectVersion(), t.objectiveId(), t.columnId(),
-                t.plannedDate(), t.startTime(), t.dueDate(), t.priority() == null ? Priority.NONE : t.priority(), t.location(), ids));
-            // Preserve the hash of pre-label creation receipts for uncertain retries after upgrade.
-            if (ids.isEmpty()) normalized.remove("labelIds");
-            return normalized;
-        }
+        if (payload instanceof CreateTask t) return normalizeTask(t);
         if (payload instanceof LabelInput l) return new LabelInput(trim(l.name()), l.color());
-        if (payload instanceof CreateObjective o) {
-            ObjectNode normalized = mapper.valueToTree(new CreateObjective(o.projectVersion(), trim(o.title()), o.dueDate(),
-                o.description(), o.startDate(), o.status()));
-            // Keep existing receipts replayable when old clients omit the additive fields.
-            if (o.description() == null) normalized.remove("description");
-            if (o.startDate() == null) normalized.remove("startDate");
-            if (o.status() == null) normalized.remove("status");
-            return normalized;
-        }
+        if (payload instanceof CreateObjective o) return normalizeObjective(o);
         if (payload instanceof CreateColumn c) return new CreateColumn(c.projectVersion(), trim(c.name()), c.kind());
         return payload;
+    }
+    private ObjectNode normalizeHabit(com.oriens.oriens_api.entity.dto.statistics.HabitViews.Input h) {
+        ObjectNode normalized = mapper.valueToTree(new com.oriens.oriens_api.entity.dto.statistics.HabitViews.Input(trim(h.name()),
+            h.weekdays() == null ? null : h.weekdays().stream().sorted(Comparator.nullsFirst(Comparator.naturalOrder())).toList(), h.weeklyTarget(), h.startDate(), h.endDate(), h.startTime(), h.goalId(), h.milestoneId()));
+        // Preserve the hash of fixed-weekday, pre-startTime and pre-goal creation receipts for uncertain retries after upgrade.
+        if (h.weeklyTarget() == null) normalized.remove("weeklyTarget");
+        if (h.startTime() == null) normalized.remove("startTime");
+        if (h.goalId() == null) normalized.remove("goalId");
+        if (h.milestoneId() == null) normalized.remove("milestoneId");
+        return normalized;
+    }
+    private ObjectNode normalizeTask(CreateTask t) {
+        List<Long> ids = t.labelIds() == null ? List.of() : t.labelIds().stream().sorted(Comparator.nullsFirst(Comparator.naturalOrder())).toList();
+        ObjectNode normalized = mapper.valueToTree(new CreateTask(trim(t.title()), t.description(), t.projectId(), t.projectVersion(), t.objectiveId(), t.columnId(),
+            t.plannedDate(), t.startTime(), t.dueDate(), t.priority() == null ? Priority.NONE : t.priority(), t.location(), ids, t.descriptionDoc(), t.milestoneId()));
+        // Preserve the hash of pre-label and pre-milestone creation receipts for uncertain retries after upgrade.
+        if (ids.isEmpty()) normalized.remove("labelIds");
+        if (t.descriptionDoc() == null) normalized.remove("descriptionDoc");
+        if (t.milestoneId() == null) normalized.remove("milestoneId");
+        return normalized;
+    }
+    private ObjectNode normalizeObjective(CreateObjective o) {
+        ObjectNode normalized = mapper.valueToTree(new CreateObjective(o.projectVersion(), trim(o.title()), o.dueDate(),
+            o.description(), o.startDate(), o.status()));
+        // Keep existing receipts replayable when old clients omit the additive fields.
+        if (o.description() == null) normalized.remove("description");
+        if (o.startDate() == null) normalized.remove("startDate");
+        if (o.status() == null) normalized.remove("status");
+        return normalized;
     }
     private String trim(String value) { return value == null ? null : value.trim(); }
     private String hash(Object payload) {
