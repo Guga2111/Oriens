@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { ChartDonutIcon } from '@phosphor-icons/react/dist/csr/ChartDonut';
+import { Flag } from 'lucide-react';
 import { describe, expect, it } from 'vitest';
 import { AppContextRail } from '@/components/layout/AppContextRail';
 import { getAppContext } from '@/components/layout/app-contexts';
@@ -49,6 +50,8 @@ describe('contextos do shell', () => {
       'Hábitos',
       'Explorar',
     ]);
-    expect(work.items.find(item => item.label === 'Metas')?.url).toBe('/goals');
+    const goalsItem = work.items.find(item => item.label === 'Metas');
+    expect(goalsItem?.url).toBe('/goals');
+    expect(goalsItem?.icon).toBe(Flag);
   });
 });

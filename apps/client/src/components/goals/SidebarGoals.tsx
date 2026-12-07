@@ -1,5 +1,5 @@
 import { Link, useLocation, useSearchParams } from 'react-router';
-import { ChevronDown, ChevronRight, GanttChart, LayoutGrid, ListChecks, Plus } from 'lucide-react';
+import { ChartGantt, ChevronDown, ChevronRight, LayoutDashboard, ListTree, Plus } from 'lucide-react';
 import { WorkFeedback } from '@/components/common/WorkFeedback';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
@@ -19,10 +19,10 @@ import { useGoalsTree } from '@/hooks/useGoals';
 import { goalViewFromParam, isActiveGoalStatus, resolveGoalIcon } from '@/lib/goal-icons';
 import type { GoalViewMode } from '@/types/goals';
 
-const GOAL_VIEWS: readonly { value: GoalViewMode; label: string; icon: typeof LayoutGrid }[] = [
-  { value: 'summary', label: 'Resumo', icon: LayoutGrid },
-  { value: 'checklist', label: 'Checklist', icon: ListChecks },
-  { value: 'roadmap', label: 'Roadmap', icon: GanttChart },
+const GOAL_VIEWS: readonly { value: GoalViewMode; label: string; icon: typeof LayoutDashboard }[] = [
+  { value: 'summary', label: 'Resumo', icon: LayoutDashboard },
+  { value: 'checklist', label: 'Checklist', icon: ListTree },
+  { value: 'roadmap', label: 'Roadmap', icon: ChartGantt },
 ];
 
 export function SidebarGoals({ onNewGoal }: { onNewGoal: () => void }) {

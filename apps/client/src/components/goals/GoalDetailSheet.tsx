@@ -5,8 +5,10 @@ import {
   ArrowLeft,
   CalendarDays,
   ChevronRight,
-  Flame,
-  ListChecks,
+  CircleCheck,
+  CircleDot,
+  Flag,
+  ListTree,
   Pencil,
   Plus,
   Repeat,
@@ -15,20 +17,26 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { WorkFeedback } from '@/components/common/WorkFeedback';
-import { ObjectiveStatusIcon, ObjectiveStatusPicker } from '@/components/projects/ObjectiveProperties';
+import { ObjectiveStatusPicker } from '@/components/projects/ObjectiveProperties';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useToggleMilestoneTask, useUpdateGoal, useUpdateMilestone } from '@/hooks/useGoals';
 import { useProductToday } from '@/hooks/useProductToday';
 import {
-  formatGoalDeadline,
+  countOpenGoalMilestones,
+  countOpenMilestoneTasks,
+  formatGoalHabitRecurrence,
+  milestoneRailState,
+} from '@/lib/goal-checklist';
+import {
+  COMPACT_CHIP_CLASS,
   formatGoalPeriod,
   formatGoalProgress,
+  formatGoalTimeRemaining,
   goalProgressPercent,
-  goalStatusLabel,
+  goalStatusDotClass,
   OVERDUE_BADGE_CLASS,
   resolveGoalIcon,
 } from '@/lib/goal-icons';
@@ -38,34 +46,134 @@ import { formatRate, rate } from '@/lib/statistics';
 import { cn } from '@/lib/utils';
 import type { GoalHabitView, GoalTreeNode, MilestoneTaskView, MilestoneTreeNode } from '@/types/goals';
 
-function SegmentedProgressBar({
-  completed,
-  total,
-  label,
-  unit,
-}: {
-  completed: number;
-  total: number;
-  label: string;
-  unit: 'marcos' | 'tarefas';
-}) {
-  const percent = goalProgressPercent(completed, total);
-  const segments = total > 0 ? Math.min(total, 12) : 6;
-  const filledSegments =
-    total > 0 ? Math.round((Math.min(completed, total) / total) * segments) : 0;
+function collectGoalHabits(goal: GoalTreeNode): GoalHabitView[] {
+  const seen = new Set<number>();
+  const combined: GoalHabitView[] = [];
+  for (const habit of [...goal.habits, ...goal.milestones.flatMap(ms => ms.habits)]) {
+    if (!seen.has(habit.id)) {
+      seen.add(habit.id);
+      combined.push(habit);
+    }
+  }
+  return combined;
+}
+
+function SheetMilestoneDot({ milestone, today }: { milestone: MilestoneTreeNode; today: string }) {
+  const state = milestoneRailState(milestone, today);
+  if (state === 'concluded') {
+    return (
+      <span
+        aria-hidden
+        className="flex size-5 shrink-0 items-center justify-center rounded-full bg-state-completed text-background"
+      >
+        <CircleCheck className="size-3.5" />
+      </span>
+    );
+  }
+  if (state === 'overdue') {
+    return (
+      <span
+        aria-hidden
+        className="flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-negative bg-card"
+      >
+        <span className="size-1.5 rounded-full bg-negative" />
+      </span>
+    );
+  }
+  if (state === 'in_progress') {
+    return (
+      <span
+        aria-hidden
+        className="flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-primary/10"
+      >
+        <span className="size-1.5 rounded-full bg-primary" />
+      </span>
+    );
+  }
+  return (
+    <span
+      aria-hidden
+      className="flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-border bg-card"
+    />
+  );
+}
+
+function GoalSegmentedProgressBar({ goal }: { goal: GoalTreeNode }) {
+  const percent = goalProgressPercent(goal.completedMilestones, goal.nonCancelledMilestones);
+  const activeMilestones = goal.milestones.filter(ms => ms.status !== 'CANCELLED');
+  const progressText = formatGoalProgress(
+    goal.completedMilestones,
+    goal.nonCancelledMilestones,
+    'marcos',
+  );
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 rounded-lg border bg-muted/25 p-3">
       <div className="flex items-baseline justify-between gap-2 text-xs">
-        <span className="font-medium text-foreground">{label}</span>
-        <span className="tabular-nums text-muted-foreground">
-          {formatGoalProgress(completed, total, unit)}
-          {percent !== null && <span className="ml-1.5 font-medium text-foreground">({percent}%)</span>}
+        <span className="text-muted-foreground">Progresso dos marcos</span>
+        <span className="font-semibold tabular-nums text-foreground">
+          {goal.nonCancelledMilestones > 0
+            ? `${progressText}${percent !== null ? ` · ${percent}%` : ''}`
+            : 'Sem itens'}
         </span>
       </div>
       <div
         role="progressbar"
-        aria-label={`${label}: ${formatGoalProgress(completed, total, unit)}`}
+        aria-label={`Progresso dos marcos: ${progressText}`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent ?? 0}
+        className="flex gap-1"
+      >
+        {activeMilestones.length > 0 ? (
+          activeMilestones.map(ms => (
+            <span
+              key={ms.id}
+              data-segment-status={ms.status}
+              className={cn(
+                'h-1.5 flex-1 rounded-full transition-colors',
+                ms.status === 'CONCLUDED'
+                  ? 'bg-state-completed'
+                  : ms.status === 'ON_DOING'
+                    ? 'bg-primary'
+                    : 'bg-muted-foreground/20',
+              )}
+            />
+          ))
+        ) : (
+          <span className="h-1.5 flex-1 rounded-full bg-muted-foreground/20" />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function MilestoneSegmentedProgressBar({ milestone }: { milestone: MilestoneTreeNode }) {
+  const percent = goalProgressPercent(milestone.completedTasks, milestone.nonCancelledTasks);
+  const segments = Math.min(8, Math.max(4, milestone.nonCancelledTasks || 4));
+  const filledSegments =
+    milestone.nonCancelledTasks > 0
+      ? Math.round((Math.min(milestone.completedTasks, milestone.nonCancelledTasks) / milestone.nonCancelledTasks) * segments)
+      : 0;
+  const progressText = formatGoalProgress(
+    milestone.completedTasks,
+    milestone.nonCancelledTasks,
+    'tarefas',
+  );
+
+  return (
+    <div className="space-y-2 rounded-lg border bg-muted/25 p-3">
+      <div className="flex items-baseline justify-between gap-2 text-xs">
+        <span className="text-muted-foreground">Progresso das tarefas</span>
+        <span className="font-semibold tabular-nums text-foreground">
+          {milestone.nonCancelledTasks > 0
+            ? `${progressText}${percent !== null ? ` · ${percent}%` : ''}`
+            : 'Sem itens'}
+        </span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label={`Progresso das tarefas: ${progressText}`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent ?? 0}
@@ -75,8 +183,8 @@ function SegmentedProgressBar({
           <span
             key={index}
             className={cn(
-              'h-2 flex-1 rounded-sm transition-colors',
-              index < filledSegments ? 'bg-primary' : 'bg-muted',
+              'h-1.5 flex-1 rounded-full transition-colors',
+              index < filledSegments ? 'bg-state-completed' : 'bg-muted-foreground/20',
             )}
           />
         ))}
@@ -87,30 +195,36 @@ function SegmentedProgressBar({
 
 function GoalHabitsList({ habits, emptyText }: { habits: GoalHabitView[]; emptyText: string }) {
   if (habits.length === 0) {
-    return <p className="text-sm text-muted-foreground">{emptyText}</p>;
+    return <p className="text-xs text-muted-foreground">{emptyText}</p>;
   }
   return (
-    <ul className="space-y-2">
+    <ul className="divide-y rounded-lg border bg-card">
       {habits.map(habit => {
         const habitRate = rate(habit.completed, habit.expected);
+        const habitPercent = habitRate !== null ? Math.round(habitRate) : 0;
         const weekly = habit.weeklyTarget !== null;
+        const recurrence = formatGoalHabitRecurrence(habit);
         return (
-          <li
-            key={habit.id}
-            className="flex items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2 text-sm"
-          >
-            <div className="flex min-w-0 items-center gap-2">
-              <Repeat aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-              <span className="truncate font-medium text-foreground">{habit.name}</span>
+          <li key={habit.id} className="flex items-center gap-3 px-3 py-2.5">
+            <Repeat aria-hidden className="size-3.5 shrink-0 text-primary" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-foreground">{habit.name}</p>
+              <p className="text-2xs text-muted-foreground">
+                {recurrence} · seq. {formatStreakValue(habit.currentStreak, weekly)}
+              </p>
             </div>
-            <div className="flex shrink-0 items-center gap-2.5 text-xs tabular-nums text-muted-foreground">
-              <span>{formatRate(habitRate)}</span>
-              <span className="inline-flex items-center gap-1">
-                <Flame
-                  aria-hidden
-                  className={cn('size-3', habit.currentStreak > 0 ? 'text-streak' : 'text-muted-foreground')}
+            <div className="flex shrink-0 items-center gap-2">
+              <div
+                className="hidden h-1.5 w-14 overflow-hidden rounded-full bg-muted sm:block"
+                aria-hidden
+              >
+                <div
+                  className="h-full rounded-full bg-primary"
+                  style={{ width: `${habitPercent}%` }}
                 />
-                {formatStreakValue(habit.currentStreak, weekly)}
+              </div>
+              <span className="w-10 text-right text-xs font-semibold tabular-nums text-foreground">
+                {formatRate(habitRate)}
               </span>
             </div>
           </li>
@@ -130,32 +244,54 @@ function MilestoneTasksList({
   onToggle: (task: MilestoneTaskView) => void;
 }) {
   if (tasks.length === 0) {
-    return <p className="text-sm text-muted-foreground">Nenhuma tarefa vinculada a este marco.</p>;
+    return <p className="text-xs text-muted-foreground">Nenhuma tarefa vinculada a este marco.</p>;
   }
   return (
-    <ul className="divide-y divide-border rounded-md border">
+    <ul className="rounded-lg border bg-card px-3 py-1.5">
       {tasks.map(task => {
         const done = task.status === 'CONCLUDED';
+        const doing = task.status === 'ON_DOING';
         const cancelled = task.status === 'CANCELLED';
         const busy = busyTaskId === task.id;
         return (
-          <li key={task.id} className="flex items-center gap-3 px-3 py-2">
+          <li
+            key={task.id}
+            className="-mx-2 flex items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors hover:bg-accent/40"
+          >
             <Checkbox
-              className="task-completion"
-              checked={done}
+              className="task-completion shrink-0"
+              checked={done ? true : doing ? 'indeterminate' : false}
               disabled={busy || cancelled}
               aria-label={done ? `Reabrir tarefa ${task.title}` : `Concluir tarefa ${task.title}`}
               onCheckedChange={() => onToggle(task)}
             />
-            <span
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={busy || cancelled}
+              onClick={() => onToggle(task)}
               className={cn(
-                'min-w-0 flex-1 truncate text-sm',
+                'h-auto min-w-0 flex-1 justify-start whitespace-normal break-words px-0 py-0 text-left text-sm font-normal text-foreground hover:bg-transparent max-md:min-h-0 max-md:min-w-0',
                 (done || cancelled) && 'text-muted-foreground line-through',
               )}
               title={task.title}
             >
               {task.title}
-            </span>
+            </Button>
+            {doing && (
+              <Badge
+                variant="property"
+                className={cn(COMPACT_CHIP_CLASS, 'border-now/40 text-foreground [&_svg]:!text-now')}
+              >
+                <CircleDot aria-hidden />
+                Em andamento
+              </Badge>
+            )}
+            {cancelled && (
+              <Badge variant="property" className={cn(COMPACT_CHIP_CLASS, 'text-muted-foreground')}>
+                Cancelada
+              </Badge>
+            )}
           </li>
         );
       })}
@@ -188,56 +324,62 @@ function PropertyStrip({
   editLabel: string;
   deleteLabel: string;
 }) {
-  const deadline = formatGoalDeadline(dueDate, status, today);
+  const remaining = formatGoalTimeRemaining(dueDate, status, today);
+  const overdue = remaining.overdue;
+
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/20 px-3 py-2">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-1.5 border-y py-2.5 sm:flex-nowrap">
+      <div className="flex min-w-0 flex-wrap items-center gap-1">
         <ObjectiveStatusPicker
+          density="compact"
           label={statusLabel}
           value={status}
           disabled={busy}
           onChange={onStatusChange}
         />
-        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-          <CalendarDays aria-hidden className="size-3.5 shrink-0" />
-          <span>{formatGoalPeriod(startDate, dueDate, true)}</span>
-        </span>
-        {deadline && (
-          <Badge
-            variant={deadline.overdue ? 'property' : 'secondary'}
-            className={
-              deadline.overdue
-                ? OVERDUE_BADGE_CLASS
-                : 'h-5 rounded-md px-1.5 text-xs font-normal'
-            }
-          >
-            {deadline.label}
+        {overdue && (
+          <Badge variant="property" className={OVERDUE_BADGE_CLASS}>
+            <AlertTriangle aria-hidden />
+            Atrasada
           </Badge>
         )}
+        <span className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-1.5 text-xs tabular-nums text-muted-foreground">
+          <CalendarDays aria-hidden className="size-3 shrink-0" />
+          <span>{formatGoalPeriod(startDate, dueDate, true)}</span>
+        </span>
+        <span
+          className={cn(
+            'inline-flex h-6 items-center gap-1 rounded-md border border-border px-1.5 text-xs tabular-nums',
+            overdue ? 'border-negative/40 text-negative' : 'text-muted-foreground',
+          )}
+        >
+          <Flag aria-hidden className="size-3 shrink-0" />
+          <span>{remaining.label}</span>
+        </span>
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="flex shrink-0 items-center gap-0.5">
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="size-7"
+          className="size-6 text-muted-foreground hover:text-foreground max-md:min-h-0 max-md:min-w-0"
           disabled={busy}
           aria-label={editLabel}
           onClick={onEdit}
         >
-          <Pencil aria-hidden className="size-3.5" />
+          <Pencil aria-hidden className="!size-3.5" />
         </Button>
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="size-7 text-muted-foreground hover:text-destructive"
+          className="size-6 text-muted-foreground hover:text-destructive max-md:min-h-0 max-md:min-w-0"
           disabled={busy}
           aria-label={deleteLabel}
           onClick={onDelete}
         >
-          <Trash2 aria-hidden className="size-3.5" />
+          <Trash2 aria-hidden className="!size-3.5" />
         </Button>
       </div>
     </div>
@@ -263,6 +405,9 @@ function GoalDetailBody({
   onAddMilestone: () => void;
   onSelectMilestone: (milestoneId: number) => void;
 }) {
+  const openMilestonesCount = countOpenGoalMilestones(goal);
+  const linkedHabits = collectGoalHabits(goal);
+
   return (
     <div className="space-y-5">
       <PropertyStrip
@@ -279,58 +424,85 @@ function GoalDetailBody({
         deleteLabel={`Excluir meta ${goal.title}`}
       />
 
-      {goal.description && (
-        <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{goal.description}</p>
-      )}
-
-      {goal.completionCriteria && (
-        <div className="rounded-md border bg-muted/20 p-3 text-xs">
-          <p className="mb-1 font-medium text-foreground">Critério de conclusão</p>
-          <p className="whitespace-pre-wrap break-words text-muted-foreground">{goal.completionCriteria}</p>
+      {goal.status === 'CONCLUDED' && openMilestonesCount > 0 && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-lg border border-now/50 bg-now/10 px-3 py-2 text-xs text-foreground"
+        >
+          <AlertTriangle aria-hidden className="size-3.5 shrink-0 text-now" />
+          <span>
+            Há {openMilestonesCount}{' '}
+            {openMilestonesCount === 1 ? 'marco aberto' : 'marcos abertos'}. Nada foi concluído
+            automaticamente.
+          </span>
         </div>
       )}
 
-      <SegmentedProgressBar
-        completed={goal.completedMilestones}
-        total={goal.nonCancelledMilestones}
-        label="Progresso dos marcos"
-        unit="marcos"
-      />
+      <GoalSegmentedProgressBar goal={goal} />
 
-      <Separator />
+      {goal.description && (
+        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">
+          {goal.description}
+        </p>
+      )}
 
-      <section aria-labelledby={`goal-sheet-milestones-${goal.id}`} className="space-y-2.5">
+      {goal.completionCriteria && (
+        <div className="space-y-1">
+          <p className="text-2xs font-medium uppercase tracking-wider text-muted-foreground">
+            Critério de conclusão
+          </p>
+          <p className="whitespace-pre-wrap break-words rounded-lg border bg-muted/20 p-3 text-xs leading-relaxed text-foreground">
+            {goal.completionCriteria}
+          </p>
+        </div>
+      )}
+
+      <section aria-labelledby={`goal-sheet-milestones-${goal.id}`} className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <h3 id={`goal-sheet-milestones-${goal.id}`} className="text-sm font-medium text-foreground">
+          <h3
+            id={`goal-sheet-milestones-${goal.id}`}
+            className="text-2xs font-medium uppercase tracking-wider text-muted-foreground"
+          >
             Marcos ({goal.milestones.length})
           </h3>
-          <Button type="button" variant="outline" size="sm" className="h-7 text-xs" onClick={onAddMilestone}>
-            <Plus aria-hidden className="size-3.5" />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-6 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground max-md:min-h-0 max-md:min-w-0"
+            onClick={onAddMilestone}
+          >
+            <Plus aria-hidden className="!size-3" />
             Novo marco
           </Button>
         </div>
         {goal.milestones.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhum marco cadastrado para esta meta.</p>
+          <p className="text-xs text-muted-foreground">Nenhum marco cadastrado para esta meta.</p>
         ) : (
-          <ul className="space-y-1.5">
+          <ul className="divide-y rounded-lg border bg-card">
             {goal.milestones.map(ms => (
               <li key={ms.id}>
                 <Button
                   type="button"
                   variant="ghost"
-                  className="h-auto w-full justify-between gap-2 rounded-md border px-3 py-2.5 text-left font-normal hover:bg-accent/50"
+                  className="flex h-auto w-full items-center justify-start gap-2.5 rounded-none px-3 py-2.5 text-left font-normal hover:bg-accent/40"
                   onClick={() => onSelectMilestone(ms.id)}
                 >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <ObjectiveStatusIcon status={ms.status} />
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-foreground">{ms.title}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {goalStatusLabel(ms.status)} · {formatGoalProgress(ms.completedTasks, ms.nonCancelledTasks, 'tarefas')}
-                      </p>
-                    </div>
-                  </div>
-                  <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                  <SheetMilestoneDot milestone={ms} today={today} />
+                  <span
+                    className={cn(
+                      'min-w-0 flex-1 truncate text-sm text-foreground',
+                      ms.status === 'CONCLUDED' && 'text-muted-foreground',
+                    )}
+                  >
+                    {ms.title}
+                  </span>
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                    {ms.nonCancelledTasks > 0
+                      ? `${ms.completedTasks}/${ms.nonCancelledTasks}`
+                      : '—'}
+                  </span>
+                  <ChevronRight aria-hidden className="!size-3.5 shrink-0 text-muted-foreground" />
                 </Button>
               </li>
             ))}
@@ -338,15 +510,16 @@ function GoalDetailBody({
         )}
       </section>
 
-      <Separator />
-
-      <section aria-labelledby={`goal-sheet-habits-${goal.id}`} className="space-y-2.5">
-        <h3 id={`goal-sheet-habits-${goal.id}`} className="text-sm font-medium text-foreground">
-          Hábitos ligados ({goal.habits.length})
+      <section aria-labelledby={`goal-sheet-habits-${goal.id}`} className="space-y-2">
+        <h3
+          id={`goal-sheet-habits-${goal.id}`}
+          className="text-2xs font-medium uppercase tracking-wider text-muted-foreground"
+        >
+          Hábitos ligados ({linkedHabits.length})
         </h3>
         <GoalHabitsList
-          habits={goal.habits}
-          emptyText="Nenhum hábito ligado diretamente a esta meta."
+          habits={linkedHabits}
+          emptyText="Nenhum hábito vinculado a esta meta."
         />
       </section>
     </div>
@@ -372,6 +545,8 @@ function MilestoneDetailBody({
   onDeleteMilestone: () => void;
   onToggleTask: (task: MilestoneTaskView) => void;
 }) {
+  const openTasksCount = countOpenMilestoneTasks(milestone);
+
   return (
     <div className="space-y-5">
       <PropertyStrip
@@ -388,36 +563,51 @@ function MilestoneDetailBody({
         deleteLabel={`Excluir marco ${milestone.title}`}
       />
 
+      {milestone.status === 'CONCLUDED' && openTasksCount > 0 && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-lg border border-now/50 bg-now/10 px-3 py-2 text-xs text-foreground"
+        >
+          <AlertTriangle aria-hidden className="size-3.5 shrink-0 text-now" />
+          <span>
+            Há {openTasksCount} {openTasksCount === 1 ? 'tarefa aberta' : 'tarefas abertas'}. Nada
+            foi concluído automaticamente.
+          </span>
+        </div>
+      )}
+
       {milestone.outOfGoalRange && (
-        <div className="flex items-start gap-2 rounded-md border border-now/50 bg-now/10 p-2.5 text-xs text-foreground">
+        <div className="flex items-start gap-2 rounded-lg border border-now/50 bg-now/10 px-3 py-2 text-xs text-foreground">
           <AlertTriangle aria-hidden className="mt-0.5 size-3.5 shrink-0 text-now" />
           <span>As datas deste marco saem do período definido para a meta.</span>
         </div>
       )}
 
+      <MilestoneSegmentedProgressBar milestone={milestone} />
+
       {milestone.description && (
-        <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{milestone.description}</p>
+        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">
+          {milestone.description}
+        </p>
       )}
 
       {milestone.completionCriteria && (
-        <div className="rounded-md border bg-muted/20 p-3 text-xs">
-          <p className="mb-1 font-medium text-foreground">Critério de conclusão</p>
-          <p className="whitespace-pre-wrap break-words text-muted-foreground">{milestone.completionCriteria}</p>
+        <div className="space-y-1">
+          <p className="text-2xs font-medium uppercase tracking-wider text-muted-foreground">
+            Critério de conclusão
+          </p>
+          <p className="whitespace-pre-wrap break-words rounded-lg border bg-muted/20 p-3 text-xs leading-relaxed text-foreground">
+            {milestone.completionCriteria}
+          </p>
         </div>
       )}
 
-      <SegmentedProgressBar
-        completed={milestone.completedTasks}
-        total={milestone.nonCancelledTasks}
-        label="Progresso das tarefas"
-        unit="tarefas"
-      />
-
-      <Separator />
-
-      <section aria-labelledby={`ms-sheet-tasks-${milestone.id}`} className="space-y-2.5">
-        <h3 id={`ms-sheet-tasks-${milestone.id}`} className="text-sm font-medium text-foreground">
-          Tarefas do marco ({milestone.tasks.length})
+      <section aria-labelledby={`ms-sheet-tasks-${milestone.id}`} className="space-y-2">
+        <h3
+          id={`ms-sheet-tasks-${milestone.id}`}
+          className="text-2xs font-medium uppercase tracking-wider text-muted-foreground"
+        >
+          Tarefas ({milestone.completedTasks}/{milestone.nonCancelledTasks})
         </h3>
         <MilestoneTasksList
           tasks={milestone.tasks}
@@ -426,10 +616,11 @@ function MilestoneDetailBody({
         />
       </section>
 
-      <Separator />
-
-      <section aria-labelledby={`ms-sheet-habits-${milestone.id}`} className="space-y-2.5">
-        <h3 id={`ms-sheet-habits-${milestone.id}`} className="text-sm font-medium text-foreground">
+      <section aria-labelledby={`ms-sheet-habits-${milestone.id}`} className="space-y-2">
+        <h3
+          id={`ms-sheet-habits-${milestone.id}`}
+          className="text-2xs font-medium uppercase tracking-wider text-muted-foreground"
+        >
           Hábitos ligados ({milestone.habits.length})
         </h3>
         <GoalHabitsList
@@ -444,45 +635,68 @@ function MilestoneDetailBody({
 function GoalSheetHeader({
   goal,
   activeMilestone,
+  today,
   busy,
   onBack,
   onClose,
 }: {
   goal: GoalTreeNode;
   activeMilestone: MilestoneTreeNode | null;
+  today: string;
   busy: boolean;
   onBack: () => void;
   onClose: () => void;
 }) {
   const GoalIcon = resolveGoalIcon(goal.icon);
+  const item = activeMilestone ?? goal;
+  const overdue = formatGoalTimeRemaining(item.dueDate, item.status, today).overdue;
+  const subtitle = activeMilestone
+    ? goal.category
+      ? `Marco · ${goal.category}`
+      : 'Marco'
+    : goal.category;
+
   return (
-    <header className="shrink-0 border-b px-4 py-3">
+    <header className="shrink-0 px-4 pb-3 pt-5">
       {activeMilestone && (
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          className="-ml-2 mb-1 h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+          className="-ml-2 mb-2 h-7 px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
           onClick={onBack}
         >
-          <ArrowLeft aria-hidden className="size-3.5" />
+          <ArrowLeft aria-hidden className="!size-3.5" />
           <span className="truncate">{goal.title}</span>
         </Button>
       )}
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-1 items-start gap-2.5">
-          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border bg-muted/40 text-foreground">
-            <GoalIcon aria-hidden className="size-4" />
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <span className="relative flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+            {activeMilestone ? (
+              <Flag aria-hidden className="size-5" />
+            ) : (
+              <GoalIcon aria-hidden className="size-5" />
+            )}
+            <span
+              aria-hidden
+              className={cn(
+                'absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full ring-2 ring-card',
+                goalStatusDotClass(item.status, overdue),
+              )}
+            />
           </span>
           <div className="min-w-0 flex-1">
-            {goal.category && !activeMilestone && (
-              <p className="truncate text-xs font-medium text-muted-foreground">{goal.category}</p>
-            )}
-            <SheetTitle className="break-words text-base">
+            <SheetTitle className="break-words text-base font-semibold leading-snug">
               {activeMilestone ? activeMilestone.title : goal.title}
             </SheetTitle>
+            {subtitle && (
+              <p className="mt-0.5 truncate text-xs text-muted-foreground">{subtitle}</p>
+            )}
             <SheetDescription className="sr-only">
-              {activeMilestone ? `Detalhes do marco ${activeMilestone.title}` : `Detalhes da meta ${goal.title}`}
+              {activeMilestone
+                ? `Detalhes do marco ${activeMilestone.title}`
+                : `Detalhes da meta ${goal.title}`}
             </SheetDescription>
           </div>
         </div>
@@ -490,7 +704,7 @@ function GoalSheetHeader({
           type="button"
           variant="ghost"
           size="icon"
-          className="size-7 shrink-0"
+          className="size-7 shrink-0 max-md:min-h-0 max-md:min-w-0"
           disabled={busy}
           aria-label="Fechar detalhes"
           onClick={onClose}
@@ -602,17 +816,18 @@ export function GoalDetailSheet({
       <SheetContent
         side="right"
         showClose={false}
-        className="flex w-full flex-col gap-0 overflow-hidden bg-card p-0 sm:max-w-md"
+        className="flex w-full flex-col gap-0 overflow-hidden bg-card p-0 sm:max-w-lg"
       >
         <GoalSheetHeader
           goal={goal}
           activeMilestone={activeMilestone}
+          today={today}
           busy={busy}
           onBack={() => setSelectedMilestoneId(null)}
           onClose={() => onOpenChange(false)}
         />
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5 pt-2">
           {actionError !== null && (
             <div className="mb-3">
               <WorkFeedback error={actionError} />
@@ -644,9 +859,15 @@ export function GoalDetailSheet({
           )}
         </div>
 
-        <footer className="flex shrink-0 items-center justify-end border-t px-4 py-2.5">
-          <Button type="button" variant="ghost" size="sm" onClick={handleOpenChecklist}>
-            <ListChecks aria-hidden className="size-4" />
+        <footer className="flex shrink-0 items-center justify-center border-t px-4 py-3">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="w-full gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+            onClick={handleOpenChecklist}
+          >
+            <ListTree aria-hidden className="size-3.5" />
             Abrir no Checklist
           </Button>
         </footer>

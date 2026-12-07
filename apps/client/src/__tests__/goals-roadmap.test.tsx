@@ -228,6 +228,9 @@ describe('GoalTimeline — Visão Roadmap Editorial (/goals?view=roadmap) (S7)',
 
     const roadmap = await screen.findByRole('region', { name: 'Roadmap de metas' });
     expect(roadmap).toBeInTheDocument();
+    // P0-11: full-bleed [data-fill-page] and default month scale when ?scale is absent
+    expect(roadmap).toHaveAttribute('data-fill-page');
+    expect(screen.getByRole('radio', { name: 'Mês' })).toHaveAttribute('aria-checked', 'true');
 
     // Does NOT fetch /summary in roadmap view (same data as Checklist: /tree only)
     expect(api.get).toHaveBeenCalledWith('/goals/user/7/tree', expect.anything());
@@ -237,17 +240,29 @@ describe('GoalTimeline — Visão Roadmap Editorial (/goals?view=roadmap) (S7)',
     expect(roadmap.querySelector('[data-timeline-today]')).not.toBeNull();
     expect(screen.getByText(/Hoje é 6 de dezembro de 2026/i)).toBeInTheDocument();
 
-    // Goal bar and overdue goal bar with negative token + text label (never color alone)
+    // P1-16: Goal bar has h-8 height, internal progress fill, and concluded bar has no line-through
     const mainGoalBar = screen.getByRole('button', {
       name: /Meta Tornar-se Engenheiro Júnior, Em andamento/i,
     });
     expect(mainGoalBar.className).toContain('scroll-ml-objective-timeline-sidebar');
+    expect(mainGoalBar.className).toContain('h-8');
+    const progressFill = mainGoalBar.querySelector('[data-progress-fill]');
+    expect(progressFill).not.toBeNull();
+    expect((progressFill as HTMLElement).style.width).toBe('33%');
 
+    const concludedMsBar = screen.getByRole('button', {
+      name: /Marco 01 Fundamentos, Concluído/i,
+    });
+    expect(concludedMsBar.innerHTML).not.toContain('line-through');
+
+    // P1-16: Overdue goal bar uses border-2 border-negative bg-card + visible "Atrasada ·" text
     const overdueGoalBar = screen.getByRole('button', {
       name: /Meta Correr meia maratona, Em andamento.*atrasada/i,
     });
+    expect(overdueGoalBar.className).toContain('border-2');
     expect(overdueGoalBar.className).toContain('border-negative');
-    expect(overdueGoalBar.className).toContain('text-negative');
+    expect(overdueGoalBar.className).toContain('bg-card');
+    expect(within(overdueGoalBar).getByText('Atrasada ·')).toHaveClass('text-negative');
 
     // Overdue milestone bar also highlighted in negative and includes text status
     const overdueMilestoneBar = screen.getByRole('button', {
@@ -275,14 +290,14 @@ describe('GoalTimeline — Visão Roadmap Editorial (/goals?view=roadmap) (S7)',
       name: /Marco 02 Conceitos avançados, Em andamento/i,
     });
 
-    // Scale switcher syncs ?scale=
-    await userEvent.click(screen.getByRole('radio', { name: 'Mês' }));
-    expect(screen.getByTestId('location-probe')).toHaveTextContent('/goals?view=roadmap&scale=month');
+    // Scale switcher syncs ?scale= (month is default -> deletes ?scale)
+    await userEvent.click(screen.getByRole('radio', { name: 'Semana' }));
+    expect(screen.getByTestId('location-probe')).toHaveTextContent('/goals?view=roadmap&scale=week');
 
     await userEvent.click(screen.getByRole('radio', { name: 'Trimestre' }));
     expect(screen.getByTestId('location-probe')).toHaveTextContent('/goals?view=roadmap&scale=quarter');
 
-    await userEvent.click(screen.getByRole('radio', { name: 'Semana' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Mês' }));
     expect(screen.getByTestId('location-probe')).toHaveTextContent('/goals?view=roadmap');
 
     // Today button triggers scroll
@@ -297,10 +312,10 @@ describe('GoalTimeline — Visão Roadmap Editorial (/goals?view=roadmap) (S7)',
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-    // Undated section "Sem prazo (2)" shows undated milestone and undated goal, both clickable
-    const undatedHeading = screen.getByRole('heading', { name: 'Sem prazo (2)' });
+    // P2-4: Integrated undated section "Sem prazo (2)" inside [data-fill-page]
+    const undatedHeading = within(roadmap).getByRole('heading', { name: 'Sem prazo (2)' });
     expect(undatedHeading).toBeInTheDocument();
-    const undatedList = screen.getByRole('list', { name: 'Metas e marcos sem prazo' });
+    const undatedList = within(roadmap).getByRole('list', { name: 'Metas e marcos sem prazo' });
     expect(within(undatedList).getByText('04 Portfólio sem data')).toBeInTheDocument();
     expect(within(undatedList).getByText('Escrever livro técnico')).toBeInTheDocument();
 
@@ -328,10 +343,11 @@ describe('GoalTimeline — Visão Roadmap Editorial (/goals?view=roadmap) (S7)',
       return { data: {} };
     });
 
-    // Filtered to ?goal=30 (undated goal only) -> empty dated grid notice + Sem prazo (1)
+    // Filtered to ?goal=30 (undated goal only) -> empty dated grid notice + Sem prazo (1) + "Ver todas as metas (2)"
     renderWork(<GoalsPage />, '/goals?view=roadmap&goal=30');
 
     expect(await screen.findByText('Nenhuma meta ou marco com período definido')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ver todas as metas (2)' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Sem prazo (1)' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Meta Tornar-se Engenheiro Júnior/i })).not.toBeInTheDocument();
 

@@ -2,10 +2,10 @@ import { differenceInCalendarDays, format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import {
   Award,
-  Book,
+  BookOpen,
   Briefcase,
   Cloud,
-  Code,
+  Code2,
   Database,
   Dumbbell,
   Globe,
@@ -29,11 +29,11 @@ export interface GoalIconEntry {
 /** Closed catalog of 12 lucide-react icons for Goals (D16). Fallback is `target`. */
 export const GOAL_ICONS: readonly GoalIconEntry[] = [
   { key: 'target', label: 'Alvo', icon: Target },
-  { key: 'code', label: 'Código', icon: Code },
+  { key: 'code', label: 'Código', icon: Code2 },
   { key: 'cloud', label: 'Nuvem', icon: Cloud },
   { key: 'database', label: 'Banco de dados', icon: Database },
   { key: 'briefcase', label: 'Carreira', icon: Briefcase },
-  { key: 'book', label: 'Estudos', icon: Book },
+  { key: 'book', label: 'Estudos', icon: BookOpen },
   { key: 'heart', label: 'Saúde', icon: Heart },
   { key: 'dumbbell', label: 'Treino', icon: Dumbbell },
   { key: 'wallet', label: 'Finanças', icon: Wallet },
@@ -65,20 +65,23 @@ export function isActiveGoalStatus(status: ObjectiveStatus): boolean {
   return status !== 'CONCLUDED' && status !== 'CANCELLED';
 }
 
+export const COMPACT_CHIP_CLASS =
+  'h-6 flex-none gap-1 bg-transparent px-2 text-xs [&_svg]:!size-3';
+
 export const OVERDUE_BADGE_CLASS =
-  'h-6 bg-transparent px-2 text-xs border-negative/50 text-negative [&_svg]:size-3 [&_svg]:text-negative';
+  'h-6 flex-none gap-1 bg-transparent px-2 text-xs border-negative/50 text-negative [&_svg]:!size-3 [&_svg]:!text-negative';
 
 export function goalStatusDotClass(status: ObjectiveStatus, overdue = false): string {
   if (overdue && isActiveGoalStatus(status)) return 'bg-negative';
   switch (status) {
     case 'CONCLUDED':
-      return 'bg-positive';
+      return 'bg-state-completed';
     case 'ON_DOING':
-      return 'bg-primary';
+      return 'bg-state-started';
     case 'PAUSED':
       return 'bg-muted-foreground';
     default:
-      return 'bg-muted-foreground/50';
+      return 'bg-muted-foreground';
   }
 }
 
@@ -138,6 +141,39 @@ export function formatGoalDeadline(
     return { label: 'Vence hoje', overdue: false };
   }
   return { label: `Faltam ${diff} ${diff === 1 ? 'dia' : 'dias'}`, overdue: false };
+}
+
+export function formatGoalTimeRemaining(
+  dueDate: string | null | undefined,
+  status: ObjectiveStatus,
+  today: string,
+): GoalDeadlineInfo {
+  if (status === 'CONCLUDED') return { label: 'Concluída', overdue: false };
+  if (status === 'CANCELLED') return { label: 'Cancelada', overdue: false };
+  if (!dueDate) return { label: 'Sem prazo', overdue: false };
+  const due = parseLocalDate(dueDate);
+  const now = parseLocalDate(today);
+  if (!due || !now) return { label: 'Sem prazo', overdue: false };
+  const days = differenceInCalendarDays(due, now);
+  if (days < 0) {
+    const abs = Math.abs(days);
+    return {
+      label: abs === 1 ? 'Venceu há 1 dia' : `Venceu há ${abs} dias`,
+      overdue: true,
+    };
+  }
+  if (days === 0) return { label: 'Vence hoje', overdue: false };
+  if (days < 45) {
+    return {
+      label: days === 1 ? 'Falta 1 dia' : `Faltam ${days} dias`,
+      overdue: false,
+    };
+  }
+  const months = Math.round(days / 30);
+  return {
+    label: months === 1 ? 'Falta 1 mês' : `Faltam ${months} meses`,
+    overdue: false,
+  };
 }
 
 export function isMilestoneOutOfGoalRange(

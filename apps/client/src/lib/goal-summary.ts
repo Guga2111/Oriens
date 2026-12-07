@@ -175,7 +175,7 @@ export function formatAttentionItem(
     ]
       .filter(Boolean)
       .join(' · '),
-    destructive: false,
+    destructive: true,
     goalId: item.goalId,
     milestoneId: item.milestoneId,
   };

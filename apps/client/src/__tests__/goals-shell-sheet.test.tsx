@@ -14,6 +14,7 @@ import {
   formatGoalDeadline,
   formatGoalPeriod,
   formatGoalProgress,
+  formatGoalTimeRemaining,
   GOAL_ICONS,
   goalStatusDotClass,
   isMilestoneOutOfGoalRange,
@@ -176,6 +177,18 @@ describe('lib/goal-icons', () => {
     expect(isMilestoneOutOfGoalRange('2026-12-05', '2027-01-15', '2026-12-01', '2027-06-30')).toBe(false);
     expect(goalStatusDotClass('PAUSED')).toBe('bg-muted-foreground');
     expect(goalStatusDotClass('PAUSED')).not.toContain('warning');
+    expect(formatGoalTimeRemaining('2027-06-30', 'ON_DOING', TODAY)).toEqual({
+      label: 'Faltam 7 meses',
+      overdue: false,
+    });
+    expect(formatGoalTimeRemaining('2026-12-04', 'ON_DOING', TODAY)).toEqual({
+      label: 'Venceu há 2 dias',
+      overdue: true,
+    });
+    expect(formatGoalTimeRemaining(null, 'CONCLUDED', TODAY)).toEqual({
+      label: 'Concluída',
+      overdue: false,
+    });
   });
 });
 
@@ -242,6 +255,10 @@ describe('GoalEditor e confirmações de exclusão (S5A)', () => {
     );
 
     const dialog = await screen.findByRole('dialog');
+    // P1-15: parent goal context bar rendered in MilestoneEditorDialog
+    expect(within(dialog).getByText('Tornar-se Engenheiro Júnior')).toBeInTheDocument();
+    expect(within(dialog).getByText('01/12 – 31/12/26')).toBeInTheDocument();
+
     const warningBanner = within(dialog).getByRole('status');
     expect(warningBanner).toHaveTextContent(
       /saem do período definido para a meta/i,
@@ -304,17 +321,25 @@ describe('GoalDetailSheet (S5A)', () => {
     );
 
     const sheet = await screen.findByRole('dialog');
+    expect(sheet.className).toContain('sm:max-w-lg');
     expect(within(sheet).getByText('Carreira')).toBeInTheDocument();
     expect(within(sheet).getByText('Tornar-se Engenheiro Júnior')).toBeInTheDocument();
-    expect(within(sheet).getByText('1/3 marcos')).toBeInTheDocument();
-    // Goal habits shown visually without checkboxes
+    expect(within(sheet).getByText(/1\/3 marcos/i)).toBeInTheDocument();
+    // P1-14: Goal view aggregates ALL linked habits (direct + milestone habits) with recurrence
+    expect(within(sheet).getByText('Hábitos ligados (2)')).toBeInTheDocument();
     expect(within(sheet).getByText('Ler 10 páginas')).toBeInTheDocument();
+    expect(within(sheet).getByText('Estudar SQL')).toBeInTheDocument();
     expect(within(sheet).queryByRole('checkbox')).not.toBeInTheDocument();
+
+    // P1-14: Goal progress bar colors segments by milestone status
+    const goalProgressBar = within(sheet).getByRole('progressbar', { name: /Progresso dos marcos/i });
+    expect(goalProgressBar.firstElementChild?.className).toContain('bg-primary');
 
     // Navigate into milestone
     await userEvent.click(within(sheet).getByRole('button', { name: /01 Fundamentos/i }));
     expect(within(sheet).getByRole('button', { name: 'Tornar-se Engenheiro Júnior' })).toBeInTheDocument();
-    expect(within(sheet).getByText('1/2 tarefas')).toBeInTheDocument();
+    expect(within(sheet).getByText('Marco · Carreira')).toBeInTheDocument();
+    expect(within(sheet).getByText(/1\/2 tarefas/i)).toBeInTheDocument();
     expect(within(sheet).getByText('Estudar SQL')).toBeInTheDocument();
 
     // Toggle milestone task checkbox
@@ -326,7 +351,7 @@ describe('GoalDetailSheet (S5A)', () => {
 
     // Return to Goal via breadcrumb
     await userEvent.click(within(sheet).getByRole('button', { name: 'Tornar-se Engenheiro Júnior' }));
-    expect(within(sheet).getByText('1/3 marcos')).toBeInTheDocument();
+    expect(within(sheet).getByText(/1\/3 marcos/i)).toBeInTheDocument();
 
     // Open in Checklist closes Sheet and navigates to /goals?view=checklist&goal=10
     await userEvent.click(within(sheet).getByRole('button', { name: 'Abrir no Checklist' }));
@@ -334,7 +359,7 @@ describe('GoalDetailSheet (S5A)', () => {
     expect(screen.getByTestId('location-probe')).toHaveTextContent('/goals?view=checklist&goal=10');
   });
 
-  it('usa tokens semânticos now e negative (sem bg-destructive nem *-warning) para atraso e marco fora do período', async () => {
+  it('usa tokens semânticos now e negative (sem bg-destructive nem *-warning) para atraso, marco fora do período e aviso D6', async () => {
     const overdueMilestone = makeMilestone({
       id: 109,
       dueDate: '2026-12-01',
@@ -342,10 +367,11 @@ describe('GoalDetailSheet (S5A)', () => {
     });
     const goal = makeGoal({
       dueDate: '2026-12-02',
+      status: 'CONCLUDED',
       milestones: [overdueMilestone],
     });
 
-    renderWork(
+    const msRender = renderWork(
       <GoalDetailSheet
         goal={goal}
         initialMilestoneId={109}
@@ -361,7 +387,7 @@ describe('GoalDetailSheet (S5A)', () => {
     );
 
     const sheet = await screen.findByRole('dialog');
-    const overdueBadge = within(sheet).getByText('Atrasado há 5 dias');
+    const overdueBadge = within(sheet).getByText('Atrasada');
     expect(overdueBadge.className).toContain('border-negative/50');
     expect(overdueBadge.className).toContain('text-negative');
     expect(overdueBadge.className).not.toContain('bg-destructive');
@@ -371,6 +397,27 @@ describe('GoalDetailSheet (S5A)', () => {
     expect(outOfRangeBanner.className).toContain('border-now/50');
     expect(outOfRangeBanner.className).toContain('bg-now/10');
     expect(outOfRangeBanner.innerHTML).not.toContain('warning');
+    msRender.unmount();
+
+    // D6 banner when goal is CONCLUDED with open milestones
+    renderWork(
+      <GoalDetailSheet
+        goal={goal}
+        open
+        onOpenChange={vi.fn()}
+        onEditGoal={vi.fn()}
+        onDeleteGoal={vi.fn()}
+        onAddMilestone={vi.fn()}
+        onEditMilestone={vi.fn()}
+        onDeleteMilestone={vi.fn()}
+      />,
+      '/goals?view=summary',
+    );
+    const concludedSheet = await screen.findByRole('dialog');
+    const openItemsBanner = within(concludedSheet).getByRole('status');
+    expect(openItemsBanner).toHaveTextContent(/Há 1 marco aberto\. Nada foi concluído automaticamente\./i);
+    expect(openItemsBanner.className).toContain('border-now/50');
+    expect(openItemsBanner.className).toContain('bg-now/10');
   });
 });
 
@@ -389,7 +436,7 @@ describe('GoalsPage shell (/goals) (S5A)', () => {
         <LocationProbe />
         <GoalsPage />
       </>,
-      '/goals',
+      '/goals?view=checklist',
     );
 
     expect(await screen.findByText('Tornar-se Engenheiro Júnior')).toBeInTheDocument();

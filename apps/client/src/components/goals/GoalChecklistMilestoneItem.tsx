@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
-  CalendarDays,
-  Check,
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
+  CircleCheck,
+  CircleDot,
   Eye,
   MoreHorizontal,
   Pencil,
@@ -34,7 +33,12 @@ import {
   shouldShowConcludeMilestoneBanner,
   type MilestoneRailState,
 } from '@/lib/goal-checklist';
-import { formatGoalDeadline, formatGoalPeriod, OVERDUE_BADGE_CLASS } from '@/lib/goal-icons';
+import {
+  COMPACT_CHIP_CLASS,
+  formatGoalDeadline,
+  formatGoalPeriod,
+  OVERDUE_BADGE_CLASS,
+} from '@/lib/goal-icons';
 import type { ObjectiveStatus } from '@/lib/objectives';
 import { cn } from '@/lib/utils';
 import type { MilestoneTaskView, MilestoneTreeNode } from '@/types/goals';
@@ -42,31 +46,21 @@ import { GoalChecklistHabitsStrip } from './GoalChecklistHabitsStrip';
 
 function StepperRailNode({ state, isLast }: { state: MilestoneRailState; isLast: boolean }) {
   return (
-    <div className="relative flex w-6 shrink-0 flex-col items-center pt-1.5">
+    <div className="relative flex w-5 shrink-0 flex-col items-center pt-2.5">
       <span
         data-rail-state={state}
         className={cn(
-          'relative z-10 flex size-5 items-center justify-center rounded-full border transition-colors',
-          state === 'concluded' && 'border-positive bg-positive text-primary-foreground',
-          state === 'overdue' && 'border-negative bg-negative/15',
-          state === 'in_progress' && 'border-primary bg-primary/15',
-          state === 'neutral' && 'border-border bg-card',
+          'relative z-10 flex size-5 shrink-0 items-center justify-center rounded-full transition-colors',
+          state === 'concluded' && 'bg-state-completed text-background',
+          state === 'overdue' && 'border-2 border-negative bg-card',
+          state === 'in_progress' && 'border-2 border-primary bg-primary/10',
+          state === 'neutral' && 'border-2 border-border bg-card',
         )}
       >
         <span className="sr-only">{milestoneRailStateLabel(state)}</span>
-        {state === 'concluded' ? (
-          <Check aria-hidden className="size-3 stroke-[2.5]" />
-        ) : (
-          <span
-            aria-hidden
-            className={cn(
-              'size-2 rounded-full',
-              state === 'overdue' && 'bg-negative',
-              state === 'in_progress' && 'bg-primary',
-              state === 'neutral' && 'bg-muted-foreground/50',
-            )}
-          />
-        )}
+        {state === 'concluded' && <CircleCheck aria-hidden className="size-3.5" />}
+        {state === 'overdue' && <span aria-hidden className="size-1.5 rounded-full bg-negative" />}
+        {state === 'in_progress' && <span aria-hidden className="size-1.5 rounded-full bg-primary" />}
       </span>
       {!isLast && <span aria-hidden className="mt-1 w-px flex-1 bg-border" />}
     </div>
@@ -113,7 +107,7 @@ function InlineMilestoneTaskForm({
 
   return (
     <form noValidate className="space-y-1.5 pt-1" onSubmit={event => void handleSubmit(event)}>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
         <Field data-invalid={!!error || undefined} className="min-w-0 flex-1">
           <Input
             autoFocus
@@ -122,8 +116,8 @@ function InlineMilestoneTaskForm({
             disabled={pending || attempt.uncertain}
             aria-label={`Nova tarefa para ${milestoneTitle}`}
             aria-invalid={!!error || undefined}
-            placeholder="Título da nova tarefa…"
-            className="h-8 bg-card text-sm"
+            placeholder="Nova tarefa neste marco…"
+            className="h-7 max-w-xs bg-card text-xs"
             onChange={event => {
               setTitle(event.target.value);
               if (error) setError('');
@@ -136,10 +130,10 @@ function InlineMilestoneTaskForm({
             }}
           />
         </Field>
-        <Button type="submit" size="sm" className="h-8" disabled={pending}>
+        <Button type="submit" size="sm" className="h-7 px-2.5 text-xs" disabled={pending}>
           {pending ? 'Adicionando…' : attempt.uncertain ? 'Reenviar' : 'Adicionar'}
         </Button>
-        <Button type="button" variant="ghost" size="sm" className="h-8" disabled={pending} onClick={onCancel}>
+        <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" disabled={pending} onClick={onCancel}>
           Cancelar
         </Button>
       </div>
@@ -168,37 +162,51 @@ function MilestoneTasksSection({
   const [adding, setAdding] = useState(false);
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5">
       {milestone.tasks.length === 0 ? (
-        <p className="text-xs text-muted-foreground">Nenhuma tarefa vinculada a este marco.</p>
+        <p className="py-1 text-xs text-muted-foreground">Nenhuma tarefa vinculada a este marco.</p>
       ) : (
-        <ul className="space-y-1" aria-label={`Tarefas de ${milestone.title}`}>
+        <ul className="space-y-0.5" aria-label={`Tarefas de ${milestone.title}`}>
           {milestone.tasks.map(task => {
             const done = task.status === 'CONCLUDED';
+            const doing = task.status === 'ON_DOING';
             const cancelled = task.status === 'CANCELLED';
             const busy = busyTaskId === task.id;
             return (
               <li
                 key={task.id}
-                className="flex items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors hover:bg-card/80"
+                className="-mx-2 flex items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors hover:bg-accent/40"
               >
                 <Checkbox
-                  className="task-completion"
-                  checked={done}
+                  className="task-completion shrink-0"
+                  checked={done ? true : doing ? 'indeterminate' : false}
                   disabled={busy || cancelled}
                   aria-label={done ? `Reabrir tarefa ${task.title}` : `Concluir tarefa ${task.title}`}
                   onCheckedChange={() => onToggleTask(task)}
                 />
-                <span
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={busy || cancelled}
+                  onClick={() => onToggleTask(task)}
                   className={cn(
-                    'min-w-0 flex-1 break-words text-sm text-foreground',
+                    'h-auto min-w-0 flex-1 justify-start whitespace-normal break-words px-0 py-0 text-left text-sm font-normal text-foreground hover:bg-transparent max-md:min-h-0 max-md:min-w-0',
                     (done || cancelled) && 'text-muted-foreground line-through',
                   )}
                 >
                   {task.title}
-                </span>
+                </Button>
+                {doing && (
+                  <Badge
+                    variant="property"
+                    className={cn(COMPACT_CHIP_CLASS, 'border-now/40 text-foreground [&_svg]:!text-now')}
+                  >
+                    <CircleDot aria-hidden />
+                    Em andamento
+                  </Badge>
+                )}
                 {cancelled && (
-                  <Badge variant="outline" className="h-5 shrink-0 text-xs font-normal text-muted-foreground">
+                  <Badge variant="property" className={cn(COMPACT_CHIP_CLASS, 'text-muted-foreground')}>
                     Cancelada
                   </Badge>
                 )}
@@ -220,10 +228,10 @@ function MilestoneTasksSection({
           type="button"
           variant="ghost"
           size="sm"
-          className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+          className="h-7 gap-1 px-1.5 text-xs text-muted-foreground hover:text-foreground max-md:min-h-0 max-md:min-w-0"
           onClick={() => setAdding(true)}
         >
-          <Plus aria-hidden className="size-3.5" />
+          <Plus aria-hidden className="!size-3.5" />
           Adicionar tarefa
         </Button>
       )}
@@ -269,6 +277,7 @@ export function GoalChecklistMilestoneItem({
   const [open, setOpen] = useState(defaultOpen);
   const railState = milestoneRailState(milestone, today);
   const deadline = formatGoalDeadline(milestone.dueDate, milestone.status, today);
+  const overdue = Boolean(deadline?.overdue);
   const showConcludeBanner = shouldShowConcludeMilestoneBanner(milestone);
   const progressText = formatChecklistProgress(
     milestone.completedTasks,
@@ -280,67 +289,77 @@ export function GoalChecklistMilestoneItem({
     <li className="flex gap-3">
       <StepperRailNode state={railState} isLast={isLast} />
 
-      <div className={cn('min-w-0 flex-1', !isLast && 'pb-4')}>
+      <div className={cn('min-w-0 flex-1', !isLast && 'pb-3')}>
         <Collapsible open={open} onOpenChange={setOpen}>
-          <div className="flex flex-wrap items-center justify-between gap-2 py-0.5">
-            <div className="flex min-w-0 basis-full flex-1 flex-wrap items-center gap-1.5 sm:basis-60">
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1 py-1.5">
+            <div className="flex min-w-0 basis-full flex-1 items-center gap-1.5 sm:basis-60">
               <CollapsibleTrigger asChild>
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
-                  className="-ml-1.5 h-auto min-w-0 justify-start gap-1.5 px-1.5 py-1 text-left font-medium hover:bg-accent/50"
+                  size="icon"
+                  className="size-6 shrink-0 max-md:min-h-0 max-md:min-w-0"
                   aria-label={`${open ? 'Recolher' : 'Expandir'} marco ${milestone.title}`}
                 >
                   {open ? (
-                    <ChevronDown aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                    <ChevronDown aria-hidden className="!size-3.5 text-muted-foreground" />
                   ) : (
-                    <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                    <ChevronRight aria-hidden className="!size-3.5 text-muted-foreground" />
                   )}
-                  <span className="truncate text-sm font-medium text-foreground">{milestone.title}</span>
                 </Button>
               </CollapsibleTrigger>
 
-              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{progressText}</span>
-
-              {deadline && (
-                <Badge
-                  variant={deadline.overdue ? 'property' : 'secondary'}
-                  className={
-                    deadline.overdue
-                      ? cn(OVERDUE_BADGE_CLASS, 'shrink-0')
-                      : 'h-5 shrink-0 rounded-md px-1.5 text-xs font-normal'
-                  }
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => onOpenDetail(milestone)}
+                aria-label={`Abrir detalhes do marco ${milestone.title}`}
+                className="flex h-auto min-w-0 flex-1 flex-wrap items-baseline justify-start gap-x-2 whitespace-normal px-0.5 py-0.5 text-left font-normal hover:bg-transparent hover:underline max-md:min-h-0 max-md:min-w-0"
+              >
+                <span
+                  className={cn(
+                    'truncate text-sm font-medium text-foreground',
+                    milestone.status === 'CONCLUDED' && 'text-muted-foreground',
+                  )}
                 >
-                  {deadline.label}
-                </Badge>
-              )}
-
-              {milestone.outOfGoalRange && (
-                <Badge
-                  variant="outline"
-                  className="h-5 shrink-0 gap-1 rounded-md border-primary/40 bg-primary/10 px-1.5 text-xs font-normal text-foreground"
-                >
-                  <AlertTriangle aria-hidden className="size-3 shrink-0 text-primary" />
-                  Fora do período da meta
-                </Badge>
-              )}
+                  {milestone.title}
+                </span>
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                  {milestone.nonCancelledTasks > 0 ? progressText : 'sem tarefas'}
+                </span>
+              </Button>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 pl-7 sm:shrink-0 sm:pl-0">
+              {milestone.outOfGoalRange && (
+                <Badge
+                  variant="property"
+                  className={cn(COMPACT_CHIP_CLASS, 'border-now/50 text-foreground')}
+                >
+                  Fora do período
+                </Badge>
+              )}
+
               {(milestone.startDate || milestone.dueDate) && (
-                <span className="hidden items-center gap-1 text-xs text-muted-foreground md:inline-flex">
-                  <CalendarDays aria-hidden className="size-3 shrink-0" />
+                <span className="text-xs tabular-nums text-muted-foreground">
                   {formatGoalPeriod(milestone.startDate, milestone.dueDate, true)}
                 </span>
               )}
 
               <ObjectiveStatusPicker
+                density="compact"
                 label={`Status do marco ${milestone.title}`}
                 value={milestone.status}
                 disabled={busy}
                 onChange={next => onStatusChange(milestone, next)}
               />
+
+              {overdue && (
+                <Badge variant="property" className={OVERDUE_BADGE_CLASS}>
+                  <AlertTriangle aria-hidden />
+                  Atrasada
+                </Badge>
+              )}
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -348,7 +367,7 @@ export function GoalChecklistMilestoneItem({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="size-7"
+                    className="size-6 max-md:min-h-0 max-md:min-w-0"
                     disabled={busy}
                     aria-label={`Ações do marco ${milestone.title}`}
                   >
@@ -377,31 +396,10 @@ export function GoalChecklistMilestoneItem({
             </div>
           </div>
 
-          <CollapsibleContent className="mt-2">
-            <div className="space-y-3 rounded-lg border bg-muted/20 p-3">
+          <CollapsibleContent className="mt-1">
+            <div className="space-y-2 rounded-lg border bg-muted/20 px-3 py-2.5">
               {milestone.description && (
                 <p className="text-xs text-muted-foreground">{milestone.description}</p>
-              )}
-
-              {showConcludeBanner && (
-                <div
-                  role="status"
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-positive/40 bg-positive/10 px-3 py-2 text-xs text-foreground"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <CheckCircle2 aria-hidden className="size-4 shrink-0 text-positive" />
-                    Todas as tarefas deste marco foram concluídas. Deseja marcá-lo como concluído?
-                  </span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="h-7 text-xs"
-                    disabled={busy}
-                    onClick={() => onStatusChange(milestone, 'CONCLUDED')}
-                  >
-                    Concluir marco
-                  </Button>
-                </div>
               )}
 
               <MilestoneTasksSection
@@ -412,11 +410,32 @@ export function GoalChecklistMilestoneItem({
                 onCreateTask={onCreateTask}
               />
 
+              {showConcludeBanner && (
+                <div
+                  role="status"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-state-completed/40 bg-state-completed/10 px-3 py-2 text-xs text-foreground"
+                >
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    <CircleCheck aria-hidden className="size-3.5 shrink-0 text-state-completed" />
+                    Todas as {milestone.nonCancelledTasks} tarefas deste marco foram concluídas.
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="h-7 px-2.5 text-xs"
+                    disabled={busy}
+                    onClick={() => onStatusChange(milestone, 'CONCLUDED')}
+                  >
+                    Concluir marco
+                  </Button>
+                </div>
+              )}
+
               {milestone.habits.length > 0 && (
                 <GoalChecklistHabitsStrip
-                  title="Hábitos de apoio do marco"
+                  title="Hábitos de apoio"
                   habits={milestone.habits}
-                  className="border-t pt-3"
+                  className="border-t border-dashed pt-2"
                 />
               )}
             </div>

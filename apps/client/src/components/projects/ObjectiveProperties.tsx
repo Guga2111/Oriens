@@ -13,16 +13,16 @@ import { parseLocalDate } from '@/lib/date';
 import { productDate } from '@/lib/product-time';
 import { OBJECTIVE_STATUSES, type ObjectiveStatus } from '@/lib/objectives';
 import type { WorkObjective } from '@/types/work';
-import { PropertyButton, PropertySelect } from './PropertyControl';
+import { PropertyButton, PropertySelect, type PropertyDensity } from './PropertyControl';
 
 export function ObjectiveStatusIcon({ status }: { status: ObjectiveStatus }) {
   return status === 'PAUSED' ? <CirclePause aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : <StatusIcon status={status} className="size-4" />;
 }
 
-export function ObjectiveStatusPicker({ value, onChange, disabled, label = 'Status do objetivo' }: {
-  value: ObjectiveStatus; onChange: (value: ObjectiveStatus) => void; disabled?: boolean; label?: string;
+export function ObjectiveStatusPicker({ value, onChange, disabled, density = 'default', label = 'Status do objetivo' }: {
+  value: ObjectiveStatus; onChange: (value: ObjectiveStatus) => void; disabled?: boolean; density?: PropertyDensity; label?: string;
 }) {
-  return <PropertySelect label={label} value={value} disabled={disabled} onChange={onChange}
+  return <PropertySelect label={label} value={value} disabled={disabled} density={density} onChange={onChange}
     options={OBJECTIVE_STATUSES.map(status => ({ ...status, icon: <ObjectiveStatusIcon status={status.value} /> }))} />;
 }
 
