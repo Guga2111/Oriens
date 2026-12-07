@@ -20,6 +20,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.util.AopTestUtils;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.net.URI;
@@ -289,8 +290,13 @@ class SessionAuthPostgresTest {
         String idle = insertSession(now - 1000, now - 1);
         String overage = insertSession(now - Duration.ofDays(7).toMillis() - 1000, now + 60_000);
         String valid = insertSession(now - 1000, now + 60_000);
+        // The scheduled run (every 10 min, in this context too) or another instance may hold the lock for a minute:
+        // the proxy would then skip the call, so the cleanup itself runs on the target, lock held or not.
+        db.update("""
+            INSERT INTO shedlock (name, lock_until, locked_at, locked_by) VALUES ('web-session-cleanup', now() + interval '1 minute', now(), 'other')
+            ON CONFLICT (name) DO UPDATE SET lock_until = EXCLUDED.lock_until, locked_at = EXCLUDED.locked_at, locked_by = EXCLUDED.locked_by""");
 
-        sessions.cleanUp();
+        AopTestUtils.<WebSessions>getUltimateTargetObject(sessions).cleanUp();
 
         assertThat(db.queryForList("SELECT primary_id FROM spring_session WHERE primary_id IN (?, ?, ?)", String.class, idle, overage, valid))
             .containsExactly(valid);
