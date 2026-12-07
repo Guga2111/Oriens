@@ -401,4 +401,39 @@ class McpP2PostgresTest extends McpPostgresTest {
         denied(g,"get_board",fields("projectId",id(p.getId()),"startDate","2026-01-01","endDate","2027-01-02"),"INVALID_REQUEST");
         denied(g,"get_board",fields("projectId",id(p.getId()),"startDate","2026-13-01","endDate","2026-12-01"),"INVALID_REQUEST");
     }
+
+    @Test void taskMilestoneIdDoesNotLeakThroughClosedMcpTaskContracts() throws Exception {
+        // D14: milestoneId is REST-only and must never leak in MCP task outputs (additionalProperties: false).
+        Long goalId = db.queryForObject(
+            "insert into goals(user_id,title,status,position) values(?,'Meta MCP','ON_DOING',0) returning id",
+            Long.class, owner);
+        Long milestoneId = db.queryForObject(
+            "insert into goal_milestones(goal_id,user_id,title,status,position) values(?,?,'Marco MCP','ON_DOING',0) returning id",
+            Long.class, goalId, owner);
+        var p = project("Projeto MCP Marco");
+        Task linked = work.createTask(owner, new CreateTask("Tarefa com marco", null, p.getId(), current(p).getVersion(),
+            null, null, null, null, null, null, null, null, null, milestoneId));
+        assertThat(linked.getMilestoneId()).isEqualTo(milestoneId);
+
+        var g = grant(FULL, Set.of(p.getId()), true);
+        JsonNode got = success(g, "get_task", fields("taskId", id(linked.getId()))).path("data");
+        assertThat(got.has("milestoneId")).isFalse();
+        assertThat(got.toString()).doesNotContain("milestoneId");
+
+        JsonNode listed = success(g, "list_tasks", fields("projectId", id(p.getId()))).path("data").path("items").get(0);
+        assertThat(listed.has("milestoneId")).isFalse();
+        assertThat(listed.toString()).doesNotContain("milestoneId");
+
+        JsonNode boardTask = success(g, "get_board", fields("projectId", id(p.getId()))).path("data").path("tasks").path("items").get(0);
+        assertThat(boardTask.has("milestoneId")).isFalse();
+        assertThat(boardTask.toString()).doesNotContain("milestoneId");
+
+        JsonNode updated = success(g, "update_task", intent("taskId", id(linked.getId()),
+            "expectedVersion", linked.getVersion(), "expectedProjectVersion", current(p).getVersion(),
+            "title", "Tarefa com marco editada")).path("data").path("resource");
+        assertThat(updated.has("milestoneId")).isFalse();
+        assertThat(updated.toString()).doesNotContain("milestoneId");
+        // Updating via MCP must preserve the REST-side milestone link
+        assertThat(tasks.findById(linked.getId()).orElseThrow().getMilestoneId()).isEqualTo(milestoneId);
+    }
 }

@@ -56,4 +56,7 @@ public class PatchTask extends PatchFields {
     private Long beforeTaskId;
     public Long getBeforeTaskId() { return beforeTaskId; }
     public void setBeforeTaskId(Long value) { supplied("beforeTaskId"); beforeTaskId = value; }
+    private Long milestoneId;
+    public Long getMilestoneId() { return milestoneId; }
+    public void setMilestoneId(Long value) { supplied("milestoneId"); milestoneId = value; }
 }

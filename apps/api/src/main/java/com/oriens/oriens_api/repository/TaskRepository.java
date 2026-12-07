@@ -72,6 +72,9 @@ public interface TaskRepository extends JpaRepository<Task, Long>, org.springfra
     List<Task> findByUserIdAndProjectIdOrderByPositionAscIdAsc(Long owner, Long projectId);
     List<Task> findByProjectIdAndColumnIdOrderByPositionAscIdAsc(Long projectId, Long columnId);
     List<Task> findByObjectiveId(Long objectiveId);
+    List<Task> findByUserIdAndMilestoneIdIsNotNullOrderByIdAsc(Long userId);
+    List<Task> findByUserIdAndMilestoneId(Long userId, Long milestoneId);
+    List<Task> findByUserIdAndMilestoneIdIn(Long userId, java.util.Collection<Long> milestoneIds);
 
     List<Task> findByUserAndDueDate(User user, LocalDate dueDate);
     List<Task> findByUserAndDueDateBetweenOrderByDueDateAscStartTimeAsc(User user, LocalDate startDate, LocalDate endDate);

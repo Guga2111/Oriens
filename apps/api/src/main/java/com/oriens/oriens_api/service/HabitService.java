@@ -19,7 +19,8 @@ import java.util.stream.*;
 public class HabitService {
     private final JdbcTemplate db;
     private final Clock clock;
-    private record Row(Long id,String name,LocalDate createdOn,LocalDate start,LocalDate end,LocalDate archived,long version) {}
+    private record Row(Long id,String name,LocalDate createdOn,LocalDate start,LocalDate end,LocalDate archived,long version,
+                       Long goalId,String goalTitle,Long milestoneId,String milestoneTitle) {}
     private static final int MAX_OCCURRENCE_DAYS = 31;
     private LocalDate today() {return LocalDate.now(clock.withZone(ProductClockConfiguration.ZONE));}
     private void lock(Long owner) {
@@ -27,9 +28,38 @@ public class HabitService {
         db.queryForObject("select id from users where id=? for no key update",Long.class,owner);
     }
     private Row owned(Long owner,Long id) {
-        return db.query("select id,name,created_on,start_date,end_date,archived_on,version from habits where user_id=? and id=?",(r,i)->
-            new Row(r.getLong(1),r.getString(2),r.getObject(3,LocalDate.class),r.getObject(4,LocalDate.class),r.getObject(5,LocalDate.class),r.getObject(6,LocalDate.class),r.getLong(7)),owner,id)
+        return db.query(
+            "select h.id,h.name,h.created_on,h.start_date,h.end_date,h.archived_on,h.version,h.goal_id,g.title,h.milestone_id,m.title " +
+            "from habits h " +
+            "left join goals g on g.id=h.goal_id and g.user_id=h.user_id " +
+            "left join goal_milestones m on m.id=h.milestone_id and m.user_id=h.user_id " +
+            "where h.user_id=? and h.id=?",
+            (r,i)->rowFrom(r),owner,id)
             .stream().findFirst().orElseThrow(()->fail("NOT_FOUND","habit","Hábito não encontrado."));
+    }
+    private static Row rowFrom(java.sql.ResultSet r) throws java.sql.SQLException {
+        return new Row(r.getLong(1),r.getString(2),r.getObject(3,LocalDate.class),r.getObject(4,LocalDate.class),
+            r.getObject(5,LocalDate.class),r.getObject(6,LocalDate.class),r.getLong(7),
+            r.getObject(8,Long.class),r.getString(9),r.getObject(10,Long.class),r.getString(11));
+    }
+    private static GoalRef goalRef(Row h) {return h.goalId==null?null:new GoalRef(h.goalId,h.goalTitle);}
+    private static MilestoneRef milestoneRef(Row h) {return h.milestoneId==null?null:new MilestoneRef(h.milestoneId,h.milestoneTitle);}
+    private void validateGoalAndMilestone(Long owner,Long goalId,Long milestoneId) {
+        if(milestoneId!=null && goalId==null) {
+            throw fail("INVALID_REQUEST","goalId","Informe a meta ao vincular um marco.");
+        }
+        if(goalId!=null) {
+            Long count=db.queryForObject("select count(*) from goals where user_id=? and id=?",Long.class,owner,goalId);
+            if(count==null || count==0) throw fail("NOT_FOUND","goalId","Meta não encontrada.");
+        }
+        if(milestoneId!=null) {
+            List<Long> milestoneGoals=db.query("select goal_id from goal_milestones where user_id=? and id=?",
+                (r,i)->r.getLong(1),owner,milestoneId);
+            if(milestoneGoals.isEmpty()) throw fail("NOT_FOUND","milestoneId","Marco não encontrado.");
+            if(!goalId.equals(milestoneGoals.get(0))) {
+                throw fail("INVALID_REQUEST","milestoneId","O marco selecionado não pertence à meta informada.");
+            }
+        }
     }
     public boolean exists(Long owner,Long id) {return db.queryForObject("select count(*) from habits where user_id=? and id=?",Long.class,owner,id)>0;}
     private void version(Row h,Long v) {
@@ -58,7 +88,9 @@ public class HabitService {
         lock(owner);String name=name(input.name());int days=mask(input.weekdays(),input.weeklyTarget());
         if(input.startDate()==null || input.startDate().isBefore(today()) || (input.endDate()!=null && input.endDate().isBefore(input.startDate())))
             throw fail("INVALID_REQUEST","startDate","O hábito deve começar hoje ou no futuro; o fim não pode anteceder o início.");
-        Long id=db.queryForObject("insert into habits(user_id,name,created_on,start_date,end_date) values(?,?,?,?,?) returning id",Long.class,owner,name,today(),input.startDate(),input.endDate());
+        validateGoalAndMilestone(owner,input.goalId(),input.milestoneId());
+        Long id=db.queryForObject("insert into habits(user_id,name,created_on,start_date,end_date,goal_id,milestone_id) values(?,?,?,?,?,?,?) returning id",
+            Long.class,owner,name,today(),input.startDate(),input.endDate(),input.goalId(),input.milestoneId());
         db.update("insert into habit_schedules(habit_id,user_id,start_date,weekdays,weekly_target,start_time) values(?,?,?,?,?,?)",id,owner,input.startDate(),days,input.weeklyTarget(),input.startTime());
         return current(owner,id);
     }
@@ -66,12 +98,13 @@ public class HabitService {
         lock(owner);Row h=owned(owner,id);version(h,input.version());
         if(h.archived!=null)throw fail("INVALID_REQUEST","habit","Hábitos arquivados preservam seu histórico.");
         int days=mask(input.weekdays(),input.weeklyTarget());String name=name(input.name());
+        validateGoalAndMilestone(owner,input.goalId(),input.milestoneId());
         LocalDate effective=today().plusDays(1).isAfter(h.start)?today().plusDays(1):h.start;
         // Replace only a not-yet-effective revision. Past definitions remain unchanged.
         db.update("delete from habit_schedules where habit_id=? and user_id=? and start_date>=?",id,owner,effective);
         db.update("update habit_schedules set end_date=? where habit_id=? and user_id=? and (end_date is null or end_date>=?)",effective.minusDays(1),id,owner,effective);
         db.update("insert into habit_schedules(habit_id,user_id,start_date,weekdays,weekly_target,start_time) values(?,?,?,?,?,?)",id,owner,effective,days,input.weeklyTarget(),input.startTime());
-        db.update("update habits set name=?,version=version+1 where user_id=? and id=?",name,owner,id);
+        db.update("update habits set name=?,goal_id=?,milestone_id=?,version=version+1 where user_id=? and id=?",name,input.goalId(),input.milestoneId(),owner,id);
         return current(owner,id);
     }
     public Habit execute(Long owner,Long id,LocalDate date,Execution input) {
@@ -154,7 +187,8 @@ public class HabitService {
         long previousCompleted=prevState.equals("DONE")?1:0;
         long previousExpected=HabitCalendar.EXPECTED.contains(prevState)?1:0;
         return new Habit(h.id,h.name,h.createdOn,h.start,h.end,h.archived,h.version,activeStartTime(ss,now),ss,ps,
-            List.of(new Day(now,todayState)),completed,expected,previousCompleted,previousExpected,streak.current(),streak.longest());
+            List.of(new Day(now,todayState)),completed,expected,previousCompleted,previousExpected,streak.current(),streak.longest(),
+            goalRef(h),milestoneRef(h));
     }
     private HabitCalendar singleCalendar(Long owner,Row h,LocalDate start,LocalDate end,LocalDate now) {
         List<Schedule> ss=loadHabitSchedules(owner,h.id);
@@ -188,7 +222,8 @@ public class HabitService {
         for(int i=0;i<rows.size();i++) {
             Row h=rows.get(i);
             calendars.get(i).occurrence(day).ifPresent(occ->
-                result.add(new Occurrence(h.id,h.name,day,occ.state(),occ.startTime(),occ.weeklyTarget(),occ.weekDone(),h.version)));
+                result.add(new Occurrence(h.id,h.name,day,occ.state(),occ.startTime(),occ.weeklyTarget(),occ.weekDone(),h.version,
+                    goalRef(h),milestoneRef(h))));
         }
     }
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
@@ -213,7 +248,7 @@ public class HabitService {
                 if(!d.isBefore(start)) {days.add(new Day(d,state));if(done)completed++;if(planned)expected++;}
                 else {if(done)previousCompleted++;if(planned)previousExpected++;}
             }
-            values.add(new Habit(h.id,h.name,h.createdOn,h.start,h.end,h.archived,h.version,activeStartTime(ss,end),ss,ps,days,completed,expected,previousCompleted,previousExpected,streak.current(),streak.longest()));
+            values.add(new Habit(h.id,h.name,h.createdOn,h.start,h.end,h.archived,h.version,activeStartTime(ss,end),ss,ps,days,completed,expected,previousCompleted,previousExpected,streak.current(),streak.longest(),goalRef(h),milestoneRef(h)));
         }
         LocalDate coverage=db.queryForObject("select greatest(c.started_on,u.statistics_started_on) from statistics_coverage c cross join users u where c.id=1 and u.id=?",LocalDate.class,owner);
         return new Summary(p,coverage,values,counts(start,end,totals),counts(p.previousStartDate(),p.previousEndDate(),totals),
@@ -221,8 +256,13 @@ public class HabitService {
             values.stream().mapToLong(Habit::previousCompleted).sum(),values.stream().mapToLong(Habit::previousExpected).sum());
     }
     private List<Row> loadHabits(Long owner) {
-        return db.query("select id,name,created_on,start_date,end_date,archived_on,version from habits where user_id=? order by archived_on nulls first,lower(name),id",(r,i)->
-            new Row(r.getLong(1),r.getString(2),r.getObject(3,LocalDate.class),r.getObject(4,LocalDate.class),r.getObject(5,LocalDate.class),r.getObject(6,LocalDate.class),r.getLong(7)),owner);
+        return db.query(
+            "select h.id,h.name,h.created_on,h.start_date,h.end_date,h.archived_on,h.version,h.goal_id,g.title,h.milestone_id,m.title " +
+            "from habits h " +
+            "left join goals g on g.id=h.goal_id and g.user_id=h.user_id " +
+            "left join goal_milestones m on m.id=h.milestone_id and m.user_id=h.user_id " +
+            "where h.user_id=? order by h.archived_on nulls first,lower(h.name),h.id",
+            (r,i)->rowFrom(r),owner);
     }
     private Map<Long,List<Schedule>> loadSchedules(Long owner) {
         Map<Long,List<Schedule>> schedules=new HashMap<>();

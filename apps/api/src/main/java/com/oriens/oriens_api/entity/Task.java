@@ -71,6 +71,8 @@ public class Task {
     private Long projectId;
     private Long objectiveId;
     private Long columnId;
+    @Column(name = "milestone_id")
+    private Long milestoneId;
     private Integer position;
 
     @Embedded

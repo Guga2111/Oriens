@@ -35,6 +35,7 @@ class ControllerContractTest {
 
     /** Untyped on purpose: on an idempotent replay the creation body is the stored JSON, not a view. */
     private static final Set<String> UNTYPED = Set.of(
+        "GoalController#create", "GoalController#createMilestone",
         "HabitController#create", "InvestmentController#create", "InvestmentController#patch",
         "InvestmentController#addValuation", "InvestmentController#replaceValuation",
         "InvestmentController#addMovement", "InvestmentController#replaceMovement",

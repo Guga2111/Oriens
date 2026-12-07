@@ -27,12 +27,20 @@ public final class WorkCommands {
     public record CreateTask(String title, String description, Long projectId, Long projectVersion,
                              Long objectiveId, Long columnId, LocalDate plannedDate, LocalTime startTime,
                              LocalDate dueDate, Priority priority, Location location, List<Long> labelIds,
-                             @JsonInclude(JsonInclude.Include.NON_NULL) TaskDescriptionDocument descriptionDoc) {
+                             @JsonInclude(JsonInclude.Include.NON_NULL) TaskDescriptionDocument descriptionDoc,
+                             @JsonInclude(JsonInclude.Include.NON_NULL) Long milestoneId) {
         public CreateTask(String title, String description, Long projectId, Long projectVersion,
                           Long objectiveId, Long columnId, LocalDate plannedDate, LocalTime startTime,
                           LocalDate dueDate, Priority priority, Location location, List<Long> labelIds) {
             this(title, description, projectId, projectVersion, objectiveId, columnId, plannedDate, startTime,
-                dueDate, priority, location, labelIds, null);
+                dueDate, priority, location, labelIds, null, null);
+        }
+        public CreateTask(String title, String description, Long projectId, Long projectVersion,
+                          Long objectiveId, Long columnId, LocalDate plannedDate, LocalTime startTime,
+                          LocalDate dueDate, Priority priority, Location location, List<Long> labelIds,
+                          TaskDescriptionDocument descriptionDoc) {
+            this(title, description, projectId, projectVersion, objectiveId, columnId, plannedDate, startTime,
+                dueDate, priority, location, labelIds, descriptionDoc, null);
         }
     }
 }
