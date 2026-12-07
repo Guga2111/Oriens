@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.0](https://github.com/Guga2111/Oriens/compare/v1.2.1...v1.3.0) (2026-12-07)
+
+
+### Features
+
+* **habits:** add unarchive and delete endpoints ([#160](https://github.com/Guga2111/Oriens/issues/160)) ([d5ff35a](https://github.com/Guga2111/Oriens/commit/d5ff35ab3c90df68c162eaf031667bdc5f28245a))
+* **habits:** add unarchive and delete UI actions ([#162](https://github.com/Guga2111/Oriens/issues/162)) ([2fd4029](https://github.com/Guga2111/Oriens/commit/2fd40296e48bbeb9d87a60468989a2ff4b4f2b4b))
+
 ## [1.2.1](https://github.com/Guga2111/Oriens/compare/v1.2.0...v1.2.1) (2026-12-07)
 
 
