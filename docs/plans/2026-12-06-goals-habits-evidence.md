@@ -86,3 +86,59 @@ Registro cumulativo de validação das fatias definidas na
 - **Ambiente local Node 26:** a execução local da suíte Vitest utilizou `NODE_OPTIONS=--no-experimental-webstorage` para evitar conflito com `jsdom` em Node `v26.3.0` (o CI usa Node 22).
 - **Playwright / regressão visual:** não foram executados testes E2E em navegador nem capturas visuais de desktop/celular nos dois temas nesta rodada; a verificação visual e E2E permanece registrada como lacuna para validação com a API local ativa.
 - **Fora do escopo S2 (mantido para S3+):** página `/habits` (S3) e Metas/Marcos (V20, S4–S7).
+
+## S3 — Página Hábitos (`/habits`), retomar pausa, streak atual/maior e tour guiado
+
+- **Escopo entregue (sem alteração de schema):**
+  - Backend:
+    - Encerramento/retomada de pausa via `DELETE /habits/user/{userId}/{id}/pauses/{startDate}` em
+      [`HabitController`](../../apps/api/src/main/java/com/oriens/oriens_api/controller/HabitController.java) e
+      [`HabitService`](../../apps/api/src/main/java/com/oriens/oriens_api/service/HabitService.java)
+      com posse via `WorkOwner.matching` (404 para recurso alheio ou inexistente), lock `FOR NO KEY UPDATE` no dono e
+      controle otimista via header `If-Match` (`WorkHttp.version`, retornando `ETag` atualizado): pausa iniciada hoje ou
+      no futuro é removida; pausa iniciada no passado ainda ativa tem `end_date` encerrado em ontem sem reescrever o passado;
+      pausa já encerrada e hábito arquivado retornam 400.
+    - Cálculo puro de `currentStreak` e `longestStreak` em
+      [`HabitCalendar`](../../apps/api/src/main/java/com/oriens/oriens_api/service/HabitCalendar.java)
+      com varredura linear sobre todo o histórico (dias fixos consecutivos ignorando `OFF`/`PAUSED`/`OPTIONAL` e `PENDING` de hoje;
+      meta semanal em semanas ISO consecutivas cumprindo a quota proporcional, sem quebrar na semana aberta alcançável ou em
+      semanas integralmente pausadas), exposto em [`HabitViews`](../../apps/api/src/main/java/com/oriens/oriens_api/entity/dto/statistics/HabitViews.java)
+      e carregado em lote único no `HabitService.summary` e `HabitService.current`.
+  - Contratos: [`openapi.json`](../contracts/openapi.json) regerado por `OpenApiContractTest` e
+    [`schema.gen.ts`](../../apps/client/src/api/schema.gen.ts) regerado por `npm run api:types`.
+  - Cliente:
+    - Navegação e rotas: item **Hábitos** (`/habits`) adicionado ao contexto Trabalho em
+      [`app-contexts.ts`](../../apps/client/src/components/layout/app-contexts.ts), breadcrumb em
+      [`AppHeader.tsx`](../../apps/client/src/components/common/AppHeader.tsx), rota em
+      [`App.tsx`](../../apps/client/src/App.tsx), link "Gerenciar hábitos" em
+      [`StatisticsPage.tsx`](../../apps/client/src/pages/StatisticsPage.tsx) apontando para `/habits` e ação "Abrir hábito"
+      em [`HabitOccurrenceRow.tsx`](../../apps/client/src/components/dashboard/HabitOccurrenceRow.tsx) navegando para
+      `/habits?habit={id}`.
+    - Página [`HabitsPage.tsx`](../../apps/client/src/pages/HabitsPage.tsx) na direção visual aprovada
+      **C · Agrupado por propósito** (seção **Hábitos independentes** em grade de 2 colunas no desktop, pronta para
+      receber hábitos ligados a metas em S4/S5A), com filtro **Ativos / Pausados / Arquivados**, botão `?` para reabrir o
+      [`GuidedTour.tsx`](../../apps/client/src/components/habits/GuidedTour.tsx) (sem dependência externa, persistido em
+      `localStorage`), cards em [`HabitCard.tsx`](../../apps/client/src/components/habits/HabitCard.tsx) com chips compactos
+      (`h-6 text-xs`), barra de consistência de 4 semanas, faixa interativa de 14 dias para registro retroativo, sequência
+      atual/maior e ações de editar, pausar, **retomar** e arquivar, além do editor modular em
+      [`HabitEditorDialog.tsx`](../../apps/client/src/components/habits/HabitEditorDialog.tsx) e helpers em
+      [`lib/habits.ts`](../../apps/client/src/lib/habits.ts).
+
+### Comandos executados e resultados (S3)
+
+| Área | Comando | Resultado |
+| --- | --- | --- |
+| API (unitário e contratos) | `cd apps/api && JAVA_HOME=/opt/homebrew/opt/openjdk@25 ./mvnw -B test -Dtest=HabitCalendarTest,CyclomaticComplexityTest,ControllerContractTest` | 18 testes executados, 0 falhas |
+| API (PostgreSQL dedicado) | `JAVA_HOME=/opt/homebrew/opt/openjdk@25 scripts/postgres-tests.sh HabitOccurrencesPostgresTest StatisticsPostgresTest OpenApiContractTest` | `HabitOccurrencesPostgresTest` (8/8) e `StatisticsPostgresTest` (12/12, 1 ignorado opt-in) passaram; `OpenApiContractTest` regerou `docs/contracts/openapi.json` e passou na suíte completa |
+| API (suíte completa) | `cd apps/api && JAVA_HOME=/opt/homebrew/opt/openjdk@25 ./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` | 300 testes executados, 0 falhas, 0 erros, 5 ignorados (provas opt-in) |
+| Cliente (tipos OpenAPI) | `cd apps/client && npm run api:types` | OK (`src/api/schema.gen.ts` atualizado) |
+| Cliente (lint + tsc) | `cd apps/client && npm run lint` | 0 erros (18 avisos pré-existentes fora dos arquivos alterados) |
+| Cliente (Vitest) | `cd apps/client && NODE_OPTIONS=--no-experimental-webstorage npm test` | 64 arquivos de teste, 480 testes passaram, 0 falhas (inclui 6 testes novos em `habits-page.test.tsx`) |
+| Cliente (build) | `cd apps/client && npm run build` | OK (`vite build` concluído) |
+| Documentação | `python3 -B scripts/check-docs-links.py` e `python3 -B -m unittest discover -s scripts/tests -p 'test_check_docs_links.py' -v` | OK |
+
+### Lacunas e observações da S3
+
+- **Ambiente local Node 26:** a execução local da suíte Vitest utilizou `NODE_OPTIONS=--no-experimental-webstorage` para evitar conflito com `jsdom` em Node `v26.3.0` (o CI usa Node 22).
+- **Playwright / regressão visual:** não foram executados testes E2E em navegador nem capturas visuais de desktop/celular nos dois temas nesta rodada; a verificação visual e E2E permanece registrada como lacuna para conferência com a API local ativa.
+- **Fora do escopo S3 (mantido para S4+):** tabelas e vínculo de Metas/Marcos (S4–S7).

@@ -27,6 +27,127 @@ record HabitCalendar(LocalDate from, LocalDate until, List<Schedule> schedules, 
     static final Set<String> EXECUTABLE = Set.of("DONE", "PENDING", "MISSED", "OPTIONAL");
 
     record DayOccurrence(String state, LocalTime startTime, Integer weeklyTarget, Integer weekDone) {}
+    record Streak(int current, int longest) {}
+
+    /**
+     * Computes current and longest streak over the habit's history up to {@code min(today, until)}.
+     *
+     * <p>Fixed-weekday habits count consecutive scheduled {@code DONE} occurrences ({@code OFF},
+     * {@code PAUSED}, {@code OPTIONAL} and today's {@code PENDING} neither add nor break).
+     * Weekly-target habits count consecutive ISO weeks meeting their (prorated) quota; the current
+     * open week counts once met and does not break while still reachable; fully paused or quota-free
+     * weeks neither add nor break.
+     */
+    Streak streak() {
+        LocalDate end = until != null && until.isBefore(today) ? until : today;
+        if (from.isAfter(end) || schedules.isEmpty()) return new Streak(0, 0);
+        Schedule latest = schedule(end);
+        if (latest == null) latest = schedules.get(schedules.size() - 1);
+        return latest.weeklyTarget() != null ? weeklyStreak(end) : fixedStreak(end);
+    }
+
+    private Streak fixedStreak(LocalDate end) {
+        List<Schedule> sortedSchedules = sortedSchedules();
+        List<Pause> sortedPauses = sortedPauses();
+        int sIdx = 0;
+        int pIdx = 0;
+        int run = 0;
+        int longest = 0;
+        for (LocalDate d = from; !d.isAfter(end); d = d.plusDays(1)) {
+            pIdx = advancePauseIndex(sortedPauses, pIdx, d);
+            if (isPausedAt(sortedPauses, pIdx, d)) continue;
+            sIdx = advanceScheduleIndex(sortedSchedules, sIdx, d);
+            Schedule s = scheduleAt(sortedSchedules, sIdx, d);
+            if (s == null) continue;
+            int step = fixedDayDelta(d, s);
+            if (step > 0) {
+                run++;
+                if (run > longest) longest = run;
+            } else if (step < 0) {
+                run = 0;
+            }
+        }
+        return new Streak(run, longest);
+    }
+
+    private int fixedDayDelta(LocalDate day, Schedule schedule) {
+        if (schedule.weeklyTarget() == null) {
+            if (!schedule.weekdays().contains(day.getDayOfWeek().getValue())) return 0;
+            if (executions.contains(day)) return 1;
+            return day.equals(today) ? 0 : -1;
+        }
+        String dayState = state(day);
+        if (dayState.equals("DONE")) return 1;
+        return dayState.equals("MISSED") ? -1 : 0;
+    }
+
+    private Streak weeklyStreak(LocalDate end) {
+        LocalDate firstMonday = from.with(DayOfWeek.MONDAY);
+        LocalDate lastMonday = end.with(DayOfWeek.MONDAY);
+        int run = 0;
+        int longest = 0;
+        for (LocalDate monday = firstMonday; !monday.isAfter(lastMonday); monday = monday.plusWeeks(1)) {
+            int outcome = evaluateFlexibleWeek(monday);
+            if (outcome > 0) {
+                run++;
+                if (run > longest) longest = run;
+            } else if (outcome < 0) {
+                run = 0;
+            }
+        }
+        return new Streak(run, longest);
+    }
+
+    private int evaluateFlexibleWeek(LocalDate monday) {
+        List<LocalDate> week = new ArrayList<>(7);
+        for (int i = 0; i < 7; i++) {
+            LocalDate day = monday.plusDays(i);
+            if (flexible(day)) week.add(day);
+        }
+        if (week.isEmpty()) return 0;
+        int rawTarget = schedule(week.get(week.size() - 1)).weeklyTarget();
+        int target = (rawTarget * week.size() + 6) / 7;
+        int done = 0;
+        int remainingOpen = 0;
+        for (LocalDate day : week) {
+            if (executions.contains(day)) done++;
+            else if (!day.isBefore(today)) remainingOpen++;
+        }
+        if (done >= target) return 1;
+        return done + remainingOpen < target ? -1 : 0;
+    }
+
+    private List<Schedule> sortedSchedules() {
+        if (schedules.size() <= 1) return schedules;
+        List<Schedule> copy = new ArrayList<>(schedules);
+        copy.sort(Comparator.comparing(Schedule::startDate));
+        return copy;
+    }
+
+    private List<Pause> sortedPauses() {
+        if (pauses.size() <= 1) return pauses;
+        List<Pause> copy = new ArrayList<>(pauses);
+        copy.sort(Comparator.comparing(Pause::startDate));
+        return copy;
+    }
+
+    private static int advancePauseIndex(List<Pause> sorted, int idx, LocalDate day) {
+        while (idx < sorted.size() && sorted.get(idx).endDate().isBefore(day)) idx++;
+        return idx;
+    }
+
+    private static boolean isPausedAt(List<Pause> sorted, int idx, LocalDate day) {
+        return idx < sorted.size() && !day.isBefore(sorted.get(idx).startDate());
+    }
+
+    private static int advanceScheduleIndex(List<Schedule> sorted, int idx, LocalDate day) {
+        while (idx < sorted.size() && sorted.get(idx).endDate() != null && sorted.get(idx).endDate().isBefore(day)) idx++;
+        return idx;
+    }
+
+    private static Schedule scheduleAt(List<Schedule> sorted, int idx, LocalDate day) {
+        return idx < sorted.size() && !day.isBefore(sorted.get(idx).startDate()) ? sorted.get(idx) : null;
+    }
 
     String state(LocalDate day) {
         if (!inForce(day)) return "OUTSIDE";

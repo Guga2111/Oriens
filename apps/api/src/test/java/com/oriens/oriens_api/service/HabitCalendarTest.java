@@ -143,4 +143,111 @@ class HabitCalendarTest {
         assertThat(calendar.occurrence(d("2026-11-11"))).contains(new HabitCalendar.DayOccurrence("PENDING", t("07:00:00"), null, null));
         assertThat(calendar.occurrence(d("2026-11-12"))).contains(new HabitCalendar.DayOccurrence("UPCOMING", t("19:30:00"), null, null));
     }
+
+    @Test void fixedStreakIgnoresOffPausedAndTodayPendingAndTracksLongestAcrossMisses() {
+        // Mon (1), Wed (3), Fri (5).
+        // Week 1 (2026-11-02): Mon DONE, Wed DONE, Fri DONE -> run 3, longest 3
+        // Week 2 (2026-11-09): Mon MISSED -> run 0; Wed PAUSED -> run 0; Fri DONE -> run 1
+        // Week 3 (2026-11-16): Mon DONE -> run 2; Wed PENDING (today) -> run stays 2
+        var calendar = new HabitCalendar(
+            d("2026-11-02"),
+            null,
+            List.of(fixed(List.of(1, 3, 5), "2026-11-02", null)),
+            List.of(new Pause(d("2026-11-11"), d("2026-11-11"))),
+            done("2026-11-02", "2026-11-04", "2026-11-06", "2026-11-13", "2026-11-16"),
+            d("2026-11-18")
+        );
+        assertThat(calendar.streak()).isEqualTo(new HabitCalendar.Streak(2, 3));
+
+        // Marking today (2026-11-18) DONE increments currentStreak to 3
+        var afterToday = new HabitCalendar(
+            d("2026-11-02"),
+            null,
+            List.of(fixed(List.of(1, 3, 5), "2026-11-02", null)),
+            List.of(new Pause(d("2026-11-11"), d("2026-11-11"))),
+            done("2026-11-02", "2026-11-04", "2026-11-06", "2026-11-13", "2026-11-16", "2026-11-18"),
+            d("2026-11-18")
+        );
+        assertThat(afterToday.streak()).isEqualTo(new HabitCalendar.Streak(3, 3));
+    }
+
+    @Test void weeklyStreakCountsConsecutiveMetWeeksHandlesOpenShortenedAndPausedWeeks() {
+        // 3x/week starting Wed 2026-10-28 (5 days in force -> prorated target = 3).
+        // W0 (Oct 28–Nov 1): 3/3 DONE -> run 1
+        // W1 (Nov 2–8): 3/3 DONE -> run 2
+        // W2 (Nov 9–15): fully paused -> skipped, run stays 2
+        // W3 (Nov 16–22): 1/3 -> missed, run resets to 0 (longest 2)
+        // W4 (Nov 23–29): 3/3 DONE -> run 1
+        // W5 (Nov 30–Dec 6, current week, today is Wed Dec 2): 1/3 DONE -> reachable, run stays 1
+        var openCurrent = new HabitCalendar(
+            d("2026-10-28"),
+            null,
+            List.of(weekly(3, "2026-10-28", null)),
+            List.of(new Pause(d("2026-11-09"), d("2026-11-15"))),
+            done(
+                "2026-10-28", "2026-10-30", "2026-11-01",
+                "2026-11-02", "2026-11-04", "2026-11-06",
+                "2026-11-16",
+                "2026-11-23", "2026-11-25", "2026-11-27",
+                "2026-11-30"
+            ),
+            d("2026-12-02")
+        );
+        assertThat(openCurrent.streak()).isEqualTo(new HabitCalendar.Streak(1, 2));
+
+        // Completing the current week's quota increments currentStreak to 2
+        var metCurrent = new HabitCalendar(
+            d("2026-10-28"),
+            null,
+            List.of(weekly(3, "2026-10-28", null)),
+            List.of(new Pause(d("2026-11-09"), d("2026-11-15"))),
+            done(
+                "2026-10-28", "2026-10-30", "2026-11-01",
+                "2026-11-02", "2026-11-04", "2026-11-06",
+                "2026-11-16",
+                "2026-11-23", "2026-11-25", "2026-11-27",
+                "2026-11-30", "2026-12-01", "2026-12-02"
+            ),
+            d("2026-12-02")
+        );
+        assertThat(metCurrent.streak()).isEqualTo(new HabitCalendar.Streak(2, 2));
+
+        // When current week is Sunday Dec 6 with only 1/3 done (impossible to reach 3), streak breaks to 0
+        var impossibleCurrent = new HabitCalendar(
+            d("2026-10-28"),
+            null,
+            List.of(weekly(3, "2026-10-28", null)),
+            List.of(new Pause(d("2026-11-09"), d("2026-11-15"))),
+            done(
+                "2026-10-28", "2026-10-30", "2026-11-01",
+                "2026-11-02", "2026-11-04", "2026-11-06",
+                "2026-11-16",
+                "2026-11-23", "2026-11-25", "2026-11-27",
+                "2026-11-30"
+            ),
+            d("2026-12-06")
+        );
+        assertThat(impossibleCurrent.streak()).isEqualTo(new HabitCalendar.Streak(0, 2));
+    }
+
+    @Test void streakHandlesLongHistoryAndFutureStartEfficiently() {
+        var futureHabit = new HabitCalendar(
+            d("2026-12-01"), null, List.of(fixed(EVERY_DAY, "2026-12-01", null)), List.of(), Set.of(), d("2026-11-15")
+        );
+        assertThat(futureHabit.streak()).isEqualTo(new HabitCalendar.Streak(0, 0));
+
+        // 5 years daily history (~1826 days): first 1000 done, 1 missed, remaining done
+        LocalDate start = d("2021-11-15");
+        LocalDate today = d("2026-11-15");
+        Set<LocalDate> execs = new HashSet<>();
+        int index = 0;
+        for (LocalDate day = start; !day.isAfter(today); day = day.plusDays(1)) {
+            if (index != 1000) execs.add(day);
+            index++;
+        }
+        var longHabit = new HabitCalendar(start, null, List.of(fixed(EVERY_DAY, "2021-11-15", null)), List.of(), execs, today);
+        HabitCalendar.Streak streak = longHabit.streak();
+        assertThat(streak.longest()).isEqualTo(1000);
+        assertThat(streak.current()).isEqualTo(index - 1001);
+    }
 }

@@ -25,7 +25,8 @@ public final class HabitViews {
     public record Habit(Long id, String name, LocalDate createdOn, LocalDate startDate, LocalDate endDate,
                         LocalDate archivedOn, long version, LocalTime startTime, List<Schedule> schedules,
                         List<Pause> pauses, List<Day> days, long completed, long expected,
-                        long previousCompleted, long previousExpected) {}
+                        long previousCompleted, long previousExpected,
+                        int currentStreak, int longestStreak) {}
     @io.swagger.v3.oas.annotations.media.Schema(name = "HabitOccurrence")
     public record Occurrence(Long habitId, String name, LocalDate date, String state, LocalTime startTime,
                              Integer weeklyTarget, Integer weekDone, long version) {}

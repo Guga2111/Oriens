@@ -449,6 +449,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/habits/user/{userId}/{id}/pauses/{startDate}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["HabitController_resumePause"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/integrations/mcp/authorization-requests/{id}": {
         parameters: {
             query?: never;
@@ -1851,6 +1867,8 @@ export interface components {
             completed?: number;
             /** Format: date */
             createdOn?: string;
+            /** Format: int32 */
+            currentStreak?: number;
             days?: components["schemas"]["Day"][];
             /** Format: date */
             endDate?: string;
@@ -1858,6 +1876,8 @@ export interface components {
             expected?: number;
             /** Format: int64 */
             id?: number;
+            /** Format: int32 */
+            longestStreak?: number;
             name?: string;
             pauses?: components["schemas"]["Pause"][];
             /** Format: int64 */
@@ -3868,6 +3888,32 @@ export interface operations {
                 "application/json": components["schemas"]["PauseInput"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Habit"];
+                };
+            };
+        };
+    };
+    HabitController_resumePause: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                userId: number;
+                id: number;
+                startDate: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

@@ -10,6 +10,7 @@ import { LandingPage } from "./pages/LandingPage";
 import { ProtectedRoute } from "./router/ProtectedRoute";
 import { AppLayout } from "./components/layout/AppLayout";
 import ProjectsPage from "./pages/ProjectsPage";
+import HabitsPage from "./pages/HabitsPage";
 import ConfigurationPage from "./pages/ConfigurationPage";
 import HelpSupportPage from "./pages/HelpSupportPage";
 import AdminSupportPage from "./pages/AdminSupportPage";
@@ -50,6 +51,7 @@ const App = () => {
                   <Route path="/home" element={<WorkHomePage />} />
                   <Route path="/tasks" element={<DashboardPage />} />
                   <Route path="/projects" element={<ProjectsPage />} />
+                  <Route path="/habits" element={<HabitsPage />} />
                   <Route path="/stats" element={<StatisticsPage />} />
                   <Route path="/config" element={<ConfigurationPage />} />
                   <Route path="/tasks/project/:id" element={<ProjectDetailPage />} />
