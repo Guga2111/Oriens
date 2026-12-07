@@ -553,6 +553,59 @@ class GoalsPostgresTest {
         assertThat(summaryQueriesForSeven).isEqualTo(summaryQueriesForOne);
     }
 
+    @Test
+    void deletingHabitLinkedToGoalAndMilestoneKeepsGoalAndMilestoneIntactAndRecalculatesSummary() throws Exception {
+        JsonNode goal = createGoal(owner, token, "{\"title\":\"Aprender Java\",\"status\":\"ON_DOING\"}");
+        long goalId = goal.path("id").asLong();
+        JsonNode milestone = createMilestone(goalId, token, "{\"title\":\"Spring Boot\"}");
+        long milestoneId = milestone.path("id").asLong();
+
+        // Two linked habits: one will be deleted (with execution + pause), one stays
+        JsonNode toDelete = body(mvc.perform(post("/habits/user/" + owner).with(token)
+            .header("Idempotency-Key", UUID.randomUUID().toString())
+            .contentType("application/json")
+            .content("{\"name\":\"Praticar SQL\",\"weekdays\":[5],\"startDate\":\"2026-11-13\",\"goalId\":" + goalId + ",\"milestoneId\":" + milestoneId + "}"))
+            .andExpect(status().isCreated()).andReturn());
+        long deleteId = toDelete.path("id").asLong();
+        mvc.perform(put("/habits/user/" + owner + "/" + deleteId + "/executions/2026-11-13").with(token)
+            .contentType("application/json").content("{\"version\":0,\"completed\":true}"))
+            .andExpect(status().isOk());
+        mvc.perform(post("/habits/user/" + owner + "/" + deleteId + "/pauses").with(token)
+            .contentType("application/json").content("{\"version\":1,\"startDate\":\"2026-11-20\",\"endDate\":\"2026-11-21\"}"))
+            .andExpect(status().isOk());
+
+        JsonNode survivor = body(mvc.perform(post("/habits/user/" + owner).with(token)
+            .header("Idempotency-Key", UUID.randomUUID().toString())
+            .contentType("application/json")
+            .content("{\"name\":\"Ler docs\",\"weekdays\":[5],\"startDate\":\"2026-11-13\",\"goalId\":" + goalId + ",\"milestoneId\":" + milestoneId + "}"))
+            .andExpect(status().isCreated()).andReturn());
+        long survivorId = survivor.path("id").asLong();
+
+        // Before deletion: 2 habits linked, 1/2 done (50%)
+        JsonNode summaryBefore = body(mvc.perform(get("/goals/user/" + owner + "/summary?goalId=" + goalId).with(token))
+            .andExpect(status().isOk()).andReturn());
+        assertThat(summaryBefore.at("/consistency/0/completed").asLong()).isEqualTo(1L);
+        assertThat(summaryBefore.at("/consistency/0/expected").asLong()).isEqualTo(2L);
+
+        // Delete the executed habit -> 204
+        mvc.perform(delete("/habits/user/" + owner + "/" + deleteId).with(token).header("If-Match", "\"2\""))
+            .andExpect(status().isNoContent());
+
+        // Goal and milestone remain intact; only survivor habit appears and consistency recalculates to 0/1
+        JsonNode treeAfter = body(mvc.perform(get("/goals/user/" + owner + "/tree").with(token))
+            .andExpect(status().isOk()).andReturn());
+        assertThat(treeAfter.path("goals").size()).isEqualTo(1);
+        assertThat(treeAfter.at("/goals/0/id").asLong()).isEqualTo(goalId);
+        assertThat(treeAfter.at("/goals/0/milestones/0/id").asLong()).isEqualTo(milestoneId);
+        assertThat(treeAfter.at("/goals/0/milestones/0/habits").size()).isEqualTo(1);
+        assertThat(treeAfter.at("/goals/0/milestones/0/habits/0/id").asLong()).isEqualTo(survivorId);
+
+        JsonNode summaryAfter = body(mvc.perform(get("/goals/user/" + owner + "/summary?goalId=" + goalId).with(token))
+            .andExpect(status().isOk()).andReturn());
+        assertThat(summaryAfter.at("/consistency/0/completed").asLong()).isZero();
+        assertThat(summaryAfter.at("/consistency/0/expected").asLong()).isEqualTo(1L);
+    }
+
     private void seedGoalBundle(int index) throws Exception {
         JsonNode g = createGoal(owner, token, "{\"title\":\"Meta " + index + "\",\"status\":\"ON_DOING\"}");
         long gId = g.path("id").asLong();

@@ -446,6 +446,229 @@ class HabitOccurrencesPostgresTest {
         assertThat(afterDone.path("longestStreak").asInt()).isEqualTo(5);
     }
 
+    @Test
+    void unarchiveArchivedTodayClearsArchivedOnWithoutExtraPausesAndIsIdempotent() throws Exception {
+        String base = "/habits/user/" + owner;
+        var habit = habits.create(owner, new HabitViews.Input("Ler", List.of(5, 6), null, LocalDate.parse("2026-11-13"), null, null));
+        // Archive today (2026-11-13) -> archived_on = 2026-11-14, version 0 -> 1
+        var archived = habits.archive(owner, habit.id(), 0L);
+        assertThat(archived.archivedOn()).isEqualTo(LocalDate.parse("2026-11-14"));
+
+        // Unarchive -> archivedOn = null, version 1 -> 2, no pauses inserted
+        JsonNode unarchived = body(mvc.perform(post(base + "/" + habit.id() + "/unarchive").with(token)
+            .contentType("application/json").content("{\"version\":1}"))
+            .andExpect(status().isOk()).andReturn());
+        assertThat(unarchived.path("archivedOn").isNull()).isTrue();
+        assertThat(unarchived.path("version").asLong()).isEqualTo(2L);
+        assertThat(unarchived.path("pauses").size()).isZero();
+        assertThat(unarchived.path("days").get(0).path("state").asText()).isEqualTo("PENDING");
+        assertThat(db.queryForObject("select count(*) from habit_pauses where habit_id=?", Long.class, habit.id())).isZero();
+
+        // Future occurrence on Saturday 2026-11-14 is active again (UPCOMING)
+        JsonNode tomorrowOccs = body(mvc.perform(get(base + "/occurrences?startDate=2026-11-14&endDate=2026-11-14")
+            .with(token)).andExpect(status().isOk()).andReturn());
+        assertThat(findByHabitId(tomorrowOccs, habit.id()).path("state").asText()).isEqualTo("UPCOMING");
+
+        // Idempotent second unarchive keeps version 2 and inserts no pauses
+        JsonNode repeated = body(mvc.perform(post(base + "/" + habit.id() + "/unarchive").with(token)
+            .contentType("application/json").content("{\"version\":2}"))
+            .andExpect(status().isOk()).andReturn());
+        assertThat(repeated.path("version").asLong()).isEqualTo(2L);
+        assertThat(repeated.path("archivedOn").isNull()).isTrue();
+        assertThat(db.queryForObject("select count(*) from habit_pauses where habit_id=?", Long.class, habit.id())).isZero();
+    }
+
+    @Test
+    void unarchiveArchivedInPastInsertsAutomaticPauseAndPreservesHistoryAndStreak() throws Exception {
+        // Test clock is 2026-11-13 (Friday).
+        String base = "/habits/user/" + owner;
+        var habit = habits.create(owner, new HabitViews.Input("Correr", List.of(1, 2, 3, 4, 5, 6, 7), null, LocalDate.parse("2026-11-13"), null, null));
+        db.update("update habits set created_on='2026-11-01', start_date='2026-11-01', archived_on='2026-11-05' where id=?", habit.id());
+        db.update("update habit_schedules set start_date='2026-11-01' where habit_id=?", habit.id());
+        for (String day : List.of("2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04")) {
+            db.update("insert into habit_executions(habit_id,user_id,execution_date) values(?,?,?::date)", habit.id(), owner, day);
+        }
+
+        JsonNode unarchived = body(mvc.perform(post(base + "/" + habit.id() + "/unarchive").with(token)
+            .contentType("application/json").content("{\"version\":0}"))
+            .andExpect(status().isOk()).andReturn());
+        assertThat(unarchived.path("archivedOn").isNull()).isTrue();
+        assertThat(unarchived.path("version").asLong()).isEqualTo(1L);
+        assertThat(unarchived.path("pauses").size()).isEqualTo(1);
+        assertThat(unarchived.path("pauses").get(0).path("startDate").asText()).isEqualTo("2026-11-05");
+        assertThat(unarchived.path("pauses").get(0).path("endDate").asText()).isEqualTo("2026-11-12");
+        assertThat(unarchived.path("days").get(0).path("state").asText()).isEqualTo("PENDING");
+        assertThat(unarchived.path("currentStreak").asInt()).isEqualTo(4);
+        assertThat(unarchived.path("longestStreak").asInt()).isEqualTo(4);
+
+        // Full window Nov 1..13: archived days are PAUSED (never MISSED), prior executions and adherence preserved
+        JsonNode summary = body(mvc.perform(get(base + "?startDate=2026-11-01&endDate=2026-11-13").with(token))
+            .andExpect(status().isOk()).andReturn());
+        JsonNode hNode = summary.path("habits").get(0);
+        List<String> states = new java.util.ArrayList<>();
+        hNode.path("days").forEach(d -> states.add(d.path("state").asText()));
+        assertThat(states).containsExactly(
+            "DONE", "DONE", "DONE", "DONE",
+            "PAUSED", "PAUSED", "PAUSED", "PAUSED", "PAUSED", "PAUSED", "PAUSED", "PAUSED",
+            "PENDING"
+        );
+        assertThat(hNode.path("completed").asLong()).isEqualTo(4L);
+        assertThat(hNode.path("expected").asLong()).isEqualTo(5L);
+
+        // Today is executable again and continues the streak to 5
+        JsonNode executed = body(mvc.perform(put(base + "/" + habit.id() + "/executions/2026-11-13").with(token)
+            .contentType("application/json").content("{\"version\":1,\"completed\":true}"))
+            .andExpect(status().isOk()).andReturn());
+        assertThat(executed.path("currentStreak").asInt()).isEqualTo(5);
+        assertThat(executed.path("longestStreak").asInt()).isEqualTo(5);
+    }
+
+    @Test
+    void unarchiveWithOverlappingPausesAndExecutionsAvoidsPkCollisionAndOverlaps() throws Exception {
+        // Test clock is 2026-11-13 (Friday).
+        String base = "/habits/user/" + owner;
+        var habit = habits.create(owner, new HabitViews.Input("Escrever", List.of(1, 2, 3, 4, 5, 6, 7), null, LocalDate.parse("2026-11-13"), null, null));
+        db.update("update habits set created_on='2026-11-01', start_date='2026-11-01', archived_on='2026-11-04' where id=?", habit.id());
+        db.update("update habit_schedules set start_date='2026-11-01' where habit_id=?", habit.id());
+        // Overlapping pauses across start, middle and end of [2026-11-04, 2026-11-12] plus an execution inside
+        db.update("insert into habit_pauses(habit_id,user_id,start_date,end_date) values(?,?,'2026-11-02','2026-11-05')", habit.id(), owner);
+        db.update("insert into habit_pauses(habit_id,user_id,start_date,end_date) values(?,?,'2026-11-08','2026-11-09')", habit.id(), owner);
+        db.update("insert into habit_pauses(habit_id,user_id,start_date,end_date) values(?,?,'2026-11-12','2026-11-15')", habit.id(), owner);
+        db.update("insert into habit_executions(habit_id,user_id,execution_date) values(?,?,'2026-11-10')", habit.id(), owner);
+
+        JsonNode unarchived = body(mvc.perform(post(base + "/" + habit.id() + "/unarchive").with(token)
+            .contentType("application/json").content("{\"version\":0}"))
+            .andExpect(status().isOk()).andReturn());
+        assertThat(unarchived.path("archivedOn").isNull()).isTrue();
+        assertThat(unarchived.path("version").asLong()).isEqualTo(1L);
+
+        List<String> ranges = db.query(
+            "select start_date::text || '..' || end_date::text from habit_pauses where habit_id=? order by start_date",
+            (r, i) -> r.getString(1), habit.id());
+        assertThat(ranges).containsExactly(
+            "2026-11-02..2026-11-05",
+            "2026-11-06..2026-11-07",
+            "2026-11-08..2026-11-09",
+            "2026-11-11..2026-11-11",
+            "2026-11-12..2026-11-15"
+        );
+
+        // No day in the archived span became MISSED; 2026-11-10 stayed DONE
+        JsonNode summary = body(mvc.perform(get(base + "?startDate=2026-11-04&endDate=2026-11-12").with(token))
+            .andExpect(status().isOk()).andReturn());
+        List<String> states = new java.util.ArrayList<>();
+        summary.path("habits").get(0).path("days").forEach(d -> states.add(d.path("state").asText()));
+        assertThat(states).doesNotContain("MISSED");
+        assertThat(states.get(6)).isEqualTo("DONE"); // 2026-11-10
+    }
+
+    @Test
+    void unarchiveEnforcesOwnershipVersionAndRejectsEndedHabit() throws Exception {
+        // Test clock is 2026-11-13 (Friday).
+        var ended = habits.create(owner, new HabitViews.Input("Temporário", List.of(5), null, LocalDate.parse("2026-11-13"), null, null));
+        db.update("update habits set created_on='2026-11-01', start_date='2026-11-01', end_date='2026-11-12', archived_on='2026-11-10', version=2 where id=?", ended.id());
+        db.update("update habit_schedules set start_date='2026-11-01' where habit_id=?", ended.id());
+
+        String ownerPath = "/habits/user/" + owner + "/" + ended.id() + "/unarchive";
+        String strangerPath = "/habits/user/" + stranger + "/" + ended.id() + "/unarchive";
+
+        // Foreign user (both URLs) -> 404
+        mvc.perform(post(ownerPath).with(other).contentType("application/json").content("{\"version\":2}"))
+            .andExpect(status().isNotFound());
+        mvc.perform(post(strangerPath).with(other).contentType("application/json").content("{\"version\":2}"))
+            .andExpect(status().isNotFound());
+        // Non-existent habit -> 404
+        mvc.perform(post("/habits/user/" + owner + "/999999/unarchive").with(token).contentType("application/json").content("{\"version\":0}"))
+            .andExpect(status().isNotFound());
+        // Stale version -> 409
+        mvc.perform(post(ownerPath).with(token).contentType("application/json").content("{\"version\":1}"))
+            .andExpect(status().isConflict());
+        // Ended habit -> 400 with pt-BR message, archived_on unchanged
+        JsonNode error = body(mvc.perform(post(ownerPath).with(token).contentType("application/json").content("{\"version\":2}"))
+            .andExpect(status().isBadRequest()).andReturn());
+        assertThat(error.path("message").asText()).isEqualTo("Não é possível desarquivar um hábito cujo prazo já terminou.");
+        assertThat(db.queryForObject("select archived_on from habits where id=?", LocalDate.class, ended.id()))
+            .isEqualTo(LocalDate.parse("2026-11-10"));
+    }
+
+    @Test
+    void deleteRemovesActivePausedAndArchivedHabitsAndEnforcesOwnershipAndIfMatch() throws Exception {
+        String base = "/habits/user/" + owner;
+        String createKey = UUID.randomUUID().toString();
+
+        // 1. Active habit created with Idempotency-Key, updated (2 schedules), executed today, and with a future pause
+        JsonNode created = body(mvc.perform(post(base).with(token)
+            .header("Idempotency-Key", createKey)
+            .contentType("application/json")
+            .content("{\"name\":\"Ativo\",\"weekdays\":[5,6],\"startDate\":\"2026-11-13\"}"))
+            .andExpect(status().isCreated()).andReturn());
+        long activeId = created.path("id").asLong();
+        habits.update(owner, activeId, new HabitViews.Update(0L, "Ativo v2", List.of(5, 7), null, LocalTime.of(8, 0)));
+        habits.execute(owner, activeId, LocalDate.parse("2026-11-13"), new HabitViews.Execution(1L, true));
+        habits.pause(owner, activeId, new HabitViews.PauseInput(2L, LocalDate.parse("2026-11-20"), LocalDate.parse("2026-11-22")));
+        // Current version of activeId is 3
+
+        // 2. Paused habit (paused today)
+        var paused = habits.create(owner, new HabitViews.Input("Pausado", List.of(5), null, LocalDate.parse("2026-11-13"), null, null));
+        habits.pause(owner, paused.id(), new HabitViews.PauseInput(0L, LocalDate.parse("2026-11-13"), LocalDate.parse("2026-11-15")));
+
+        // 3. Archived habit with execution and future pause
+        var archived = habits.create(owner, new HabitViews.Input("Arquivado", List.of(5), null, LocalDate.parse("2026-11-13"), null, null));
+        habits.execute(owner, archived.id(), LocalDate.parse("2026-11-13"), new HabitViews.Execution(0L, true));
+        habits.pause(owner, archived.id(), new HabitViews.PauseInput(1L, LocalDate.parse("2026-11-18"), LocalDate.parse("2026-11-19")));
+        habits.archive(owner, archived.id(), 2L);
+
+        // Foreign user -> 404 (both with and without If-Match, on owner URL and stranger URL) and habit remains intact
+        mvc.perform(delete(base + "/" + activeId).with(other)).andExpect(status().isNotFound());
+        mvc.perform(delete(base + "/" + activeId).with(other).header("If-Match", "\"3\"")).andExpect(status().isNotFound());
+        mvc.perform(delete("/habits/user/" + stranger + "/" + activeId).with(other).header("If-Match", "\"3\"")).andExpect(status().isNotFound());
+        assertThat(db.queryForObject("select count(*) from habits where id=?", Long.class, activeId)).isEqualTo(1L);
+
+        // Non-existent habit -> 404
+        mvc.perform(delete(base + "/999999").with(token).header("If-Match", "\"0\"")).andExpect(status().isNotFound());
+        // Missing If-Match -> 428
+        mvc.perform(delete(base + "/" + activeId).with(token)).andExpect(status().isPreconditionRequired());
+        // Malformed If-Match -> 400
+        mvc.perform(delete(base + "/" + activeId).with(token).header("If-Match", "3")).andExpect(status().isBadRequest());
+        // Stale If-Match -> 409
+        mvc.perform(delete(base + "/" + activeId).with(token).header("If-Match", "\"2\"")).andExpect(status().isConflict());
+
+        // Delete active, paused and archived habits -> 204 No Content with empty body
+        MvcResult delActive = mvc.perform(delete(base + "/" + activeId).with(token).header("If-Match", "\"3\""))
+            .andExpect(status().isNoContent()).andReturn();
+        assertThat(delActive.getResponse().getContentAsString()).isEmpty();
+        mvc.perform(delete(base + "/" + paused.id()).with(token).header("If-Match", "\"1\""))
+            .andExpect(status().isNoContent());
+        mvc.perform(delete(base + "/" + archived.id()).with(token).header("If-Match", "\"3\""))
+            .andExpect(status().isNoContent());
+
+        // All 4 habit tables have zero rows for every deleted habit
+        for (long id : List.of(activeId, paused.id(), archived.id())) {
+            assertThat(db.queryForObject("select count(*) from habits where id=?", Long.class, id)).isZero();
+            assertThat(db.queryForObject("select count(*) from habit_schedules where habit_id=?", Long.class, id)).isZero();
+            assertThat(db.queryForObject("select count(*) from habit_pauses where habit_id=?", Long.class, id)).isZero();
+            assertThat(db.queryForObject("select count(*) from habit_executions where habit_id=?", Long.class, id)).isZero();
+        }
+
+        // Summary and occurrences no longer include the deleted habits
+        JsonNode summary = body(mvc.perform(get(base + "?startDate=2026-11-13&endDate=2026-11-13").with(token))
+            .andExpect(status().isOk()).andReturn());
+        assertThat(summary.path("habits").size()).isZero();
+        assertThat(summary.path("completed").asLong()).isZero();
+        assertThat(summary.path("expected").asLong()).isZero();
+
+        JsonNode occs = body(mvc.perform(get(base + "/occurrences?startDate=2026-11-13&endDate=2026-11-13").with(token))
+            .andExpect(status().isOk()).andReturn());
+        assertThat(occs.size()).isZero();
+
+        // Replaying the creation Idempotency-Key returns 410 RESOURCE_GONE (receipt preserved, never recreates deleted habit)
+        mvc.perform(post(base).with(token)
+            .header("Idempotency-Key", createKey)
+            .contentType("application/json")
+            .content("{\"name\":\"Ativo\",\"weekdays\":[5,6],\"startDate\":\"2026-11-13\"}"))
+            .andExpect(status().isGone());
+    }
+
     private static JsonNode findByHabitId(JsonNode array, long habitId) {
         for (JsonNode node : array) {
             if (node.path("habitId").asLong() == habitId) return node;

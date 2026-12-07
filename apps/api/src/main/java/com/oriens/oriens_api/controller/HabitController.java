@@ -6,6 +6,7 @@ import com.oriens.oriens_api.service.*;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
@@ -52,5 +53,14 @@ public class HabitController {
     }
     @PostMapping("/{id}/archive") public Habit archive(Authentication auth,@PathVariable Long userId,@PathVariable Long id,@Valid @RequestBody Version input) {
         return habits.archive(owner.matching(auth,userId),id,input.version());
+    }
+    @PostMapping("/{id}/unarchive") public Habit unarchive(Authentication auth,@PathVariable Long userId,@PathVariable Long id,@Valid @RequestBody Version input) {
+        return habits.unarchive(owner.matching(auth,userId),id,input.version());
+    }
+    @DeleteMapping("/{id}") public ResponseEntity<Void> delete(
+            Authentication auth,@PathVariable Long userId,@PathVariable Long id,
+            @RequestHeader(value="If-Match",required=false) String ifMatch) {
+        habits.delete(owner.matching(auth,userId),id,WorkHttp.version(ifMatch));
+        return ResponseEntity.noContent().build();
     }
 }

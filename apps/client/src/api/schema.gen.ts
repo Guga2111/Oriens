@@ -507,7 +507,7 @@ export interface paths {
         get?: never;
         put: operations["HabitController_update"];
         post?: never;
-        delete?: never;
+        delete: operations["HabitController_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -572,6 +572,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["HabitController_resumePause"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/habits/user/{userId}/{id}/unarchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["HabitController_unarchive"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4487,6 +4503,29 @@ export interface operations {
             };
         };
     };
+    HabitController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                userId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     HabitController_archive: {
         parameters: {
             query?: never;
@@ -4583,6 +4622,33 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Habit"];
+                };
+            };
+        };
+    };
+    HabitController_unarchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Version"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
