@@ -15,6 +15,7 @@ import {
   formatGoalPeriod,
   formatGoalProgress,
   GOAL_ICONS,
+  goalStatusDotClass,
   isMilestoneOutOfGoalRange,
   normalizeGoalIconKey,
   resolveGoalIcon,
@@ -173,6 +174,8 @@ describe('lib/goal-icons', () => {
     expect(isMilestoneOutOfGoalRange('2026-11-20', '2026-12-15', '2026-12-01', '2027-06-30')).toBe(true);
     expect(isMilestoneOutOfGoalRange('2026-12-05', '2027-07-05', '2026-12-01', '2027-06-30')).toBe(true);
     expect(isMilestoneOutOfGoalRange('2026-12-05', '2027-01-15', '2026-12-01', '2027-06-30')).toBe(false);
+    expect(goalStatusDotClass('PAUSED')).toBe('bg-muted-foreground');
+    expect(goalStatusDotClass('PAUSED')).not.toContain('warning');
   });
 });
 
@@ -185,8 +188,12 @@ describe('GoalEditor e confirmações de exclusão (S5A)', () => {
 
     const dialog = await screen.findByRole('dialog');
     const iconGroup = within(dialog).getByRole('group', { name: 'Ícone' });
+    expect(iconGroup.className).toContain('grid-cols-6');
+    expect(iconGroup.className).toContain('w-full');
+    expect(iconGroup.className).not.toContain('sm:grid-cols-12');
     const iconButtons = within(iconGroup).getAllByRole('button');
     expect(iconButtons).toHaveLength(12);
+    expect(within(dialog).getByLabelText('Descrição')).toHaveAttribute('rows', '2');
 
     // Select 'code' icon
     const codeIcon = within(iconGroup).getByRole('button', { name: 'Ícone Código' });
@@ -235,9 +242,13 @@ describe('GoalEditor e confirmações de exclusão (S5A)', () => {
     );
 
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByRole('status')).toHaveTextContent(
+    const warningBanner = within(dialog).getByRole('status');
+    expect(warningBanner).toHaveTextContent(
       /saem do período definido para a meta/i,
     );
+    expect(warningBanner.className).toContain('border-now/50');
+    expect(warningBanner.className).toContain('bg-now/10');
+    expect(warningBanner.innerHTML).not.toContain('warning');
   });
 
   it('exibe contagens explícitas de hábitos e tarefas desvinculados na confirmação de exclusão (D8)', async () => {
@@ -321,6 +332,45 @@ describe('GoalDetailSheet (S5A)', () => {
     await userEvent.click(within(sheet).getByRole('button', { name: 'Abrir no Checklist' }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(screen.getByTestId('location-probe')).toHaveTextContent('/goals?view=checklist&goal=10');
+  });
+
+  it('usa tokens semânticos now e negative (sem bg-destructive nem *-warning) para atraso e marco fora do período', async () => {
+    const overdueMilestone = makeMilestone({
+      id: 109,
+      dueDate: '2026-12-01',
+      outOfGoalRange: true,
+    });
+    const goal = makeGoal({
+      dueDate: '2026-12-02',
+      milestones: [overdueMilestone],
+    });
+
+    renderWork(
+      <GoalDetailSheet
+        goal={goal}
+        initialMilestoneId={109}
+        open
+        onOpenChange={vi.fn()}
+        onEditGoal={vi.fn()}
+        onDeleteGoal={vi.fn()}
+        onAddMilestone={vi.fn()}
+        onEditMilestone={vi.fn()}
+        onDeleteMilestone={vi.fn()}
+      />,
+      '/goals?view=summary',
+    );
+
+    const sheet = await screen.findByRole('dialog');
+    const overdueBadge = within(sheet).getByText('Atrasado há 5 dias');
+    expect(overdueBadge.className).toContain('border-negative/50');
+    expect(overdueBadge.className).toContain('text-negative');
+    expect(overdueBadge.className).not.toContain('bg-destructive');
+
+    const outOfRangeText = within(sheet).getByText(/saem do período definido para a meta/i);
+    const outOfRangeBanner = outOfRangeText.closest('div')!;
+    expect(outOfRangeBanner.className).toContain('border-now/50');
+    expect(outOfRangeBanner.className).toContain('bg-now/10');
+    expect(outOfRangeBanner.innerHTML).not.toContain('warning');
   });
 });
 

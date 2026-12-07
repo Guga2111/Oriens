@@ -8,7 +8,7 @@ import { WorkFeedback } from '@/components/common/WorkFeedback';
 import { ObjectiveStatusPicker } from '@/components/projects/ObjectiveProperties';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useCreationAttempt } from '@/hooks/useCreationAttempt';
@@ -122,7 +122,7 @@ function GoalIconPicker({
       <div
         role="group"
         aria-labelledby="goal-icon-picker-label"
-        className="grid grid-cols-6 gap-1.5 sm:grid-cols-12"
+        className="grid w-full grid-cols-6 gap-1.5"
       >
         {GOAL_ICONS.map(entry => {
           const Icon = entry.icon;
@@ -132,8 +132,11 @@ function GoalIconPicker({
               key={entry.key}
               type="button"
               variant={selected ? 'default' : 'outline'}
-              size="icon"
-              className={cn('size-9', !selected && 'text-muted-foreground hover:text-foreground')}
+              size="sm"
+              className={cn(
+                'h-9 w-full px-0 max-md:min-w-0',
+                !selected && 'text-muted-foreground hover:text-foreground',
+              )}
               aria-label={`Ícone ${entry.label}`}
               aria-pressed={selected}
               disabled={disabled}
@@ -208,27 +211,43 @@ function GoalFormFields({
   onChange: (draft: GoalDraft) => void;
 }) {
   return (
-    <FieldGroup>
-      <Field data-invalid={!!errors.titleError || undefined}>
-        <FieldLabel htmlFor={`${idPrefix}-title`}>Título da meta</FieldLabel>
-        <Input
-          id={`${idPrefix}-title`}
-          autoFocus
-          maxLength={200}
-          value={draft.title}
-          disabled={disabled}
-          aria-invalid={!!errors.titleError || undefined}
-          placeholder="Ex.: Tornar-se Engenheiro de Software Júnior"
-          onChange={e => onChange({ ...draft, title: e.target.value })}
-        />
-        {errors.titleError && <FieldError>{errors.titleError}</FieldError>}
-      </Field>
+    <FieldGroup className="gap-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
+        <Field className="sm:col-span-3" data-invalid={!!errors.titleError || undefined}>
+          <FieldLabel htmlFor={`${idPrefix}-title`}>Título da meta</FieldLabel>
+          <Input
+            id={`${idPrefix}-title`}
+            autoFocus
+            maxLength={200}
+            value={draft.title}
+            disabled={disabled}
+            aria-invalid={!!errors.titleError || undefined}
+            placeholder="Ex.: Tornar-se Engenheiro de Software Júnior"
+            onChange={e => onChange({ ...draft, title: e.target.value })}
+          />
+          {errors.titleError && <FieldError>{errors.titleError}</FieldError>}
+        </Field>
+
+        <Field className="sm:col-span-2" data-invalid={!!errors.categoryError || undefined}>
+          <FieldLabel htmlFor={`${idPrefix}-category`}>Categoria</FieldLabel>
+          <Input
+            id={`${idPrefix}-category`}
+            maxLength={60}
+            value={draft.category}
+            disabled={disabled}
+            aria-invalid={!!errors.categoryError || undefined}
+            placeholder="Ex.: Carreira, Saúde"
+            onChange={e => onChange({ ...draft, category: e.target.value })}
+          />
+          {errors.categoryError && <FieldError>{errors.categoryError}</FieldError>}
+        </Field>
+      </div>
 
       <Field>
         <FieldLabel htmlFor={`${idPrefix}-description`}>Descrição</FieldLabel>
         <Textarea
           id={`${idPrefix}-description`}
-          rows={3}
+          rows={2}
           maxLength={10000}
           value={draft.description}
           disabled={disabled}
@@ -250,37 +269,17 @@ function GoalFormFields({
         />
       </Field>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Field data-invalid={!!errors.categoryError || undefined}>
-          <FieldLabel htmlFor={`${idPrefix}-category`}>Categoria</FieldLabel>
-          <Input
-            id={`${idPrefix}-category`}
-            maxLength={60}
-            value={draft.category}
+      <Field>
+        <FieldLabel>Status</FieldLabel>
+        <div>
+          <ObjectiveStatusPicker
+            label="Status da meta"
+            value={draft.status}
             disabled={disabled}
-            aria-invalid={!!errors.categoryError || undefined}
-            placeholder="Ex.: Carreira, Saúde, Estudos"
-            onChange={e => onChange({ ...draft, category: e.target.value })}
+            onChange={status => onChange({ ...draft, status })}
           />
-          {errors.categoryError ? (
-            <FieldError>{errors.categoryError}</FieldError>
-          ) : (
-            <FieldDescription>Opcional, até 60 caracteres.</FieldDescription>
-          )}
-        </Field>
-
-        <Field>
-          <FieldLabel>Status</FieldLabel>
-          <div>
-            <ObjectiveStatusPicker
-              label="Status da meta"
-              value={draft.status}
-              disabled={disabled}
-              onChange={status => onChange({ ...draft, status })}
-            />
-          </div>
-        </Field>
-      </div>
+        </div>
+      </Field>
 
       <GoalIconPicker
         value={draft.icon}
@@ -570,8 +569,8 @@ function MilestoneFormFields({
       />
 
       {outOfRange && (
-        <Alert role="status">
-          <AlertTriangle aria-hidden className="size-4 text-warning" />
+        <Alert role="status" className="border-now/50 bg-now/10 text-foreground">
+          <AlertTriangle aria-hidden className="size-4 text-now" />
           <AlertDescription>
             As datas deste marco saem do período definido para a meta. Isso é permitido, mas o marco ficará sinalizado fora do período da meta.
           </AlertDescription>

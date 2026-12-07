@@ -27,6 +27,7 @@ import {
   formatGoalDeadline,
   formatGoalPeriod,
   goalStatusDotClass,
+  OVERDUE_BADGE_CLASS,
   resolveGoalIcon,
 } from '@/lib/goal-icons';
 import type { ObjectiveStatus } from '@/lib/objectives';
@@ -90,7 +91,7 @@ export function GoalChecklistCard({
       <Collapsible open={open} onOpenChange={setOpen}>
         <CardHeader className="space-y-3 pb-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-1 items-start gap-3">
+            <div className="flex min-w-0 basis-full flex-1 items-start gap-3 sm:basis-60">
               <CollapsibleTrigger asChild>
                 <Button
                   type="button"
@@ -129,7 +130,7 @@ export function GoalChecklistCard({
               </div>
             </div>
 
-            <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5 pl-11 sm:pl-0">
               <ObjectiveStatusPicker
                 label={`Status da meta ${goal.title}`}
                 value={goal.status}
@@ -191,8 +192,12 @@ export function GoalChecklistCard({
 
             {deadline && (
               <Badge
-                variant={deadline.overdue ? 'destructive' : 'secondary'}
-                className="h-5 rounded-md px-1.5 text-xs font-normal"
+                variant={deadline.overdue ? 'property' : 'secondary'}
+                className={
+                  deadline.overdue
+                    ? OVERDUE_BADGE_CLASS
+                    : 'h-5 rounded-md px-1.5 text-xs font-normal'
+                }
               >
                 {deadline.label}
               </Badge>

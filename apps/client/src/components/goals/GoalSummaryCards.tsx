@@ -10,6 +10,7 @@ import {
   goalProgressPercent,
   goalStatusDotClass,
   goalStatusLabel,
+  OVERDUE_BADGE_CLASS,
   resolveGoalIcon,
 } from '@/lib/goal-icons';
 import {
@@ -41,7 +42,7 @@ function GoalProgressRing({
       role="img"
       aria-label={label}
     >
-      <svg viewBox="0 0 48 48" className="size-12 -rotate-90" aria-hidden="true">
+      <svg data-ring="" viewBox="0 0 48 48" className="!size-12 -rotate-90" aria-hidden="true">
         <circle
           cx="24"
           cy="24"
@@ -96,7 +97,7 @@ export function GoalPresentationCard({
         variant="ghost"
         onClick={() => onOpen(goal)}
         aria-label={`Abrir detalhes da meta ${goal.title}`}
-        className="flex h-auto w-full flex-col items-stretch justify-start rounded-none p-0 text-left font-normal hover:bg-transparent"
+        className="flex h-auto w-full flex-col items-stretch justify-start rounded-none p-0 text-left font-normal hover:bg-transparent [&_svg[data-ring]]:size-12"
       >
         <div className="flex items-start justify-between gap-4 p-5 pb-4">
           <div className="flex min-w-0 flex-1 items-start gap-3.5">
@@ -151,8 +152,12 @@ export function GoalPresentationCard({
           </span>
           {deadline && (
             <Badge
-              variant={deadline.overdue ? 'destructive' : 'secondary'}
-              className="h-5 rounded-md px-1.5 text-2xs font-normal"
+              variant={deadline.overdue ? 'property' : 'secondary'}
+              className={
+                deadline.overdue
+                  ? OVERDUE_BADGE_CLASS
+                  : 'h-5 rounded-md px-1.5 text-2xs font-normal'
+              }
             >
               {deadline.label}
             </Badge>
@@ -388,8 +393,12 @@ export function GoalUpcomingMilestonesSection({
                       <span>{goalStatusLabel(milestone.status)}</span>
                       {deadline && (
                         <Badge
-                          variant={deadline.overdue ? 'destructive' : 'secondary'}
-                          className="h-4 rounded px-1.5 text-2xs font-normal"
+                          variant={deadline.overdue ? 'property' : 'secondary'}
+                          className={
+                            deadline.overdue
+                              ? OVERDUE_BADGE_CLASS
+                              : 'h-4 rounded px-1.5 text-2xs font-normal'
+                          }
                         >
                           {deadline.label}
                         </Badge>

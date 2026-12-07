@@ -34,7 +34,7 @@ import {
   shouldShowConcludeMilestoneBanner,
   type MilestoneRailState,
 } from '@/lib/goal-checklist';
-import { formatGoalDeadline, formatGoalPeriod } from '@/lib/goal-icons';
+import { formatGoalDeadline, formatGoalPeriod, OVERDUE_BADGE_CLASS } from '@/lib/goal-icons';
 import type { ObjectiveStatus } from '@/lib/objectives';
 import { cn } from '@/lib/utils';
 import type { MilestoneTaskView, MilestoneTreeNode } from '@/types/goals';
@@ -283,7 +283,7 @@ export function GoalChecklistMilestoneItem({
       <div className={cn('min-w-0 flex-1', !isLast && 'pb-4')}>
         <Collapsible open={open} onOpenChange={setOpen}>
           <div className="flex flex-wrap items-center justify-between gap-2 py-0.5">
-            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+            <div className="flex min-w-0 basis-full flex-1 flex-wrap items-center gap-1.5 sm:basis-60">
               <CollapsibleTrigger asChild>
                 <Button
                   type="button"
@@ -305,8 +305,12 @@ export function GoalChecklistMilestoneItem({
 
               {deadline && (
                 <Badge
-                  variant={deadline.overdue ? 'destructive' : 'secondary'}
-                  className="h-5 shrink-0 rounded-md px-1.5 text-xs font-normal"
+                  variant={deadline.overdue ? 'property' : 'secondary'}
+                  className={
+                    deadline.overdue
+                      ? cn(OVERDUE_BADGE_CLASS, 'shrink-0')
+                      : 'h-5 shrink-0 rounded-md px-1.5 text-xs font-normal'
+                  }
                 >
                   {deadline.label}
                 </Badge>

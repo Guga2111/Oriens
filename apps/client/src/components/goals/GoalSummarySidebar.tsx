@@ -10,6 +10,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { OVERDUE_BADGE_CLASS } from '@/lib/goal-icons';
 import {
   formatAttentionItem,
   formatWeekRange,
@@ -195,7 +196,10 @@ export function GoalAttentionCard({
           <CardTitle className="text-sm font-semibold">Precisa de atenção</CardTitle>
         </div>
         {items.length > 0 && (
-          <Badge variant="destructive" className="h-5 px-1.5 text-2xs tabular-nums font-medium">
+          <Badge
+            variant="property"
+            className={cn(OVERDUE_BADGE_CLASS, 'tabular-nums font-medium')}
+          >
             {items.length}
           </Badge>
         )}
@@ -228,8 +232,12 @@ export function GoalAttentionCard({
                         {formatted.title}
                       </span>
                       <Badge
-                        variant={formatted.destructive ? 'destructive' : 'secondary'}
-                        className="h-5 shrink-0 px-1.5 text-2xs font-normal"
+                        variant={formatted.destructive ? 'property' : 'secondary'}
+                        className={
+                          formatted.destructive
+                            ? cn(OVERDUE_BADGE_CLASS, 'shrink-0')
+                            : 'h-5 shrink-0 px-1.5 text-2xs font-normal'
+                        }
                       >
                         {formatted.badge}
                       </Badge>

@@ -29,6 +29,7 @@ import {
   formatGoalProgress,
   goalProgressPercent,
   goalStatusLabel,
+  OVERDUE_BADGE_CLASS,
   resolveGoalIcon,
 } from '@/lib/goal-icons';
 import { formatStreakValue } from '@/lib/habits';
@@ -203,8 +204,12 @@ function PropertyStrip({
         </span>
         {deadline && (
           <Badge
-            variant={deadline.overdue ? 'destructive' : 'secondary'}
-            className="h-5 rounded-md px-1.5 text-xs font-normal"
+            variant={deadline.overdue ? 'property' : 'secondary'}
+            className={
+              deadline.overdue
+                ? OVERDUE_BADGE_CLASS
+                : 'h-5 rounded-md px-1.5 text-xs font-normal'
+            }
           >
             {deadline.label}
           </Badge>
@@ -384,8 +389,8 @@ function MilestoneDetailBody({
       />
 
       {milestone.outOfGoalRange && (
-        <div className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-2.5 text-xs text-foreground">
-          <AlertTriangle aria-hidden className="mt-0.5 size-3.5 shrink-0 text-warning" />
+        <div className="flex items-start gap-2 rounded-md border border-now/50 bg-now/10 p-2.5 text-xs text-foreground">
+          <AlertTriangle aria-hidden className="mt-0.5 size-3.5 shrink-0 text-now" />
           <span>As datas deste marco saem do período definido para a meta.</span>
         </div>
       )}

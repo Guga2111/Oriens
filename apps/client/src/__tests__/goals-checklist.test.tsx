@@ -262,6 +262,18 @@ describe('GoalChecklist (/goals?view=checklist) (S5B)', () => {
     expect(screen.getByText('Carreira')).toBeInTheDocument();
     expect(screen.getByText('1/3 marcos')).toBeInTheDocument();
 
+    // P0-9: header title column uses basis-full sm:basis-60 so mobile never crushes title to 1-2 chars
+    const goalHeading = screen.getByRole('heading', { name: 'Tornar-se Engenheiro Júnior' });
+    const headerLeftBlock = goalHeading.parentElement?.parentElement;
+    expect(headerLeftBlock?.className).toContain('basis-full');
+    expect(headerLeftBlock?.className).toContain('sm:basis-60');
+
+    // P0-2: overdue milestone badge uses outlined negative token (no bg-destructive)
+    const overdueBadge = screen.getByText('Atrasado há 5 dias');
+    expect(overdueBadge.className).toContain('border-negative/50');
+    expect(overdueBadge.className).toContain('text-negative');
+    expect(overdueBadge.className).not.toContain('bg-destructive');
+
     // Stepper rail states communicated by accessible text
     expect(screen.getByText('Marco concluído')).toBeInTheDocument();
     expect(screen.getByText('Marco em andamento')).toBeInTheDocument();

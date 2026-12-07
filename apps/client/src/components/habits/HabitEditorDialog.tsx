@@ -2,11 +2,11 @@ import { useRef, useState } from 'react';
 import { Archive, Clock, Pause, Play, X } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { ResponsiveDialog } from '@/components/common/ResponsiveDialog';
 import { WorkDatePicker } from '@/components/common/WorkDatePicker';
 import { useGoalsTree } from '@/hooks/useGoals';
 import { apiError } from '@/lib/api-error';
@@ -556,101 +556,104 @@ export function HabitEditorDialog({
     }
   };
 
+  const formId = existing ? `edit-habit-form-${existing.id}` : 'create-habit-form';
+
   return (
-    <Dialog open onOpenChange={next => { if (!next && !pending) onClose(); }}>
-      <DialogContent className="max-h-dialog overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{existing ? 'Editar hábito' : 'Novo hábito'}</DialogTitle>
-          <DialogDescription>
-            {existing
-              ? 'Alterações na frequência ou no horário valem a partir de amanhã; o histórico será preservado.'
-              : 'No máximo uma execução por dia. Sem registro de dias anteriores ao cadastro.'}
-          </DialogDescription>
-        </DialogHeader>
+    <ResponsiveDialog
+      open
+      onOpenChange={next => {
+        if (!next && !pending) onClose();
+      }}
+      title={existing ? 'Editar hábito' : 'Novo hábito'}
+      description={
+        existing
+          ? 'Alterações na frequência ou no horário valem a partir de amanhã; o histórico será preservado.'
+          : 'No máximo uma execução por dia. Sem registro de dias anteriores ao cadastro.'
+      }
+      footer={
+        <div className="flex w-full flex-wrap items-center justify-between gap-2">
+          <HabitEditorQuickActions
+            existing={existing}
+            today={today}
+            pending={pending}
+            onClose={onClose}
+            onRequestPause={onRequestPause}
+            onRequestResume={onRequestResume}
+            onRequestArchive={onRequestArchive}
+          />
 
-        <form className="flex flex-col gap-4" onSubmit={event => void handleSubmit(event)}>
-          <FieldGroup>
-            <Field data-invalid={nameInvalid}>
-              <FieldLabel htmlFor="habits-editor-name">Nome</FieldLabel>
-              <Input
-                id="habits-editor-name"
-                autoFocus
-                value={name}
-                maxLength={100}
-                aria-invalid={nameInvalid}
-                onChange={event => setName(event.target.value)}
-              />
-              {nameInvalid && <FieldError>Informe o nome do hábito.</FieldError>}
-            </Field>
-
-            <FrequencySelector
-              mode={mode}
-              onModeChange={setMode}
-              days={days}
-              onDaysChange={setDays}
-              target={target}
-              onTargetChange={setTarget}
-              submitted={submitted}
-              disabled={pending}
-            />
-
-            <HabitTimeInput
-              value={startTime}
-              onChange={setStartTime}
-              invalid={submitted && timeInvalid}
-              disabled={pending}
-            />
-
-            <HabitGoalFields
-              goals={goals}
-              goalId={goalId}
-              milestoneId={milestoneId}
-              disabled={pending}
-              onGoalChange={setGoalId}
-              onMilestoneChange={setMilestoneId}
-            />
-
-            {!existing && (
-              <HabitDateRangeFields
-                today={today}
-                startDate={startDate}
-                endDate={endDate}
-                submitted={submitted}
-                onStartDateChange={setStartDate}
-                onEndDateChange={setEndDate}
-              />
-            )}
-          </FieldGroup>
-
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <HabitEditorQuickActions
-              existing={existing}
-              today={today}
-              pending={pending}
-              onClose={onClose}
-              onRequestPause={onRequestPause}
-              onRequestResume={onRequestResume}
-              onRequestArchive={onRequestArchive}
-            />
-
-            <div className="flex items-center gap-2">
-              <Button type="button" variant="ghost" disabled={pending} onClick={onClose}>
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={pending}>
-                {pending ? 'Salvando…' : 'Salvar hábito'}
-              </Button>
-            </div>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="ghost" disabled={pending} onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit" form={formId} disabled={pending}>
+              {pending ? 'Salvando…' : 'Salvar hábito'}
+            </Button>
           </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+        </div>
+      }
+    >
+      <form id={formId} className="flex flex-col gap-4" onSubmit={event => void handleSubmit(event)}>
+        <FieldGroup>
+          <Field data-invalid={nameInvalid}>
+            <FieldLabel htmlFor="habits-editor-name">Nome</FieldLabel>
+            <Input
+              id="habits-editor-name"
+              autoFocus
+              value={name}
+              maxLength={100}
+              aria-invalid={nameInvalid}
+              onChange={event => setName(event.target.value)}
+            />
+            {nameInvalid && <FieldError>Informe o nome do hábito.</FieldError>}
+          </Field>
+
+          <FrequencySelector
+            mode={mode}
+            onModeChange={setMode}
+            days={days}
+            onDaysChange={setDays}
+            target={target}
+            onTargetChange={setTarget}
+            submitted={submitted}
+            disabled={pending}
+          />
+
+          <HabitTimeInput
+            value={startTime}
+            onChange={setStartTime}
+            invalid={submitted && timeInvalid}
+            disabled={pending}
+          />
+
+          <HabitGoalFields
+            goals={goals}
+            goalId={goalId}
+            milestoneId={milestoneId}
+            disabled={pending}
+            onGoalChange={setGoalId}
+            onMilestoneChange={setMilestoneId}
+          />
+
+          {!existing && (
+            <HabitDateRangeFields
+              today={today}
+              startDate={startDate}
+              endDate={endDate}
+              submitted={submitted}
+              onStartDateChange={setStartDate}
+              onEndDateChange={setEndDate}
+            />
+          )}
+        </FieldGroup>
+
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+      </form>
+    </ResponsiveDialog>
   );
 }
 
@@ -693,57 +696,60 @@ export function HabitPauseDialog({
     }
   };
 
+  const formId = `pause-habit-form-${habit.id}`;
+
   return (
-    <Dialog open onOpenChange={next => { if (!next && !pending) onClose(); }}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Pausar {habit.name}</DialogTitle>
-          <DialogDescription>
-            Dias em pausa não quebram a sequência nem entram nas ocorrências previstas. Você pode retomar quando quiser.
-          </DialogDescription>
-        </DialogHeader>
-        <form className="flex flex-col gap-4" onSubmit={event => void handleSubmit(event)}>
-          <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="habits-pause-start">Início da pausa</FieldLabel>
-              <WorkDatePicker
-                id="habits-pause-start"
-                label="Início da pausa"
-                required
-                min={minStart}
-                max={habit.endDate ?? undefined}
-                value={startDate}
-                onChange={setStartDate}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="habits-pause-end">Fim da pausa</FieldLabel>
-              <WorkDatePicker
-                id="habits-pause-end"
-                label="Fim da pausa"
-                required
-                min={startDate}
-                max={habit.endDate ?? undefined}
-                value={endDate}
-                onChange={setEndDate}
-              />
-            </Field>
-          </FieldGroup>
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" disabled={pending} onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {pending ? 'Salvando…' : 'Salvar pausa'}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <ResponsiveDialog
+      open
+      onOpenChange={next => {
+        if (!next && !pending) onClose();
+      }}
+      title={`Pausar ${habit.name}`}
+      description="Dias em pausa não quebram a sequência nem entram nas ocorrências previstas. Você pode retomar quando quiser."
+      footer={
+        <>
+          <Button type="button" variant="ghost" disabled={pending} onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" form={formId} disabled={pending}>
+            {pending ? 'Salvando…' : 'Salvar pausa'}
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} className="flex flex-col gap-4" onSubmit={event => void handleSubmit(event)}>
+        <FieldGroup>
+          <Field>
+            <FieldLabel htmlFor="habits-pause-start">Início da pausa</FieldLabel>
+            <WorkDatePicker
+              id="habits-pause-start"
+              label="Início da pausa"
+              required
+              min={minStart}
+              max={habit.endDate ?? undefined}
+              value={startDate}
+              onChange={setStartDate}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="habits-pause-end">Fim da pausa</FieldLabel>
+            <WorkDatePicker
+              id="habits-pause-end"
+              label="Fim da pausa"
+              required
+              min={startDate}
+              max={habit.endDate ?? undefined}
+              value={endDate}
+              onChange={setEndDate}
+            />
+          </Field>
+        </FieldGroup>
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+      </form>
+    </ResponsiveDialog>
   );
 }

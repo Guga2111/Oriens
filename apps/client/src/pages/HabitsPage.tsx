@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import { subDays } from 'date-fns';
 import { HelpCircle, Plus, Repeat } from 'lucide-react';
 import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { HeaderActions } from '@/components/common/HeaderActions';
 import { PageHeader } from '@/components/common/PageHeader';
 import { SegmentedControl, type SegmentedOption } from '@/components/common/SegmentedControl';
@@ -10,20 +11,11 @@ import { GuidedTour, type TourStep } from '@/components/habits/GuidedTour';
 import { HabitCard } from '@/components/habits/HabitCard';
 import { HabitEditorDialog, HabitPauseDialog } from '@/components/habits/HabitEditorDialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useProductToday } from '@/hooks/useProductToday';
 import { useHabitStatistics, useHabitWrites } from '@/hooks/useStatistics';
 import { apiError } from '@/lib/api-error';
@@ -174,6 +166,7 @@ function HabitsEmptyState({
 
 export function HabitsPage() {
   const today = useProductToday();
+  const isCompactHeader = useMediaQuery('(max-width: 767px)');
   const [searchParams] = useSearchParams();
   const focusedHabitId = Number(searchParams.get('habit')) || null;
 
@@ -261,16 +254,6 @@ export function HabitsPage() {
   const handleSavePause = (command: HabitCommand) =>
     executeWrite(command, 'Pausa salva');
 
-  const handleConfirmArchive = async () => {
-    if (!archiving) return;
-    try {
-      await executeWrite({ action: 'archive', habit: archiving }, 'Hábito arquivado');
-      setArchiving(null);
-    } catch {
-      // Error surfaced via writeError alert.
-    }
-  };
-
   return (
     <div className="flex min-w-0 w-full flex-col gap-5">
       <PageHeader
@@ -280,14 +263,16 @@ export function HabitsPage() {
       />
 
       <HeaderActions>
-        <div data-tour="habits-filter" className="inline-flex">
-          <SegmentedControl<HabitFilterTab>
-            options={FILTER_OPTIONS}
-            value={filter}
-            onChange={setFilter}
-            label="Filtrar hábitos por status"
-          />
-        </div>
+        {!isCompactHeader && (
+          <div data-tour="habits-filter" className="inline-flex">
+            <SegmentedControl<HabitFilterTab>
+              options={FILTER_OPTIONS}
+              value={filter}
+              onChange={setFilter}
+              label="Filtrar hábitos por status"
+            />
+          </div>
+        )}
         <Button
           type="button"
           variant="outline"
@@ -298,11 +283,28 @@ export function HabitsPage() {
         >
           <HelpCircle aria-hidden className="size-4" />
         </Button>
-        <Button type="button" size="sm" onClick={() => setEditing('new')}>
+        <Button
+          type="button"
+          size="sm"
+          aria-label="Novo hábito"
+          className="max-sm:px-2"
+          onClick={() => setEditing('new')}
+        >
           <Plus aria-hidden />
-          Novo hábito
+          <span className="max-sm:hidden">Novo hábito</span>
         </Button>
       </HeaderActions>
+
+      {isCompactHeader && (
+        <div data-tour="habits-filter" className="inline-flex max-w-full self-start">
+          <SegmentedControl<HabitFilterTab>
+            options={FILTER_OPTIONS}
+            value={filter}
+            onChange={setFilter}
+            label="Filtrar hábitos por status"
+          />
+        </div>
+      )}
 
       {writeError !== null && (
         <Alert variant="destructive">
@@ -442,28 +444,21 @@ export function HabitsPage() {
         />
       )}
 
-      <AlertDialog open={!!archiving} onOpenChange={next => { if (!next && !write.isPending) setArchiving(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Arquivar {archiving?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              As execuções e a programação de hoje serão preservadas. Não haverá novas ocorrências a partir de amanhã.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={write.isPending}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={write.isPending}
-              onClick={event => {
-                event.preventDefault();
-                void handleConfirmArchive();
-              }}
-            >
-              Arquivar hábito
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {archiving && (
+        <ConfirmDialog
+          open
+          onOpenChange={next => {
+            if (!next) setArchiving(null);
+          }}
+          title={`Arquivar ${archiving.name}?`}
+          objectName={archiving.name}
+          confirmLabel="Arquivar hábito"
+          description="As execuções e a programação de hoje serão preservadas. Não haverá novas ocorrências a partir de amanhã."
+          onConfirm={async () => {
+            await executeWrite({ action: 'archive', habit: archiving }, 'Hábito arquivado');
+          }}
+        />
+      )}
 
       <GuidedTour open={tourOpen} steps={HABITS_TOUR_STEPS} onClose={handleCloseTour} />
     </div>

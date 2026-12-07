@@ -48,7 +48,7 @@ function DaySymbol({ state, date }: { state: HabitState; date: string }) {
   if (state === 'PAUSED') return <Pause aria-hidden className="size-3" />;
   if (state === 'MISSED') return <span aria-hidden>−</span>;
   if (state === 'PENDING') return <span aria-hidden className="font-semibold">·</span>;
-  return <span aria-hidden className="text-[10px] tabular-nums">{date.slice(8)}</span>;
+  return <span aria-hidden className="text-2xs tabular-nums">{date.slice(8)}</span>;
 }
 
 function HabitDayCell({
@@ -74,7 +74,7 @@ function HabitDayCell({
   const fullLabel = `${habit.name}, ${fullDate(day.date)}: ${stateLabel}.${actionHint ? ` ${actionHint}` : ''}`;
   const isToday = day.date === today;
   const cellClasses = cn(
-    'flex h-8 w-full flex-col items-center justify-center rounded-md border text-xs transition-colors',
+    'flex h-9 w-full flex-col items-center justify-center rounded-md border text-xs transition-colors sm:h-8',
     DAY_CELL_STYLES[day.state],
     isToday && 'ring-1 ring-ring ring-offset-1 ring-offset-card',
   );
@@ -87,7 +87,10 @@ function HabitDayCell({
             type="button"
             variant="ghost"
             size="sm"
-            className={cn(cellClasses, 'p-0 font-normal disabled:opacity-60')}
+            className={cn(
+              cellClasses,
+              'p-0 font-normal disabled:opacity-60 max-md:min-h-0 max-md:min-w-0',
+            )}
             aria-label={fullLabel}
             aria-pressed={day.state === 'DONE'}
             disabled={pending}
@@ -287,7 +290,7 @@ export function HabitCard({
                 )}
               />
               <div className="leading-tight">
-                <p className="text-[11px] text-muted-foreground">Sequência atual</p>
+                <p className="text-2xs text-muted-foreground">Sequência atual</p>
                 <p className="text-sm font-semibold text-foreground tabular-nums">
                   {formatStreakValue(habit.currentStreak, weekly)}
                 </p>
@@ -297,7 +300,7 @@ export function HabitCard({
             <div className="flex items-center gap-1.5">
               <Trophy aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
               <div className="leading-tight">
-                <p className="text-[11px] text-muted-foreground">Maior</p>
+                <p className="text-2xs text-muted-foreground">Maior</p>
                 <p className="text-sm font-medium text-muted-foreground tabular-nums">
                   {formatStreakValue(habit.longestStreak, weekly)}
                 </p>
