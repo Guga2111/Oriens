@@ -47,7 +47,24 @@ export const goalService = {
       params: queryParams,
       signal,
     });
-    return data;
+    return {
+      windowDays: data?.windowDays ?? queryParams.windowDays,
+      attentionDays: data?.attentionDays ?? queryParams.attentionDays,
+      timezone: data?.timezone ?? 'America/Recife',
+      goalId: data?.goalId ?? params.goalId ?? null,
+      weeklyPulse: data?.weeklyPulse ?? {
+        weekStart: '',
+        weekEnd: '',
+        habitCompleted: 0,
+        habitExpected: 0,
+        habitRate: null,
+        activeGoals: 0,
+        inProgressMilestones: 0,
+        concludedMilestones: 0,
+      },
+      consistency: Array.isArray(data?.consistency) ? data.consistency : [],
+      attention: Array.isArray(data?.attention) ? data.attention : [],
+    };
   },
 
   createGoal: async (userId: number, body: CreateGoalInput, key: string): Promise<GoalView> =>

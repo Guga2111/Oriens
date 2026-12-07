@@ -256,3 +256,30 @@ Registro cumulativo de validação das fatias definidas na
 - **Ambiente local Node 26:** a execução local da suíte Vitest utilizou `NODE_OPTIONS=--no-experimental-webstorage` para evitar conflito com `jsdom` em Node `v26.3.0` (o CI usa Node 22).
 - **Playwright / regressão visual:** não foram executados testes E2E em navegador nem capturas visuais de desktop/celular nos dois temas nesta rodada; a conferência visual com a API local ativa permanece registrada como lacuna.
 - **Fora do escopo S5B (mantido para S6 e S7):** visão Resumo editorial completa (S6) e Roadmap/Timeline (S7).
+
+## S6 — Metas: Visão Resumo Editorial (`/goals?view=summary`, visão padrão)
+
+- **Escopo entregue (frontend; sem alteração de API nem novas dependências, apenas shadcn + tokens semânticos):**
+  - Camada de dados e regras puras:
+    - [`services/goalService.ts`](../../apps/client/src/services/goalService.ts): normalização defensiva de `goalService.summary` alinhada a `goalService.tree`.
+    - [`lib/goal-summary.ts`](../../apps/client/src/lib/goal-summary.ts): funções puras fiéis à seção Métricas da spec (`formatSummaryProgress` com `—` sem itens, `rateToPercent`, `consistencyRateFromSums`, `segmentedConsistencyBlocks` em 10 blocos, `milestoneTaskSegments`, `selectUpcomingMilestones`, `formatAttentionItem` para os 3 fatos `GOAL_OVERDUE`, `MILESTONE_OVERDUE` e `HABIT_MISSED`, e filtros por metas visíveis).
+  - Visão Resumo — B · Editorial:
+    - [`GoalSummary.tsx`](../../apps/client/src/components/goals/GoalSummary.tsx): layout Bento assimétrico 8/4 no desktop (`lg:grid-cols-12`, empilhado no celular) com `GoalSummarySkeleton` e alternância entre visão geral e modo meta específica (`?goal=<id>`).
+    - [`GoalSummaryCards.tsx`](../../apps/client/src/components/goals/GoalSummaryCards.tsx): `GoalPresentationCard` (ícone do catálogo fechado + ponto de status, título, descrição curta, metadados de categoria, período e prazo/atraso, indicador circular SVG de progresso `X/Y marcos`/`—` e barra linear sutil no rodapé; clique abre o `GoalDetailSheet` sem redirecionar), `GoalConsistencySection` (`Consistência · 28 dias` com ícone da meta, barra segmentada de 10 blocos, percentual e popover `Info` lembrando explicitamente que consistência de hábitos nunca altera o progresso da meta — D6) e `GoalUpcomingMilestonesSection` (`Próximos marcos` em grade de 2 colunas com barra segmentada por tarefa substituindo Consistência no modo `?goal=<id>`).
+    - [`GoalSummarySidebar.tsx`](../../apps/client/src/components/goals/GoalSummarySidebar.tsx): `GoalWeeklyPulseCard` (`Pulso da semana` / `Pulso da meta` com gauge radial SVG semântico sem dependência externa + 3 mini cards explícitos derivados de `GoalWeeklyPulse`) e `GoalAttentionCard` (`Precisa de atenção` factual com hierarquia uniforme de 2 linhas, título + badge à direita e detalhe abaixo, abrindo o detalhe correspondente no `GoalDetailSheet`).
+    - [`GoalsPage.tsx`](../../apps/client/src/pages/GoalsPage.tsx): integração de `useGoalsSummary`, `GoalSummary` e `GoalSummarySkeleton` com `summary` como visão padrão de `/goals`, preservando estados carregando, vazio (`"Crie sua primeira meta"`), erro (`Alert` + nova tentativa) e complexidade ≤ 20 por função.
+
+### Comandos executados e resultados (S6)
+
+| Área | Comando | Resultado |
+| --- | --- | --- |
+| Cliente (lint + tsc + complexidade) | `cd apps/client && npm run lint` | 0 erros (18 avisos pré-existentes fora dos arquivos alterados) |
+| Cliente (Vitest) | `cd apps/client && NODE_OPTIONS=--no-experimental-webstorage npm test` | 67 arquivos de teste, 506 testes passaram, 0 falhas (inclui 5 testes novos em `goals-summary.test.tsx`) |
+| Cliente (build) | `cd apps/client && npm run build` | OK (`vite build` concluído) |
+| Documentação | `python3 -B scripts/check-docs-links.py` e `python3 -B -m unittest discover -s scripts/tests -p 'test_check_docs_links.py' -v` | OK |
+
+### Lacunas e observações da S6
+
+- **Ambiente local Node 26:** a execução local da suíte Vitest utilizou `NODE_OPTIONS=--no-experimental-webstorage` para evitar conflito com `jsdom` em Node `v26.3.0` (o CI usa Node 22).
+- **Playwright / regressão visual:** não foram executados testes E2E em navegador nem capturas visuais de desktop/celular nos dois temas nesta rodada; a conferência visual com a API local ativa permanece registrada como lacuna.
+- **Fora do escopo S6 (mantido para S7):** visão Roadmap/Timeline (`/goals?view=roadmap`).
