@@ -206,7 +206,7 @@ export function DashboardPage() {
           />
 
           {viewMode === "day" && !isInitialLoading && (
-            <DayLine tasks={visibleTasks} date={currentDate} />
+            <DayLine tasks={visibleTasks} habits={habits.scheduled} date={currentDate} />
           )}
 
           {error && (

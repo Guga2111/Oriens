@@ -137,28 +137,38 @@ describe('Página Hábitos (/habits) — S3', () => {
     mockHabitsApi([activeFixed, activeWeekly, pausedHabit, archivedHabit]);
     renderWork(<HabitsPage />, '/habits');
 
-    expect(await screen.findByRole('heading', { name: 'Hábitos independentes' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Hábitos', level: 1 })).toHaveClass('sr-only');
+    expect(await screen.findByRole('heading', { name: 'Hábitos independentes (2)' })).toHaveClass(
+      'uppercase',
+      'tracking-wider',
+      'text-muted-foreground',
+    );
     expect(screen.getByText('Estudar SQL')).toBeInTheDocument();
     expect(screen.getByText('Treinar')).toBeInTheDocument();
     expect(screen.queryByText('Meditar')).not.toBeInTheDocument();
     expect(screen.queryByText('Diário antigo')).not.toBeInTheDocument();
 
-    // Fixed habit shows streak in dias and time in tabular-nums, using text-2xs (no arbitrary text-[10px]/text-[11px])
+    // Fixed habit shows compact consistency, streak in dias, time in tabular-nums, and independent chip
     const sqlCard = document.getElementById('habit-card-1')!;
-    expect(within(sqlCard).getByText('4 dias')).toBeInTheDocument();
-    expect(within(sqlCard).getByText('9 dias')).toBeInTheDocument();
+    expect(within(sqlCard).getByText('Consistência 4 sem. · 18 de 24')).toBeInTheDocument();
     expect(within(sqlCard).getByText('75%')).toBeInTheDocument();
+    expect(within(sqlCard).getByText('Seq. 4 dias · Maior 9 dias')).toHaveClass('tabular-nums');
     expect(within(sqlCard).getByText('07:00')).toHaveClass('tabular-nums');
-    expect(within(sqlCard).getByText('Sequência atual')).toHaveClass('text-2xs');
-    expect(within(sqlCard).getByText('Maior')).toHaveClass('text-2xs');
+    expect(within(sqlCard).getByText('Hábito independente')).toBeInTheDocument();
+    expect(within(sqlCard).getByRole('button', { name: 'Ações de Estudar SQL' })).toBeInTheDocument();
     expect(sqlCard.innerHTML).not.toContain('text-[10px]');
     expect(sqlCard.innerHTML).not.toContain('text-[11px]');
 
     // Weekly habit shows streak in semanas
     const trainCard = document.getElementById('habit-card-2')!;
     expect(within(trainCard).getByText('3× por semana')).toBeInTheDocument();
-    expect(within(trainCard).getByText('3 semanas')).toBeInTheDocument();
-    expect(within(trainCard).getByText('5 semanas')).toBeInTheDocument();
+    expect(within(trainCard).getByText('Seq. 3 semanas · Maior 5 semanas')).toBeInTheDocument();
+
+    // Legend renders all 5 history states
+    const legend = screen.getByRole('list', { name: 'Legenda do histórico' });
+    for (const label of ['feito', 'falta', 'sem previsão', 'dia livre', 'hoje, pendente']) {
+      expect(within(legend).getByText(label)).toBeInTheDocument();
+    }
 
     // Switch to Pausados
     await userEvent.click(screen.getByRole('radio', { name: 'Pausados' }));
@@ -199,6 +209,7 @@ describe('Página Hábitos (/habits) — S3', () => {
     const strip = screen.getByRole('group', { name: 'Histórico de 14 dias de Ler 10 páginas' });
     const missedButton = within(strip).getByRole('button', { name: /5 de dezembro de 2026: Não realizado/i });
     expect(missedButton).toHaveAttribute('aria-pressed', 'false');
+    expect(missedButton).toHaveClass('border-negative', 'text-negative');
 
     await userEvent.click(missedButton);
 
@@ -208,7 +219,7 @@ describe('Página Hábitos (/habits) — S3', () => {
         completed: true,
       }),
     );
-    await waitFor(() => expect(screen.getByText('6 dias')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Seq. 6 dias · Maior 8 dias')).toBeInTheDocument());
   });
 
   it('permite pausar, retomar pausa (DELETE com If-Match) e arquivar hábito', async () => {
@@ -240,8 +251,9 @@ describe('Página Hábitos (/habits) — S3', () => {
     renderWork(<HabitsPage />, '/habits');
     await screen.findByText('Alongar');
 
-    // Pause active habit
-    await userEvent.click(screen.getByRole('button', { name: 'Pausar Alongar' }));
+    // Pause active habit via DropdownMenu ⋯
+    await userEvent.click(screen.getByRole('button', { name: 'Ações de Alongar' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Pausar' }));
     await userEvent.click(screen.getByRole('button', { name: 'Salvar pausa' }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith('/habits/user/7/20/pauses', {
@@ -251,10 +263,11 @@ describe('Página Hábitos (/habits) — S3', () => {
       }),
     );
 
-    // Go to Pausados and resume Correr
+    // Go to Pausados and resume Correr via DropdownMenu ⋯
     await userEvent.click(screen.getByRole('radio', { name: 'Pausados' }));
     const runCard = document.getElementById('habit-card-21')!;
-    await userEvent.click(within(runCard).getByRole('button', { name: 'Retomar' }));
+    await userEvent.click(within(runCard).getByRole('button', { name: 'Ações de Correr' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Retomar' }));
 
     await waitFor(() =>
       expect(api.delete).toHaveBeenCalledWith('/habits/user/7/21/pauses/2026-12-03', {
@@ -262,9 +275,10 @@ describe('Página Hábitos (/habits) — S3', () => {
       }),
     );
 
-    // Archive Alongar from Pausados
+    // Archive Alongar from Pausados via DropdownMenu ⋯
     const stretchCard = document.getElementById('habit-card-20')!;
-    await userEvent.click(within(stretchCard).getByRole('button', { name: 'Arquivar Alongar' }));
+    await userEvent.click(within(stretchCard).getByRole('button', { name: 'Ações de Alongar' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Arquivar' }));
     await userEvent.click(screen.getByRole('button', { name: 'Arquivar hábito' }));
 
     await waitFor(() =>
@@ -331,14 +345,13 @@ describe('Página Hábitos (/habits) — S3', () => {
       const newHabitBtn = screen.getByRole('button', { name: 'Novo hábito' });
       expect(within(newHabitBtn).getByText('Novo hábito').className).toContain('max-sm:hidden');
 
-      // P0-5: clickable buttons override max-md:min-h-10/min-w-10 and match static span dimensions
+      // P0-5 & P1-3: clickable buttons and static spans share identical size-5 geometry without Button ghost hover conflict
       const strip = screen.getByRole('group', { name: 'Histórico de 14 dias de Praticar algoritmos' });
       const clickableCell = within(strip).getByRole('button', { name: /6 de dezembro de 2026: Hoje pendente/i });
       const staticCell = within(strip).getByRole('img', { name: /5 de dezembro de 2026: Não programado/i });
-      expect(clickableCell.className).toContain('max-md:min-h-0');
-      expect(clickableCell.className).toContain('max-md:min-w-0');
-      expect(clickableCell.className).toContain('h-9');
-      expect(staticCell.className).toContain('h-9');
+      expect(clickableCell).toHaveClass('size-5', 'border-primary', 'text-primary');
+      expect(clickableCell.className).not.toContain('max-md:min-h-10');
+      expect(staticCell).toHaveClass('size-5', 'bg-muted', 'text-muted-foreground');
 
       // P0-7: HabitEditorDialog uses ResponsiveDialog (Drawer at 390px)
       await userEvent.click(newHabitBtn);
@@ -347,7 +360,8 @@ describe('Página Hábitos (/habits) — S3', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
       // P0-7: HabitPauseDialog also uses ResponsiveDialog (Drawer at 390px)
-      await userEvent.click(screen.getByRole('button', { name: 'Pausar Praticar algoritmos' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Ações de Praticar algoritmos' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Pausar' }));
       expect(await screen.findByRole('dialog')).toHaveAttribute('data-vaul-drawer');
     } finally {
       Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: originalWidth });
@@ -486,24 +500,42 @@ describe('Página Hábitos (/habits) — S3', () => {
 
     renderWork(<HabitsPage />, '/habits');
 
-    const linkedSection = (await screen.findByRole('heading', { name: 'Ligados a metas' })).closest('section')!;
+    const linkedSection = (await screen.findByRole('heading', { name: 'Ligados a metas (1)' })).closest('section')!;
     expect(within(linkedSection).getByText('Estudar SQL')).toBeInTheDocument();
-    expect(within(linkedSection).getByText('Engenheiro Júnior · Marco Fundamentos')).toBeInTheDocument();
+    expect(within(linkedSection).getByText('Engenheiro Júnior › Fundamentos')).toBeInTheDocument();
     expect(within(linkedSection).queryByText('Beber água')).not.toBeInTheDocument();
 
-    const independentSection = screen.getByRole('heading', { name: 'Hábitos independentes' }).closest('section')!;
+    const independentSection = screen.getByRole('heading', { name: 'Hábitos independentes (1)' }).closest('section')!;
     expect(within(independentSection).getByText('Beber água')).toBeInTheDocument();
+    expect(within(independentSection).getByText('Hábito independente')).toBeInTheDocument();
     expect(within(independentSection).queryByText('Estudar SQL')).not.toBeInTheDocument();
 
-    // Open editor for linkedHabit and clear Goal -> Milestone also resets to null
-    await userEvent.click(within(linkedSection).getByRole('button', { name: 'Editar Estudar SQL' }));
+    // Open editor for linkedHabit via DropdownMenu ⋯ and verify P1-4 polish
+    await userEvent.click(within(linkedSection).getByRole('button', { name: 'Ações de Estudar SQL' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Editar' }));
     const dialog = await screen.findByRole('dialog');
+
+    // Frequency summary + SegmentedControl
+    expect(within(dialog).getByText('3 dias/sem.')).toBeInTheDocument();
+    expect(within(dialog).getByRole('group', { name: 'Tipo de frequência' })).toBeInTheDocument();
+
+    // Cancelar uses outline variant
+    expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toHaveClass('border-input');
+
+    // Time shortcuts compact row (4 presets) and Remover horário
+    const shortcuts = within(dialog).getByRole('group', { name: 'Atalhos de horário' });
+    expect(within(shortcuts).getAllByRole('button')).toHaveLength(4);
+    expect(within(dialog).getByRole('button', { name: 'Remover horário' })).toBeInTheDocument();
+
+    // Milestone select is shown while goal with milestones is selected
+    expect(within(dialog).getByRole('combobox', { name: 'Marco (opcional)' })).toBeInTheDocument();
+
+    // Clear Goal -> Milestone select is hidden and resets to null
     const goalSelect = within(dialog).getByRole('combobox', { name: 'Meta (opcional)' });
     await userEvent.click(goalSelect);
-    await userEvent.click(await screen.findByRole('option', { name: 'Nenhuma meta' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Sem meta (independente)' }));
 
-    // Milestone select should now be disabled
-    expect(within(dialog).getByRole('combobox', { name: 'Marco (opcional)' })).toBeDisabled();
+    expect(within(dialog).queryByRole('combobox', { name: 'Marco (opcional)' })).not.toBeInTheDocument();
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar hábito' }));
     await waitFor(() =>
