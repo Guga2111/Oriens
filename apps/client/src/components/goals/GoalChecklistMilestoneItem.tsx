@@ -81,7 +81,7 @@ function InlineMilestoneTaskForm({
 }: {
   milestoneTitle: string;
   pending: boolean;
-  onAdd: (title: string, key: string) => Promise<boolean>;
+  onAdd: (title: string, key: string) => Promise<{ ok: boolean; error?: unknown }>;
   onCancel: () => void;
 }) {
   const [title, setTitle] = useState('');
@@ -101,13 +101,13 @@ function InlineMilestoneTaskForm({
     }
     setError('');
     const prepared = attempt.prepare({ title: trimmed });
-    const created = await onAdd(prepared.body.title, prepared.key);
-    if (created) {
+    const result = await onAdd(prepared.body.title, prepared.key);
+    if (result.ok) {
       attempt.reset();
       setTitle('');
       onCancel();
     } else {
-      attempt.failed(new Error('Falha ao criar tarefa'));
+      attempt.failed(result.error);
     }
   }
 
@@ -119,7 +119,7 @@ function InlineMilestoneTaskForm({
             autoFocus
             maxLength={200}
             value={title}
-            disabled={pending}
+            disabled={pending || attempt.uncertain}
             aria-label={`Nova tarefa para ${milestoneTitle}`}
             aria-invalid={!!error || undefined}
             placeholder="Título da nova tarefa…"
@@ -137,7 +137,7 @@ function InlineMilestoneTaskForm({
           />
         </Field>
         <Button type="submit" size="sm" className="h-8" disabled={pending}>
-          {pending ? 'Adicionando…' : 'Adicionar'}
+          {pending ? 'Adicionando…' : attempt.uncertain ? 'Reenviar' : 'Adicionar'}
         </Button>
         <Button type="button" variant="ghost" size="sm" className="h-8" disabled={pending} onClick={onCancel}>
           Cancelar
@@ -159,7 +159,11 @@ function MilestoneTasksSection({
   busyTaskId: number | null;
   creatingTask: boolean;
   onToggleTask: (task: MilestoneTaskView) => void;
-  onCreateTask: (milestoneId: number, title: string, key: string) => Promise<boolean>;
+  onCreateTask: (
+    milestoneId: number,
+    title: string,
+    key: string,
+  ) => Promise<{ ok: boolean; error?: unknown }>;
 }) {
   const [adding, setAdding] = useState(false);
 
@@ -237,7 +241,11 @@ export interface GoalChecklistMilestoneItemProps {
   creatingTask: boolean;
   onStatusChange: (milestone: MilestoneTreeNode, status: ObjectiveStatus) => void;
   onToggleTask: (task: MilestoneTaskView) => void;
-  onCreateTask: (milestoneId: number, title: string, key: string) => Promise<boolean>;
+  onCreateTask: (
+    milestoneId: number,
+    title: string,
+    key: string,
+  ) => Promise<{ ok: boolean; error?: unknown }>;
   onOpenDetail: (milestone: MilestoneTreeNode) => void;
   onEdit: (milestone: MilestoneTreeNode) => void;
   onDelete: (milestone: MilestoneTreeNode) => void;

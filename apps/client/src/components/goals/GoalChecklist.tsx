@@ -146,16 +146,20 @@ export function GoalChecklist({
     }
   }
 
-  async function handleCreateTask(milestoneId: number, title: string, key: string): Promise<boolean> {
+  async function handleCreateTask(
+    milestoneId: number,
+    title: string,
+    key: string,
+  ): Promise<{ ok: boolean; error?: unknown }> {
     setActionError(null);
     setCreatingTaskMilestoneId(milestoneId);
     try {
       await createTask.mutateAsync({ milestoneId, title, key });
       toast.success('Tarefa adicionada ao marco.');
-      return true;
+      return { ok: true };
     } catch (err) {
       setActionError(err);
-      return false;
+      return { ok: false, error: err };
     } finally {
       setCreatingTaskMilestoneId(null);
     }

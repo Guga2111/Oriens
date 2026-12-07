@@ -45,7 +45,11 @@ export interface GoalChecklistCardProps {
   onGoalStatusChange: (goal: GoalTreeNode, status: ObjectiveStatus) => void;
   onMilestoneStatusChange: (goal: GoalTreeNode, milestone: MilestoneTreeNode, status: ObjectiveStatus) => void;
   onToggleTask: (task: MilestoneTaskView) => void;
-  onCreateTask: (milestoneId: number, title: string, key: string) => Promise<boolean>;
+  onCreateTask: (
+    milestoneId: number,
+    title: string,
+    key: string,
+  ) => Promise<{ ok: boolean; error?: unknown }>;
   onOpenGoalDetail: (goal: GoalTreeNode, milestoneId?: number | null) => void;
   onAddMilestone: (goal: GoalTreeNode) => void;
   onEditGoal: (goal: GoalTreeNode) => void;
