@@ -410,3 +410,39 @@ describe('Horário opcional em hábitos (S2)', () => {
     );
   });
 });
+
+describe('Hoje — contexto de meta e marco no HabitOccurrenceRow (S5A)', () => {
+  it('exibe chip compacto com contexto de Meta ou Marco quando presente', async () => {
+    mockDayAndHabits({}, [
+      occurrence({
+        habitId: 21,
+        name: 'Ler 10 páginas',
+        goal: { id: 10, title: 'Engenheiro Júnior' },
+        milestone: null,
+      }),
+      occurrence({
+        habitId: 22,
+        name: 'Estudar SQL',
+        goal: { id: 10, title: 'Engenheiro Júnior' },
+        milestone: { id: 101, title: 'Fundamentos' },
+      }),
+      occurrence({
+        habitId: 23,
+        name: 'Alongar',
+        goal: null,
+        milestone: null,
+      }),
+    ]);
+
+    renderWork(<DashboardPage />);
+
+    const goalRow = (await screen.findByText('Ler 10 páginas')).closest('li')!;
+    expect(within(goalRow).getByText('Hábito · Meta Engenheiro Júnior')).toBeInTheDocument();
+
+    const milestoneRow = screen.getByText('Estudar SQL').closest('li')!;
+    expect(within(milestoneRow).getByText('Hábito · Marco Fundamentos')).toBeInTheDocument();
+
+    const independentRow = screen.getByText('Alongar').closest('li')!;
+    expect(within(independentRow).getByText('Hábito')).toBeInTheDocument();
+  });
+});

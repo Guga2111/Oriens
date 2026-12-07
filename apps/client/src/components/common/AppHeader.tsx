@@ -21,6 +21,7 @@ const sectionNames: Record<string, string> = {
   "/home": "Início",
   "/tasks": "Hoje",
   "/projects": "Projetos",
+  "/goals": "Metas",
   "/habits": "Hábitos",
   "/stats": "Estatísticas",
   "/config": "Configurações",

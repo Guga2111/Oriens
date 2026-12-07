@@ -352,4 +352,110 @@ describe('Página Hábitos (/habits) — S3', () => {
     const manageLink = await screen.findByRole('link', { name: 'Gerenciar hábitos' });
     expect(manageLink).toHaveAttribute('href', '/habits');
   });
+
+  it('agrupa hábitos em Ligados a metas (com chip de meta/marco) vs Hábitos independentes e permite editar vínculo no editor (S5A)', async () => {
+    const linkedHabit = makeHabit({
+      id: 60,
+      name: 'Estudar SQL',
+      goal: { id: 10, title: 'Engenheiro Júnior' },
+      milestone: { id: 101, title: 'Fundamentos' },
+    });
+    const independentHabit = makeHabit({
+      id: 61,
+      name: 'Beber água',
+      goal: null,
+      milestone: null,
+    });
+
+    vi.mocked(api.get).mockImplementation(async url => {
+      if (url === '/habits/user/7') return { data: makeSummary([linkedHabit, independentHabit]) };
+      if (url === '/goals/user/7/tree') {
+        return {
+          data: {
+            windowDays: 28,
+            timezone: 'America/Recife',
+            goals: [
+              {
+                id: 10,
+                title: 'Engenheiro Júnior',
+                description: null,
+                completionCriteria: null,
+                category: 'Carreira',
+                icon: 'code',
+                startDate: '2026-12-01',
+                dueDate: '2027-06-01',
+                status: 'ON_DOING',
+                position: 0,
+                version: 1,
+                completedMilestones: 0,
+                nonCancelledMilestones: 1,
+                consistencyCompleted: 6,
+                consistencyExpected: 8,
+                consistencyRate: 0.75,
+                linkedHabitsCount: 1,
+                linkedTasksCount: 0,
+                habits: [],
+                milestones: [
+                  {
+                    id: 101,
+                    goalId: 10,
+                    title: 'Fundamentos',
+                    description: null,
+                    completionCriteria: null,
+                    startDate: null,
+                    dueDate: null,
+                    status: 'ON_DOING',
+                    position: 0,
+                    version: 1,
+                    outOfGoalRange: false,
+                    completedTasks: 0,
+                    nonCancelledTasks: 0,
+                    linkedHabitsCount: 1,
+                    linkedTasksCount: 0,
+                    tasks: [],
+                    habits: [],
+                  },
+                ],
+              },
+            ],
+          },
+        };
+      }
+      return { data: {} };
+    });
+
+    vi.mocked(api.put).mockResolvedValue({ data: { ...linkedHabit, version: 3, goal: null, milestone: null } });
+
+    renderWork(<HabitsPage />, '/habits');
+
+    const linkedSection = (await screen.findByRole('heading', { name: 'Ligados a metas' })).closest('section')!;
+    expect(within(linkedSection).getByText('Estudar SQL')).toBeInTheDocument();
+    expect(within(linkedSection).getByText('Engenheiro Júnior · Marco Fundamentos')).toBeInTheDocument();
+    expect(within(linkedSection).queryByText('Beber água')).not.toBeInTheDocument();
+
+    const independentSection = screen.getByRole('heading', { name: 'Hábitos independentes' }).closest('section')!;
+    expect(within(independentSection).getByText('Beber água')).toBeInTheDocument();
+    expect(within(independentSection).queryByText('Estudar SQL')).not.toBeInTheDocument();
+
+    // Open editor for linkedHabit and clear Goal -> Milestone also resets to null
+    await userEvent.click(within(linkedSection).getByRole('button', { name: 'Editar Estudar SQL' }));
+    const dialog = await screen.findByRole('dialog');
+    const goalSelect = within(dialog).getByRole('combobox', { name: 'Meta (opcional)' });
+    await userEvent.click(goalSelect);
+    await userEvent.click(await screen.findByRole('option', { name: 'Nenhuma meta' }));
+
+    // Milestone select should now be disabled
+    expect(within(dialog).getByRole('combobox', { name: 'Marco (opcional)' })).toBeDisabled();
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar hábito' }));
+    await waitFor(() =>
+      expect(api.put).toHaveBeenCalledWith(
+        '/habits/user/7/60',
+        expect.objectContaining({
+          goalId: null,
+          milestoneId: null,
+        }),
+      ),
+    );
+  });
 });

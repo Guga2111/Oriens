@@ -7,7 +7,7 @@ export interface WorkTask {
   id: number; userId: number; title: string; description: string | null;
   descriptionText?: string | null;
   descriptionDoc?: TaskDescriptionDocument | null;
-  projectId: number | null; objectiveId: number | null; columnId: number | null; position: number | null;
+  projectId: number | null; objectiveId: number | null; milestoneId?: number | null; columnId: number | null; position: number | null;
   plannedDate: string | null; startTime: string | null; dueDate: string | null; completedAt: string | null;
   createdAt: string; priority: TaskPriority; status: TaskStatus; location: LocationDTO | null; version: number;
   project: { id: number; title: string; archived: boolean; version: number; imageUrl?: string | null } | null;
@@ -57,7 +57,7 @@ export type TaskDeletion = Schema<'TaskDeletion'>;
 export interface TaskPatch {
   labelIds?: number[];
   version: number; projectVersion?: number; targetProjectVersion?: number;
-  title?: string; description?: string | null; projectId?: number | null; objectiveId?: number | null;
+  title?: string; description?: string | null; projectId?: number | null; objectiveId?: number | null; milestoneId?: number | null;
   descriptionDoc?: TaskDescriptionDocument | null;
   columnId?: number; status?: TaskStatus; plannedDate?: string | null; startTime?: string | null;
   dueDate?: string | null; priority?: TaskPriority; location?: LocationDTO | null; beforeTaskId?: number | null;

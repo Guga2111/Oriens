@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { OverviewIcon } from '@/components/icons/OverviewIcon';
 import { ProjectCoverThumbnail } from '@/components/projects/ProjectCoverThumbnail';
+import { SidebarGoals } from '@/components/goals/SidebarGoals';
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupAction, SidebarGroupContent, SidebarGroupLabel,
   SidebarHeader, SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem,
@@ -120,9 +121,10 @@ type AppSidebarProps = {
   projectsVersion?: number;
   onNewTask: () => void;
   onNewProject: () => void;
+  onNewGoal?: () => void;
 };
 
-export function AppSidebar({ projectsVersion = 0, onNewTask, onNewProject }: AppSidebarProps) {
+export function AppSidebar({ projectsVersion = 0, onNewTask, onNewProject, onNewGoal = () => {} }: AppSidebarProps) {
   const { role } = useAuth();
   const { pathname } = useLocation();
   const { isMobile, open, openMobile, toggleSidebar } = useSidebar();
@@ -167,6 +169,7 @@ export function AppSidebar({ projectsVersion = 0, onNewTask, onNewProject }: App
           )}
           <SidebarGroup><SidebarGroupContent>{renderItems(context.items)}</SidebarGroupContent></SidebarGroup>
           {context.id === 'work' && <SidebarProjects projectsVersion={projectsVersion} onNewProject={onNewProject} />}
+          {context.id === 'work' && <SidebarGoals onNewGoal={onNewGoal} />}
           {role === 'ADMIN' && context.adminItems && (
             <SidebarGroup>
               <SidebarGroupLabel>Administração</SidebarGroupLabel>

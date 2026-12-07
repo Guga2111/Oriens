@@ -52,6 +52,8 @@ export function useHabitWrites() {
         client.invalidateQueries({ queryKey: workKey(userId, 'statistics', 'habits') }, { throwOnError: true }),
         client.invalidateQueries({ queryKey: workKey(userId, 'statistics', 'streak') }, { throwOnError: true }),
         client.invalidateQueries({ queryKey: workKey(userId, 'habits/occurrences') }, { throwOnError: true }),
+        client.invalidateQueries({ queryKey: workKey(userId, 'goals/tree') }, { throwOnError: true }),
+        client.invalidateQueries({ queryKey: workKey(userId, 'goals/summary') }, { throwOnError: true }),
       ]);
       return { habit, refreshFailed: false };
     } catch { return { habit, refreshFailed: true }; }

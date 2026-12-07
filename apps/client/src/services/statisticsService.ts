@@ -22,7 +22,23 @@ export const statisticsService = {
     const base = `/habits/user/${user}`;
     if (command.action === 'create') return (await api.post<Habit>(base, command.input, { headers: { 'Idempotency-Key': command.key } })).data;
     const path = `${base}/${command.habit.id}`, version = command.habit.version;
-    if (command.action === 'update') return (await api.put<Habit>(path, { version, name: command.name, weekdays: command.weekdays, weeklyTarget: command.weeklyTarget, startTime: command.startTime ?? null })).data;
+    if (command.action === 'update') {
+      const hasExplicitLink = command.goalId !== undefined || command.milestoneId !== undefined;
+      const goalId = hasExplicitLink ? (command.goalId ?? null) : (command.habit.goal?.id ?? null);
+      const milestoneId = hasExplicitLink ? (command.milestoneId ?? null) : (command.habit.milestone?.id ?? null);
+      const payload: Record<string, unknown> = {
+        version,
+        name: command.name,
+        weekdays: command.weekdays,
+        weeklyTarget: command.weeklyTarget,
+        startTime: command.startTime ?? null,
+      };
+      if (hasExplicitLink || goalId !== null || milestoneId !== null) {
+        payload.goalId = goalId;
+        payload.milestoneId = milestoneId;
+      }
+      return (await api.put<Habit>(path, payload)).data;
+    }
     if (command.action === 'execution') return (await api.put<Habit>(`${path}/executions/${command.date}`, { version, completed: command.completed })).data;
     if (command.action === 'pause') return (await api.post<Habit>(`${path}/pauses`, { version, startDate: command.startDate, endDate: command.endDate })).data;
     if (command.action === 'resumePause') return (await api.delete<Habit>(`${path}/pauses/${command.startDate}`, { headers: { 'If-Match': `"${version}"` } })).data;

@@ -6,6 +6,7 @@ import { AppHeader } from "@/components/common/AppHeader";
 import { HeaderActionsProvider } from "@/components/common/HeaderActions";
 import { TaskEditor } from "@/components/tasks/TaskEditor";
 import { CreateProjectDialog } from "@/components/projects/CreateProjectDialog";
+import { GoalEditorDialog } from "@/components/goals/GoalEditor";
 import { AppSidebar } from "./AppSidebar";
 import { AppTopBar } from "./AppTopBar";
 import { AppContextRail } from "./AppContextRail";
@@ -54,6 +55,7 @@ function AppShell({ projectsVersion }: { projectsVersion: number }) {
   const { pathname, search } = useLocation();
   const [taskOpen, setTaskOpen] = useState(false);
   const [projectOpen, setProjectOpen] = useState(false);
+  const [goalOpen, setGoalOpen] = useState(false);
 
   useEffect(() => {
     setOpenMobile(false);
@@ -69,13 +71,18 @@ function AppShell({ projectsVersion }: { projectsVersion: number }) {
     setProjectOpen(true);
   };
 
+  const createGoal = () => {
+    setOpenMobile(false);
+    setGoalOpen(true);
+  };
+
   return (
     <>
       <AppTopBar />
       <div className="flex min-h-0 flex-1">
         {!isMobile && <AppContextRail />}
         <div data-app-panel className="flex min-w-0 flex-1 overflow-hidden bg-card desktop:mb-2 desktop:mr-2 desktop:rounded-lg desktop:border">
-          {!isMobile && open && <AppSidebar projectsVersion={projectsVersion} onNewTask={createTask} onNewProject={createProject} />}
+          {!isMobile && open && <AppSidebar projectsVersion={projectsVersion} onNewTask={createTask} onNewProject={createProject} onNewGoal={createGoal} />}
           <main className="flex min-w-0 flex-1 flex-col overflow-x-clip">
             <HeaderActionsProvider>
               <AppHeader />
@@ -91,12 +98,13 @@ function AppShell({ projectsVersion }: { projectsVersion: number }) {
           <SheetContent id="app-navigation-mobile" side="left" aria-describedby={undefined} className="flex w-mobile-navigation max-w-full gap-0 p-0 sm:max-w-none [&>button]:hidden">
             <SheetTitle className="sr-only">Navegação Oriens</SheetTitle>
             <AppContextRail />
-            <AppSidebar projectsVersion={projectsVersion} onNewTask={createTask} onNewProject={createProject} />
+            <AppSidebar projectsVersion={projectsVersion} onNewTask={createTask} onNewProject={createProject} onNewGoal={createGoal} />
           </SheetContent>
         </Sheet>
       )}
       <TaskEditor open={taskOpen} onOpenChange={setTaskOpen} />
       <CreateProjectDialog open={projectOpen} onOpenChange={setProjectOpen} onSuccess={() => {}} />
+      <GoalEditorDialog open={goalOpen} onOpenChange={setGoalOpen} />
     </>
   );
 }
