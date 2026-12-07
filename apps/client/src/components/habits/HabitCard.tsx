@@ -1,5 +1,6 @@
 import {
   Archive,
+  ArchiveRestore,
   Check,
   Circle,
   CircleDashed,
@@ -11,6 +12,7 @@ import {
   Pencil,
   Play,
   Repeat,
+  Trash2,
   X,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -20,6 +22,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Progress } from '@/components/ui/progress';
@@ -91,6 +94,8 @@ interface HabitCardProps {
   onPause: (habit: Habit) => void;
   onResume: (habit: Habit, startDate: string) => void;
   onArchive: (habit: Habit) => void;
+  onUnarchive: (habit: Habit) => void;
+  onDelete: (habit: Habit) => void;
 }
 
 function HabitDayCell({
@@ -154,20 +159,26 @@ function HabitDayCell({
 
 function HabitCardMenu({
   habit,
+  isArchived,
   activePauseStart,
   pending,
   onEdit,
   onPause,
   onResume,
   onArchive,
+  onUnarchive,
+  onDelete,
 }: {
   habit: Habit;
+  isArchived: boolean;
   activePauseStart?: string;
   pending: boolean;
   onEdit: (habit: Habit) => void;
   onPause: (habit: Habit) => void;
   onResume: (habit: Habit, startDate: string) => void;
   onArchive: (habit: Habit) => void;
+  onUnarchive: (habit: Habit) => void;
+  onDelete: (habit: Habit) => void;
 }) {
   return (
     <DropdownMenu>
@@ -184,25 +195,52 @@ function HabitCardMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-sm:[&_[role=menuitem]]:min-h-11">
-        <DropdownMenuItem onSelect={() => onEdit(habit)}>
-          <Pencil aria-hidden className="mr-2 size-4" />
-          Editar
-        </DropdownMenuItem>
-        {activePauseStart ? (
-          <DropdownMenuItem onSelect={() => onResume(habit, activePauseStart)}>
-            <Play aria-hidden className="mr-2 size-4" />
-            Retomar
-          </DropdownMenuItem>
+        {isArchived ? (
+          <>
+            <DropdownMenuItem onSelect={() => onUnarchive(habit)}>
+              <ArchiveRestore aria-hidden className="mr-2 size-4" />
+              Desarquivar
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="text-destructive focus:text-destructive"
+              onSelect={() => onDelete(habit)}
+            >
+              <Trash2 aria-hidden className="mr-2 size-4" />
+              Excluir
+            </DropdownMenuItem>
+          </>
         ) : (
-          <DropdownMenuItem onSelect={() => onPause(habit)}>
-            <Pause aria-hidden className="mr-2 size-4" />
-            Pausar
-          </DropdownMenuItem>
+          <>
+            <DropdownMenuItem onSelect={() => onEdit(habit)}>
+              <Pencil aria-hidden className="mr-2 size-4" />
+              Editar
+            </DropdownMenuItem>
+            {activePauseStart ? (
+              <DropdownMenuItem onSelect={() => onResume(habit, activePauseStart)}>
+                <Play aria-hidden className="mr-2 size-4" />
+                Retomar
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem onSelect={() => onPause(habit)}>
+                <Pause aria-hidden className="mr-2 size-4" />
+                Pausar
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem onSelect={() => onArchive(habit)}>
+              <Archive aria-hidden className="mr-2 size-4" />
+              Arquivar
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="text-destructive focus:text-destructive"
+              onSelect={() => onDelete(habit)}
+            >
+              <Trash2 aria-hidden className="mr-2 size-4" />
+              Excluir
+            </DropdownMenuItem>
+          </>
         )}
-        <DropdownMenuItem onSelect={() => onArchive(habit)}>
-          <Archive aria-hidden className="mr-2 size-4" />
-          Arquivar
-        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -230,6 +268,8 @@ export function HabitCard({
   onPause,
   onResume,
   onArchive,
+  onUnarchive,
+  onDelete,
 }: HabitCardProps) {
   const schedule = latestSchedule(habit);
   const weekly = isWeeklyHabit(habit);
@@ -295,17 +335,18 @@ export function HabitCard({
             </div>
           </div>
 
-          {!isArchived && (
-            <HabitCardMenu
-              habit={habit}
-              activePauseStart={activePause?.startDate}
-              pending={pending}
-              onEdit={onEdit}
-              onPause={onPause}
-              onResume={onResume}
-              onArchive={onArchive}
-            />
-          )}
+          <HabitCardMenu
+            habit={habit}
+            isArchived={isArchived}
+            activePauseStart={activePause?.startDate}
+            pending={pending}
+            onEdit={onEdit}
+            onPause={onPause}
+            onResume={onResume}
+            onArchive={onArchive}
+            onUnarchive={onUnarchive}
+            onDelete={onDelete}
+          />
         </div>
 
         <div data-tour={tourAnchor ? 'habit-streak' : undefined} className="space-y-1">

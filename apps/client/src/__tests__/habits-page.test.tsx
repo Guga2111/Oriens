@@ -3,9 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { addDays, subDays } from 'date-fns';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { toast } from 'sonner';
 import { HabitsPage } from '@/pages/HabitsPage';
 import { StatisticsPage } from '@/pages/StatisticsPage';
 import api from '@/services/api';
+import { workKey } from '@/hooks/useWork';
 import { productDate } from '@/lib/product-time';
 import { dateKey } from '@/lib/statistics';
 import { renderWork } from './work-fixtures';
@@ -547,5 +549,199 @@ describe('Página Hábitos (/habits) — S3', () => {
         }),
       ),
     );
+  });
+
+  it('desarquiva hábito na aba Arquivados chamando POST /unarchive com version, mostra feedback e retorna para Ativos', async () => {
+    const successSpy = vi.spyOn(toast, 'success').mockImplementation(() => '');
+    try {
+      let habits: Habit[] = [
+        makeHabit({ id: 80, name: 'Diário matinal', version: 4, archivedOn: '2026-12-01' }),
+      ];
+      mockHabitsApi(async () => habits);
+      vi.mocked(api.post).mockImplementation(async url => {
+        if (url === '/habits/user/7/80/unarchive') {
+          habits = habits.map(item => (item.id === 80 ? { ...item, version: 5, archivedOn: null } : item));
+        }
+        return { data: habits[0] };
+      });
+
+      const { client } = renderWork(<HabitsPage />, '/habits');
+      const invalidateSpy = vi.spyOn(client, 'invalidateQueries');
+
+      await screen.findByText('Crie um hábito');
+      await userEvent.click(screen.getByRole('radio', { name: 'Arquivados' }));
+      expect(await screen.findByText('Diário matinal')).toBeInTheDocument();
+
+      const archivedCard = document.getElementById('habit-card-80')!;
+      await userEvent.click(within(archivedCard).getByRole('button', { name: 'Ações de Diário matinal' }));
+
+      // Archived menu only shows Desarquivar and Excluir (no Editar/Pausar/Arquivar)
+      expect(screen.queryByRole('menuitem', { name: 'Editar' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('menuitem', { name: 'Pausar' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('menuitem', { name: 'Arquivar' })).not.toBeInTheDocument();
+      expect(screen.getByRole('menuitem', { name: 'Excluir' })).toHaveClass('text-destructive');
+
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Desarquivar' }));
+
+      await waitFor(() =>
+        expect(api.post).toHaveBeenCalledWith('/habits/user/7/80/unarchive', { version: 4 }),
+      );
+      await waitFor(() => expect(successSpy).toHaveBeenCalledWith('Hábito desarquivado'));
+
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: workKey(7, 'statistics', 'habits') }, { throwOnError: true });
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: workKey(7, 'statistics', 'streak') }, { throwOnError: true });
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: workKey(7, 'habits/occurrences') }, { throwOnError: true });
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: workKey(7, 'goals/tree') }, { throwOnError: true });
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: workKey(7, 'goals/summary') }, { throwOnError: true });
+
+      // Habit leaves Arquivados and reappears in Ativos
+      await waitFor(() => expect(screen.queryByText('Diário matinal')).not.toBeInTheDocument());
+      await userEvent.click(screen.getByRole('radio', { name: 'Ativos' }));
+      expect(await screen.findByText('Diário matinal')).toBeInTheDocument();
+    } finally {
+      successSpy.mockRestore();
+    }
+  });
+
+  it('exclui hábito na aba Ativos e na aba Arquivados com ConfirmDialog irreversível, cancelamento seguro e If-Match', async () => {
+    const successSpy = vi.spyOn(toast, 'success').mockImplementation(() => '');
+    try {
+      let habits: Habit[] = [
+        makeHabit({ id: 90, name: 'Alongamento', version: 6 }),
+        makeHabit({ id: 91, name: 'Leitura antiga', version: 9, archivedOn: '2026-12-01' }),
+      ];
+      mockHabitsApi(async () => habits);
+      vi.mocked(api.delete).mockImplementation(async url => {
+        if (url === '/habits/user/7/90') {
+          habits = habits.filter(item => item.id !== 90);
+        } else if (url === '/habits/user/7/91') {
+          habits = habits.filter(item => item.id !== 91);
+        }
+        return { data: undefined };
+      });
+
+      const { client } = renderWork(<HabitsPage />, '/habits');
+      const invalidateSpy = vi.spyOn(client, 'invalidateQueries');
+
+      expect(await screen.findByText('Alongamento')).toBeInTheDocument();
+
+      // Open Excluir from Ativos and cancel -> API must NOT be called
+      await userEvent.click(screen.getByRole('button', { name: 'Ações de Alongamento' }));
+      const deleteMenuItem = await screen.findByRole('menuitem', { name: 'Excluir' });
+      expect(deleteMenuItem).toHaveClass('text-destructive');
+      await userEvent.click(deleteMenuItem);
+
+      const alertDialog = await screen.findByRole('alertdialog');
+      expect(within(alertDialog).getByText('Excluir "Alongamento" definitivamente?')).toBeInTheDocument();
+      expect(alertDialog).toHaveTextContent(/irreversível/i);
+      expect(alertDialog).toHaveTextContent(/histórico de execuções e estatísticas/i);
+      expect(alertDialog).toHaveTextContent(/Diferente de arquivar/i);
+
+      await userEvent.click(within(alertDialog).getByRole('button', { name: 'Cancelar' }));
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+      expect(api.delete).not.toHaveBeenCalled();
+
+      // Reopen and confirm deletion on active habit
+      await userEvent.click(screen.getByRole('button', { name: 'Ações de Alongamento' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Excluir' }));
+      const confirmDialog = await screen.findByRole('alertdialog');
+      await userEvent.click(within(confirmDialog).getByRole('button', { name: 'Excluir hábito' }));
+
+      await waitFor(() =>
+        expect(api.delete).toHaveBeenCalledWith('/habits/user/7/90', {
+          headers: { 'If-Match': '"6"' },
+        }),
+      );
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+      await waitFor(() => expect(screen.queryByText('Alongamento')).not.toBeInTheDocument());
+      expect(successSpy).toHaveBeenCalledWith('Hábito excluído');
+
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: workKey(7, 'statistics', 'habits') }, { throwOnError: true });
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: workKey(7, 'statistics', 'streak') }, { throwOnError: true });
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: workKey(7, 'habits/occurrences') }, { throwOnError: true });
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: workKey(7, 'goals/tree') }, { throwOnError: true });
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: workKey(7, 'goals/summary') }, { throwOnError: true });
+
+      // Switch to Arquivados and delete archived habit
+      await userEvent.click(screen.getByRole('radio', { name: 'Arquivados' }));
+      expect(await screen.findByText('Leitura antiga')).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Ações de Leitura antiga' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Excluir' }));
+      const archivedDialog = await screen.findByRole('alertdialog');
+      expect(within(archivedDialog).getByText('Excluir "Leitura antiga" definitivamente?')).toBeInTheDocument();
+      await userEvent.click(within(archivedDialog).getByRole('button', { name: 'Excluir hábito' }));
+
+      await waitFor(() =>
+        expect(api.delete).toHaveBeenCalledWith('/habits/user/7/91', {
+          headers: { 'If-Match': '"9"' },
+        }),
+      );
+      await waitFor(() => expect(screen.queryByText('Leitura antiga')).not.toBeInTheDocument());
+    } finally {
+      successSpy.mockRestore();
+    }
+  });
+
+  it('exibe erro amigável ao falhar desarquivar (400 prazo vencido) e mantém ConfirmDialog aberto em 409 ao excluir', async () => {
+    const errorSpy = vi.spyOn(toast, 'error').mockImplementation(() => '');
+    try {
+      const expiredArchived = makeHabit({
+        id: 95,
+        name: 'Desafio de novembro',
+        version: 3,
+        endDate: '2026-11-30',
+        archivedOn: '2026-11-25',
+      });
+      mockHabitsApi([expiredArchived]);
+      vi.mocked(api.post).mockRejectedValueOnce(
+        new AxiosError('Bad Request', 'ERR_BAD_REQUEST', undefined, undefined, {
+          status: 400,
+          statusText: 'Bad Request',
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+          data: {
+            code: 'INVALID_REQUEST',
+            message: 'Não é possível desarquivar um hábito cujo prazo já terminou.',
+            fieldErrors: [{ field: 'habit', message: 'Não é possível desarquivar um hábito cujo prazo já terminou.' }],
+          },
+        }),
+      );
+      vi.mocked(api.delete).mockRejectedValueOnce(
+        new AxiosError('Conflict', 'ERR_BAD_REQUEST', undefined, undefined, {
+          status: 409,
+          statusText: 'Conflict',
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+          data: { code: 'VERSION_CONFLICT', message: 'O hábito mudou.' },
+        }),
+      );
+
+      renderWork(<HabitsPage />, '/habits');
+      await screen.findByText('Crie um hábito');
+      await userEvent.click(screen.getByRole('radio', { name: 'Arquivados' }));
+      expect(await screen.findByText('Desafio de novembro')).toBeInTheDocument();
+
+      // 400 error on unarchive
+      await userEvent.click(screen.getByRole('button', { name: 'Ações de Desafio de novembro' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Desarquivar' }));
+
+      const unarchiveAlert = await screen.findByRole('alert');
+      expect(unarchiveAlert).toHaveTextContent('Não é possível desarquivar um hábito cujo prazo já terminou.');
+      expect(errorSpy).toHaveBeenCalledWith('Não é possível desarquivar um hábito cujo prazo já terminou.');
+
+      // 409 conflict on delete keeps ConfirmDialog open with feedback inside
+      await userEvent.click(screen.getByRole('button', { name: 'Ações de Desafio de novembro' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Excluir' }));
+      const alertDialog = await screen.findByRole('alertdialog');
+      await userEvent.click(within(alertDialog).getByRole('button', { name: 'Excluir hábito' }));
+
+      await waitFor(() =>
+        expect(within(alertDialog).getByRole('alert')).toHaveTextContent(/mudaram em outra sessão/i),
+      );
+      expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });

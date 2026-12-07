@@ -90,5 +90,8 @@ describe('estatísticas — interação e consistência de cache', () => {
     expect(result!.refreshFailed).toBe(true); expect(statisticsService.writeHabit).toHaveBeenCalledTimes(1);
     expect(client.invalidateQueries).toHaveBeenCalledWith({ queryKey: workKey(7, 'statistics', 'habits') }, { throwOnError: true });
     expect(client.invalidateQueries).toHaveBeenCalledWith({ queryKey: workKey(7, 'statistics', 'streak') }, { throwOnError: true });
+    expect(client.invalidateQueries).toHaveBeenCalledWith({ queryKey: workKey(7, 'habits/occurrences') }, { throwOnError: true });
+    expect(client.invalidateQueries).toHaveBeenCalledWith({ queryKey: workKey(7, 'goals/tree') }, { throwOnError: true });
+    expect(client.invalidateQueries).toHaveBeenCalledWith({ queryKey: workKey(7, 'goals/summary') }, { throwOnError: true });
   });
 });

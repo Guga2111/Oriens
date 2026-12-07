@@ -49,7 +49,9 @@ export type HabitCommand =
   | { action: 'execution'; habit: Habit; date: string; completed: boolean }
   | { action: 'pause'; habit: Habit; startDate: string; endDate: string }
   | { action: 'resumePause'; habit: Habit; startDate: string }
-  | { action: 'archive'; habit: Habit };
+  | { action: 'archive'; habit: Habit }
+  | { action: 'unarchive'; habit: Habit }
+  | { action: 'delete'; habit: Habit };
 export interface ActivityCell { date: string; tasks: number | null; habits: number | null; total: number; covered: boolean; partial: boolean; future: boolean }
 export type TaskEvidencePage = Page<TaskEvidence>;
 export type FinancialEvidencePage = Page<EntryDTO>;

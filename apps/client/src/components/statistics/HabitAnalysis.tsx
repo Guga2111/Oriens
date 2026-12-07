@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Archive, Check, ChevronLeft, ChevronRight, Clock, Pause, Pencil, Plus, RotateCcw, X } from 'lucide-react';
+import { Archive, ArchiveRestore, Check, ChevronLeft, ChevronRight, Clock, Pause, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -7,12 +7,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Field, FieldGroup, FieldLabel, FieldDescription, FieldError } from '@/components/ui/field';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { WorkDatePicker } from '@/components/common/WorkDatePicker';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useHabitStatistics, useHabitWrites } from '@/hooks/useStatistics';
 import { AnalysisEmpty, QueryContent } from './AnalysisPrimitives';
 import { formatRate, fullDate, intervalDays, rate, shortDate } from '@/lib/statistics';
@@ -72,15 +72,69 @@ export function HabitMatrix({ habits, period, today, onManage, compact = false }
   </div>;
 }
 
+function HabitManagerActions({
+  habit,
+  pending,
+  onEdit,
+  onPause,
+  onArchive,
+  onUnarchive,
+  onDelete,
+}: {
+  habit: Habit;
+  pending: boolean;
+  onEdit: (habit: Habit) => void;
+  onPause: (habit: Habit) => void;
+  onArchive: (habit: Habit) => void;
+  onUnarchive: (habit: Habit) => void;
+  onDelete: (habit: Habit) => void;
+}) {
+  return (
+    <>
+      {habit.archivedOn ? (
+        <Button variant="outline" size="sm" disabled={pending} onClick={() => onUnarchive(habit)}>
+          <ArchiveRestore aria-hidden data-icon="inline-start" />
+          Desarquivar
+        </Button>
+      ) : (
+        <>
+          <Button variant="outline" size="sm" disabled={pending} onClick={() => onEdit(habit)}>
+            <Pencil aria-hidden data-icon="inline-start" />
+            Editar
+          </Button>
+          <Button variant="outline" size="sm" disabled={pending} onClick={() => onPause(habit)}>
+            <Pause aria-hidden data-icon="inline-start" />
+            Pausar
+          </Button>
+          <Button variant="outline" size="sm" disabled={pending} onClick={() => onArchive(habit)}>
+            <Archive aria-hidden data-icon="inline-start" />
+            Arquivar
+          </Button>
+        </>
+      )}
+      <Button
+        variant="outline"
+        size="sm"
+        className="text-destructive hover:text-destructive"
+        disabled={pending}
+        onClick={() => onDelete(habit)}
+      >
+        <Trash2 aria-hidden data-icon="inline-start" />
+        Excluir
+      </Button>
+    </>
+  );
+}
+
 export function HabitManager({ open, onOpenChange, today, opener }: { open: boolean; onOpenChange: (open: boolean) => void; today: string; opener: React.RefObject<HTMLElement> }) {
-  const [date, setDate] = useState(today), [editing, setEditing] = useState<Habit | 'new' | null>(null), [pausing, setPausing] = useState<Habit | null>(null), [archiving, setArchiving] = useState<Habit | null>(null);
+  const [date, setDate] = useState(today), [editing, setEditing] = useState<Habit | 'new' | null>(null), [pausing, setPausing] = useState<Habit | null>(null), [archiving, setArchiving] = useState<Habit | null>(null), [deleting, setDeleting] = useState<Habit | null>(null);
   const priorToday = useRef(today);
   useEffect(() => { setDate(value => value === priorToday.current ? today : value); priorToday.current = today; }, [today]);
   const data = useHabitStatistics({ startDate: date, endDate: date }, open), write = useHabitWrites();
-  async function submit(command: HabitCommand) {
+  async function submit(command: HabitCommand, successMessage = 'Hábito atualizado') {
     const result = await write.mutateAsync(command);
     if (result.refreshFailed) toast.warning('Alteração salva. Não foi possível atualizar a análise.');
-    else toast.success('Hábito atualizado');
+    else toast.success(successMessage);
     return result;
   }
   return <>
@@ -94,7 +148,15 @@ export function HabitManager({ open, onOpenChange, today, opener }: { open: bool
           const activeTime = habit.startTime?.slice(0, 5);
           return <div className="flex flex-col gap-2 rounded-md border p-4" key={habit.id}><div className="flex items-start justify-between gap-3"><div><h3 className="text-base font-medium">{habit.name}</h3><p className="text-xs text-muted-foreground">{frequency(schedule)}{activeTime ? <> · <span className="tabular-nums">{activeTime}</span></> : null} · desde {shortDate(habit.startDate)}{habit.archivedOn ? ` · arquivado a partir de ${shortDate(habit.archivedOn)}` : ''}</p></div><span className="text-xs text-muted-foreground">{states[state]}</span></div>
             <div className="flex flex-wrap items-center gap-2">{canExecute && <Button variant={state === 'DONE' ? 'outline' : 'default'} disabled={write.isPending} onClick={() => void submit({ action: 'execution', habit, date, completed: state !== 'DONE' }).catch(() => {})}>{state === 'DONE' ? <RotateCcw aria-hidden data-icon="inline-start" /> : <Check aria-hidden data-icon="inline-start" />}{state === 'DONE' ? 'Desmarcar execução' : 'Registrar execução'}</Button>}
-              {!habit.archivedOn && <><Button variant="outline" size="sm" disabled={write.isPending} onClick={() => setEditing(habit)}><Pencil aria-hidden data-icon="inline-start" />Editar</Button><Button variant="outline" size="sm" disabled={write.isPending} onClick={() => setPausing(habit)}><Pause aria-hidden data-icon="inline-start" />Pausar</Button><Button variant="outline" size="sm" disabled={write.isPending} onClick={() => setArchiving(habit)}><Archive aria-hidden data-icon="inline-start" />Arquivar</Button></>}
+              <HabitManagerActions
+                habit={habit}
+                pending={write.isPending}
+                onEdit={setEditing}
+                onPause={setPausing}
+                onArchive={setArchiving}
+                onUnarchive={target => void submit({ action: 'unarchive', habit: target }, 'Hábito desarquivado').catch(() => {})}
+                onDelete={setDeleting}
+              />
             </div>{habit.pauses.length > 0 && <p className="text-xs text-muted-foreground">Pausas: {habit.pauses.map(p => `${shortDate(p.startDate)}–${shortDate(p.endDate)}`).join('; ')}</p>}
           </div>;
         })}</div>}</QueryContent>
@@ -102,7 +164,36 @@ export function HabitManager({ open, onOpenChange, today, opener }: { open: bool
     </SheetContent></Sheet>
     {editing && <HabitEditor habit={editing} today={today} pending={write.isPending} onClose={() => setEditing(null)} onSave={submit} />}
     {pausing && <PauseEditor habit={pausing} today={today} pending={write.isPending} onClose={() => setPausing(null)} onSave={submit} />}
-    <AlertDialog open={!!archiving} onOpenChange={next => { if (!next) setArchiving(null); }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Arquivar {archiving?.name}?</AlertDialogTitle><AlertDialogDescription>As execuções e a programação de hoje serão preservadas. Não haverá novas ocorrências a partir de amanhã.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction disabled={write.isPending} onClick={e => { e.preventDefault(); if (archiving) void submit({ action: 'archive', habit: archiving }).then(() => setArchiving(null)).catch(() => {}); }}>Arquivar hábito</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+    {archiving && (
+      <ConfirmDialog
+        open
+        onOpenChange={next => { if (!next) setArchiving(null); }}
+        title={`Arquivar ${archiving.name}?`}
+        objectName={archiving.name}
+        confirmLabel="Arquivar hábito"
+        confirmDisabled={write.isPending}
+        description="As execuções e a programação de hoje serão preservadas. Não haverá novas ocorrências a partir de amanhã."
+        onConfirm={async () => { await submit({ action: 'archive', habit: archiving }, 'Hábito arquivado'); }}
+      />
+    )}
+    {deleting && (
+      <ConfirmDialog
+        open
+        onOpenChange={next => { if (!next) setDeleting(null); }}
+        title={`Excluir "${deleting.name}" definitivamente?`}
+        objectName={deleting.name}
+        confirmLabel="Excluir hábito"
+        confirmDisabled={write.isPending}
+        description={
+          <>
+            Esta ação é irreversível e apaga todo o histórico de execuções e estatísticas de{' '}
+            <strong>{deleting.name}</strong>. Diferente de arquivar (que preserva o histórico), a exclusão remove o
+            hábito permanentemente.
+          </>
+        }
+        onConfirm={async () => { await submit({ action: 'delete', habit: deleting }, 'Hábito excluído'); }}
+      />
+    )}
   </>;
 }
 function HabitTimeField({ value, onChange, invalid, disabled }: { value: string; onChange: (value: string) => void; invalid: boolean; disabled: boolean }) {
