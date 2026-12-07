@@ -221,3 +221,25 @@ export function useToggleMilestoneTask() {
     },
   });
 }
+
+export function useCreateMilestoneTask() {
+  const { userId } = useAuth();
+  const client = useQueryClient();
+  return useMutation({
+    retry: false,
+    mutationFn: async ({
+      milestoneId,
+      title,
+      key,
+    }: {
+      milestoneId: number;
+      title: string;
+      key: string;
+    }) => {
+      if (userId === null) throw new Error('Entre novamente para continuar.');
+      const result = await taskService.createTask(userId, { title, milestoneId }, key);
+      await invalidateGoalsRelated(client, userId, { tasks: true });
+      return result;
+    },
+  });
+}

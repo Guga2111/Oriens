@@ -6,6 +6,7 @@ import { HeaderFilterButton } from '@/components/common/HeaderFilterButton';
 import { HeaderSearch } from '@/components/common/HeaderSearch';
 import { PageHeader } from '@/components/common/PageHeader';
 import { ViewSwitcher, type ViewOption } from '@/components/common/ViewSwitcher';
+import { GoalChecklist, GoalChecklistSkeleton } from '@/components/goals/GoalChecklist';
 import { GoalDetailSheet } from '@/components/goals/GoalDetailSheet';
 import {
   DeleteGoalConfirmDialog,
@@ -258,7 +259,12 @@ function filterGoals(
       goal.title,
       goal.category ?? '',
       goal.description ?? '',
-      ...goal.milestones.map(ms => ms.title),
+      ...goal.habits.map(habit => habit.name),
+      ...goal.milestones.flatMap(ms => [
+        ms.title,
+        ...ms.tasks.map(task => task.title),
+        ...ms.habits.map(habit => habit.name),
+      ]),
     ];
     return haystacks.some(text => text.toLocaleLowerCase('pt-BR').includes(term));
   });
@@ -371,7 +377,11 @@ export function GoalsPage() {
       </HeaderActions>
 
       {tree.isPending ? (
-        <GoalsSkeleton />
+        view === 'checklist' ? (
+          <GoalChecklistSkeleton />
+        ) : (
+          <GoalsSkeleton />
+        )
       ) : tree.isError ? (
         <Alert variant="destructive">
           <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
@@ -413,6 +423,21 @@ export function GoalsPage() {
             </EmptyContent>
           )}
         </Empty>
+      ) : view === 'checklist' ? (
+        <GoalChecklist
+          goals={visibleGoals}
+          today={today}
+          onOpenGoalDetail={(goal, milestoneId = null) =>
+            setSheetState({ goalId: goal.id, milestoneId })
+          }
+          onAddMilestone={goal => setMilestoneEditorState({ open: true, goal, milestone: null })}
+          onEditGoal={goal => setGoalEditorState({ open: true, goal })}
+          onDeleteGoal={setDeletingGoal}
+          onEditMilestone={(goal, milestone) =>
+            setMilestoneEditorState({ open: true, goal, milestone })
+          }
+          onDeleteMilestone={(goal, milestone) => setDeletingMilestone({ goal, milestone })}
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {visibleGoals.map(goal => (
