@@ -65,6 +65,9 @@ export function isActiveGoalStatus(status: ObjectiveStatus): boolean {
   return status !== 'CONCLUDED' && status !== 'CANCELLED';
 }
 
+export const OVERDUE_BADGE_CLASS =
+  'h-6 bg-transparent px-2 text-xs border-negative/50 text-negative [&_svg]:size-3 [&_svg]:text-negative';
+
 export function goalStatusDotClass(status: ObjectiveStatus, overdue = false): string {
   if (overdue && isActiveGoalStatus(status)) return 'bg-negative';
   switch (status) {
@@ -73,7 +76,7 @@ export function goalStatusDotClass(status: ObjectiveStatus, overdue = false): st
     case 'ON_DOING':
       return 'bg-primary';
     case 'PAUSED':
-      return 'bg-warning';
+      return 'bg-muted-foreground';
     default:
       return 'bg-muted-foreground/50';
   }

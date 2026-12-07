@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Sparkles, X } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 export interface TourStep {
   id: string;
@@ -16,128 +16,225 @@ interface GuidedTourProps {
   onClose: () => void;
 }
 
-const HIGHLIGHT_CLASSES = ['ring-2', 'ring-primary', 'ring-offset-2', 'ring-offset-background', 'relative', 'z-40'];
+interface TourRect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
+const SPOTLIGHT_PAD = 6;
+const ESTIMATED_CARD_HEIGHT = 188;
+
+function computeTourCardPosition(rect: TourRect | null) {
+  const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1024;
+  const viewportH = typeof window !== 'undefined' ? window.innerHeight : 768;
+  const width = Math.min(340, Math.max(240, viewportW - 24));
+  if (!rect) {
+    return {
+      width,
+      top: Math.max(12, Math.round((viewportH - ESTIMATED_CARD_HEIGHT) / 2)),
+      left: Math.max(12, Math.round((viewportW - width) / 2)),
+    };
+  }
+  const placeAbove =
+    rect.top + rect.height + ESTIMATED_CARD_HEIGHT + 24 > viewportH &&
+    rect.top > ESTIMATED_CARD_HEIGHT + 12;
+  const rawTop = placeAbove
+    ? rect.top - SPOTLIGHT_PAD - ESTIMATED_CARD_HEIGHT
+    : rect.top + rect.height + SPOTLIGHT_PAD + 12;
+  const top = Math.max(12, Math.min(viewportH - ESTIMATED_CARD_HEIGHT - 12, rawTop));
+  const left = Math.max(12, Math.min(viewportW - width - 12, rect.left));
+  return { width, top, left };
+}
 
 /**
- * Tour guiado leve no padrão shadcn Tour (sem dependência externa), com destaque
- * visual (spotlight) no elemento alvo, navegação por teclado e fechamento com Esc.
+ * Tour guiado leve no padrão shadcn Tour (sem dependência externa), com recorte
+ * spotlight ancorado ao elemento alvo (sem borrar o alvo), navegação por teclado
+ * (ArrowLeft/ArrowRight/Escape) e fechamento via Esc ou botão Pular.
  */
 export function GuidedTour({ open, steps, onClose }: GuidedTourProps) {
   const [index, setIndex] = useState(0);
-
-  useEffect(() => {
-    if (open) setIndex(0);
-  }, [open]);
+  const [rect, setRect] = useState<TourRect | null>(null);
 
   const step = steps[index];
 
-  useEffect(() => {
-    if (!open || !step?.target) return;
+  const measure = useCallback(() => {
+    if (!open || !step?.target) {
+      setRect(null);
+      return;
+    }
     const element = document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`);
-    if (!element) return;
-    element.classList.add(...HIGHLIGHT_CLASSES);
+    if (!element) {
+      setRect(null);
+      return;
+    }
     element.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
-    return () => {
-      element.classList.remove(...HIGHLIGHT_CLASSES);
-    };
+    const bounds = element.getBoundingClientRect();
+    if (bounds.width <= 0 || bounds.height <= 0) {
+      setRect(null);
+      return;
+    }
+    setRect({
+      top: bounds.top,
+      left: bounds.left,
+      width: bounds.width,
+      height: bounds.height,
+    });
   }, [open, step]);
+
+  useEffect(() => {
+    if (!open) {
+      setIndex(0);
+      setRect(null);
+      return;
+    }
+    measure();
+    const timer = window.setTimeout(measure, 180);
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+    };
+  }, [open, index, measure]);
 
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') {
+        onClose();
+      } else if (event.key === 'ArrowRight') {
+        setIndex(current => Math.min(steps.length - 1, current + 1));
+      } else if (event.key === 'ArrowLeft') {
+        setIndex(current => Math.max(0, current - 1));
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
+  }, [open, steps.length, onClose]);
 
   if (!open || !step) return null;
 
   const isFirst = index === 0;
   const isLast = index === steps.length - 1;
+  const position = computeTourCardPosition(rect);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-end bg-background/50 p-4 backdrop-blur-[1px] sm:p-6">
-      <Card
+    <div className="fixed inset-0 z-[60]">
+      <div className="fixed inset-0 bg-transparent" onClick={onClose} aria-hidden />
+
+      {rect ? (
+        <div
+          data-tour-spotlight=""
+          aria-hidden
+          className="pointer-events-none fixed rounded-lg ring-2 ring-primary transition-all duration-200 motion-reduce:transition-none"
+          style={{
+            top: rect.top - SPOTLIGHT_PAD,
+            left: rect.left - SPOTLIGHT_PAD,
+            width: rect.width + SPOTLIGHT_PAD * 2,
+            height: rect.height + SPOTLIGHT_PAD * 2,
+            boxShadow: '0 0 0 9999px hsl(var(--foreground) / 0.45)',
+          }}
+        />
+      ) : (
+        <div
+          data-tour-scrim=""
+          aria-hidden
+          className="pointer-events-none fixed inset-0 bg-foreground/45"
+        />
+      )}
+
+      <div
         role="dialog"
-        aria-modal="false"
+        aria-modal="true"
         aria-labelledby="guided-tour-title"
         aria-describedby="guided-tour-description"
-        className="w-full max-w-md border-primary/40 shadow-lg"
+        className="fixed z-[61] rounded-xl border bg-card p-4 text-card-foreground shadow-lg transition-all duration-200 motion-reduce:transition-none"
+        style={{ top: position.top, left: position.left, width: position.width }}
       >
-        <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 pb-2">
-          <div className="flex items-center gap-2">
-            <Sparkles aria-hidden className="size-4 shrink-0 text-primary" />
-            <div>
-              <p className="text-xs font-medium text-muted-foreground tabular-nums">
-                Tour guiado · {index + 1} de {steps.length}
-              </p>
-              <CardTitle id="guided-tour-title" className="text-base font-medium">
-                {step.title}
-              </CardTitle>
-            </div>
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="text-2xs font-medium text-muted-foreground tabular-nums">
+              Tour guiado · {index + 1} de {steps.length}
+            </p>
+            <h3 id="guided-tour-title" className="mt-0.5 text-sm font-semibold text-foreground">
+              {step.title}
+            </h3>
           </div>
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="size-7 shrink-0"
+            className="-mr-1.5 -mt-1.5 size-7 shrink-0 text-muted-foreground"
             aria-label="Fechar tour guiado"
             onClick={onClose}
           >
-            <X aria-hidden className="size-4" />
+            <X aria-hidden className="size-3.5" />
           </Button>
-        </CardHeader>
+        </div>
 
-        <CardContent className="pb-3">
-          <p id="guided-tour-description" className="text-sm leading-relaxed text-muted-foreground">
-            {step.description}
-          </p>
-        </CardContent>
+        <p id="guided-tour-description" className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+          {step.description}
+        </p>
 
-        <CardFooter className="flex items-center justify-between gap-2 pt-0">
+        <div className="mt-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1" aria-hidden>
             {steps.map((item, dotIndex) => (
               <span
                 key={item.id}
-                className={
-                  dotIndex === index
-                    ? 'h-1.5 w-4 rounded-full bg-primary transition-all'
-                    : 'size-1.5 rounded-full bg-muted-foreground/30'
-                }
+                className={cn(
+                  'h-1.5 rounded-full transition-all',
+                  dotIndex === index ? 'w-4 bg-primary' : 'w-1.5 bg-muted-foreground/30',
+                )}
               />
             ))}
           </div>
 
           <div className="flex items-center gap-1.5">
-            {!isFirst && (
+            {isFirst ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-xs text-muted-foreground"
+                onClick={onClose}
+              >
+                Pular
+              </Button>
+            ) : (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
+                className="h-7 gap-1 px-2 text-xs"
                 onClick={() => setIndex(current => Math.max(0, current - 1))}
               >
                 <ChevronLeft aria-hidden className="size-3.5" />
                 Anterior
               </Button>
             )}
-            {isLast ? (
-              <Button type="button" size="sm" onClick={onClose}>
-                Concluir
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => setIndex(current => Math.min(steps.length - 1, current + 1))}
-              >
-                Próximo
-                <ChevronRight aria-hidden className="size-3.5" />
-              </Button>
-            )}
+            <Button
+              type="button"
+              size="sm"
+              className="h-7 gap-1 px-2.5 text-xs"
+              onClick={() =>
+                isLast ? onClose() : setIndex(current => Math.min(steps.length - 1, current + 1))
+              }
+            >
+              {isLast ? (
+                'Concluir'
+              ) : (
+                <>
+                  Próximo
+                  <ChevronRight aria-hidden className="size-3.5" />
+                </>
+              )}
+            </Button>
           </div>
-        </CardFooter>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

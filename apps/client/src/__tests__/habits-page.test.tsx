@@ -143,12 +143,16 @@ describe('Página Hábitos (/habits) — S3', () => {
     expect(screen.queryByText('Meditar')).not.toBeInTheDocument();
     expect(screen.queryByText('Diário antigo')).not.toBeInTheDocument();
 
-    // Fixed habit shows streak in dias and time in tabular-nums
+    // Fixed habit shows streak in dias and time in tabular-nums, using text-2xs (no arbitrary text-[10px]/text-[11px])
     const sqlCard = document.getElementById('habit-card-1')!;
     expect(within(sqlCard).getByText('4 dias')).toBeInTheDocument();
     expect(within(sqlCard).getByText('9 dias')).toBeInTheDocument();
     expect(within(sqlCard).getByText('75%')).toBeInTheDocument();
     expect(within(sqlCard).getByText('07:00')).toHaveClass('tabular-nums');
+    expect(within(sqlCard).getByText('Sequência atual')).toHaveClass('text-2xs');
+    expect(within(sqlCard).getByText('Maior')).toHaveClass('text-2xs');
+    expect(sqlCard.innerHTML).not.toContain('text-[10px]');
+    expect(sqlCard.innerHTML).not.toContain('text-[11px]');
 
     // Weekly habit shows streak in semanas
     const trainCard = document.getElementById('habit-card-2')!;
@@ -277,23 +281,77 @@ describe('Página Hábitos (/habits) — S3', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Registro retroativo em 14 dias')).toBeInTheDocument();
     expect(within(dialog).getByText('Tour guiado · 1 de 4')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Pular' })).toBeInTheDocument();
+    expect(dialog.parentElement?.innerHTML).not.toContain('backdrop-blur');
+
+    // Keyboard navigation with ArrowRight / ArrowLeft
+    await userEvent.keyboard('{ArrowRight}');
+    expect(within(dialog).getByText('Consistência e sequência')).toBeInTheDocument();
+    expect(within(dialog).getByText('Tour guiado · 2 de 4')).toBeInTheDocument();
+
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(within(dialog).getByText('Registro retroativo em 14 dias')).toBeInTheDocument();
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Próximo' }));
     expect(within(dialog).getByText('Consistência e sequência')).toBeInTheDocument();
-    expect(within(dialog).getByText('Tour guiado · 2 de 4')).toBeInTheDocument();
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Anterior' }));
     expect(within(dialog).getByText('Registro retroativo em 14 dias')).toBeInTheDocument();
 
-    // Close via Escape
-    await userEvent.keyboard('{Escape}');
+    // Close via Pular
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Pular' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(window.localStorage.getItem('oriens.habits.tour.v1')).toBe('seen');
 
-    // Reopen via ? button
+    // Reopen via ? button and close via Escape
     await userEvent.click(screen.getByRole('button', { name: 'Abrir tour guiado' }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText('Tour guiado · 1 de 4')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('alinha células clicáveis e estáticas na faixa de 14 dias e adapta cabeçalho/diálogos no mobile (390px)', async () => {
+    const originalWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 390 });
+    try {
+      const yesterday = dateKey(subDays(productDate(TODAY), 1));
+      const habit = makeHabit({
+        id: 70,
+        name: 'Praticar algoritmos',
+        days: buildDays({ [yesterday]: 'OFF', [TODAY]: 'PENDING' }),
+      });
+      mockHabitsApi([habit]);
+
+      renderWork(<HabitsPage />, '/habits');
+      await screen.findByText('Praticar algoritmos');
+
+      // P0-4: mobile keeps a single status filter bar and compact Novo hábito button with accessible name
+      expect(screen.getAllByRole('radio', { name: 'Ativos' })).toHaveLength(1);
+      const newHabitBtn = screen.getByRole('button', { name: 'Novo hábito' });
+      expect(within(newHabitBtn).getByText('Novo hábito').className).toContain('max-sm:hidden');
+
+      // P0-5: clickable buttons override max-md:min-h-10/min-w-10 and match static span dimensions
+      const strip = screen.getByRole('group', { name: 'Histórico de 14 dias de Praticar algoritmos' });
+      const clickableCell = within(strip).getByRole('button', { name: /6 de dezembro de 2026: Hoje pendente/i });
+      const staticCell = within(strip).getByRole('img', { name: /5 de dezembro de 2026: Não programado/i });
+      expect(clickableCell.className).toContain('max-md:min-h-0');
+      expect(clickableCell.className).toContain('max-md:min-w-0');
+      expect(clickableCell.className).toContain('h-9');
+      expect(staticCell.className).toContain('h-9');
+
+      // P0-7: HabitEditorDialog uses ResponsiveDialog (Drawer at 390px)
+      await userEvent.click(newHabitBtn);
+      expect(await screen.findByRole('dialog')).toHaveAttribute('data-vaul-drawer');
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+      // P0-7: HabitPauseDialog also uses ResponsiveDialog (Drawer at 390px)
+      await userEvent.click(screen.getByRole('button', { name: 'Pausar Praticar algoritmos' }));
+      expect(await screen.findByRole('dialog')).toHaveAttribute('data-vaul-drawer');
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: originalWidth });
+    }
   });
 
   it('exibe estado vazio com CTA, trata erro com nova tentativa e VERSION_CONFLICT pedindo recarregar', async () => {

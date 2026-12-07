@@ -323,11 +323,24 @@ describe('GoalSummary — Visão Resumo Editorial (/goals e /goals?view=summary)
     expect(bento.className).toContain('lg:grid-cols-12');
 
     // Presentation cards with progress ring (33% and 1/3 marcos; — without milestones)
-    expect(screen.getByRole('button', { name: 'Abrir detalhes da meta Tornar-se Engenheiro Júnior' })).toBeInTheDocument();
+    const mainCardButton = screen.getByRole('button', {
+      name: 'Abrir detalhes da meta Tornar-se Engenheiro Júnior',
+    });
+    expect(mainCardButton).toBeInTheDocument();
+    expect(mainCardButton.className).toContain('[&_svg[data-ring]]:size-12');
+    const ringSvg = mainCardButton.querySelector('svg[data-ring]');
+    expect(ringSvg).not.toBeNull();
+    expect(ringSvg?.getAttribute('class')).toContain('!size-12');
     expect(screen.getByText('33%')).toBeInTheDocument();
     expect(screen.getByText('1/3 marcos')).toBeInTheDocument();
     expect(screen.getByText('Carreira')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /Progresso de Correr meia maratona: sem marcos/i })).toBeInTheDocument();
+
+    // Overdue presentation badge uses outlined negative token (WCAG AA dark mode, no bg-destructive)
+    const overdueCardBadge = screen.getByText('Atrasado há 5 dias');
+    expect(overdueCardBadge.className).toContain('border-negative/50');
+    expect(overdueCardBadge.className).toContain('text-negative');
+    expect(overdueCardBadge.className).not.toContain('bg-destructive');
 
     // Clicking presentation card opens GoalDetailSheet WITHOUT redirecting
     await userEvent.click(
@@ -362,9 +375,16 @@ describe('GoalSummary — Visão Resumo Editorial (/goals e /goals?view=summary)
     // Needs attention: all 3 factual types in 2-line hierarchy; clicking opens GoalDetailSheet
     expect(screen.getByText('Precisa de atenção')).toBeInTheDocument();
     const attentionList = screen.getByRole('list', { name: 'Itens que precisam de atenção' });
-    expect(within(attentionList).getByText('Prazo vencido')).toBeInTheDocument();
-    expect(within(attentionList).getByText('Marco atrasado')).toBeInTheDocument();
+    const overdueGoalBadge = within(attentionList).getByText('Prazo vencido');
+    const overdueMsBadge = within(attentionList).getByText('Marco atrasado');
+    expect(overdueGoalBadge.className).toContain('border-negative/50');
+    expect(overdueGoalBadge.className).toContain('text-negative');
+    expect(overdueGoalBadge.className).not.toContain('bg-destructive');
+    expect(overdueMsBadge.className).toContain('border-negative/50');
+    expect(overdueMsBadge.className).not.toContain('bg-destructive');
     expect(within(attentionList).getByText('2 faltas · 7d')).toBeInTheDocument();
+    const attentionCard = attentionList.closest('div')?.parentElement;
+    expect(attentionCard?.innerHTML).not.toContain('bg-destructive');
 
     // Clicking milestone overdue item opens GoalDetailSheet directly on that milestone
     await userEvent.click(
@@ -441,6 +461,10 @@ describe('GoalSummary — Visão Resumo Editorial (/goals e /goals?view=summary)
     });
     expect(taskBar.children).toHaveLength(4);
     expect(within(upcomingGrid).getByText('75%')).toBeInTheDocument();
+    const overdueUpcomingBadge = within(upcomingGrid).getByText('Atrasado há 2 dias');
+    expect(overdueUpcomingBadge.className).toContain('border-negative/50');
+    expect(overdueUpcomingBadge.className).toContain('text-negative');
+    expect(overdueUpcomingBadge.className).not.toContain('bg-destructive');
 
     // Right column shows Pulso da meta (100%) and filtered attention
     expect(screen.getByText('Pulso da meta')).toBeInTheDocument();
