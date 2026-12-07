@@ -35,6 +35,8 @@ export async function prepareVisualPage(page: Page, theme: Theme, authenticated 
     ["/task/user/1/planning-count", { date, activeCount: 0, completedCount: 0 } satisfies PlanningCount],
     ["/task-labels/user/1", []],
     ["/notifications/user/1/last-notifications", []],
+    ["/goals/user/1/tree", { windowDays: 28, timezone, goals: [] }],
+    ["/habits/user/1/occurrences", { timezone, startDate: date, endDate: date, items: [] }],
   ]);
 
   const unexpected: string[] = [];

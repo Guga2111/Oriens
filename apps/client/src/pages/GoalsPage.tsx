@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { CalendarDays, GanttChart, LayoutGrid, ListChecks, Plus, Repeat, Target } from 'lucide-react';
+import { GanttChart, LayoutGrid, ListChecks, Plus, Target } from 'lucide-react';
 import { HeaderActions } from '@/components/common/HeaderActions';
 import { HeaderFilterButton } from '@/components/common/HeaderFilterButton';
 import { HeaderSearch } from '@/components/common/HeaderSearch';
@@ -9,6 +9,7 @@ import { ViewSwitcher, type ViewOption } from '@/components/common/ViewSwitcher'
 import { GoalChecklist, GoalChecklistSkeleton } from '@/components/goals/GoalChecklist';
 import { GoalDetailSheet } from '@/components/goals/GoalDetailSheet';
 import { GoalSummary, GoalSummarySkeleton } from '@/components/goals/GoalSummary';
+import { GoalTimeline, GoalTimelineSkeleton } from '@/components/goals/GoalTimeline';
 import {
   DeleteGoalConfirmDialog,
   DeleteMilestoneConfirmDialog,
@@ -17,9 +18,7 @@ import {
 } from '@/components/goals/GoalEditor';
 import { ObjectiveStatusIcon } from '@/components/projects/ObjectiveProperties';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -32,24 +31,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { Progress } from '@/components/ui/progress';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useGoalsSummary, useGoalsTree } from '@/hooks/useGoals';
 import { useProductToday } from '@/hooks/useProductToday';
-import {
-  formatGoalDeadline,
-  formatGoalPeriod,
-  formatGoalProgress,
-  GOAL_STATUSES,
-  goalProgressPercent,
-  goalStatusDotClass,
-  goalStatusLabel,
-  goalViewFromParam,
-  resolveGoalIcon,
-} from '@/lib/goal-icons';
+import { GOAL_STATUSES, goalViewFromParam } from '@/lib/goal-icons';
 import type { ObjectiveStatus } from '@/lib/objectives';
-import { formatRate } from '@/lib/statistics';
-import { cn } from '@/lib/utils';
 import type { GoalTreeNode, GoalViewMode, MilestoneTreeNode } from '@/types/goals';
 
 const VIEW_OPTIONS: readonly ViewOption<GoalViewMode>[] = [
@@ -63,26 +48,6 @@ const VIEW_DESCRIPTIONS: Record<GoalViewMode, string> = {
   checklist: 'Hierarquia de metas, marcos, tarefas e hábitos de apoio em um só lugar.',
   roadmap: 'Linha do tempo das suas metas e marcos por período.',
 };
-
-function GoalsSkeleton() {
-  return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2" role="status" aria-label="Carregando metas">
-      {[0, 1, 2, 3].map(item => (
-        <div key={item} className="space-y-3 rounded-lg border bg-card p-5">
-          <div className="flex items-center gap-3">
-            <Skeleton className="size-9 rounded-md" />
-            <div className="flex-1 space-y-2">
-              <Skeleton className="h-4 w-40" />
-              <Skeleton className="h-3 w-24" />
-            </div>
-          </div>
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-2 w-full" />
-        </div>
-      ))}
-    </div>
-  );
-}
 
 function GoalFilterMenu({
   goals,
@@ -145,103 +110,6 @@ function GoalFilterMenu({
         )}
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-function GoalOverviewCard({
-  goal,
-  today,
-  onOpen,
-}: {
-  goal: GoalTreeNode;
-  today: string;
-  onOpen: (goal: GoalTreeNode) => void;
-}) {
-  const GoalIcon = resolveGoalIcon(goal.icon);
-  const progress = goalProgressPercent(goal.completedMilestones, goal.nonCancelledMilestones);
-  const deadline = formatGoalDeadline(goal.dueDate, goal.status, today);
-  const overdue = Boolean(deadline?.overdue);
-
-  return (
-    <Card className="flex flex-col justify-between transition-colors hover:border-primary/40">
-      <CardHeader className="space-y-3 pb-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-1 items-start gap-3">
-            <span className="relative flex size-9 shrink-0 items-center justify-center rounded-md border bg-muted/40 text-foreground">
-              <GoalIcon aria-hidden className="size-4" />
-              <span
-                aria-hidden
-                className={cn(
-                  'absolute -right-1 -top-1 size-2.5 rounded-full ring-2 ring-card',
-                  goalStatusDotClass(goal.status, overdue),
-                )}
-              />
-            </span>
-            <div className="min-w-0 flex-1">
-              {goal.category && (
-                <p className="truncate text-xs font-medium text-muted-foreground">{goal.category}</p>
-              )}
-              <h2 className="truncate text-base font-medium text-foreground" title={goal.title}>
-                {goal.title}
-              </h2>
-            </div>
-          </div>
-          <Badge variant="outline" className="shrink-0 gap-1 text-xs font-normal">
-            <ObjectiveStatusIcon status={goal.status} />
-            <span>{goalStatusLabel(goal.status)}</span>
-          </Badge>
-        </div>
-
-        {goal.description && (
-          <p className="line-clamp-2 text-sm text-muted-foreground">{goal.description}</p>
-        )}
-      </CardHeader>
-
-      <CardContent className="space-y-3 pt-0">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1">
-            <CalendarDays aria-hidden className="size-3.5" />
-            {formatGoalPeriod(goal.startDate, goal.dueDate, true)}
-          </span>
-          {deadline && (
-            <Badge
-              variant={deadline.overdue ? 'destructive' : 'secondary'}
-              className="h-5 rounded-md px-1.5 text-xs font-normal"
-            >
-              {deadline.label}
-            </Badge>
-          )}
-          {goal.consistencyRate !== null && (
-            <span className="inline-flex items-center gap-1 tabular-nums">
-              <Repeat aria-hidden className="size-3.5" />
-              Consistência {formatRate(Math.round(goal.consistencyRate * 100))}
-            </span>
-          )}
-        </div>
-
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">
-              {formatGoalProgress(goal.completedMilestones, goal.nonCancelledMilestones, 'marcos')}
-            </span>
-            <span className="font-medium tabular-nums text-foreground">
-              {progress !== null ? `${progress}%` : '—'}
-            </span>
-          </div>
-          <Progress
-            value={progress ?? 0}
-            className="h-1.5"
-            aria-label={`Progresso de ${goal.title}: ${progress !== null ? `${progress}%` : 'sem marcos'}`}
-          />
-        </div>
-
-        <div className="flex justify-end pt-1">
-          <Button type="button" variant="ghost" size="sm" onClick={() => onOpen(goal)}>
-            Ver detalhes
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
   );
 }
 
@@ -313,7 +181,7 @@ function GoalsViewContent({
   if (isLoading) {
     if (view === 'checklist') return <GoalChecklistSkeleton />;
     if (view === 'summary') return <GoalSummarySkeleton />;
-    return <GoalsSkeleton />;
+    return <GoalTimelineSkeleton />;
   }
 
   if (isError) {
@@ -398,16 +266,11 @@ function GoalsViewContent({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      {visibleGoals.map(goal => (
-        <GoalOverviewCard
-          key={goal.id}
-          goal={goal}
-          today={today}
-          onOpen={target => onOpenGoalDetail(target, null)}
-        />
-      ))}
-    </div>
+    <GoalTimeline
+      goals={visibleGoals}
+      today={today}
+      onOpenGoalDetail={onOpenGoalDetail}
+    />
   );
 }
 
