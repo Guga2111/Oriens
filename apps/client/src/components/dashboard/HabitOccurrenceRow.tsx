@@ -139,7 +139,7 @@ export function HabitOccurrenceRow({ occurrence, onAfterToggle, onRefresh }: Hab
           size="sm"
           className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
         >
-          <Link to="/stats" aria-label={`Abrir hábito ${occurrence.name}`}>
+          <Link to={`/habits?habit=${occurrence.habitId}`} aria-label={`Abrir hábito ${occurrence.name}`}>
             Abrir hábito
           </Link>
         </Button>

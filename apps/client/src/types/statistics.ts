@@ -29,7 +29,7 @@ export interface HabitOccurrence {
 /** `weeklyTarget` set: that many executions per week on any day; otherwise one on each of `weekdays`. */
 export interface HabitSchedule { startDate: string; endDate: string | null; weekdays: number[]; weeklyTarget: number | null; startTime: string | null }
 export interface HabitDay { date: string; state: HabitState }
-export interface Habit { id: number; name: string; createdOn: string; startDate: string; endDate: string | null; archivedOn: string | null; version: number; startTime: string | null; schedules: HabitSchedule[]; pauses: Interval[]; days: HabitDay[]; completed: number; expected: number; previousCompleted: number; previousExpected: number }
+export interface Habit { id: number; name: string; createdOn: string; startDate: string; endDate: string | null; archivedOn: string | null; version: number; startTime: string | null; schedules: HabitSchedule[]; pauses: Interval[]; days: HabitDay[]; completed: number; expected: number; previousCompleted: number; previousExpected: number; currentStreak: number; longestStreak: number }
 export interface HabitsData { period: AnalysisPeriod; coverageFrom: string; habits: Habit[]; days: DayCount[]; previousDays: DayCount[]; completed: number; expected: number; previousCompleted: number; previousExpected: number }
 export interface HabitFrequency { weekdays: number[] | null; weeklyTarget: number | null; startTime?: string | null }
 export interface HabitInput extends HabitFrequency { name: string; startDate: string; endDate: string | null }
@@ -38,6 +38,7 @@ export type HabitCommand =
   | ({ action: 'update'; habit: Habit; name: string } & HabitFrequency)
   | { action: 'execution'; habit: Habit; date: string; completed: boolean }
   | { action: 'pause'; habit: Habit; startDate: string; endDate: string }
+  | { action: 'resumePause'; habit: Habit; startDate: string }
   | { action: 'archive'; habit: Habit };
 export interface ActivityCell { date: string; tasks: number | null; habits: number | null; total: number; covered: boolean; partial: boolean; future: boolean }
 export type TaskEvidencePage = Page<TaskEvidence>;

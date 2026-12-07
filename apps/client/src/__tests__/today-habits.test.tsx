@@ -101,7 +101,7 @@ describe('Hoje — integração de hábitos (S1)', () => {
     const habitRow = (await within(unscheduled).findByText('Ler 10 páginas')).closest('li')!;
     expect(within(habitRow).getByText('Hábito')).toBeInTheDocument();
     expect(within(habitRow).getByText('pendente')).toBeInTheDocument();
-    expect(within(habitRow).getByRole('link', { name: 'Abrir hábito Ler 10 páginas' })).toHaveAttribute('href', '/stats');
+    expect(within(habitRow).getByRole('link', { name: 'Abrir hábito Ler 10 páginas' })).toHaveAttribute('href', '/habits?habit=10');
     expect(within(habitRow).queryByRole('button', { name: /Ações da tarefa/i })).not.toBeInTheDocument();
 
     const weeklyRow = within(unscheduled).getByText('Treinar').closest('li')!;
@@ -329,6 +329,8 @@ describe('Horário opcional em hábitos (S2)', () => {
       expected: 1,
       previousCompleted: 0,
       previousExpected: 0,
+      currentStreak: 0,
+      longestStreak: 0,
     };
 
     vi.mocked(api.get).mockImplementation(async url => {

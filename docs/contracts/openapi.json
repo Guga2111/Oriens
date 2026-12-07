@@ -1715,6 +1715,56 @@
         "tags" : [ "habit-controller" ]
       }
     },
+    "/habits/user/{userId}/{id}/pauses/{startDate}" : {
+      "delete" : {
+        "operationId" : "HabitController_resumePause",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "startDate",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Habit"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "habit-controller" ]
+      }
+    },
     "/integrations/mcp/authorization-requests/{id}" : {
       "get" : {
         "operationId" : "McpController_summary",
@@ -5836,6 +5886,10 @@
             "type" : "string",
             "format" : "date"
           },
+          "currentStreak" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "days" : {
             "type" : "array",
             "items" : {
@@ -5853,6 +5907,10 @@
           "id" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "longestStreak" : {
+            "type" : "integer",
+            "format" : "int32"
           },
           "name" : {
             "type" : "string"

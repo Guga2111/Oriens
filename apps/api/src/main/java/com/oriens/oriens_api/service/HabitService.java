@@ -110,6 +110,29 @@ public class HabitService {
         db.update("update habits set version=version+1 where user_id=? and id=?",owner,id);
         return current(owner,id);
     }
+    /**
+     * Ends an active pause starting today or removes a future pause without rewriting past days.
+     * A pause starting today or in the future is deleted; a pause that already started in the past
+     * and covers today has its {@code end_date} truncated to yesterday.
+     */
+    public Habit resumePause(Long owner,Long id,LocalDate startDate,Long expected) {
+        lock(owner);Row h=owned(owner,id);version(h,expected);
+        if(h.archived!=null)throw fail("INVALID_REQUEST","habit","Hábitos arquivados preservam seu histórico.");
+        Pause pause=db.query("select start_date,end_date from habit_pauses where habit_id=? and user_id=? and start_date=?",
+            (r,i)->new Pause(r.getObject(1,LocalDate.class),r.getObject(2,LocalDate.class)),id,owner,startDate)
+            .stream().findFirst().orElseThrow(()->fail("NOT_FOUND","pause","Pausa não encontrada."));
+        LocalDate now=today();
+        if(pause.endDate()!=null && pause.endDate().isBefore(now)) {
+            throw fail("INVALID_REQUEST","startDate","Não é possível encerrar uma pausa que já terminou.");
+        }
+        if(!pause.startDate().isBefore(now)) {
+            db.update("delete from habit_pauses where habit_id=? and user_id=? and start_date=?",id,owner,startDate);
+        } else {
+            db.update("update habit_pauses set end_date=? where habit_id=? and user_id=? and start_date=?",now.minusDays(1),id,owner,startDate);
+        }
+        db.update("update habits set version=version+1 where user_id=? and id=?",owner,id);
+        return current(owner,id);
+    }
     public Habit archive(Long owner,Long id,Long expected) {
         lock(owner);Row h=owned(owner,id);version(h,expected);
         if(h.archived==null)db.update("update habits set archived_on=?,version=version+1 where user_id=? and id=?",today().plusDays(1),owner,id);
@@ -121,8 +144,9 @@ public class HabitService {
         LocalDate yesterday=now.minusDays(1);
         List<Schedule> ss=loadHabitSchedules(owner,id);
         List<Pause> ps=loadHabitPauses(owner,id);
-        Set<LocalDate> execs=loadHabitExecutions(owner,id,yesterday.with(DayOfWeek.MONDAY),now.with(DayOfWeek.SUNDAY));
+        Set<LocalDate> execs=loadAllHabitExecutions(owner,id,now.with(DayOfWeek.SUNDAY));
         HabitCalendar calendar=calendar(h,ss,ps,execs,now);
+        HabitCalendar.Streak streak=calendar.streak();
         String todayState=calendar.state(now);
         String prevState=calendar.state(yesterday);
         long completed=todayState.equals("DONE")?1:0;
@@ -130,7 +154,7 @@ public class HabitService {
         long previousCompleted=prevState.equals("DONE")?1:0;
         long previousExpected=HabitCalendar.EXPECTED.contains(prevState)?1:0;
         return new Habit(h.id,h.name,h.createdOn,h.start,h.end,h.archived,h.version,activeStartTime(ss,now),ss,ps,
-            List.of(new Day(now,todayState)),completed,expected,previousCompleted,previousExpected);
+            List.of(new Day(now,todayState)),completed,expected,previousCompleted,previousExpected,streak.current(),streak.longest());
     }
     private HabitCalendar singleCalendar(Long owner,Row h,LocalDate start,LocalDate end,LocalDate now) {
         List<Schedule> ss=loadHabitSchedules(owner,h.id);
@@ -173,13 +197,15 @@ public class HabitService {
         List<Row> rows=loadHabits(owner);
         Map<Long,List<Schedule>> schedules=loadSchedules(owner);
         Map<Long,List<Pause>> pauses=loadPauses(owner);
-        // Whole ISO weeks: a weekly target judges each day against every execution of its week.
-        Map<Long,Set<LocalDate>> executions=loadExecutions(owner,p.previousStartDate().with(DayOfWeek.MONDAY),end.with(DayOfWeek.SUNDAY));
+        // Full history up to the queried end / today's ISO week so streaks cover the entire habit lifetime in one batch read.
+        LocalDate execBound=end.isAfter(p.today())?end.with(DayOfWeek.SUNDAY):p.today().with(DayOfWeek.SUNDAY);
+        Map<Long,Set<LocalDate>> executions=loadAllExecutions(owner,execBound);
         Map<LocalDate,Long> totals=new HashMap<>();List<Habit> values=new ArrayList<>();
         for(Row h:rows) {
             List<Schedule> ss=schedules.getOrDefault(h.id,List.of());List<Pause> ps=pauses.getOrDefault(h.id,List.of());
             List<Day> days=new ArrayList<>();long completed=0,expected=0,previousCompleted=0,previousExpected=0;
             HabitCalendar calendar=calendar(h,ss,ps,executions.getOrDefault(h.id,Set.of()),p.today());
+            HabitCalendar.Streak streak=calendar.streak();
             for(LocalDate d=p.previousStartDate();!d.isAfter(end);d=d.plusDays(1)) {
                 String state=calendar.state(d);
                 boolean done=state.equals("DONE"),planned=HabitCalendar.EXPECTED.contains(state);
@@ -187,7 +213,7 @@ public class HabitService {
                 if(!d.isBefore(start)) {days.add(new Day(d,state));if(done)completed++;if(planned)expected++;}
                 else {if(done)previousCompleted++;if(planned)previousExpected++;}
             }
-            values.add(new Habit(h.id,h.name,h.createdOn,h.start,h.end,h.archived,h.version,activeStartTime(ss,end),ss,ps,days,completed,expected,previousCompleted,previousExpected));
+            values.add(new Habit(h.id,h.name,h.createdOn,h.start,h.end,h.archived,h.version,activeStartTime(ss,end),ss,ps,days,completed,expected,previousCompleted,previousExpected,streak.current(),streak.longest()));
         }
         LocalDate coverage=db.queryForObject("select greatest(c.started_on,u.statistics_started_on) from statistics_coverage c cross join users u where c.id=1 and u.id=?",LocalDate.class,owner);
         return new Summary(p,coverage,values,counts(start,end,totals),counts(p.previousStartDate(),p.previousEndDate(),totals),
@@ -216,6 +242,12 @@ public class HabitService {
             executions.computeIfAbsent(r.getLong(1),k->new HashSet<>()).add(r.getObject(2,LocalDate.class));},owner,from,to);
         return executions;
     }
+    private Map<Long,Set<LocalDate>> loadAllExecutions(Long owner,LocalDate to) {
+        Map<Long,Set<LocalDate>> executions=new HashMap<>();
+        db.query("select habit_id,execution_date from habit_executions where user_id=? and execution_date<=?",r->{
+            executions.computeIfAbsent(r.getLong(1),k->new HashSet<>()).add(r.getObject(2,LocalDate.class));},owner,to);
+        return executions;
+    }
     private List<Schedule> loadHabitSchedules(Long owner,Long habitId) {
         return db.query("select start_date,end_date,weekdays,weekly_target,start_time from habit_schedules where user_id=? and habit_id=? order by start_date",(r,i)->
             new Schedule(r.getObject(1,LocalDate.class),r.getObject(2,LocalDate.class),weekdays(r.getInt(3)),r.getObject(4,Integer.class),r.getObject(5,LocalTime.class)),owner,habitId);
@@ -234,6 +266,10 @@ public class HabitService {
     private Set<LocalDate> loadHabitExecutions(Long owner,Long habitId,LocalDate from,LocalDate to) {
         return new HashSet<>(db.query("select execution_date from habit_executions where user_id=? and habit_id=? and execution_date between ? and ?",(r,i)->
             r.getObject(1,LocalDate.class),owner,habitId,from,to));
+    }
+    private Set<LocalDate> loadAllHabitExecutions(Long owner,Long habitId,LocalDate to) {
+        return new HashSet<>(db.query("select execution_date from habit_executions where user_id=? and habit_id=? and execution_date<=?",(r,i)->
+            r.getObject(1,LocalDate.class),owner,habitId,to));
     }
     private List<DayCount> counts(LocalDate start,LocalDate end,Map<LocalDate,Long> counts) {
         return start.datesUntil(end.plusDays(1)).map(d->new DayCount(d,counts.getOrDefault(d,0L))).toList();

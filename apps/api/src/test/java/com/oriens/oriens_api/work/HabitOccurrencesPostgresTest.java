@@ -46,9 +46,11 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(classes = WorkApiPostgresTest.App.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
@@ -355,6 +357,93 @@ class HabitOccurrencesPostgresTest {
             .contentType("application/json")
             .content("{\"name\":\"Meditar\",\"weekdays\":[1,5],\"startDate\":\"2026-11-13\",\"startTime\":\"08:00:00\"}"))
             .andExpect(status().isConflict());
+    }
+
+    @Test
+    void resumePauseEnforcesOwnershipVersionAndPreservesPastDays() throws Exception {
+        // Test clock is 2026-11-13 (Friday).
+        var habit = habits.create(owner, new HabitViews.Input("Ler", List.of(1, 2, 3, 4, 5, 6, 7), null, LocalDate.parse("2026-11-13"), null, null));
+        // Backdate habit to 2026-11-05 so we can test past-started active pause and already-ended pause.
+        db.update("update habits set created_on='2026-11-05', start_date='2026-11-05' where id=?", habit.id());
+        db.update("update habit_schedules set start_date='2026-11-05' where habit_id=?", habit.id());
+        // Insert an already-ended past pause (2026-11-06..2026-11-07) and an active pause started in the past (2026-11-10..2026-11-15)
+        db.update("insert into habit_pauses(habit_id,user_id,start_date,end_date) values(?,?,'2026-11-06','2026-11-07')", habit.id(), owner);
+        db.update("insert into habit_pauses(habit_id,user_id,start_date,end_date) values(?,?,'2026-11-10','2026-11-15')", habit.id(), owner);
+        // Also create a future pause (2026-11-20..2026-11-25) via API (version 0 -> 1)
+        habits.pause(owner, habit.id(), new HabitViews.PauseInput(0L, LocalDate.parse("2026-11-20"), LocalDate.parse("2026-11-25")));
+
+        String base = "/habits/user/" + owner + "/" + habit.id() + "/pauses";
+
+        // Foreign user -> 404
+        mvc.perform(delete(base + "/2026-11-10").with(other).header("If-Match", "\"1\""))
+            .andExpect(status().isNotFound());
+        // Non-existent pause -> 404
+        mvc.perform(delete(base + "/2026-11-11").with(token).header("If-Match", "\"1\""))
+            .andExpect(status().isNotFound());
+        // Missing If-Match -> 428
+        mvc.perform(delete(base + "/2026-11-10").with(token))
+            .andExpect(status().isPreconditionRequired());
+        // Stale If-Match -> 409
+        mvc.perform(delete(base + "/2026-11-10").with(token).header("If-Match", "\"0\""))
+            .andExpect(status().isConflict());
+        // Already-ended pause -> 400
+        mvc.perform(delete(base + "/2026-11-06").with(token).header("If-Match", "\"1\""))
+            .andExpect(status().isBadRequest());
+
+        // Resume active pause started in the past (2026-11-10..2026-11-15) -> truncated to 2026-11-12, version 1 -> 2, today becomes PENDING
+        JsonNode resumedActive = body(mvc.perform(delete(base + "/2026-11-10").with(token).header("If-Match", "\"1\""))
+            .andExpect(status().isOk())
+            .andExpect(header().string("ETag", "\"2\""))
+            .andReturn());
+        assertThat(resumedActive.path("version").asLong()).isEqualTo(2L);
+        assertThat(resumedActive.path("days").get(0).path("state").asText()).isEqualTo("PENDING");
+        LocalDate truncatedEnd = db.queryForObject(
+            "select end_date from habit_pauses where habit_id=? and start_date='2026-11-10'", LocalDate.class, habit.id());
+        assertThat(truncatedEnd).isEqualTo(LocalDate.parse("2026-11-12"));
+
+        // Resume future pause (2026-11-20..2026-11-25) -> row deleted, version 2 -> 3
+        JsonNode resumedFuture = body(mvc.perform(delete(base + "/2026-11-20").with(token).header("If-Match", "\"2\""))
+            .andExpect(status().isOk())
+            .andExpect(header().string("ETag", "\"3\""))
+            .andReturn());
+        assertThat(resumedFuture.path("version").asLong()).isEqualTo(3L);
+        assertThat(db.queryForObject("select count(*) from habit_pauses where habit_id=? and start_date='2026-11-20'", Long.class, habit.id())).isZero();
+
+        // Pause starting today (2026-11-13..2026-11-14) then resume -> row deleted completely, version 4 -> 5
+        habits.pause(owner, habit.id(), new HabitViews.PauseInput(3L, LocalDate.parse("2026-11-13"), LocalDate.parse("2026-11-14")));
+        JsonNode resumedToday = body(mvc.perform(delete(base + "/2026-11-13").with(token).header("If-Match", "\"4\""))
+            .andExpect(status().isOk())
+            .andExpect(header().string("ETag", "\"5\""))
+            .andReturn());
+        assertThat(resumedToday.path("version").asLong()).isEqualTo(5L);
+        assertThat(resumedToday.path("days").get(0).path("state").asText()).isEqualTo("PENDING");
+        assertThat(db.queryForObject("select count(*) from habit_pauses where habit_id=? and start_date='2026-11-13'", Long.class, habit.id())).isZero();
+    }
+
+    @Test
+    void summaryAndMutationsExposeCurrentAndLongestStreakAcrossFullHistory() throws Exception {
+        // Test clock is 2026-11-13 (Friday).
+        var fixed = habits.create(owner, new HabitViews.Input("Estudar", List.of(1, 2, 3, 4, 5, 6, 7), null, LocalDate.parse("2026-11-13"), null, null));
+        db.update("update habits set created_on='2026-11-01', start_date='2026-11-01' where id=?", fixed.id());
+        db.update("update habit_schedules set start_date='2026-11-01' where habit_id=?", fixed.id());
+        // Streak of 5 (Nov 1..5), miss Nov 6, then streak of 3 (Nov 10..12), today Nov 13 PENDING
+        for (String day : List.of("2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-10", "2026-11-11", "2026-11-12")) {
+            db.update("insert into habit_executions(habit_id,user_id,execution_date) values(?,?,?::date)", fixed.id(), owner, day);
+        }
+
+        // Query only a narrow 3-day window (Nov 11..13) — streak must still reflect the full history (longest=5, current=3)
+        JsonNode summary = body(mvc.perform(get("/habits/user/" + owner + "?startDate=2026-11-11&endDate=2026-11-13").with(token))
+            .andExpect(status().isOk()).andReturn());
+        JsonNode habitNode = summary.path("habits").get(0);
+        assertThat(habitNode.path("currentStreak").asInt()).isEqualTo(3);
+        assertThat(habitNode.path("longestStreak").asInt()).isEqualTo(5);
+
+        // Marking today DONE increments currentStreak to 4 while longestStreak remains 5
+        JsonNode afterDone = body(mvc.perform(put("/habits/user/" + owner + "/" + fixed.id() + "/executions/2026-11-13")
+            .with(token).contentType("application/json").content("{\"version\":0,\"completed\":true}"))
+            .andExpect(status().isOk()).andReturn());
+        assertThat(afterDone.path("currentStreak").asInt()).isEqualTo(4);
+        assertThat(afterDone.path("longestStreak").asInt()).isEqualTo(5);
     }
 
     private static JsonNode findByHabitId(JsonNode array, long habitId) {

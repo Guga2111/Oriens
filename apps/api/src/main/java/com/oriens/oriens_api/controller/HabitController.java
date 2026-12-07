@@ -43,6 +43,13 @@ public class HabitController {
     @PostMapping("/{id}/pauses") public Habit pause(Authentication auth,@PathVariable Long userId,@PathVariable Long id,@Valid @RequestBody PauseInput input) {
         return habits.pause(owner.matching(auth,userId),id,input);
     }
+    @DeleteMapping("/{id}/pauses/{startDate}") public org.springframework.http.ResponseEntity<Habit> resumePause(
+            Authentication auth,@PathVariable Long userId,@PathVariable Long id,
+            @PathVariable @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestHeader(value="If-Match",required=false) String ifMatch) {
+        Habit habit=habits.resumePause(owner.matching(auth,userId),id,startDate,WorkHttp.version(ifMatch));
+        return WorkHttp.ok(habit,habit.version());
+    }
     @PostMapping("/{id}/archive") public Habit archive(Authentication auth,@PathVariable Long userId,@PathVariable Long id,@Valid @RequestBody Version input) {
         return habits.archive(owner.matching(auth,userId),id,input.version());
     }
