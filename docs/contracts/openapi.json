@@ -1396,6 +1396,398 @@
         "tags" : [ "tag-controller" ]
       }
     },
+    "/goals/user/{userId}" : {
+      "post" : {
+        "operationId" : "GoalController_create",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateGoal"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "goal-controller" ]
+      }
+    },
+    "/goals/user/{userId}/summary" : {
+      "get" : {
+        "operationId" : "GoalController_summary",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "windowDays",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 28
+          }
+        }, {
+          "in" : "query",
+          "name" : "attentionDays",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 7
+          }
+        }, {
+          "in" : "query",
+          "name" : "goalId",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GoalSummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "goal-controller" ]
+      }
+    },
+    "/goals/user/{userId}/tree" : {
+      "get" : {
+        "operationId" : "GoalController_tree",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "windowDays",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 28
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GoalTreeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "goal-controller" ]
+      }
+    },
+    "/goals/{id}" : {
+      "delete" : {
+        "operationId" : "GoalController_delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GoalDeletion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "goal-controller" ]
+      },
+      "patch" : {
+        "operationId" : "GoalController_patch",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatchGoal"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GoalView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "goal-controller" ]
+      }
+    },
+    "/goals/{id}/milestones" : {
+      "post" : {
+        "operationId" : "GoalController_createMilestone",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateMilestone"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "goal-controller" ]
+      }
+    },
+    "/goals/{id}/milestones/order" : {
+      "put" : {
+        "operationId" : "GoalController_orderMilestones",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrderMilestones"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/MilestoneView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "goal-controller" ]
+      }
+    },
+    "/goals/{id}/milestones/{milestoneId}" : {
+      "delete" : {
+        "operationId" : "GoalController_deleteMilestone",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "milestoneId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MilestoneDeletion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "goal-controller" ]
+      },
+      "patch" : {
+        "operationId" : "GoalController_patchMilestone",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "milestoneId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatchMilestone"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MilestoneView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "goal-controller" ]
+      }
+    },
     "/habits/user/{userId}" : {
       "get" : {
         "operationId" : "HabitController_summary",
@@ -5473,6 +5865,64 @@
           }
         }
       },
+      "CreateGoal" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "type" : "string"
+          },
+          "completionCriteria" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "icon" : {
+            "type" : "string"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "BACKLOG", "PENDING", "ON_DOING", "PAUSED", "CONCLUDED", "CANCELLED" ]
+          },
+          "title" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CreateMilestone" : {
+        "type" : "object",
+        "properties" : {
+          "completionCriteria" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "BACKLOG", "PENDING", "ON_DOING", "PAUSED", "CONCLUDED", "CANCELLED" ]
+          },
+          "title" : {
+            "type" : "string"
+          }
+        }
+      },
       "CreateObjective" : {
         "type" : "object",
         "properties" : {
@@ -5550,6 +6000,10 @@
           },
           "location" : {
             "$ref" : "#/components/schemas/Location"
+          },
+          "milestoneId" : {
+            "type" : "integer",
+            "format" : "int64"
           },
           "objectiveId" : {
             "type" : "integer",
@@ -5871,6 +6325,375 @@
         },
         "required" : [ "amount", "entryDate", "isRecurring", "tagId" ]
       },
+      "GoalAttentionItem" : {
+        "type" : "object",
+        "properties" : {
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "goalId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "goalTitle" : {
+            "type" : "string"
+          },
+          "habitId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "habitName" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "lastMissedDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "milestoneId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "milestoneTitle" : {
+            "type" : "string"
+          },
+          "missedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "GoalConsistencyItem" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "type" : "string"
+          },
+          "completed" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expected" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "goalId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "icon" : {
+            "type" : "string"
+          },
+          "rate" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        }
+      },
+      "GoalDeletion" : {
+        "type" : "object",
+        "properties" : {
+          "deletedMilestonesCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "detachedHabitsCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "detachedTasksCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "GoalHabitView" : {
+        "type" : "object",
+        "properties" : {
+          "archivedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "completed" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "currentStreak" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "expected" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "goalId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "longestStreak" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "milestoneId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "startTime" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "weekdays" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "weeklyTarget" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "GoalSummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "attention" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GoalAttentionItem"
+            }
+          },
+          "attentionDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "consistency" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GoalConsistencyItem"
+            }
+          },
+          "goalId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "timezone" : {
+            "type" : "string"
+          },
+          "weeklyPulse" : {
+            "$ref" : "#/components/schemas/GoalWeeklyPulse"
+          },
+          "windowDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "GoalTreeNode" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "type" : "string"
+          },
+          "completedMilestones" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "completionCriteria" : {
+            "type" : "string"
+          },
+          "consistencyCompleted" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "consistencyExpected" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "consistencyRate" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "habits" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GoalHabitView"
+            }
+          },
+          "icon" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "linkedHabitsCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "linkedTasksCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "milestones" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MilestoneTreeNode"
+            }
+          },
+          "nonCancelledMilestones" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "BACKLOG", "PENDING", "ON_DOING", "PAUSED", "CONCLUDED", "CANCELLED" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "GoalTreeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "goals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GoalTreeNode"
+            }
+          },
+          "timezone" : {
+            "type" : "string"
+          },
+          "windowDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "GoalView" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "type" : "string"
+          },
+          "completionCriteria" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "icon" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "BACKLOG", "PENDING", "ON_DOING", "PAUSED", "CONCLUDED", "CANCELLED" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "GoalWeeklyPulse" : {
+        "type" : "object",
+        "properties" : {
+          "activeGoals" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "concludedMilestones" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "habitCompleted" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "habitExpected" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "habitRate" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "inProgressMilestones" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "weekEnd" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "weekStart" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
       "Habit" : {
         "type" : "object",
         "properties" : {
@@ -5904,6 +6727,9 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "goal" : {
+            "$ref" : "#/components/schemas/HabitGoalRef"
+          },
           "id" : {
             "type" : "integer",
             "format" : "int64"
@@ -5911,6 +6737,9 @@
           "longestStreak" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "milestone" : {
+            "$ref" : "#/components/schemas/HabitMilestoneRef"
           },
           "name" : {
             "type" : "string"
@@ -5949,12 +6778,32 @@
           }
         }
       },
+      "HabitGoalRef" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        }
+      },
       "HabitInput" : {
         "type" : "object",
         "properties" : {
           "endDate" : {
             "type" : "string",
             "format" : "date"
+          },
+          "goalId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "milestoneId" : {
+            "type" : "integer",
+            "format" : "int64"
           },
           "name" : {
             "type" : "string",
@@ -5987,6 +6836,18 @@
         },
         "required" : [ "name", "startDate" ]
       },
+      "HabitMilestoneRef" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        }
+      },
       "HabitOccurrence" : {
         "type" : "object",
         "properties" : {
@@ -5994,9 +6855,15 @@
             "type" : "string",
             "format" : "date"
           },
+          "goal" : {
+            "$ref" : "#/components/schemas/HabitGoalRef"
+          },
           "habitId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "milestone" : {
+            "$ref" : "#/components/schemas/HabitMilestoneRef"
           },
           "name" : {
             "type" : "string"
@@ -6333,6 +7200,181 @@
           }
         }
       },
+      "MilestoneDeletion" : {
+        "type" : "object",
+        "properties" : {
+          "detachedHabitsCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "detachedTasksCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "goalId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "milestoneId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "MilestoneTaskView" : {
+        "type" : "object",
+        "properties" : {
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "plannedDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "priority" : {
+            "type" : "string",
+            "enum" : [ "LOW", "MEDIUM", "HIGH", "URGENT", "NONE" ]
+          },
+          "projectId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "BACKLOG", "PENDING", "ON_DOING", "CANCELLED", "CONCLUDED" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "MilestoneTreeNode" : {
+        "type" : "object",
+        "properties" : {
+          "completedTasks" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "completionCriteria" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "goalId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "habits" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GoalHabitView"
+            }
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "linkedHabitsCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "linkedTasksCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "nonCancelledTasks" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "outOfGoalRange" : {
+            "type" : "boolean"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "BACKLOG", "PENDING", "ON_DOING", "PAUSED", "CONCLUDED", "CANCELLED" ]
+          },
+          "tasks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MilestoneTaskView"
+            }
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "MilestoneView" : {
+        "type" : "object",
+        "properties" : {
+          "completionCriteria" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "goalId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "outOfGoalRange" : {
+            "type" : "boolean"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "BACKLOG", "PENDING", "ON_DOING", "PAUSED", "CONCLUDED", "CANCELLED" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "ModeChange" : {
         "type" : "object",
         "properties" : {
@@ -6624,6 +7666,18 @@
           "projectVersion" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }
+      },
+      "OrderMilestones" : {
+        "type" : "object",
+        "properties" : {
+          "milestoneIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
           }
         }
       },
@@ -7064,6 +8118,72 @@
           }
         }
       },
+      "PatchGoal" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "type" : "string"
+          },
+          "completionCriteria" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "icon" : {
+            "type" : "string"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "BACKLOG", "PENDING", "ON_DOING", "PAUSED", "CONCLUDED", "CANCELLED" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "PatchMilestone" : {
+        "type" : "object",
+        "properties" : {
+          "completionCriteria" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "BACKLOG", "PENDING", "ON_DOING", "PAUSED", "CONCLUDED", "CANCELLED" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "PatchObjective" : {
         "type" : "object",
         "properties" : {
@@ -7148,6 +8268,10 @@
           },
           "location" : {
             "$ref" : "#/components/schemas/Location"
+          },
+          "milestoneId" : {
+            "type" : "integer",
+            "format" : "int64"
           },
           "objectiveId" : {
             "type" : "integer",
@@ -8082,6 +9206,10 @@
           "location" : {
             "$ref" : "#/components/schemas/Location"
           },
+          "milestoneId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "objective" : {
             "$ref" : "#/components/schemas/ObjectiveLink"
           },
@@ -8145,6 +9273,14 @@
       "Update" : {
         "type" : "object",
         "properties" : {
+          "goalId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "milestoneId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "name" : {
             "type" : "string",
             "maxLength" : 100,
