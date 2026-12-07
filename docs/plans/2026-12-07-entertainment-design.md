@@ -24,7 +24,7 @@ O **zugaming** (projeto separado, só de jogos) serve apenas de **referência de
 
 As funcionalidades entram em quatro objetivos sequenciais no Oriens, cada um com a sua branch de integração.
 
-**MVP: objetivo #20, “Lazer — MVP”**
+**MVP: objetivo #20, “Lazer — MVP: catálogo, tracking, Resumo, Escolher e Lançamentos”**
 
 1. Contexto **Lazer** no rail, com o ícone `Popcorn` (Phosphor, peso `fill` do rail) e as rotas em `/entertainment`. Itens da sidebar no MVP: **Resumo**, **Minha lista**, **Buscar** e **Lançamentos**. O detalhe do item tem rota própria. Um rodapé de atribuição às fontes aparece em todas as telas do Lazer.
 2. **Catálogo** de filmes e séries (TMDB), animes (TMDB, recortado em temporadas japonesas pelo anime-lists), jogos (IGDB) e livros (Google Books), com **busca unificada**.
@@ -35,18 +35,18 @@ As funcionalidades entram em quatro objetivos sequenciais no Oriens, cada um com
 7. **Escolher o que consumir**: um sorteio filtrado sobre a biblioteca.
 8. **Lançamentos** (#149): calendário com as visões **Em alta** e **Minha lista**, incluindo o próximo episódio das séries e dos animes em andamento.
 
-**Fatia 2: “Lazer — Histórico e reconsumo”**
+**Fatia 2: objetivo #29, “Lazer — Fatia 2: Histórico e reconsumo”**
 
 - Página **Histórico** (diário) com filtros por período, tipo e título, e com edição de data e exclusão de registros.
 - **Reconsumo**: iniciar um novo ciclo (Reassistir, Rejogar ou Reler) e comparar ciclos no detalhe.
 - Gráficos do Resumo que dependem de histórico ou de normalização: gêneros mais consumidos, evolução do backlog e mídias mais revisitadas.
 
-**Fatia 3: “Lazer — Coleções e descoberta”**
+**Fatia 3: objetivo #30, “Lazer — Fatia 3: Coleções e descoberta”**
 
 - **Coleções** personalizadas, com vários tipos de mídia, ordem manual e mosaico de capas. O Escolher ganha o filtro por coleção.
 - **Painel de filtros de descoberta** no Buscar, contextual por fonte.
 
-**Fatia 4: “Lazer — Onde consumir e enriquecimento”**
+**Fatia 4: objetivo #31, “Lazer — Fatia 4: Onde consumir e enriquecimento”**
 
 - **Onde consumir**: streaming via TMDB/JustWatch (BR), lojas e plataformas do IGDB e links de compra do Google Books.
 - Franquia, obras relacionadas e trailers de filmes, séries e animes; time-to-beat e lojas de jogos; citações e trechos de livros.
@@ -67,7 +67,7 @@ As funcionalidades entram em quatro objetivos sequenciais no Oriens, cada um com
 
 | Tema | Decisão | Alternativas descartadas e motivo |
 | --- | --- | --- |
-| Arquitetura | **Ports e adapters** no pacote `entertainment/`, organizado por funcionalidade (`domain`, `application`, `adapter/<fonte>`, `web`). Cada fonte fica isolada no próprio pacote, e uma propriedade escolhe o adapter de cada tipo. Trocar um provedor significa escrever um adapter novo e mudar a configuração. | Camadas globais (`controller/`, `service/`…): misturariam o código de cada fonte com o resto da API. O desvio do [guia de estrutura](../conventions/backend/structure.md) vai num ADR (T1). |
+| Arquitetura | **Ports e adapters** no pacote `entertainment/`, organizado por funcionalidade (`domain`, `application`, `adapter/<fonte>`, `web`). Cada fonte fica isolada no próprio pacote, e uma propriedade escolhe o adapter de cada tipo. Trocar um provedor significa escrever um adapter novo e mudar a configuração. | Camadas globais (`controller/`, `service/`…): misturariam o código de cada fonte com o resto da API. O desvio do [guia de estrutura](../conventions/backend/structure.md) vai num ADR (#223). |
 | Fonte de animes | **TMDB recortado em “temporadas japonesas”** pelo [anime-lists](https://github.com/Fribb/anime-lists): cada entrada do anime-lists vira um item com série, temporada e offset no TMDB. | **AniList**: os termos proíbem uso em “anime and manga list or tracker services”. **MyAnimeList**: proíbe traduzir ou alterar o conteúdo e proíbe combinar com serviços não autorizados, e não tem data por episódio. **Kitsu**: termos ilegíveis por automação, o próprio serviço é um tracker, e a documentação está parada desde 2024. **TMDB puro**: perde a granularidade por temporada, como Frieren T2 dentro da temporada 1. |
 | Livros | **Google Books**: melhor cobertura de edições brasileiras. | Open Library: não pede chave, mas cobre mal os livros nacionais. |
 | Identidade | **Item canônico** do Oriens (`media_item`) com ids externos `(provider, external_id)` únicos. O tracking aponta só para o id canônico. | Tracking com o id do provedor: quebraria na troca de provedor. Matching por título ou similaridade: não é necessário com uma fonte por tipo. |
@@ -264,8 +264,8 @@ Toda tela cobre: carregando (skeleton), vazio (com uma ação que leva a Buscar)
   - Sessões de jogo e de leitura: são criações com `Idempotency-Key`, no padrão existente.
   - Resolver um item é idempotente pela unicidade `(provider, external_id)`.
 - **Migrações Flyway aditivas.** Usam a próxima versão livre na branch de integração no momento da tarefa, hoje V21.
-  - T1: `media_item`, `media_external_ref` e `anime_season_slice`.
-  - T2: `library_entry`, `consumption_cycle` e `consumption_record`, com `CHECK` por tipo de registro e índice único parcial para episódios.
+  - #223: `media_item`, `media_external_ref` e `anime_season_slice`.
+  - #224: `library_entry`, `consumption_cycle` e `consumption_record`, com `CHECK` por tipo de registro e índice único parcial para episódios.
   - Fatia 3: `collection` e `collection_item`.
   - As FKs para `users` usam `ON DELETE CASCADE`, para não piorar a exclusão de conta (#206).
   - Rollback: as tabelas são novas e nada existente depende delas. Voltar para a tag anterior basta, e as tabelas ficam órfãs até uma migração de limpeza aprovada.
@@ -284,7 +284,7 @@ Toda tela cobre: carregando (skeleton), vazio (com uma ação que leva a Buscar)
   - Crédito ao IGDB e ao anime-lists.
   - “powered by Google” junto dos resultados de livros.
   - JustWatch na Fatia 4.
-- **Inventário de dados pessoais.** Anotações, histórico de consumo e notas são dados pessoais. A T2 atualiza o [`data-inventory.md`](../data-inventory.md).
+- **Inventário de dados pessoais.** Anotações, histórico de consumo e notas são dados pessoais. A #224 atualiza o [`data-inventory.md`](../data-inventory.md).
 - **Riscos aceitos.**
   - O anime-lists não declara licença. O uso é pessoal, só de leitura, e o arquivo não é versionado.
   - O recorte depende da qualidade do anime-lists.
@@ -293,11 +293,11 @@ Toda tela cobre: carregando (skeleton), vazio (com uma ação que leva a Buscar)
 
 | Decisão | Proposta | Estado |
 | --- | --- | --- |
-| Estrutura da API | Pacote `entertainment/` por funcionalidade (ports e adapters), registrado em ADR na T1 | aceita na sabatina em 07/12/2026; aprovação final com a #148 |
-| Schema | Tabelas novas em migrações aditivas na T1, T2 e Fatia 3, com FKs `ON DELETE CASCADE` para `users` | pendente na #148 |
+| Estrutura da API | Pacote `entertainment/` por funcionalidade (ports e adapters), registrado em ADR na #223 | aceita na sabatina em 07/12/2026; aprovação final com a #148 |
+| Schema | Tabelas novas em migrações aditivas na #223, #224 e #237, com FKs `ON DELETE CASCADE` para `users` | pendente na #148 |
 | Nova dependência | `com.github.ben-manes.caffeine:caffeine`, versão gerenciada pelo Spring Boot | aceita na sabatina em 07/12/2026; aprovação final com a #148 |
 | Auth das fontes | TMDB Read Access Token, um app novo “Oriens” na Twitch para o IGDB e uma chave do Google Books; a API sobe sem elas | aceita na sabatina em 07/12/2026 |
-| Contrato público | Rotas novas `/entertainment/**`, no prefixo vigente da API quando a T1 começar (a #178 pode introduzir `/api/v1`) | pendente na #148 |
+| Contrato público | Rotas novas `/entertainment/**`, no prefixo vigente da API quando a #223 começar (a #178 pode introduzir `/api/v1`) | pendente na #148 |
 | Navegação | Contexto “Lazer” no rail, com o ícone `Popcorn` | aceita na sabatina em 07/12/2026 |
 | Fontes de anime | TMDB + recorte do anime-lists; AniList, MAL e Kitsu fora | aceita na sabatina em 07/12/2026 |
 | Identidade visual | Telas pixel perfect com o protótipo aprovado | pendente: protótipo na #148 |
@@ -325,7 +325,7 @@ Leituras feitas em 07/12/2026:
   - [Volumes](https://developers.google.com/books/docs/v1/reference/volumes): `pageCount`, `industryIdentifiers`, `imageLinks`, `saleInfo`.
   - [Branding](https://developers.google.com/books/branding): “powered by Google”, link por resultado, sem reordenar.
   - [Termos](https://developers.google.com/books/terms): sem cobrança de usuários.
-  - A cota diária não aparece nessas páginas. A T6 confere no Google Cloud Console.
+  - A cota diária não aparece nessas páginas. A #228 confere no Google Cloud Console.
 - **anime-lists** ([repositório](https://github.com/Fribb/anime-lists))
   - README: campos `themoviedb_id.tv`, `season.tmdb` e `episode_offset.tmdb`.
   - Pela API do GitHub: arquivos de cerca de 5,9 MB (mini), atualização semanal pelo commit “automated list update”, licença não declarada.
@@ -345,49 +345,49 @@ Leituras feitas em 07/12/2026:
 
 ## Entregas no Oriens
 
-Cada objetivo tem uma branch de integração própria e **uma tarefa por PR**. Toda tarefa com tela exige **paridade pixel perfect com o protótipo aprovado**. As tarefas com `T` ainda serão criadas no Oriens, depois da abertura do PR desta spec, e os IDs entram aqui na mesma branch.
+Cada objetivo tem uma branch de integração própria e **uma tarefa por PR**. Toda tarefa com tela exige **paridade pixel perfect com o protótipo aprovado**. As tarefas e os objetivos foram criados no Oriens em 07/12/2026.
 
-**Objetivo #20 — Lazer — MVP** (`Guga2111/entertainment-mvp-main`)
+**Objetivo #20 — Lazer — MVP: catálogo, tracking, Resumo, Escolher e Lançamentos** (`Guga2111/entertainment-mvp-main`)
 
 | Tarefa | Resultado | Dependências |
 | --- | --- | --- |
 | #148 | Spec aprovada e protótipo navegável de todas as fatias, com o link registrado aqui | Etapa inicial |
-| T1 | Fundação do catálogo: ADR, migrações do catálogo, portas, busca unificada orquestrada, cache Caffeine, resolver item, propriedades, `.env.example` e um adapter falso nos testes | #148 |
-| T2 | Tracking: migrações da biblioteca, ciclos e registros, regras de estado, recálculo, checklist, sessões, favoritar e fixar, 404 entre usuários, concorrência e idempotência, inventário de dados | T1 |
-| T3 | Adapter TMDB de filmes e séries, com episódios, lançamentos, `ImageSet` e a renovação de 150 dias | T1 |
-| T4 | Animes: job do anime-lists, `anime_season_slice` e o recorte em temporadas japonesas sobre o TMDB, com Frieren e Jujutsu como casos de teste | T3 |
-| T5 | Adapter IGDB: token Twitch, limite 4/s, jogos, lançamentos e `ImageSet` | T1 |
-| T6 | Adapter Google Books: busca, detalhe, `ImageSet`, branding e conferência da cota | T1 |
-| T7 | UI: contexto Lazer, sidebar, rodapé de atribuição e Minha lista com filtros, ordenação, favoritar, fixar e ações rápidas | T2, T3 |
-| T8 | UI: detalhe com banner, checklist de episódios, sessões, conclusão, nota, anotações e Aguardando lançamento | T7, T4, T5, T6 |
-| T9 | UI: Buscar, com a busca unificada e os resultados parciais | T7 |
-| T10 | Resumo: API de agregação por período e UI (Continue, indicadores e gráficos do MVP) | T8 |
-| T11 | Escolher o que consumir: API de sorteio e painel | T8 |
-| #149 | Lançamentos: porta de lançamentos por período, próximo episódio e a tela Em alta / Minha lista | T8 |
+| #223 | Fundação do catálogo: ADR, migrações do catálogo, portas, busca unificada orquestrada, cache Caffeine, resolver item, propriedades, `.env.example` e um adapter falso nos testes | #148 |
+| #224 | Tracking: migrações da biblioteca, ciclos e registros, regras de estado, recálculo, checklist, sessões, favoritar e fixar, 404 entre usuários, concorrência e idempotência, inventário de dados | #223 |
+| #225 | Adapter TMDB de filmes e séries, com episódios, lançamentos, `ImageSet` e a renovação de 150 dias | #223 |
+| #226 | Animes: job do anime-lists, `anime_season_slice` e o recorte em temporadas japonesas sobre o TMDB, com Frieren e Jujutsu como casos de teste | #225 |
+| #227 | Adapter IGDB: token Twitch, limite 4/s, jogos, lançamentos e `ImageSet` | #223 |
+| #228 | Adapter Google Books: busca, detalhe, `ImageSet`, branding e conferência da cota | #223 |
+| #229 | UI: contexto Lazer, sidebar, rodapé de atribuição e Minha lista com filtros, ordenação, favoritar, fixar e ações rápidas | #224, #225 |
+| #230 | UI: detalhe com banner, checklist de episódios, sessões, conclusão, nota, anotações e Aguardando lançamento | #229, #226, #227, #228 |
+| #231 | UI: Buscar, com a busca unificada e os resultados parciais | #229 |
+| #232 | Resumo: API de agregação por período e UI (Continue, indicadores e gráficos do MVP) | #230 |
+| #233 | Escolher o que consumir: API de sorteio e painel | #230 |
+| #149 | Lançamentos: porta de lançamentos por período, próximo episódio e a tela Em alta / Minha lista | #230 |
 
-**Fatia 2 — Lazer — Histórico e reconsumo** (`Guga2111/entertainment-history-main`)
-
-| Tarefa | Resultado | Dependências |
-| --- | --- | --- |
-| T12 | Histórico: API (listar, filtrar, editar data, excluir) e a página, com o progresso recalculado | MVP na `main` |
-| T13 | Reconsumo: iniciar um ciclo novo e comparar ciclos no detalhe | T12 |
-| T14 | Resumo avançado: gêneros normalizados entre as fontes, evolução do backlog e mais revisitadas | T13 |
-
-**Fatia 3 — Lazer — Coleções e descoberta** (`Guga2111/entertainment-collections-main`)
+**Objetivo #29 — Lazer — Fatia 2: Histórico e reconsumo** (`Guga2111/entertainment-history-main`)
 
 | Tarefa | Resultado | Dependências |
 | --- | --- | --- |
-| T15 | Coleções: migração, API e UI (mosaico, ordem manual, tipos mistos) e o filtro de coleção no Escolher | Fatia 2 na `main` |
-| T16 | Painel de filtros de descoberta no Buscar (décadas, gêneros, nota externa, duração, classificação indicativa), contextual por fonte | T15 |
+| #234 | Histórico: API (listar, filtrar, editar data, excluir) e a página, com o progresso recalculado | MVP na `main` |
+| #235 | Reconsumo: iniciar um ciclo novo e comparar ciclos no detalhe | #234 |
+| #236 | Resumo avançado: gêneros normalizados entre as fontes, evolução do backlog e mais revisitadas | #235 |
 
-**Fatia 4 — Lazer — Onde consumir e enriquecimento** (`Guga2111/entertainment-enrichment-main`)
+**Objetivo #30 — Lazer — Fatia 3: Coleções e descoberta** (`Guga2111/entertainment-collections-main`)
 
 | Tarefa | Resultado | Dependências |
 | --- | --- | --- |
-| T17 | Onde assistir: TMDB/JustWatch na região BR, com atribuição e link para a página do TMDB | Fatia 3 na `main` |
-| T18 | Jogos: time-to-beat e lojas e plataformas do IGDB | T17 |
-| T19 | Livros: links de compra e de acesso do Google Books, e citações e trechos | T18 |
-| T20 | Filmes, séries e animes: franquia, obras relacionadas e trailers | T19 |
+| #237 | Coleções: migração, API e UI (mosaico, ordem manual, tipos mistos) e o filtro de coleção no Escolher | Fatia 2 na `main` |
+| #238 | Painel de filtros de descoberta no Buscar (décadas, gêneros, nota externa, duração, classificação indicativa), contextual por fonte | #237 |
+
+**Objetivo #31 — Lazer — Fatia 4: Onde consumir e enriquecimento** (`Guga2111/entertainment-enrichment-main`)
+
+| Tarefa | Resultado | Dependências |
+| --- | --- | --- |
+| #239 | Onde assistir: TMDB/JustWatch na região BR, com atribuição e link para a página do TMDB | Fatia 3 na `main` |
+| #240 | Jogos: time-to-beat e lojas e plataformas do IGDB | #239 |
+| #241 | Livros: links de compra e de acesso do Google Books, e citações e trechos | #240 |
+| #242 | Filmes, séries e animes: franquia, obras relacionadas e trailers | #241 |
 
 Os critérios de aceite ficam na descrição de cada tarefa, que começa com o bloco “Leitura obrigatória”.
 
@@ -397,7 +397,7 @@ Os critérios de aceite ficam na descrição de cada tarefa, que começa com o b
 - **Desvio da política de merge e mitigação.** A política atual prevê PRs pequenos direto na `main`, e o CI (`checks.yml`) só roda em PRs para a `main`. Nos PRs para a integração, o agente filho roda a validação local completa da área e o agente pai revisa o diff inteiro antes de cada merge. O PR final de cada objetivo para a `main` passa pelos nove checks.
 - **Branch da tarefa.** `<tipo>/entertainment-<tarefa>-<resumo>`.
 - **Revisão.** Antes de abrir o PR, rode `code-review` e `security-review` sobre o diff contra a base e registre o resultado na descrição, conforme o [fluxo de revisão](../guides/pull-request-review.md).
-- **Execução.** Um agente pai por objetivo dispara um agente filho por tarefa, **em sequência**, nunca com dois PRs de tarefa abertos ao mesmo tempo. O pai revisa, faz o merge na integração por squash e só então dispara a próxima tarefa.
+- **Execução.** Um agente pai por objetivo dispara um agente filho por tarefa, **em sequência**, nunca com dois PRs de tarefa abertos ao mesmo tempo. O pai revisa, faz o merge na integração por squash e só então dispara a próxima tarefa. O prompt de orquestração de cada objetivo está na descrição do próprio objetivo no Oriens (#20, #29, #30 e #31).
 - **Portões de aprovação.** Nenhuma fatia começa antes da aprovação visual do protótipo pelo dono (#148). O objetivo N+1 começa depois do merge do objetivo N na `main`.
 - **Encerramento.** Por objetivo, um PR leva a branch de integração para a `main`, com revisão de todo o intervalo e os checks verdes. O merge é do dono.
 
