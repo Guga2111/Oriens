@@ -345,7 +345,9 @@ describe('GoalsPage shell (/goals) (S5A)', () => {
     expect(await screen.findByText('Tornar-se Engenheiro Júnior')).toBeInTheDocument();
     expect(screen.getByText('1/3 marcos')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Ver detalhes' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Abrir detalhes da meta Tornar-se Engenheiro Júnior' }),
+    );
     expect(await screen.findByRole('dialog')).toHaveTextContent('Tornar-se Engenheiro Júnior');
   });
 });

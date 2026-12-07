@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { ViewSwitcher, type ViewOption } from '@/components/common/ViewSwitcher';
 import { GoalChecklist, GoalChecklistSkeleton } from '@/components/goals/GoalChecklist';
 import { GoalDetailSheet } from '@/components/goals/GoalDetailSheet';
+import { GoalSummary, GoalSummarySkeleton } from '@/components/goals/GoalSummary';
 import {
   DeleteGoalConfirmDialog,
   DeleteMilestoneConfirmDialog,
@@ -33,7 +34,7 @@ import {
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useGoalsTree } from '@/hooks/useGoals';
+import { useGoalsSummary, useGoalsTree } from '@/hooks/useGoals';
 import { useProductToday } from '@/hooks/useProductToday';
 import {
   formatGoalDeadline,
@@ -270,14 +271,184 @@ function filterGoals(
   });
 }
 
+function GoalsViewContent({
+  view,
+  today,
+  isLoading,
+  isError,
+  allGoalsCount,
+  visibleGoals,
+  focusedGoal,
+  summaryData,
+  hasActiveFilters,
+  onRetry,
+  onCreateGoal,
+  onClearFilters,
+  onOpenGoalDetail,
+  onAddMilestone,
+  onEditGoal,
+  onDeleteGoal,
+  onEditMilestone,
+  onDeleteMilestone,
+}: {
+  view: GoalViewMode;
+  today: string;
+  isLoading: boolean;
+  isError: boolean;
+  allGoalsCount: number;
+  visibleGoals: GoalTreeNode[];
+  focusedGoal: GoalTreeNode | null;
+  summaryData: import('@/types/goals').GoalSummaryResponse | undefined;
+  hasActiveFilters: boolean;
+  onRetry: () => void;
+  onCreateGoal: () => void;
+  onClearFilters: () => void;
+  onOpenGoalDetail: (goal: GoalTreeNode, milestoneId?: number | null) => void;
+  onAddMilestone: (goal: GoalTreeNode) => void;
+  onEditGoal: (goal: GoalTreeNode) => void;
+  onDeleteGoal: (goal: GoalTreeNode) => void;
+  onEditMilestone: (goal: GoalTreeNode, milestone: MilestoneTreeNode) => void;
+  onDeleteMilestone: (goal: GoalTreeNode, milestone: MilestoneTreeNode) => void;
+}) {
+  if (isLoading) {
+    if (view === 'checklist') return <GoalChecklistSkeleton />;
+    if (view === 'summary') return <GoalSummarySkeleton />;
+    return <GoalsSkeleton />;
+  }
+
+  if (isError) {
+    return (
+      <Alert variant="destructive">
+        <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+          <span>Não foi possível carregar as metas. Tente novamente.</span>
+          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            Tentar novamente
+          </Button>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  if (allGoalsCount === 0) {
+    return (
+      <Empty className="border bg-card">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <Target aria-hidden />
+          </EmptyMedia>
+          <EmptyTitle>Crie sua primeira meta</EmptyTitle>
+          <EmptyDescription>
+            Organize resultados de médio e longo prazo em marcos, conecte tarefas e acompanhe hábitos de apoio.
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button type="button" onClick={onCreateGoal}>
+            <Plus aria-hidden />
+            Nova meta
+          </Button>
+        </EmptyContent>
+      </Empty>
+    );
+  }
+
+  if (visibleGoals.length === 0) {
+    return (
+      <Empty className="border bg-card">
+        <EmptyHeader>
+          <EmptyTitle>Nenhuma meta encontrada</EmptyTitle>
+          <EmptyDescription>Ajuste a busca ou limpe os filtros ativos para visualizar suas metas.</EmptyDescription>
+        </EmptyHeader>
+        {hasActiveFilters && (
+          <EmptyContent>
+            <Button type="button" variant="outline" onClick={onClearFilters}>
+              Limpar filtros
+            </Button>
+          </EmptyContent>
+        )}
+      </Empty>
+    );
+  }
+
+  if (view === 'summary' && summaryData) {
+    return (
+      <GoalSummary
+        goals={visibleGoals}
+        focusedGoal={focusedGoal}
+        summary={summaryData}
+        today={today}
+        onOpenGoalDetail={onOpenGoalDetail}
+        onAddMilestone={onAddMilestone}
+      />
+    );
+  }
+
+  if (view === 'checklist') {
+    return (
+      <GoalChecklist
+        goals={visibleGoals}
+        today={today}
+        onOpenGoalDetail={onOpenGoalDetail}
+        onAddMilestone={onAddMilestone}
+        onEditGoal={onEditGoal}
+        onDeleteGoal={onDeleteGoal}
+        onEditMilestone={onEditMilestone}
+        onDeleteMilestone={onDeleteMilestone}
+      />
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      {visibleGoals.map(goal => (
+        <GoalOverviewCard
+          key={goal.id}
+          goal={goal}
+          today={today}
+          onOpen={target => onOpenGoalDetail(target, null)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function parseSelectedGoalId(raw: string | null): number | null {
+  if (!raw) return null;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+function findGoalById(goals: GoalTreeNode[], id: number | null): GoalTreeNode | null {
+  if (id === null) return null;
+  return goals.find(item => item.id === id) ?? null;
+}
+
+function useGoalsPageQueries(view: GoalViewMode, selectedGoalId: number | null) {
+  const tree = useGoalsTree();
+  const allGoals = useMemo(() => tree.data?.goals ?? [], [tree.data?.goals]);
+  const matchedSelectedGoal = useMemo(
+    () => findGoalById(allGoals, selectedGoalId),
+    [allGoals, selectedGoalId],
+  );
+  const summaryEnabled =
+    view === 'summary' && (selectedGoalId === null || !tree.isSuccess || matchedSelectedGoal !== null);
+  const summary = useGoalsSummary({ goalId: selectedGoalId }, summaryEnabled);
+
+  return {
+    tree,
+    summary,
+    allGoals,
+    summaryEnabled,
+    isLoading: tree.isPending || (summaryEnabled && summary.isPending),
+    isError: tree.isError || (summaryEnabled && summary.isError),
+    isFetching: tree.isFetching || (summaryEnabled && summary.isFetching),
+  };
+}
+
 export function GoalsPage() {
   const today = useProductToday();
   const [searchParams, setSearchParams] = useSearchParams();
   const view = goalViewFromParam(searchParams.get('view'));
-  const rawGoalParam = searchParams.get('goal');
-  const selectedGoalId = rawGoalParam && Number.isFinite(Number(rawGoalParam)) && Number(rawGoalParam) > 0
-    ? Number(rawGoalParam)
-    : null;
+  const selectedGoalId = parseSelectedGoalId(searchParams.get('goal'));
 
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -299,15 +470,16 @@ export function GoalsPage() {
     milestone: MilestoneTreeNode;
   } | null>(null);
 
-  const tree = useGoalsTree();
-  const allGoals = useMemo(() => tree.data?.goals ?? [], [tree.data?.goals]);
+  const { tree, summary, allGoals, summaryEnabled, isLoading, isError, isFetching } =
+    useGoalsPageQueries(view, selectedGoalId);
+
   const visibleGoals = useMemo(
     () => filterGoals(allGoals, selectedGoalId, selectedStatuses, search),
     [allGoals, selectedGoalId, selectedStatuses, search],
   );
-
+  const focusedGoal = findGoalById(visibleGoals, selectedGoalId);
   const inspectedGoal = useMemo(
-    () => (sheetState ? allGoals.find(item => item.id === sheetState.goalId) ?? null : null),
+    () => findGoalById(allGoals, sheetState?.goalId ?? null),
     [allGoals, sheetState],
   );
 
@@ -336,6 +508,11 @@ export function GoalsPage() {
     handleSelectGoalFilter(null);
   };
 
+  const handleRetry = () => {
+    void tree.refetch();
+    if (summaryEnabled) void summary.refetch();
+  };
+
   const hasActiveFilters = selectedStatuses.length > 0 || selectedGoalId !== null || search.trim().length > 0;
 
   return (
@@ -343,7 +520,7 @@ export function GoalsPage() {
       <PageHeader
         title="Metas"
         description={VIEW_DESCRIPTIONS[view]}
-        isLoading={tree.isFetching}
+        isLoading={isFetching}
       />
 
       <HeaderActions>
@@ -376,80 +553,26 @@ export function GoalsPage() {
         </Button>
       </HeaderActions>
 
-      {tree.isPending ? (
-        view === 'checklist' ? (
-          <GoalChecklistSkeleton />
-        ) : (
-          <GoalsSkeleton />
-        )
-      ) : tree.isError ? (
-        <Alert variant="destructive">
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-            <span>Não foi possível carregar as metas. Tente novamente.</span>
-            <Button type="button" variant="outline" size="sm" onClick={() => void tree.refetch()}>
-              Tentar novamente
-            </Button>
-          </AlertDescription>
-        </Alert>
-      ) : allGoals.length === 0 ? (
-        <Empty className="border bg-card">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Target aria-hidden />
-            </EmptyMedia>
-            <EmptyTitle>Crie sua primeira meta</EmptyTitle>
-            <EmptyDescription>
-              Organize resultados de médio e longo prazo em marcos, conecte tarefas e acompanhe hábitos de apoio.
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button type="button" onClick={() => setGoalEditorState({ open: true, goal: null })}>
-              <Plus aria-hidden />
-              Nova meta
-            </Button>
-          </EmptyContent>
-        </Empty>
-      ) : visibleGoals.length === 0 ? (
-        <Empty className="border bg-card">
-          <EmptyHeader>
-            <EmptyTitle>Nenhuma meta encontrada</EmptyTitle>
-            <EmptyDescription>Ajuste a busca ou limpe os filtros ativos para visualizar suas metas.</EmptyDescription>
-          </EmptyHeader>
-          {hasActiveFilters && (
-            <EmptyContent>
-              <Button type="button" variant="outline" onClick={handleClearFilters}>
-                Limpar filtros
-              </Button>
-            </EmptyContent>
-          )}
-        </Empty>
-      ) : view === 'checklist' ? (
-        <GoalChecklist
-          goals={visibleGoals}
-          today={today}
-          onOpenGoalDetail={(goal, milestoneId = null) =>
-            setSheetState({ goalId: goal.id, milestoneId })
-          }
-          onAddMilestone={goal => setMilestoneEditorState({ open: true, goal, milestone: null })}
-          onEditGoal={goal => setGoalEditorState({ open: true, goal })}
-          onDeleteGoal={setDeletingGoal}
-          onEditMilestone={(goal, milestone) =>
-            setMilestoneEditorState({ open: true, goal, milestone })
-          }
-          onDeleteMilestone={(goal, milestone) => setDeletingMilestone({ goal, milestone })}
-        />
-      ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {visibleGoals.map(goal => (
-            <GoalOverviewCard
-              key={goal.id}
-              goal={goal}
-              today={today}
-              onOpen={target => setSheetState({ goalId: target.id, milestoneId: null })}
-            />
-          ))}
-        </div>
-      )}
+      <GoalsViewContent
+        view={view}
+        today={today}
+        isLoading={isLoading}
+        isError={isError}
+        allGoalsCount={allGoals.length}
+        visibleGoals={visibleGoals}
+        focusedGoal={focusedGoal}
+        summaryData={summary.data}
+        hasActiveFilters={hasActiveFilters}
+        onRetry={handleRetry}
+        onCreateGoal={() => setGoalEditorState({ open: true, goal: null })}
+        onClearFilters={handleClearFilters}
+        onOpenGoalDetail={(goal, milestoneId = null) => setSheetState({ goalId: goal.id, milestoneId })}
+        onAddMilestone={goal => setMilestoneEditorState({ open: true, goal, milestone: null })}
+        onEditGoal={goal => setGoalEditorState({ open: true, goal })}
+        onDeleteGoal={setDeletingGoal}
+        onEditMilestone={(goal, milestone) => setMilestoneEditorState({ open: true, goal, milestone })}
+        onDeleteMilestone={(goal, milestone) => setDeletingMilestone({ goal, milestone })}
+      />
 
       <GoalDetailSheet
         goal={inspectedGoal}
