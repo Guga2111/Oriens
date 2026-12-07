@@ -83,7 +83,10 @@ function writeErrorMessage(error: unknown): string {
   if (isWorkVersionConflict(error) || apiError(error).code === 'VERSION_CONFLICT') {
     return 'O hábito mudou em outra sessão. Recarregue a lista antes de tentar novamente.';
   }
-  return apiError(error).message ?? 'Não foi possível salvar a alteração. Tente novamente.';
+  const parsed = apiError(error);
+  if (parsed.message) return parsed.message;
+  if (parsed.fieldErrors.length > 0) return parsed.fieldErrors.map(item => item.message).join(' ');
+  return 'Não foi possível salvar a alteração. Tente novamente.';
 }
 
 function HabitsSkeleton() {
@@ -173,6 +176,7 @@ export function HabitsPage() {
   const [editing, setEditing] = useState<Habit | 'new' | null>(null);
   const [pausing, setPausing] = useState<Habit | null>(null);
   const [archiving, setArchiving] = useState<Habit | null>(null);
+  const [deleting, setDeleting] = useState<Habit | null>(null);
   const [tourOpen, setTourOpen] = useState(() => !readTourDismissed());
   const [writeError, setWriteError] = useState<unknown>(null);
 
@@ -245,6 +249,12 @@ export function HabitsPage() {
       { action: 'resumePause', habit, startDate },
       `Hábito "${habit.name}" retomado`,
     ).catch(() => {});
+  };
+
+  const handleUnarchive = (habit: Habit) => {
+    void executeWrite({ action: 'unarchive', habit }, 'Hábito desarquivado').catch(caught => {
+      toast.error(writeErrorMessage(caught));
+    });
   };
 
   const handleSaveEditor = (command: HabitCommand) =>
@@ -370,6 +380,8 @@ export function HabitsPage() {
                       onPause={setPausing}
                       onResume={handleResume}
                       onArchive={setArchiving}
+                      onUnarchive={handleUnarchive}
+                      onDelete={setDeleting}
                     />
                   ))}
                 </div>
@@ -399,6 +411,8 @@ export function HabitsPage() {
                       onPause={setPausing}
                       onResume={handleResume}
                       onArchive={setArchiving}
+                      onUnarchive={handleUnarchive}
+                      onDelete={setDeleting}
                     />
                   ))}
                 </div>
@@ -442,9 +456,33 @@ export function HabitsPage() {
           title={`Arquivar ${archiving.name}?`}
           objectName={archiving.name}
           confirmLabel="Arquivar hábito"
+          confirmDisabled={write.isPending}
           description="As execuções e a programação de hoje serão preservadas. Não haverá novas ocorrências a partir de amanhã."
           onConfirm={async () => {
             await executeWrite({ action: 'archive', habit: archiving }, 'Hábito arquivado');
+          }}
+        />
+      )}
+
+      {deleting && (
+        <ConfirmDialog
+          open
+          onOpenChange={next => {
+            if (!next) setDeleting(null);
+          }}
+          title={`Excluir "${deleting.name}" definitivamente?`}
+          objectName={deleting.name}
+          confirmLabel="Excluir hábito"
+          confirmDisabled={write.isPending}
+          description={
+            <>
+              Esta ação é irreversível e apaga todo o histórico de execuções e estatísticas de{' '}
+              <strong>{deleting.name}</strong>. Diferente de arquivar (que preserva o histórico), a exclusão remove o
+              hábito permanentemente.
+            </>
+          }
+          onConfirm={async () => {
+            await executeWrite({ action: 'delete', habit: deleting }, 'Hábito excluído');
           }}
         />
       )}

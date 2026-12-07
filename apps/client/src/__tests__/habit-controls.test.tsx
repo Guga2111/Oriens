@@ -87,4 +87,32 @@ describe('controles de hábitos', () => {
     expect(writes.mutateAsync).toHaveBeenCalledWith({ action: 'create', key: expect.any(String),
       input: { name: 'Correr', weekdays: null, weeklyTarget: 5, startDate: '2026-11-15', endDate: null, startTime: null } });
   });
+  it('permite desarquivar e excluir hábito arquivado no HabitManager usando ConfirmDialog', async () => {
+    writes.mutateAsync.mockClear();
+    const archivedHabit = {
+      id: 9,
+      name: 'Meditar',
+      version: 3,
+      startDate: '2026-11-01',
+      endDate: null,
+      archivedOn: '2026-11-10',
+      pauses: [],
+      days: [{ date: '2026-11-15', state: 'OUTSIDE' }],
+      schedules: [{ startDate: '2026-11-01', endDate: null, weekdays: [1, 2, 3, 4, 5, 6, 7], weeklyTarget: null, startTime: null }],
+    };
+    writes.habits = [archivedHabit];
+    writes.mutateAsync.mockResolvedValue({ refreshFailed: false });
+
+    render(<TooltipProvider><HabitManager open onOpenChange={vi.fn()} today="2026-11-15" opener={{ current: null }} /></TooltipProvider>);
+    expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Arquivar' })).not.toBeInTheDocument();
+
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Desarquivar' })); });
+    expect(writes.mutateAsync).toHaveBeenCalledWith({ action: 'unarchive', habit: archivedHabit });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir' }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Excluir "Meditar" definitivamente?');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Excluir hábito' })); });
+    expect(writes.mutateAsync).toHaveBeenCalledWith({ action: 'delete', habit: archivedHabit });
+  });
 });
