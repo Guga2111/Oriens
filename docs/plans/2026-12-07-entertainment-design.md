@@ -300,7 +300,7 @@ Toda tela cobre: carregando (skeleton), vazio (com uma ação que leva a Buscar)
 | Contrato público | Rotas novas `/entertainment/**`, no prefixo vigente da API quando a #223 começar (a #178 pode introduzir `/api/v1`) | pendente na #148 |
 | Navegação | Contexto “Lazer” no rail, com o ícone `Popcorn` | aceita na sabatina em 07/12/2026 |
 | Fontes de anime | TMDB + recorte do anime-lists; AniList, MAL e Kitsu fora | aceita na sabatina em 07/12/2026 |
-| Identidade visual | Telas pixel perfect com o protótipo aprovado | pendente: protótipo na #148 |
+| Identidade visual | Telas pixel perfect com o [protótipo aprovado](https://share.orca.dev/a/H3VvqjyG06uu), proposta Prateleira, sem fonte nem token novo | aprovada pelo dono em 07/12/2026 |
 | Fluxo de merge | Uma branch de integração por objetivo, sem CI nos PRs de tarefa, com validação local completa e revisão do pai; PR final para a `main` com os nove checks (veja [Fluxo de entrega](#fluxo-de-entrega)) | escolhido pelo dono em 07/12/2026; desvio da [política de merge](../guides/merge-policy.md) |
 
 ## Referências
@@ -351,7 +351,7 @@ Cada objetivo tem uma branch de integração própria e **uma tarefa por PR**. T
 
 | Tarefa | Resultado | Dependências |
 | --- | --- | --- |
-| #148 | Spec aprovada e protótipo navegável de todas as fatias, com o link registrado aqui | Etapa inicial |
+| #148 | Spec aprovada e protótipo navegável de todas as fatias, com o link registrado aqui: [protótipo aprovado](https://share.orca.dev/a/H3VvqjyG06uu) (proposta Prateleira) | Etapa inicial |
 | #223 | Fundação do catálogo: ADR, migrações do catálogo, portas, busca unificada orquestrada, cache Caffeine, resolver item, propriedades, `.env.example` e um adapter falso nos testes | #148 |
 | #224 | Tracking: migrações da biblioteca, ciclos e registros, regras de estado, recálculo, checklist, sessões, favoritar e fixar, 404 entre usuários, concorrência e idempotência, inventário de dados | #223 |
 | #225 | Adapter TMDB de filmes e séries, com episódios, lançamentos, `ImageSet` e a renovação de 150 dias | #223 |
