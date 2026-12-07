@@ -99,13 +99,21 @@ describe('Hoje — integração de hábitos (S1)', () => {
 
     const unscheduled = (await screen.findByRole('heading', { name: 'Sem horário' })).closest('section')!;
     const habitRow = (await within(unscheduled).findByText('Ler 10 páginas')).closest('li')!;
-    expect(within(habitRow).getByText('Hábito')).toBeInTheDocument();
-    expect(within(habitRow).getByText('pendente')).toBeInTheDocument();
-    expect(within(habitRow).getByRole('link', { name: 'Abrir hábito Ler 10 páginas' })).toHaveAttribute('href', '/habits?habit=10');
+    const habitBadge = within(habitRow).getByText('Hábito');
+    expect(habitBadge).toHaveClass('border-primary/40', 'text-primary');
+    expect(within(habitRow).queryByText('pendente')).not.toBeInTheDocument();
     expect(within(habitRow).queryByRole('button', { name: /Ações da tarefa/i })).not.toBeInTheDocument();
 
+    // DropdownMenu ⋯ contains "Abrir hábito" linking to /habits?habit=10
+    await userEvent.click(within(habitRow).getByRole('button', { name: 'Ações do hábito Ler 10 páginas' }));
+    const openHabitLink = await screen.findByRole('menuitem', { name: 'Abrir hábito' });
+    expect(openHabitLink).toHaveAttribute('href', '/habits?habit=10');
+    await userEvent.keyboard('{Escape}');
+
     const weeklyRow = within(unscheduled).getByText('Treinar').closest('li')!;
-    expect(within(weeklyRow).getByText('1 de 3 nesta semana')).toBeInTheDocument();
+    const weeklyProgress = within(weeklyRow).getByText('1 de 3 nesta semana');
+    expect(weeklyProgress.tagName).toBe('P');
+    expect(weeklyProgress).toHaveClass('text-xs', 'text-muted-foreground');
 
     // Header counts 1 task + 2 expected habits = 3
     expect(screen.getByText(/0 de 3 concluídos/)).toBeInTheDocument();
@@ -120,7 +128,10 @@ describe('Hoje — integração de hábitos (S1)', () => {
         completed: true,
       }),
     );
-    await waitFor(() => expect(within(habitRow).getByText('feito')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(habitRow).getByRole('checkbox', { name: 'Reabrir hábito Ler 10 páginas' })).toBeChecked(),
+    );
+    expect(within(habitRow).queryByText('feito')).not.toBeInTheDocument();
     expect(screen.getByText(/1 de 3 concluídos/)).toBeInTheDocument();
 
     // Reopen habit
@@ -132,10 +143,12 @@ describe('Hoje — integração de hábitos (S1)', () => {
         completed: false,
       }),
     );
-    await waitFor(() => expect(within(habitRow).getByText('pendente')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(habitRow).getByRole('checkbox', { name: 'Concluir hábito Ler 10 páginas' })).not.toBeChecked(),
+    );
   });
 
-  it('mostra UPCOMING desabilitado em dia futuro e atrasado em dia passado', async () => {
+  it('mostra UPCOMING desabilitado com opacity-65 e badge Previsto em dia futuro e Falta em dia passado', async () => {
     mockDayAndHabits({}, [
       occurrence({ habitId: 20, name: 'Estudar SQL', date: '2099-01-10', state: 'UPCOMING' }),
       occurrence({ habitId: 21, name: 'Alongar', date: '2026-11-10', state: 'MISSED' }),
@@ -143,10 +156,15 @@ describe('Hoje — integração de hábitos (S1)', () => {
 
     renderWork(<DashboardPage />, '/tasks?date=2099-01-10');
 
-    const upcomingBox = await screen.findByRole('checkbox', { name: 'Concluir hábito Estudar SQL (em breve)' });
+    const upcomingBox = await screen.findByRole('checkbox', {
+      name: 'Hábito futuro Estudar SQL (indisponível para marcação)',
+    });
     expect(upcomingBox).toBeDisabled();
-    expect(screen.getByText('em breve')).toBeInTheDocument();
-    expect(screen.getByText('atrasado')).toBeInTheDocument();
+    expect(upcomingBox.closest('li')).toHaveClass('opacity-65');
+    expect(screen.getByText('Previsto')).toBeInTheDocument();
+
+    const missedBadge = screen.getByText('Falta');
+    expect(missedBadge).toHaveClass('border-negative/50', 'text-negative');
   });
 
   it('exibe hábitos OPTIONAL na seção recolhida "Hábitos livres de hoje" sem contar no total previsto', async () => {
@@ -297,13 +315,21 @@ describe('Horário opcional em hábitos (S2)', () => {
     const morning = (await screen.findByRole('heading', { name: 'Manhã' })).closest('section')!;
     const morningHabit = (await within(morning).findByText('Correr')).closest('li')!;
     const morningTime = within(morningHabit).getByText('07:00');
-    expect(morningTime.closest('span')).toHaveClass('tabular-nums');
+    expect(morningTime).toHaveClass('tabular-nums');
     expect(within(morning).getByText('2 itens')).toBeInTheDocument();
 
     const night = screen.getByRole('heading', { name: 'Noite' }).closest('section')!;
     const nightHabit = within(night).getByText('Estudar SQL').closest('li')!;
-    expect(within(nightHabit).getByText('19:00').closest('span')).toHaveClass('tabular-nums');
+    expect(within(nightHabit).getByText('19:00')).toHaveClass('tabular-nums');
     expect(within(night).getByText('1 item')).toBeInTheDocument();
+
+    // P2-1: scheduled habits with startTime appear in DayLine and focus their row on click
+    const dayLine = screen.getByRole('list', { name: 'Linha do dia' });
+    const sqlMarker = within(dayLine).getByRole('button', { name: '19:00, hábito Estudar SQL, pendente' });
+    expect(sqlMarker).toBeInTheDocument();
+    expect(within(dayLine).queryByRole('button', { name: /Beber água/ })).not.toBeInTheDocument();
+    await userEvent.click(sqlMarker);
+    expect(document.activeElement).toHaveAttribute('id', `habit-row-11-${today}`);
 
     const unscheduled = screen.getByRole('heading', { name: 'Sem horário' }).closest('section')!;
     expect(within(unscheduled).getByText('Beber água')).toBeInTheDocument();
@@ -437,12 +463,38 @@ describe('Hoje — contexto de meta e marco no HabitOccurrenceRow (S5A)', () => 
     renderWork(<DashboardPage />);
 
     const goalRow = (await screen.findByText('Ler 10 páginas')).closest('li')!;
-    expect(within(goalRow).getByText('Hábito · Meta Engenheiro Júnior')).toBeInTheDocument();
+    expect(within(goalRow).getByText('Hábito')).toHaveClass('border-primary/40', 'text-primary');
+    expect(within(goalRow).getByText('Engenheiro Júnior')).toHaveClass('max-w-48', 'truncate');
 
     const milestoneRow = screen.getByText('Estudar SQL').closest('li')!;
-    expect(within(milestoneRow).getByText('Hábito · Marco Fundamentos')).toBeInTheDocument();
+    expect(within(milestoneRow).getByText('Hábito')).toBeInTheDocument();
+    expect(within(milestoneRow).getByText('Fundamentos')).toHaveClass('max-w-48', 'truncate');
 
     const independentRow = screen.getByText('Alongar').closest('li')!;
     expect(within(independentRow).getByText('Hábito')).toBeInTheDocument();
+    expect(within(independentRow).queryByText('Engenheiro Júnior')).not.toBeInTheDocument();
+    expect(within(independentRow).queryByText('Fundamentos')).not.toBeInTheDocument();
+  });
+
+  it('agrupa tarefa e hábito no mesmo minuto na DayLine e foca a linha do hábito pelo menu', async () => {
+    const today = productNow().date;
+    mockDayAndHabits(
+      { planned: [{ ...task, id: 1, title: 'Daily', plannedDate: today, startTime: '09:00:00' }] },
+      [
+        occurrence({ habitId: 25, name: 'Alongar', date: today, startTime: '09:00:00', state: 'PENDING' }),
+        occurrence({ habitId: 26, name: 'Livre com hora', date: today, startTime: '15:00:00', state: 'OPTIONAL' }),
+      ],
+    );
+
+    renderWork(<DashboardPage />);
+
+    const dayLine = await screen.findByRole('list', { name: 'Linha do dia' });
+    expect(within(dayLine).queryByRole('button', { name: /Livre com hora/ })).not.toBeInTheDocument();
+
+    const groupedMarker = await within(dayLine).findByRole('button', { name: '09:00, 2 itens' });
+    await userEvent.click(groupedMarker);
+    await userEvent.click(await screen.findByRole('menuitem', { name: '09:00, hábito Alongar, pendente' }));
+
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('id', `habit-row-25-${today}`));
   });
 });

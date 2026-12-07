@@ -1,22 +1,28 @@
 import { useRef, useState } from 'react';
-import { Archive, Clock, Pause, Play, X } from 'lucide-react';
+import { Archive, Clock, Pause, Play } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ResponsiveDialog } from '@/components/common/ResponsiveDialog';
+import { SegmentedControl, type SegmentedOption } from '@/components/common/SegmentedControl';
 import { WorkDatePicker } from '@/components/common/WorkDatePicker';
+import { WorkSelect } from '@/components/common/WorkSelect';
 import { useGoalsTree } from '@/hooks/useGoals';
 import { apiError } from '@/lib/api-error';
 import { findActivePause, HABIT_WEEKDAYS, latestSchedule } from '@/lib/habits';
 import { parseTimeOfDay } from '@/lib/time-of-day';
+import { cn } from '@/lib/utils';
 import type { GoalTreeNode } from '@/types/goals';
 import type { Habit, HabitCommand } from '@/types/statistics';
 
-const TIME_SHORTCUTS = ['07:00', '09:00', '12:00', '19:00', '21:00'] as const;
+const TIME_SHORTCUTS = ['07:00', '12:00', '19:00', '21:00'] as const;
 const WEEKLY_COUNTS = [1, 2, 3, 4, 5, 6, 7] as const;
+const FREQUENCY_OPTIONS: readonly SegmentedOption<'fixed' | 'weekly'>[] = [
+  { value: 'fixed', label: 'Dias fixos' },
+  { value: 'weekly', label: 'Vezes por semana' },
+];
 
 function errorText(error: unknown): string {
   return apiError(error).message ?? 'Não foi possível salvar. Tente novamente.';
@@ -35,17 +41,34 @@ function HabitTimeInput({
 }) {
   const normalized = value.trim() ? parseTimeOfDay(value) : null;
   return (
-    <Field data-invalid={invalid}>
-      <FieldLabel htmlFor="habits-editor-time">Horário (opcional)</FieldLabel>
-      <div className="flex items-center gap-1">
-        <div className="relative min-w-0 flex-1">
-          <Clock aria-hidden className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" />
+    <Field className="gap-2" data-invalid={invalid}>
+      <div className="flex items-center justify-between gap-2">
+        <FieldLabel htmlFor="habits-editor-time">Horário (opcional)</FieldLabel>
+        {value && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-auto px-1 py-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground max-md:min-h-0 max-md:min-w-0"
+            disabled={disabled}
+            onClick={() => onChange('')}
+          >
+            Remover horário
+          </Button>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative w-32 shrink-0">
+          <Clock
+            aria-hidden
+            className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+          />
           <Input
             id="habits-editor-time"
             type="text"
             inputMode="numeric"
             placeholder="Ex.: 07:00"
-            className="pl-9 tabular-nums"
+            className="h-8 pl-8 tabular-nums"
             value={value}
             disabled={disabled}
             aria-invalid={invalid}
@@ -53,48 +76,37 @@ function HabitTimeInput({
             onChange={event => onChange(event.target.value)}
           />
         </div>
-        {value && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Limpar horário"
-            disabled={disabled}
-            onClick={() => onChange('')}
-          >
-            <X aria-hidden />
-          </Button>
-        )}
-      </div>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Atalhos de horário">
-        <Button
-          type="button"
-          variant={!value.trim() ? 'secondary' : 'outline'}
-          size="sm"
-          className="h-7 px-2 text-xs"
-          disabled={disabled}
-          onClick={() => onChange('')}
-        >
-          Sem horário
-        </Button>
-        {TIME_SHORTCUTS.map(preset => (
-          <Button
-            key={preset}
-            type="button"
-            variant={normalized === preset ? 'secondary' : 'outline'}
-            size="sm"
-            className="h-7 px-2 text-xs tabular-nums"
-            disabled={disabled}
-            onClick={() => onChange(preset)}
-          >
-            {preset}
-          </Button>
-        ))}
+        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Atalhos de horário">
+          {TIME_SHORTCUTS.map(preset => {
+            const selected = normalized === preset;
+            return (
+              <Button
+                key={preset}
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-pressed={selected}
+                className={cn(
+                  'h-6 rounded-md px-2 text-xs font-normal tabular-nums max-md:min-h-0 max-md:min-w-0',
+                  selected
+                    ? 'border-primary bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary'
+                    : 'border-border text-muted-foreground hover:bg-accent hover:text-foreground',
+                )}
+                disabled={disabled}
+                onClick={() => onChange(selected ? '' : preset)}
+              >
+                {preset}
+              </Button>
+            );
+          })}
+        </div>
       </div>
       {invalid ? (
         <FieldError id="habits-editor-time-error">Informe um horário válido, como 07:00 ou 19:30.</FieldError>
       ) : (
-        <FieldDescription>Quando definido, o hábito entra na faixa correspondente da tela Hoje.</FieldDescription>
+        <FieldDescription className="text-xs">
+          Sem horário, o item fica disponível o dia todo em Hoje.
+        </FieldDescription>
       )}
     </Field>
   );
@@ -119,78 +131,87 @@ function FrequencySelector({
   submitted: boolean;
   disabled: boolean;
 }) {
+  const freqSummary =
+    mode === 'weekly'
+      ? `${target}× por semana`
+      : days.length === 7
+        ? 'Todos os dias'
+        : `${days.length} ${days.length === 1 ? 'dia' : 'dias'}/sem.`;
+  const daysInvalid = mode === 'fixed' && submitted && days.length === 0;
+
   return (
-    <>
-      <Field>
+    <Field className="gap-2.5" data-invalid={daysInvalid}>
+      <div className="flex items-center justify-between gap-2">
         <FieldLabel id="habits-editor-freq-label">Frequência</FieldLabel>
+        <span className="text-xs tabular-nums text-muted-foreground">{freqSummary}</span>
+      </div>
+      <SegmentedControl
+        label="Tipo de frequência"
+        options={FREQUENCY_OPTIONS}
+        value={mode}
+        onChange={next => {
+          if (!disabled) onModeChange(next);
+        }}
+        className="grid w-full grid-cols-2 [&>button]:h-7 [&>button]:w-full"
+      />
+      {mode === 'weekly' ? (
         <ToggleGroup
           variant="outline"
+          size="sm"
           type="single"
-          value={mode}
+          value={target}
           onValueChange={value => {
-            if (value === 'fixed' || value === 'weekly') onModeChange(value);
+            if (value) onTargetChange(value);
           }}
-          className="justify-start"
-          aria-labelledby="habits-editor-freq-label"
+          className="grid w-full grid-cols-7 gap-1.5"
+          aria-label="Vezes por semana"
           disabled={disabled}
         >
-          <ToggleGroupItem value="fixed">Dias fixos</ToggleGroupItem>
-          <ToggleGroupItem value="weekly">Vezes por semana</ToggleGroupItem>
+          {WEEKLY_COUNTS.map(count => (
+            <ToggleGroupItem
+              key={count}
+              value={String(count)}
+              className="h-8 w-full px-0 text-xs tabular-nums max-md:min-w-0"
+              aria-label={`${count} ${count === 1 ? 'vez' : 'vezes'} por semana`}
+            >
+              {count}×
+            </ToggleGroupItem>
+          ))}
         </ToggleGroup>
-      </Field>
-
-      {mode === 'weekly' ? (
-        <Field>
-          <FieldLabel id="habits-editor-weekly-label">Vezes por semana</FieldLabel>
-          <ToggleGroup
-            variant="outline"
-            type="single"
-            value={target}
-            onValueChange={value => {
-              if (value) onTargetChange(value);
-            }}
-            className="grid grid-cols-7 gap-1.5"
-            aria-labelledby="habits-editor-weekly-label"
-            disabled={disabled}
-          >
-            {WEEKLY_COUNTS.map(count => (
-              <ToggleGroupItem
-                key={count}
-                value={String(count)}
-                className="w-full tabular-nums"
-                aria-label={`${count} ${count === 1 ? 'vez' : 'vezes'} por semana`}
-              >
-                {count}x
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-          <FieldDescription>
-            Em qualquer dia da semana (segunda a domingo). A sequência é contada em semanas cumpridas.
-          </FieldDescription>
-        </Field>
       ) : (
-        <Field data-invalid={submitted && days.length === 0}>
-          <FieldLabel id="habits-editor-days-label">Dias da semana</FieldLabel>
-          <ToggleGroup
-            variant="outline"
-            type="multiple"
-            value={days}
-            onValueChange={onDaysChange}
-            className="grid grid-cols-7 gap-1.5"
-            aria-labelledby="habits-editor-days-label"
-            aria-invalid={submitted && days.length === 0}
-            disabled={disabled}
-          >
-            {HABIT_WEEKDAYS.map((label, idx) => (
-              <ToggleGroupItem key={label} value={String(idx + 1)} className="w-full" aria-label={label}>
-                {label.slice(0, 3)}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-          {submitted && days.length === 0 && <FieldError>Escolha pelo menos um dia.</FieldError>}
-        </Field>
+        <ToggleGroup
+          variant="outline"
+          size="sm"
+          type="multiple"
+          value={days}
+          onValueChange={onDaysChange}
+          className="grid w-full grid-cols-7 gap-1.5"
+          aria-label="Dias da semana"
+          aria-invalid={daysInvalid}
+          disabled={disabled}
+        >
+          {HABIT_WEEKDAYS.map((label, idx) => (
+            <ToggleGroupItem
+              key={label}
+              value={String(idx + 1)}
+              className="h-8 w-full px-0 text-xs max-md:min-w-0"
+              aria-label={label}
+            >
+              {label.slice(0, 3)}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
       )}
-    </>
+      {daysInvalid ? (
+        <FieldError>Escolha pelo menos um dia.</FieldError>
+      ) : (
+        <FieldDescription className="text-xs">
+          {mode === 'fixed'
+            ? 'Uma ocorrência em cada dia escolhido.'
+            : 'Qualquer dia da semana; só vira falta quando a semana já não alcança a meta.'}
+        </FieldDescription>
+      )}
+    </Field>
   );
 }
 
@@ -356,57 +377,46 @@ function HabitGoalFields({
 }) {
   const selectedGoal = goalId !== null ? goals.find(item => item.id === goalId) ?? null : null;
   const milestones = selectedGoal?.milestones ?? [];
+  const showMilestones = selectedGoal !== null && milestones.length > 0;
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <Field>
-        <FieldLabel htmlFor="habits-editor-goal">Meta (opcional)</FieldLabel>
-        <Select
+    <Field className="gap-2">
+      <FieldLabel htmlFor="habits-editor-goal">Meta e marco (opcional)</FieldLabel>
+      <div className={cn('grid gap-2', showMilestones && 'sm:grid-cols-2')}>
+        <WorkSelect
+          id="habits-editor-goal"
+          label="Meta (opcional)"
           value={goalId !== null ? String(goalId) : 'none'}
           disabled={disabled}
-          onValueChange={value => {
+          onChange={value => {
             const nextGoal = value === 'none' ? null : Number(value);
             onGoalChange(nextGoal);
             onMilestoneChange(null);
           }}
-        >
-          <SelectTrigger id="habits-editor-goal" aria-label="Meta (opcional)">
-            <SelectValue placeholder="Nenhuma meta" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="none">Nenhuma meta</SelectItem>
-            {goals.map(goal => (
-              <SelectItem key={goal.id} value={String(goal.id)}>
-                {goal.title}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
+          options={[
+            { value: 'none', label: 'Sem meta (independente)' },
+            ...goals.map(goal => ({ value: String(goal.id), label: goal.title })),
+          ]}
+        />
 
-      <Field>
-        <FieldLabel htmlFor="habits-editor-milestone">Marco (opcional)</FieldLabel>
-        <Select
-          value={milestoneId !== null ? String(milestoneId) : 'none'}
-          disabled={disabled || goalId === null || milestones.length === 0}
-          onValueChange={value => onMilestoneChange(value === 'none' ? null : Number(value))}
-        >
-          <SelectTrigger id="habits-editor-milestone" aria-label="Marco (opcional)">
-            <SelectValue
-              placeholder={goalId === null ? 'Escolha uma meta primeiro' : 'Nenhum marco'}
-            />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="none">Nenhum marco</SelectItem>
-            {milestones.map(ms => (
-              <SelectItem key={ms.id} value={String(ms.id)}>
-                {ms.title}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
-    </div>
+        {showMilestones && (
+          <WorkSelect
+            id="habits-editor-milestone"
+            label="Marco (opcional)"
+            value={milestoneId !== null ? String(milestoneId) : 'none'}
+            disabled={disabled}
+            onChange={value => onMilestoneChange(value === 'none' ? null : Number(value))}
+            options={[
+              { value: 'none', label: 'Direto na meta' },
+              ...milestones.map(ms => ({ value: String(ms.id), label: ms.title })),
+            ]}
+          />
+        )}
+      </div>
+      <FieldDescription className="text-xs">
+        Cumprir o hábito não conclui a meta nem o marco.
+      </FieldDescription>
+    </Field>
   );
 }
 
@@ -583,7 +593,7 @@ export function HabitEditorDialog({
           />
 
           <div className="flex items-center gap-2">
-            <Button type="button" variant="ghost" disabled={pending} onClick={onClose}>
+            <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
               Cancelar
             </Button>
             <Button type="submit" form={formId} disabled={pending}>
@@ -708,7 +718,7 @@ export function HabitPauseDialog({
       description="Dias em pausa não quebram a sequência nem entram nas ocorrências previstas. Você pode retomar quando quiser."
       footer={
         <>
-          <Button type="button" variant="ghost" disabled={pending} onClick={onClose}>
+          <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
             Cancelar
           </Button>
           <Button type="submit" form={formId} disabled={pending}>

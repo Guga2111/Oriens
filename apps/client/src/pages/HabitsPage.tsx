@@ -5,16 +5,15 @@ import { HelpCircle, Plus, Repeat } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { HeaderActions } from '@/components/common/HeaderActions';
-import { PageHeader } from '@/components/common/PageHeader';
 import { SegmentedControl, type SegmentedOption } from '@/components/common/SegmentedControl';
 import { GuidedTour, type TourStep } from '@/components/habits/GuidedTour';
-import { HabitCard } from '@/components/habits/HabitCard';
+import { HabitCard, HabitHistoryLegend } from '@/components/habits/HabitCard';
 import { HabitEditorDialog, HabitPauseDialog } from '@/components/habits/HabitEditorDialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useProductToday } from '@/hooks/useProductToday';
 import { useHabitStatistics, useHabitWrites } from '@/hooks/useStatistics';
@@ -89,21 +88,21 @@ function writeErrorMessage(error: unknown): string {
 
 function HabitsSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-label="Carregando hábitos" role="status">
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2" aria-label="Carregando hábitos" role="status">
       {[0, 1, 2, 3].map(item => (
-        <div key={item} className="space-y-4 rounded-lg border bg-card p-5">
+        <div key={item} className="space-y-3 rounded-lg border bg-card p-4">
           <div className="flex items-start justify-between gap-2">
-            <div className="space-y-2">
-              <Skeleton className="h-5 w-44" />
+            <div className="space-y-1.5">
+              <Skeleton className="h-4 w-40" />
               <div className="flex gap-1.5">
-                <Skeleton className="h-6 w-28" />
-                <Skeleton className="h-6 w-16" />
+                <Skeleton className="h-6 w-24" />
+                <Skeleton className="h-6 w-32" />
               </div>
             </div>
-            <Skeleton className="h-7 w-20" />
+            <Skeleton className="size-8" />
           </div>
-          <Skeleton className="h-14 w-full" />
-          <Skeleton className="h-8 w-full" />
+          <Skeleton className="h-5 w-full" />
+          <Skeleton className="h-5 w-full" />
         </div>
       ))}
     </div>
@@ -255,14 +254,26 @@ export function HabitsPage() {
     executeWrite(command, 'Pausa salva');
 
   return (
-    <div className="flex min-w-0 w-full flex-col gap-5">
-      <PageHeader
-        title="Hábitos"
-        description="Consistência das últimas 4 semanas, sequência histórica e registro retroativo de 14 dias."
-        isLoading={habitsQuery.isFetching}
-      />
+    <section aria-labelledby="habits-title" className="flex min-w-0 w-full flex-col gap-5">
+      {/* The breadcrumb names the page, as on ProjectsPage; the h1 stays for screen readers and page structure. */}
+      <h1 id="habits-title" className="sr-only">Hábitos</h1>
 
       <HeaderActions>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-7 text-muted-foreground hover:text-foreground"
+              aria-label="Abrir tour guiado"
+              onClick={() => setTourOpen(true)}
+            >
+              <HelpCircle aria-hidden className="size-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Como funciona</TooltipContent>
+        </Tooltip>
         {!isCompactHeader && (
           <div data-tour="habits-filter" className="inline-flex">
             <SegmentedControl<HabitFilterTab>
@@ -273,16 +284,6 @@ export function HabitsPage() {
             />
           </div>
         )}
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          className="size-7"
-          aria-label="Abrir tour guiado"
-          onClick={() => setTourOpen(true)}
-        >
-          <HelpCircle aria-hidden className="size-4" />
-        </Button>
         <Button
           type="button"
           size="sm"
@@ -344,81 +345,69 @@ export function HabitsPage() {
           onShowActive={() => setFilter('active')}
         />
       ) : (
-        <div data-tour="habits-purpose-group" className="space-y-6">
-          {linkedHabits.length > 0 && (
-            <section aria-labelledby="habits-linked-heading" className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <h2 id="habits-linked-heading" className="text-sm font-medium text-foreground">
-                    Ligados a metas
-                  </h2>
-                  <Badge variant="secondary" className="h-5 rounded-md px-1.5 text-xs tabular-nums">
-                    {linkedHabits.length}
-                  </Badge>
+        <>
+          <div data-tour="habits-purpose-group" className="space-y-5">
+            {linkedHabits.length > 0 && (
+              <section aria-labelledby="habits-linked-heading" className="space-y-2.5">
+                <h2
+                  id="habits-linked-heading"
+                  className="text-xs font-medium uppercase tracking-wider text-muted-foreground tabular-nums"
+                >
+                  Ligados a metas ({linkedHabits.length})
+                </h2>
+
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {linkedHabits.map((habit, index) => (
+                    <HabitCard
+                      key={habit.id}
+                      habit={habit}
+                      today={today}
+                      highlighted={focusedHabitId === habit.id}
+                      tourAnchor={index === 0}
+                      pending={write.isPending}
+                      onToggleDay={handleToggleDay}
+                      onEdit={setEditing}
+                      onPause={setPausing}
+                      onResume={handleResume}
+                      onArchive={setArchiving}
+                    />
+                  ))}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Clique nos últimos 14 dias para registrar ou corrigir execuções
-                </p>
-              </div>
+              </section>
+            )}
 
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                {linkedHabits.map((habit, index) => (
-                  <HabitCard
-                    key={habit.id}
-                    habit={habit}
-                    today={today}
-                    highlighted={focusedHabitId === habit.id}
-                    tourAnchor={index === 0}
-                    pending={write.isPending}
-                    onToggleDay={handleToggleDay}
-                    onEdit={setEditing}
-                    onPause={setPausing}
-                    onResume={handleResume}
-                    onArchive={setArchiving}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
+            {independentHabits.length > 0 && (
+              <section aria-labelledby="habits-independent-heading" className="space-y-2.5">
+                <h2
+                  id="habits-independent-heading"
+                  className="text-xs font-medium uppercase tracking-wider text-muted-foreground tabular-nums"
+                >
+                  Hábitos independentes ({independentHabits.length})
+                </h2>
 
-          {independentHabits.length > 0 && (
-            <section aria-labelledby="habits-independent-heading" className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <h2 id="habits-independent-heading" className="text-sm font-medium text-foreground">
-                    Hábitos independentes
-                  </h2>
-                  <Badge variant="secondary" className="h-5 rounded-md px-1.5 text-xs tabular-nums">
-                    {independentHabits.length}
-                  </Badge>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {independentHabits.map((habit, index) => (
+                    <HabitCard
+                      key={habit.id}
+                      habit={habit}
+                      today={today}
+                      highlighted={focusedHabitId === habit.id}
+                      tourAnchor={linkedHabits.length === 0 && index === 0}
+                      pending={write.isPending}
+                      onToggleDay={handleToggleDay}
+                      onEdit={setEditing}
+                      onPause={setPausing}
+                      onResume={handleResume}
+                      onArchive={setArchiving}
+                    />
+                  ))}
                 </div>
-                {linkedHabits.length === 0 && (
-                  <p className="text-xs text-muted-foreground">
-                    Clique nos últimos 14 dias para registrar ou corrigir execuções
-                  </p>
-                )}
-              </div>
+              </section>
+            )}
+          </div>
 
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                {independentHabits.map((habit, index) => (
-                  <HabitCard
-                    key={habit.id}
-                    habit={habit}
-                    today={today}
-                    highlighted={focusedHabitId === habit.id}
-                    tourAnchor={linkedHabits.length === 0 && index === 0}
-                    pending={write.isPending}
-                    onToggleDay={handleToggleDay}
-                    onEdit={setEditing}
-                    onPause={setPausing}
-                    onResume={handleResume}
-                    onArchive={setArchiving}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
+          <HabitHistoryLegend />
+        </>
       )}
 
       {editing && (
@@ -461,7 +450,7 @@ export function HabitsPage() {
       )}
 
       <GuidedTour open={tourOpen} steps={HABITS_TOUR_STEPS} onClose={handleCloseTour} />
-    </div>
+    </section>
   );
 }
 
