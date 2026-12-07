@@ -81,9 +81,10 @@ public class WorkCreationService {
     private Object normalized(Object payload) {
         if (payload instanceof com.oriens.oriens_api.entity.dto.statistics.HabitViews.Input h) {
             ObjectNode normalized = mapper.valueToTree(new com.oriens.oriens_api.entity.dto.statistics.HabitViews.Input(trim(h.name()),
-                h.weekdays() == null ? null : h.weekdays().stream().sorted(Comparator.nullsFirst(Comparator.naturalOrder())).toList(), h.weeklyTarget(), h.startDate(), h.endDate()));
-            // Preserve the hash of fixed-weekday creation receipts for uncertain retries after upgrade.
+                h.weekdays() == null ? null : h.weekdays().stream().sorted(Comparator.nullsFirst(Comparator.naturalOrder())).toList(), h.weeklyTarget(), h.startDate(), h.endDate(), h.startTime()));
+            // Preserve the hash of fixed-weekday and pre-startTime creation receipts for uncertain retries after upgrade.
             if (h.weeklyTarget() == null) normalized.remove("weeklyTarget");
+            if (h.startTime() == null) normalized.remove("startTime");
             return normalized;
         }
         if (payload instanceof CreateProject p) return new CreateProject(trim(p.title()), p.mode(), p.description(), p.color(),

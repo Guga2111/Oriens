@@ -5881,6 +5881,10 @@
             "type" : "string",
             "format" : "date"
           },
+          "startTime" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
           "version" : {
             "type" : "integer",
             "format" : "int64"
@@ -5902,6 +5906,10 @@
           "startDate" : {
             "type" : "string",
             "format" : "date"
+          },
+          "startTime" : {
+            "type" : "string",
+            "format" : "time-local"
           },
           "weekdays" : {
             "type" : "array",
@@ -5934,6 +5942,10 @@
           },
           "name" : {
             "type" : "string"
+          },
+          "startTime" : {
+            "type" : "string",
+            "format" : "time-local"
           },
           "state" : {
             "type" : "string"
@@ -7593,6 +7605,10 @@
             "type" : "string",
             "format" : "date"
           },
+          "startTime" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
           "weekdays" : {
             "type" : "array",
             "items" : {
@@ -8075,6 +8091,10 @@
             "type" : "string",
             "maxLength" : 100,
             "minLength" : 0
+          },
+          "startTime" : {
+            "type" : "string",
+            "format" : "time-local"
           },
           "version" : {
             "type" : "integer",

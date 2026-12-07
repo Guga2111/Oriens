@@ -1867,6 +1867,8 @@ export interface components {
             schedules?: components["schemas"]["Schedule"][];
             /** Format: date */
             startDate?: string;
+            /** Format: time-local */
+            startTime?: string;
             /** Format: int64 */
             version?: number;
         };
@@ -1876,6 +1878,8 @@ export interface components {
             name: string;
             /** Format: date */
             startDate: string;
+            /** Format: time-local */
+            startTime?: string;
             weekdays?: number[];
             /** Format: int32 */
             weeklyTarget?: number;
@@ -1886,6 +1890,8 @@ export interface components {
             /** Format: int64 */
             habitId?: number;
             name?: string;
+            /** Format: time-local */
+            startTime?: string;
             state?: string;
             /** Format: int64 */
             version?: number;
@@ -2560,6 +2566,8 @@ export interface components {
             endDate?: string;
             /** Format: date */
             startDate?: string;
+            /** Format: time-local */
+            startTime?: string;
             weekdays?: number[];
             /** Format: int32 */
             weeklyTarget?: number;
@@ -2758,6 +2766,8 @@ export interface components {
         };
         Update: {
             name: string;
+            /** Format: time-local */
+            startTime?: string;
             /** Format: int64 */
             version: number;
             weekdays?: number[];

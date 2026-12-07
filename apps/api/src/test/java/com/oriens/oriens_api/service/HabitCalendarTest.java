@@ -4,6 +4,7 @@ import com.oriens.oriens_api.entity.dto.statistics.HabitViews.Pause;
 import com.oriens.oriens_api.entity.dto.statistics.HabitViews.Schedule;
 import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -12,8 +13,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 class HabitCalendarTest {
     static final List<Integer> EVERY_DAY = List.of(1, 2, 3, 4, 5, 6, 7);
     static LocalDate d(String value) { return value == null ? null : LocalDate.parse(value); }
-    static Schedule weekly(int target, String start, String end) { return new Schedule(d(start), d(end), EVERY_DAY, target); }
-    static Schedule fixed(List<Integer> weekdays, String start, String end) { return new Schedule(d(start), d(end), weekdays, null); }
+    static LocalTime t(String value) { return value == null ? null : LocalTime.parse(value); }
+    static Schedule weekly(int target, String start, String end) { return weekly(target, start, end, null); }
+    static Schedule weekly(int target, String start, String end, String startTime) { return new Schedule(d(start), d(end), EVERY_DAY, target, t(startTime)); }
+    static Schedule fixed(List<Integer> weekdays, String start, String end) { return fixed(weekdays, start, end, null); }
+    static Schedule fixed(List<Integer> weekdays, String start, String end, String startTime) { return new Schedule(d(start), d(end), weekdays, null, t(startTime)); }
     static Set<LocalDate> done(String... days) { return new HashSet<>(Arrays.stream(days).map(LocalDate::parse).toList()); }
     static HabitCalendar calendar(List<Schedule> schedules, Set<LocalDate> executions, String today) {
         return new HabitCalendar(d("2026-11-02"), null, schedules, List.of(), executions, d(today));
@@ -86,15 +90,15 @@ class HabitCalendarTest {
         // Before start -> OUTSIDE (omitted)
         assertThat(calendar.occurrence(d("2026-11-08"))).isEmpty();
         // Past done -> DONE
-        assertThat(calendar.occurrence(d("2026-11-09"))).contains(new HabitCalendar.DayOccurrence("DONE", null, null));
+        assertThat(calendar.occurrence(d("2026-11-09"))).contains(new HabitCalendar.DayOccurrence("DONE", null, null, null));
         // Unscheduled weekday -> OFF (omitted)
         assertThat(calendar.occurrence(d("2026-11-10"))).isEmpty();
         // Today -> PENDING
-        assertThat(calendar.occurrence(d("2026-11-11"))).contains(new HabitCalendar.DayOccurrence("PENDING", null, null));
+        assertThat(calendar.occurrence(d("2026-11-11"))).contains(new HabitCalendar.DayOccurrence("PENDING", null, null, null));
         // Paused future day -> PAUSED (omitted)
         assertThat(calendar.occurrence(d("2026-11-13"))).isEmpty();
         // Future scheduled day -> UPCOMING
-        assertThat(calendar.occurrence(d("2026-11-16"))).contains(new HabitCalendar.DayOccurrence("UPCOMING", null, null));
+        assertThat(calendar.occurrence(d("2026-11-16"))).contains(new HabitCalendar.DayOccurrence("UPCOMING", null, null, null));
         // After end / archived -> OUTSIDE (omitted)
         assertThat(calendar.occurrence(d("2026-11-18"))).isEmpty();
     }
@@ -102,9 +106,9 @@ class HabitCalendarTest {
     @Test void weeklyOccurrenceOmitsFutureDaysAndReportsQuotaAndOptional() {
         // 3x/week starting Mon 2026-11-09; today is Wed 2026-11-11 with 1 execution on Mon.
         var calendar = calendar(List.of(weekly(3, "2026-11-09", null)), done("2026-11-09"), "2026-11-11");
-        assertThat(calendar.occurrence(d("2026-11-09"))).contains(new HabitCalendar.DayOccurrence("DONE", 3, 1));
-        assertThat(calendar.occurrence(d("2026-11-10"))).contains(new HabitCalendar.DayOccurrence("OPTIONAL", 3, 1));
-        assertThat(calendar.occurrence(d("2026-11-11"))).contains(new HabitCalendar.DayOccurrence("PENDING", 3, 1));
+        assertThat(calendar.occurrence(d("2026-11-09"))).contains(new HabitCalendar.DayOccurrence("DONE", null, 3, 1));
+        assertThat(calendar.occurrence(d("2026-11-10"))).contains(new HabitCalendar.DayOccurrence("OPTIONAL", null, 3, 1));
+        assertThat(calendar.occurrence(d("2026-11-11"))).contains(new HabitCalendar.DayOccurrence("PENDING", null, 3, 1));
         // Future days are omitted for weekly-target habits.
         assertThat(calendar.occurrence(d("2026-11-12"))).isEmpty();
         assertThat(calendar.occurrence(d("2026-11-15"))).isEmpty();
@@ -121,8 +125,22 @@ class HabitCalendarTest {
             d("2026-11-06")
         );
         assertThat(calendar.occurrence(d("2026-11-03"))).isEmpty();
-        assertThat(calendar.occurrence(d("2026-11-04"))).contains(new HabitCalendar.DayOccurrence("DONE", 4, 1));
-        assertThat(calendar.occurrence(d("2026-11-05"))).contains(new HabitCalendar.DayOccurrence("OPTIONAL", 4, 1));
-        assertThat(calendar.occurrence(d("2026-11-06"))).contains(new HabitCalendar.DayOccurrence("PENDING", 4, 1));
+        assertThat(calendar.occurrence(d("2026-11-04"))).contains(new HabitCalendar.DayOccurrence("DONE", null, 4, 1));
+        assertThat(calendar.occurrence(d("2026-11-05"))).contains(new HabitCalendar.DayOccurrence("OPTIONAL", null, 4, 1));
+        assertThat(calendar.occurrence(d("2026-11-06"))).contains(new HabitCalendar.DayOccurrence("PENDING", null, 4, 1));
+    }
+
+    @Test void occurrenceUsesStartTimeFromTheScheduleRevisionInForceOnThatDay() {
+        var calendar = calendar(
+            List.of(
+                fixed(EVERY_DAY, "2026-11-02", "2026-11-11", "07:00:00"),
+                fixed(EVERY_DAY, "2026-11-12", null, "19:30:00")
+            ),
+            done("2026-11-10"),
+            "2026-11-11"
+        );
+        assertThat(calendar.occurrence(d("2026-11-10"))).contains(new HabitCalendar.DayOccurrence("DONE", t("07:00:00"), null, null));
+        assertThat(calendar.occurrence(d("2026-11-11"))).contains(new HabitCalendar.DayOccurrence("PENDING", t("07:00:00"), null, null));
+        assertThat(calendar.occurrence(d("2026-11-12"))).contains(new HabitCalendar.DayOccurrence("UPCOMING", t("19:30:00"), null, null));
     }
 }

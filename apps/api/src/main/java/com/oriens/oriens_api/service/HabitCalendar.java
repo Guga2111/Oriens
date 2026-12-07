@@ -4,6 +4,7 @@ import com.oriens.oriens_api.entity.dto.statistics.HabitViews.Pause;
 import com.oriens.oriens_api.entity.dto.statistics.HabitViews.Schedule;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.*;
 
 /**
@@ -25,7 +26,7 @@ record HabitCalendar(LocalDate from, LocalDate until, List<Schedule> schedules, 
     /** States on which an execution may be recorded or removed. */
     static final Set<String> EXECUTABLE = Set.of("DONE", "PENDING", "MISSED", "OPTIONAL");
 
-    record DayOccurrence(String state, Integer weeklyTarget, Integer weekDone) {}
+    record DayOccurrence(String state, LocalTime startTime, Integer weeklyTarget, Integer weekDone) {}
 
     String state(LocalDate day) {
         if (!inForce(day)) return "OUTSIDE";
@@ -55,18 +56,18 @@ record HabitCalendar(LocalDate from, LocalDate until, List<Schedule> schedules, 
         if (schedule.weeklyTarget() == null) {
             return fixedOccurrence(day, schedule);
         }
-        return weeklyOccurrence(day);
+        return weeklyOccurrence(day, schedule);
     }
 
     private Optional<DayOccurrence> fixedOccurrence(LocalDate day, Schedule schedule) {
         if (!schedule.weekdays().contains(day.getDayOfWeek().getValue())) return Optional.empty();
-        if (day.isAfter(today)) return Optional.of(new DayOccurrence("UPCOMING", null, null));
-        if (executions.contains(day)) return Optional.of(new DayOccurrence("DONE", null, null));
+        if (day.isAfter(today)) return Optional.of(new DayOccurrence("UPCOMING", schedule.startTime(), null, null));
+        if (executions.contains(day)) return Optional.of(new DayOccurrence("DONE", schedule.startTime(), null, null));
         String state = day.equals(today) ? "PENDING" : "MISSED";
-        return Optional.of(new DayOccurrence(state, null, null));
+        return Optional.of(new DayOccurrence(state, schedule.startTime(), null, null));
     }
 
-    private Optional<DayOccurrence> weeklyOccurrence(LocalDate day) {
+    private Optional<DayOccurrence> weeklyOccurrence(LocalDate day, Schedule schedule) {
         if (day.isAfter(today)) return Optional.empty();
         WeekQuota quota = weekQuota(day);
         String state;
@@ -77,7 +78,7 @@ record HabitCalendar(LocalDate from, LocalDate until, List<Schedule> schedules, 
         } else {
             state = day.equals(today) ? "PENDING" : "MISSED";
         }
-        return Optional.of(new DayOccurrence(state, quota.target(), quota.done()));
+        return Optional.of(new DayOccurrence(state, schedule.startTime(), quota.target(), quota.done()));
     }
 
     private record WeekQuota(List<LocalDate> week, int target, int done) {}

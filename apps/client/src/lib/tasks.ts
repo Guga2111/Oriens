@@ -49,6 +49,10 @@ export function compareTaskTime(a: Task, b: Task) {
   return (a.startTime ?? '24:00:00').localeCompare(b.startTime ?? '24:00:00') || compareTaskPriority(a, b);
 }
 
+export function compareHabitTime(a: HabitOccurrence, b: HabitOccurrence) {
+  return (a.startTime ?? '24:00:00').localeCompare(b.startTime ?? '24:00:00') || a.name.localeCompare(b.name, 'pt-BR') || a.habitId - b.habitId;
+}
+
 export function getTasksForPeriod(
   tasks: Task[],
   start: string,
@@ -59,12 +63,24 @@ export function getTasksForPeriod(
     .sort(compareTaskTime);
 }
 
+export function getHabitsForPeriod(
+  habits: readonly HabitOccurrence[],
+  start: string,
+  end: string
+): HabitOccurrence[] {
+  return habits
+    .filter((habit) => habit.startTime != null && habit.startTime >= start && habit.startTime <= end)
+    .sort(compareHabitTime);
+}
+
 export function groupTasksByPeriod(
-  tasks: Task[]
-): Array<TaskPeriod & { tasks: Task[] }> {
+  tasks: Task[],
+  habits: readonly HabitOccurrence[] = []
+): Array<TaskPeriod & { tasks: Task[]; habits: HabitOccurrence[] }> {
   return TASK_PERIODS.map((period) => ({
     ...period,
     tasks: getTasksForPeriod(tasks, period.start, period.end),
+    habits: getHabitsForPeriod(habits, period.start, period.end),
   }));
 }
 
