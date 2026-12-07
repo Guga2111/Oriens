@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Repeat } from 'lucide-react';
+import { Clock, Repeat } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { WorkFeedback } from '@/components/common/WorkFeedback';
@@ -106,6 +106,13 @@ export function HabitOccurrenceRow({ occurrence, onAfterToggle, onRefresh }: Hab
       </p>
 
       <div className="relative z-10 flex min-w-0 flex-wrap items-center justify-end gap-1.5 max-md:order-last max-md:basis-full max-md:justify-start max-md:pl-9">
+        {occurrence.startTime && (
+          <span className={cn(chip, 'tabular-nums')} title={`Horário ${occurrence.startTime.slice(0, 5)}`}>
+            <Clock aria-hidden className="text-muted-foreground" />
+            {occurrence.startTime.slice(0, 5)}
+          </span>
+        )}
+
         <span className={chip}>
           <Repeat aria-hidden className="text-muted-foreground" />
           <span>Hábito</span>

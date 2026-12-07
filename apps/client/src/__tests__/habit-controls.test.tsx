@@ -85,6 +85,6 @@ describe('controles de hábitos', () => {
     fireEvent.click(screen.getByRole('radio', { name: '5 vezes por semana' }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Salvar hábito' })); });
     expect(writes.mutateAsync).toHaveBeenCalledWith({ action: 'create', key: expect.any(String),
-      input: { name: 'Correr', weekdays: null, weeklyTarget: 5, startDate: '2026-11-15', endDate: null } });
+      input: { name: 'Correr', weekdays: null, weeklyTarget: 5, startDate: '2026-11-15', endDate: null, startTime: null } });
   });
 });

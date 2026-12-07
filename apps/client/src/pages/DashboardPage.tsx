@@ -100,7 +100,7 @@ export function DashboardPage() {
   const visibleTasks = tasks.filter(matchesSearch);
   const previousPlans = (day.data?.previousPlans ?? []).filter(matchesSearch);
   const deadlineAttention = (day.data?.deadlineAttention ?? []).filter(matchesSearch);
-  const periods = groupTasksByPeriod(visibleTasks);
+  const periods = groupTasksByPeriod(visibleTasks, habits.scheduled);
   const openTaskPlaceholder = useMemo(() => openTaskId
     ? [...tasks, ...(day.data?.previousPlans ?? []), ...(day.data?.deadlineAttention ?? [])].find(task => task.id === openTaskId)
     : undefined, [openTaskId, tasks, day.data]);
@@ -256,6 +256,8 @@ export function DashboardPage() {
                   onOpenTask={openTask}
                   onAddTask={() => openCreateTask(currentDate)}
                   isLoading={isInitialLoading}
+                  leadingItems={<TodayHabitRows occurrences={period.habits} onAfterToggle={afterWrite} onRefresh={habits.refetch} />}
+                  extraCount={period.habits.length}
                 />
               ))}
               <TaskSection
@@ -267,8 +269,8 @@ export function DashboardPage() {
                 onOpenTask={openTask}
                 onAddTask={() => openCreateTask()}
                 isLoading={isInitialLoading}
-                leadingItems={<TodayHabitRows occurrences={habits.scheduled} onAfterToggle={afterWrite} onRefresh={habits.refetch} />}
-                extraCount={habits.scheduled.length}
+                leadingItems={<TodayHabitRows occurrences={habits.unscheduled} onAfterToggle={afterWrite} onRefresh={habits.refetch} />}
+                extraCount={habits.unscheduled.length}
                 leadingSkeleton={habits.isPending}
               />
               <OptionalHabitsSection occurrences={habits.optional} onAfterToggle={afterWrite} onRefresh={habits.refetch} />

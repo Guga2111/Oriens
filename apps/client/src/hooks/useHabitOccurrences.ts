@@ -53,6 +53,7 @@ export function useToggleHabitOccurrence() {
 export interface TodayHabitsState {
   occurrences: HabitOccurrence[];
   scheduled: HabitOccurrence[];
+  unscheduled: HabitOccurrence[];
   optional: HabitOccurrence[];
   isPending: boolean;
   isError: boolean;
@@ -61,7 +62,7 @@ export interface TodayHabitsState {
 
 /**
  * Day-mode habit occurrences for the Today screen, already filtered by the active search term
- * and partitioned into scheduled occurrences vs optional ("Hábitos livres de hoje").
+ * and partitioned into scheduled occurrences (with or without time) vs optional ("Hábitos livres de hoje").
  */
 export function useTodayHabits(date: string, enabled: boolean, searchTerm: string): TodayHabitsState {
   const query = useHabitOccurrences(date, enabled);
@@ -71,11 +72,13 @@ export function useTodayHabits(date: string, enabled: boolean, searchTerm: strin
     return occurrences.filter(item => item.name.toLocaleLowerCase('pt-BR').includes(searchTerm));
   }, [occurrences, searchTerm]);
   const scheduled = useMemo(() => visible.filter(item => item.state !== 'OPTIONAL'), [visible]);
+  const unscheduled = useMemo(() => scheduled.filter(item => !item.startTime), [scheduled]);
   const optional = useMemo(() => visible.filter(item => item.state === 'OPTIONAL'), [visible]);
 
   return {
     occurrences,
     scheduled,
+    unscheduled,
     optional,
     isPending: enabled && query.isPending,
     isError: enabled && query.isError,

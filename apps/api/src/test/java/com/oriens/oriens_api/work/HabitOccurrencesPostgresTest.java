@@ -29,11 +29,14 @@ import tools.jackson.databind.ObjectMapper;
 
 import javax.sql.DataSource;
 import java.lang.reflect.Proxy;
+import java.security.MessageDigest;
 import java.sql.Connection;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneOffset;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -44,6 +47,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -115,11 +119,11 @@ class HabitOccurrencesPostgresTest {
     @Test
     void occurrencesProjectsFixedWeeklyUpcomingOptionalShortenedWeekAndFiltersPausedOrArchived() throws Exception {
         // Test clock in WorkApiPostgresTest.App is 2026-11-13 (Friday, Recife)
-        var fixed = habits.create(owner, new HabitViews.Input("Ler", List.of(5, 6), null, LocalDate.parse("2026-11-13"), null));
-        var weekly = habits.create(owner, new HabitViews.Input("Treinar", null, 5, LocalDate.parse("2026-11-13"), null));
-        var paused = habits.create(owner, new HabitViews.Input("Meditar", List.of(5), null, LocalDate.parse("2026-11-13"), null));
+        var fixed = habits.create(owner, new HabitViews.Input("Ler", List.of(5, 6), null, LocalDate.parse("2026-11-13"), null, null));
+        var weekly = habits.create(owner, new HabitViews.Input("Treinar", null, 5, LocalDate.parse("2026-11-13"), null, null));
+        var paused = habits.create(owner, new HabitViews.Input("Meditar", List.of(5), null, LocalDate.parse("2026-11-13"), null, null));
         habits.pause(owner, paused.id(), new HabitViews.PauseInput(0L, LocalDate.parse("2026-11-13"), LocalDate.parse("2026-11-13")));
-        var archived = habits.create(owner, new HabitViews.Input("Arquivado", List.of(5, 6), null, LocalDate.parse("2026-11-13"), null));
+        var archived = habits.create(owner, new HabitViews.Input("Arquivado", List.of(5, 6), null, LocalDate.parse("2026-11-13"), null, null));
         habits.archive(owner, archived.id(), 0L); // archived_on = 2026-11-14 -> outside from 2026-11-14
 
         // Backdate weekly habit to Wednesday 2026-11-11 (5 flexible days in week -> prorated quota = 4)
@@ -166,7 +170,7 @@ class HabitOccurrencesPostgresTest {
         var clock = Clock.fixed(Instant.parse("2026-11-13T15:00:00Z"), ZoneOffset.UTC);
         var countedService = new HabitService(new JdbcTemplate(countingDs), clock);
 
-        habits.create(owner, new HabitViews.Input("Hábito 1", List.of(5), null, LocalDate.parse("2026-11-13"), null));
+        habits.create(owner, new HabitViews.Input("Hábito 1", List.of(5), null, LocalDate.parse("2026-11-13"), null, null));
         statements.set(0);
         var oneHabit = countedService.occurrences(owner, LocalDate.parse("2026-11-13"), LocalDate.parse("2026-11-13"));
         int queriesForOne = statements.get();
@@ -174,7 +178,7 @@ class HabitOccurrencesPostgresTest {
         assertThat(queriesForOne).isEqualTo(4);
 
         for (int i = 2; i <= 15; i++) {
-            habits.create(owner, new HabitViews.Input("Hábito " + i, List.of(5), null, LocalDate.parse("2026-11-13"), null));
+            habits.create(owner, new HabitViews.Input("Hábito " + i, List.of(5), null, LocalDate.parse("2026-11-13"), null, null));
         }
         statements.set(0);
         var fifteenHabits = countedService.occurrences(owner, LocalDate.parse("2026-11-13"), LocalDate.parse("2026-11-19"));
@@ -185,7 +189,7 @@ class HabitOccurrencesPostgresTest {
 
     @Test
     void executeToggleIsIdempotentHandlesVersionConflictAndUsesForNoKeyUpdateLock() throws Exception {
-        var habit = habits.create(owner, new HabitViews.Input("Alongar", List.of(5), null, LocalDate.parse("2026-11-13"), null));
+        var habit = habits.create(owner, new HabitViews.Input("Alongar", List.of(5), null, LocalDate.parse("2026-11-13"), null, null));
         String execPath = "/habits/user/" + owner + "/" + habit.id() + "/executions/2026-11-13";
 
         // Mark done -> version 1
@@ -250,6 +254,107 @@ class HabitOccurrencesPostgresTest {
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    @Test
+    void startTimePersistsAcrossRevisionsTakesEffectTomorrowAndAllowsNullLegacyRevisions() throws Exception {
+        String base = "/habits/user/" + owner;
+
+        // Create habit with startTime 07:00:00 (today is 2026-11-13, Friday)
+        JsonNode timed = body(mvc.perform(post(base).with(token)
+            .header("Idempotency-Key", UUID.randomUUID().toString())
+            .contentType("application/json")
+            .content("{\"name\":\"Estudar SQL\",\"weekdays\":[5,6,7],\"startDate\":\"2026-11-13\",\"startTime\":\"07:00:00\"}"))
+            .andExpect(status().isCreated()).andReturn());
+        long timedId = timed.path("id").asLong();
+        assertThat(timed.path("startTime").asText()).isEqualTo("07:00:00");
+        assertThat(timed.path("schedules").get(0).path("startTime").asText()).isEqualTo("07:00:00");
+
+        // Create habit without startTime (legacy null behavior)
+        JsonNode untimed = body(mvc.perform(post(base).with(token)
+            .header("Idempotency-Key", UUID.randomUUID().toString())
+            .contentType("application/json")
+            .content("{\"name\":\"Ler 10 páginas\",\"weekdays\":[5,6],\"startDate\":\"2026-11-13\"}"))
+            .andExpect(status().isCreated()).andReturn());
+        long untimedId = untimed.path("id").asLong();
+        assertThat(untimed.path("startTime").isNull()).isTrue();
+        assertThat(untimed.path("schedules").get(0).path("startTime").isNull()).isTrue();
+
+        // Update timed habit mid-week to 19:30:00 -> effective tomorrow (2026-11-14)
+        JsonNode updated = body(mvc.perform(put(base + "/" + timedId).with(token)
+            .contentType("application/json")
+            .content("{\"version\":0,\"name\":\"Estudar SQL\",\"weekdays\":[5,6,7],\"startTime\":\"19:30:00\"}"))
+            .andExpect(status().isOk()).andReturn());
+        // Today's active startTime remains 07:00:00; schedules has two revisions
+        assertThat(updated.path("startTime").asText()).isEqualTo("07:00:00");
+        assertThat(updated.path("schedules").size()).isEqualTo(2);
+        assertThat(updated.path("schedules").get(0).path("endDate").asText()).isEqualTo("2026-11-13");
+        assertThat(updated.path("schedules").get(0).path("startTime").asText()).isEqualTo("07:00:00");
+        assertThat(updated.path("schedules").get(1).path("startDate").asText()).isEqualTo("2026-11-14");
+        assertThat(updated.path("schedules").get(1).path("startTime").asText()).isEqualTo("19:30:00");
+
+        // Occurrences on today (2026-11-13) keep 07:00:00; tomorrow (2026-11-14) assumes 19:30:00
+        JsonNode todayOccs = body(mvc.perform(get(base + "/occurrences?startDate=2026-11-13&endDate=2026-11-13")
+            .with(token)).andExpect(status().isOk()).andReturn());
+        assertThat(findByHabitId(todayOccs, timedId).path("startTime").asText()).isEqualTo("07:00:00");
+        assertThat(findByHabitId(todayOccs, untimedId).path("startTime").isNull()).isTrue();
+
+        JsonNode tomorrowOccs = body(mvc.perform(get(base + "/occurrences?startDate=2026-11-14&endDate=2026-11-14")
+            .with(token)).andExpect(status().isOk()).andReturn());
+        assertThat(findByHabitId(tomorrowOccs, timedId).path("startTime").asText()).isEqualTo("19:30:00");
+        assertThat(findByHabitId(tomorrowOccs, untimedId).path("startTime").isNull()).isTrue();
+
+        // Summary on tomorrow (with a Saturday clock) returns the new startTime 19:30:00
+        var saturdayService = new HabitService(db, Clock.fixed(Instant.parse("2026-11-14T15:00:00Z"), ZoneOffset.UTC));
+        var saturdaySummary = saturdayService.summary(owner, LocalDate.parse("2026-11-13"), LocalDate.parse("2026-11-14"));
+        var timedSummary = saturdaySummary.habits().stream().filter(h -> h.id().equals(timedId)).findFirst().orElseThrow();
+        assertThat(timedSummary.startTime()).isEqualTo(LocalTime.of(19, 30));
+
+        // Clearing startTime to null takes effect tomorrow while today keeps 07:00:00
+        JsonNode cleared = body(mvc.perform(put(base + "/" + timedId).with(token)
+            .contentType("application/json")
+            .content("{\"version\":1,\"name\":\"Estudar SQL\",\"weekdays\":[5,6,7],\"startTime\":null}"))
+            .andExpect(status().isOk()).andReturn());
+        assertThat(cleared.path("startTime").asText()).isEqualTo("07:00:00");
+        assertThat(cleared.path("schedules").get(1).path("startTime").isNull()).isTrue();
+    }
+
+    @Test
+    void idempotencyHashWithoutStartTimeMatchesPreV19Receipts() throws Exception {
+        String base = "/habits/user/" + owner;
+        String key = UUID.randomUUID().toString();
+        String legacyPayload = "{\"name\":\"Meditar\",\"weekdays\":[5,1],\"startDate\":\"2026-11-13\"}";
+
+        JsonNode first = body(mvc.perform(post(base).with(token)
+            .header("Idempotency-Key", key)
+            .contentType("application/json")
+            .content(legacyPayload))
+            .andExpect(status().isCreated()).andReturn());
+
+        // Compute the exact pre-V19 canonical JSON hash (sorted keys, sorted weekdays, no weeklyTarget, no startTime)
+        String preV19CanonicalJson = "{\"endDate\":null,\"name\":\"Meditar\",\"startDate\":\"2026-11-13\",\"weekdays\":[1,5]}";
+        String expectedPreV19Hash = HexFormat.of().formatHex(
+            MessageDigest.getInstance("SHA-256").digest(preV19CanonicalJson.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+
+        String storedHash = db.queryForObject(
+            "select payload_sha256 from creation_receipts where user_id=? and operation='habit:create' and idempotency_key=?::uuid",
+            String.class, owner, key);
+        assertThat(storedHash).isEqualTo(expectedPreV19Hash);
+
+        // Retrying with explicit startTime: null replays cleanly with the same habit ID
+        JsonNode replayed = body(mvc.perform(post(base).with(token)
+            .header("Idempotency-Key", key)
+            .contentType("application/json")
+            .content("{\"name\":\"Meditar\",\"weekdays\":[1,5],\"startDate\":\"2026-11-13\",\"startTime\":null}"))
+            .andExpect(status().isCreated()).andReturn());
+        assertThat(replayed.path("id").asLong()).isEqualTo(first.path("id").asLong());
+
+        // Retrying with a non-null startTime under the same key conflicts (409 IDEMPOTENCY_CONFLICT)
+        mvc.perform(post(base).with(token)
+            .header("Idempotency-Key", key)
+            .contentType("application/json")
+            .content("{\"name\":\"Meditar\",\"weekdays\":[1,5],\"startDate\":\"2026-11-13\",\"startTime\":\"08:00:00\"}"))
+            .andExpect(status().isConflict());
     }
 
     private static JsonNode findByHabitId(JsonNode array, long habitId) {

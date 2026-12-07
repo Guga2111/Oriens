@@ -168,14 +168,14 @@ public class DataInitializer implements ApplicationRunner {
     }
 
     private void createHabits(Long owner, LocalDate today) {
-        var reading = habits.create(owner, new HabitViews.Input("Ler por 20 minutos", List.of(1,2,3,4,5,6,7), null, today, null));
+        var reading = habits.create(owner, new HabitViews.Input("Ler por 20 minutos", List.of(1,2,3,4,5,6,7), null, today, null, null));
         habits.execute(owner, reading.id(), today, new HabitViews.Execution(reading.version(), true));
-        habits.create(owner, new HabitViews.Input("Exercitar-se", null, 3, today, null));
-        var paused = habits.create(owner, new HabitViews.Input("Estudar inglês", List.of(1,3,5), null, today, null));
+        habits.create(owner, new HabitViews.Input("Exercitar-se", null, 3, today, null, null));
+        var paused = habits.create(owner, new HabitViews.Input("Estudar inglês", List.of(1,3,5), null, today, null, null));
         habits.pause(owner, paused.id(), new HabitViews.PauseInput(paused.version(), today, today.plusDays(3)));
-        var archived = habits.create(owner, new HabitViews.Input("Meditar", List.of(1,2,3,4,5,6,7), null, today, null));
+        var archived = habits.create(owner, new HabitViews.Input("Meditar", List.of(1,2,3,4,5,6,7), null, today, null, null));
         habits.archive(owner, archived.id(), archived.version());
-        habits.create(owner, new HabitViews.Input("Praticar um novo idioma", null, 2, today.plusDays(7), today.plusDays(60)));
+        habits.create(owner, new HabitViews.Input("Praticar um novo idioma", null, 2, today.plusDays(7), today.plusDays(60), null));
 
         // Only the new demo account receives synthetic past schedules and executions.
         LocalDate start = today.minusDays(45);
