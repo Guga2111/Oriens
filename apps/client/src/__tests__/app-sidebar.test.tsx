@@ -5,18 +5,45 @@ import { AppSidebar } from '@/components/layout/AppSidebar';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { renderWork } from './work-fixtures';
 
-const state = vi.hoisted(() => ({ role: 'USER', pending: false, error: null as Error | null, projects: [
-  { id: 9, title: 'Site pessoal', mode: 'DEVELOPMENT', favorite: false },
-  { id: 10, title: 'Lista simples', mode: 'SIMPLE', favorite: true },
-], mutate: vi.fn(), refetch: vi.fn() }));
-vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ role: state.role }) }));
+const state = vi.hoisted(() => ({
+  role: 'USER',
+  pending: false,
+  error: null as Error | null,
+  projects: [
+    { id: 9, title: 'Site pessoal', mode: 'DEVELOPMENT', favorite: false },
+    { id: 10, title: 'Lista simples', mode: 'SIMPLE', favorite: true },
+  ],
+  goalsPending: false,
+  goalsError: null as Error | null,
+  goals: [
+    { id: 31, title: 'Engenheiro Júnior', icon: 'code', status: 'ON_DOING' },
+    { id: 32, title: 'Meta concluída', icon: 'award', status: 'CONCLUDED' },
+  ],
+  mutate: vi.fn(),
+  refetch: vi.fn(),
+  goalsRefetch: vi.fn(),
+}));
+vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ role: state.role, userId: 7 }) }));
 vi.mock('@/hooks/useWork', () => ({
   useWorkSidebar: () => ({ data: state.projects, isPending: state.pending, error: state.error, refetch: state.refetch }),
   useProjectFlags: () => ({ mutate: state.mutate, isPending: false, error: null }),
 }));
+vi.mock('@/hooks/useGoals', () => ({
+  useGoalsTree: () => ({
+    data: { windowDays: 28, timezone: 'America/Recife', goals: state.goals },
+    isPending: state.goalsPending,
+    error: state.goalsError,
+    refetch: state.goalsRefetch,
+  }),
+}));
 
-function renderSidebar(path: string, onNewTask = vi.fn(), onNewProject = vi.fn()) {
-  return renderWork(<SidebarProvider><AppSidebar onNewTask={onNewTask} onNewProject={onNewProject} /></SidebarProvider>, path);
+function renderSidebar(path: string, onNewTask = vi.fn(), onNewProject = vi.fn(), onNewGoal = vi.fn()) {
+  return renderWork(
+    <SidebarProvider>
+      <AppSidebar onNewTask={onNewTask} onNewProject={onNewProject} onNewGoal={onNewGoal} />
+    </SidebarProvider>,
+    path,
+  );
 }
 
 describe('sidebar por contexto', () => {
@@ -26,6 +53,7 @@ describe('sidebar por contexto', () => {
     const nav = screen.getByRole('navigation', { name: 'Menu de Trabalho' });
     expect(within(nav).getByRole('link', { name: 'Hoje' })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: 'Projetos' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Metas' })).toHaveAttribute('href', '/goals');
     expect(within(nav).getByRole('link', { name: 'Hábitos' })).toHaveAttribute('href', '/habits');
     expect(within(nav).getByRole('link', { name: 'Explorar' })).toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'Visão geral' })).not.toBeInTheDocument();
@@ -182,5 +210,22 @@ describe('sidebar por contexto', () => {
     renderSidebar('/tasks');
     expect(screen.getByText('Nenhum projeto recente.')).toBeInTheDocument();
     state.projects = projects;
+  });
+
+  it('exibe grupo recolhível Metas na sidebar com atalho + e sublinks Resumo, Checklist e Roadmap', async () => {
+    const createGoal = vi.fn();
+    renderSidebar('/goals?view=checklist&goal=31', vi.fn(), vi.fn(), createGoal);
+
+    // Only active goals appear in SidebarGoals
+    expect(screen.getByRole('button', { name: 'Engenheiro Júnior' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.queryByRole('button', { name: 'Meta concluída' })).not.toBeInTheDocument();
+
+    expect(screen.getByRole('link', { name: 'Resumo' })).toHaveAttribute('href', '/goals?view=summary&goal=31');
+    expect(screen.getByRole('link', { name: 'Checklist' })).toHaveAttribute('href', '/goals?view=checklist&goal=31');
+    expect(screen.getByRole('link', { name: 'Checklist' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Roadmap' })).toHaveAttribute('href', '/goals?view=roadmap&goal=31');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Criar meta' }));
+    expect(createGoal).toHaveBeenCalledOnce();
   });
 });

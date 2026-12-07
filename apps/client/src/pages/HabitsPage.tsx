@@ -196,6 +196,14 @@ export function HabitsPage() {
     () => filterHabitsByStatus(allHabits, filter, today),
     [allHabits, filter, today],
   );
+  const linkedHabits = useMemo(
+    () => visibleHabits.filter(habit => Boolean(habit.goal)),
+    [visibleHabits],
+  );
+  const independentHabits = useMemo(
+    () => visibleHabits.filter(habit => !habit.goal),
+    [visibleHabits],
+  );
 
   // Align tab and focus when arriving from Today ("Abrir hábito").
   useEffect(() => {
@@ -334,43 +342,81 @@ export function HabitsPage() {
           onShowActive={() => setFilter('active')}
         />
       ) : (
-        <section
-          aria-labelledby="habits-independent-heading"
-          data-tour="habits-purpose-group"
-          className="space-y-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <h2 id="habits-independent-heading" className="text-sm font-medium text-foreground">
-                Hábitos independentes
-              </h2>
-              <Badge variant="secondary" className="h-5 rounded-md px-1.5 text-xs tabular-nums">
-                {visibleHabits.length}
-              </Badge>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Clique nos últimos 14 dias para registrar ou corrigir execuções
-            </p>
-          </div>
+        <div data-tour="habits-purpose-group" className="space-y-6">
+          {linkedHabits.length > 0 && (
+            <section aria-labelledby="habits-linked-heading" className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <h2 id="habits-linked-heading" className="text-sm font-medium text-foreground">
+                    Ligados a metas
+                  </h2>
+                  <Badge variant="secondary" className="h-5 rounded-md px-1.5 text-xs tabular-nums">
+                    {linkedHabits.length}
+                  </Badge>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Clique nos últimos 14 dias para registrar ou corrigir execuções
+                </p>
+              </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {visibleHabits.map((habit, index) => (
-              <HabitCard
-                key={habit.id}
-                habit={habit}
-                today={today}
-                highlighted={focusedHabitId === habit.id}
-                tourAnchor={index === 0}
-                pending={write.isPending}
-                onToggleDay={handleToggleDay}
-                onEdit={setEditing}
-                onPause={setPausing}
-                onResume={handleResume}
-                onArchive={setArchiving}
-              />
-            ))}
-          </div>
-        </section>
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                {linkedHabits.map((habit, index) => (
+                  <HabitCard
+                    key={habit.id}
+                    habit={habit}
+                    today={today}
+                    highlighted={focusedHabitId === habit.id}
+                    tourAnchor={index === 0}
+                    pending={write.isPending}
+                    onToggleDay={handleToggleDay}
+                    onEdit={setEditing}
+                    onPause={setPausing}
+                    onResume={handleResume}
+                    onArchive={setArchiving}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {independentHabits.length > 0 && (
+            <section aria-labelledby="habits-independent-heading" className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <h2 id="habits-independent-heading" className="text-sm font-medium text-foreground">
+                    Hábitos independentes
+                  </h2>
+                  <Badge variant="secondary" className="h-5 rounded-md px-1.5 text-xs tabular-nums">
+                    {independentHabits.length}
+                  </Badge>
+                </div>
+                {linkedHabits.length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Clique nos últimos 14 dias para registrar ou corrigir execuções
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                {independentHabits.map((habit, index) => (
+                  <HabitCard
+                    key={habit.id}
+                    habit={habit}
+                    today={today}
+                    highlighted={focusedHabitId === habit.id}
+                    tourAnchor={linkedHabits.length === 0 && index === 0}
+                    pending={write.isPending}
+                    onToggleDay={handleToggleDay}
+                    onEdit={setEditing}
+                    onPause={setPausing}
+                    onResume={handleResume}
+                    onArchive={setArchiving}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
       )}
 
       {editing && (

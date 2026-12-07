@@ -197,3 +197,35 @@ Registro cumulativo de validação das fatias definidas na
 
 - **Ambiente local Node 26:** a execução local da suíte Vitest utilizou `NODE_OPTIONS=--no-experimental-webstorage` para evitar conflito com `jsdom` em Node `v26.3.0` (o CI usa Node 22).
 - **Fora do escopo S4 (mantido para S5–S7):** telas de Metas (`/goals` Checklist, Resumo e Roadmap) e agrupamento por meta na página `/habits`.
+
+## S5A — Metas: Shell (`/goals`), Sidebar, Editores, `Sheet` de detalhes e vínculos em Hoje e Hábitos
+
+- **Escopo entregue (frontend; sem novas dependências, apenas shadcn + tokens semânticos):**
+  - Camada de dados e utilitários:
+    - [`types/goals.ts`](../../apps/client/src/types/goals.ts), [`services/goalService.ts`](../../apps/client/src/services/goalService.ts) e [`hooks/useGoals.ts`](../../apps/client/src/hooks/useGoals.ts) (`useGoalsTree`, `useGoalsSummary`, mutações com `Idempotency-Key` em `createGoal`/`createMilestone` e `If-Match` em `updateGoal`/`deleteGoal`/`updateMilestone`/`deleteMilestone`/`reorderMilestones`/`linkTaskMilestone`, invalidando queries relacionadas de `goals`, `habits` e `tasks`).
+    - [`lib/goal-icons.ts`](../../apps/client/src/lib/goal-icons.ts): catálogo fechado de 12 ícones `lucide-react` com fallback `target`, além de helpers de progresso, período, prazo/atraso, status e verificação de marco fora do período da meta.
+  - Navegação e Shell `/goals`:
+    - Item **Metas** (`/goals`) adicionado ao contexto Trabalho em [`app-contexts.ts`](../../apps/client/src/components/layout/app-contexts.ts) na ordem da spec (Início, Hoje, Projetos, Metas, Hábitos, Explorar), breadcrumb em [`AppHeader.tsx`](../../apps/client/src/components/common/AppHeader.tsx) e rota em [`App.tsx`](../../apps/client/src/App.tsx).
+    - [`SidebarGoals.tsx`](../../apps/client/src/components/goals/SidebarGoals.tsx) integrado em [`AppSidebar.tsx`](../../apps/client/src/components/layout/AppSidebar.tsx) e [`AppLayout.tsx`](../../apps/client/src/components/layout/AppLayout.tsx) logo abaixo de **Projetos**, com atalho `+` para criar meta e sublinks *Resumo*, *Checklist* e *Roadmap* por meta ativa.
+    - [`GoalsPage.tsx`](../../apps/client/src/pages/GoalsPage.tsx) em `/goals?view=summary|checklist|roadmap` com `PageHeader`, `ViewSwitcher`, `HeaderSearch`, `HeaderFilterButton` (Status e Meta sincronizados via `?goal=`), botão **Nova meta** e cards transitórios com abertura do `GoalDetailSheet`.
+  - Editores e `Sheet` de detalhes:
+    - [`GoalEditor.tsx`](../../apps/client/src/components/goals/GoalEditor.tsx): diálogos `DraftDialog` de **Nova/Editar meta** (título, descrição, critério de conclusão, categoria até 60 chars, seletor visual dos 12 ícones, `WorkDatePicker` nativo com `início ≤ término`, status) e **Novo/Editar marco** (com aviso contextual não bloqueante quando datas saem do período da meta), além de `DeleteGoalConfirmDialog` e `DeleteMilestoneConfirmDialog` exibindo contagens de hábitos e tarefas desvinculados (D8).
+    - [`GoalDetailSheet.tsx`](../../apps/client/src/components/goals/GoalDetailSheet.tsx): cabeçalho com ícone/categoria/título, faixa única de propriedades (status, período/prazo, editar/excluir), progresso segmentado (`X/Y marcos` ou `X/Y tarefas`), navegação Meta ↔ Marco com breadcrumb `← <Nome da meta>`, checkboxes clicáveis (`Checkbox.task-completion`) para tarefas do marco, lista visual de hábitos (taxa e streak, sem checkbox) e botão `ghost` **Abrir no Checklist**.
+  - Vínculos em Hoje e Hábitos:
+    - [`HabitOccurrenceRow.tsx`](../../apps/client/src/components/dashboard/HabitOccurrenceRow.tsx): chip compacto `h-6 text-xs` exibindo `Hábito · Meta <título>` ou `Hábito · Marco <título>` quando presente.
+    - [`HabitsPage.tsx`](../../apps/client/src/pages/HabitsPage.tsx), [`HabitCard.tsx`](../../apps/client/src/components/habits/HabitCard.tsx) e [`HabitEditorDialog.tsx`](../../apps/client/src/components/habits/HabitEditorDialog.tsx): agrupamento **Ligados a metas** vs **Hábitos independentes** (direção C), chip de meta/marco no card e seleção/limpeza de Meta e Marco no editor (limpar meta limpa o marco).
+
+### Comandos executados e resultados (S5A)
+
+| Área | Comando | Resultado |
+| --- | --- | --- |
+| Cliente (lint + tsc + complexidade) | `cd apps/client && npm run lint` | 0 erros (18 avisos pré-existentes fora dos arquivos alterados) |
+| Cliente (Vitest) | `cd apps/client && NODE_OPTIONS=--no-experimental-webstorage npm test` | 65 arquivos de teste, 492 testes passaram, 0 falhas (inclui 12 testes novos em `goals-shell-sheet.test.tsx`, `app-contexts.test.tsx`, `app-sidebar.test.tsx`, `today-habits.test.tsx` e `habits-page.test.tsx`) |
+| Cliente (build) | `cd apps/client && npm run build` | OK (`vite build` concluído) |
+| Documentação | `python3 -B scripts/check-docs-links.py` e `python3 -B -m unittest discover -s scripts/tests -p 'test_check_docs_links.py' -v` | OK |
+
+### Lacunas e observações da S5A
+
+- **Ambiente local Node 26:** a execução local da suíte Vitest utilizou `NODE_OPTIONS=--no-experimental-webstorage` para evitar conflito com `jsdom` em Node `v26.3.0` (o CI usa Node 22).
+- **Playwright / regressão visual:** não foram executados testes E2E nem capturas visuais de navegador nesta rodada; fica registrado como lacuna para conferência visual com a API local ativa.
+- **Fora do escopo S5A (mantido para S5B, S6 e S7):** visões dedicadas Checklist detalhada (S5B), Resumo editorial completo (S6) e Roadmap/Timeline (S7).

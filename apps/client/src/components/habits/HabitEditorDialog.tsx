@@ -5,11 +5,14 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { WorkDatePicker } from '@/components/common/WorkDatePicker';
+import { useGoalsTree } from '@/hooks/useGoals';
 import { apiError } from '@/lib/api-error';
 import { findActivePause, HABIT_WEEKDAYS, latestSchedule } from '@/lib/habits';
 import { parseTimeOfDay } from '@/lib/time-of-day';
+import type { GoalTreeNode } from '@/types/goals';
 import type { Habit, HabitCommand } from '@/types/statistics';
 
 const TIME_SHORTCUTS = ['07:00', '09:00', '12:00', '19:00', '21:00'] as const;
@@ -336,6 +339,77 @@ interface HabitEditorDialogProps {
   onRequestArchive?: (habit: Habit) => void;
 }
 
+function HabitGoalFields({
+  goals,
+  goalId,
+  milestoneId,
+  disabled,
+  onGoalChange,
+  onMilestoneChange,
+}: {
+  goals: GoalTreeNode[];
+  goalId: number | null;
+  milestoneId: number | null;
+  disabled: boolean;
+  onGoalChange: (nextGoalId: number | null) => void;
+  onMilestoneChange: (nextMilestoneId: number | null) => void;
+}) {
+  const selectedGoal = goalId !== null ? goals.find(item => item.id === goalId) ?? null : null;
+  const milestones = selectedGoal?.milestones ?? [];
+
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <Field>
+        <FieldLabel htmlFor="habits-editor-goal">Meta (opcional)</FieldLabel>
+        <Select
+          value={goalId !== null ? String(goalId) : 'none'}
+          disabled={disabled}
+          onValueChange={value => {
+            const nextGoal = value === 'none' ? null : Number(value);
+            onGoalChange(nextGoal);
+            onMilestoneChange(null);
+          }}
+        >
+          <SelectTrigger id="habits-editor-goal" aria-label="Meta (opcional)">
+            <SelectValue placeholder="Nenhuma meta" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">Nenhuma meta</SelectItem>
+            {goals.map(goal => (
+              <SelectItem key={goal.id} value={String(goal.id)}>
+                {goal.title}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+
+      <Field>
+        <FieldLabel htmlFor="habits-editor-milestone">Marco (opcional)</FieldLabel>
+        <Select
+          value={milestoneId !== null ? String(milestoneId) : 'none'}
+          disabled={disabled || goalId === null || milestones.length === 0}
+          onValueChange={value => onMilestoneChange(value === 'none' ? null : Number(value))}
+        >
+          <SelectTrigger id="habits-editor-milestone" aria-label="Marco (opcional)">
+            <SelectValue
+              placeholder={goalId === null ? 'Escolha uma meta primeiro' : 'Nenhum marco'}
+            />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">Nenhum marco</SelectItem>
+            {milestones.map(ms => (
+              <SelectItem key={ms.id} value={String(ms.id)}>
+                {ms.title}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+    </div>
+  );
+}
+
 function initialEditorState(existing: Habit | null, today: string) {
   const schedule = existing ? latestSchedule(existing) : undefined;
   const isWeekly = schedule?.weeklyTarget != null;
@@ -347,6 +421,8 @@ function initialEditorState(existing: Habit | null, today: string) {
     target: String(schedule?.weeklyTarget ?? 3),
     startTime: (schedule?.startTime ?? '').slice(0, 5),
     startDate: today,
+    goalId: existing?.goal?.id ?? null,
+    milestoneId: existing?.milestone?.id ?? null,
   };
 }
 
@@ -359,8 +435,11 @@ function buildHabitCommand(params: {
   startDate: string;
   endDate: string;
   parsedTime: string | null;
+  goalId: number | null;
+  milestoneId: number | null;
   key: string;
 }): { command: HabitCommand; serialized: string } {
+  const safeMilestoneId = params.goalId !== null ? params.milestoneId : null;
   const input = {
     name: params.name,
     weekdays: params.mode === 'weekly' ? null : params.days.map(Number),
@@ -368,6 +447,8 @@ function buildHabitCommand(params: {
     startDate: params.startDate,
     endDate: params.endDate || null,
     startTime: params.parsedTime ? `${params.parsedTime}:00` : null,
+    goalId: params.goalId,
+    milestoneId: safeMilestoneId,
   };
   const command: HabitCommand = params.existing
     ? {
@@ -377,6 +458,8 @@ function buildHabitCommand(params: {
         weekdays: input.weekdays,
         weeklyTarget: input.weeklyTarget,
         startTime: input.startTime,
+        goalId: input.goalId,
+        milestoneId: input.milestoneId,
       }
     : { action: 'create', input, key: params.key };
   return { command, serialized: JSON.stringify(input) };
@@ -402,8 +485,13 @@ export function HabitEditorDialog({
   const [startTime, setStartTime] = useState(initial.startTime);
   const [startDate, setStartDate] = useState(initial.startDate);
   const [endDate, setEndDate] = useState('');
+  const [goalId, setGoalId] = useState<number | null>(initial.goalId);
+  const [milestoneId, setMilestoneId] = useState<number | null>(initial.milestoneId);
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
+
+  const goalsQuery = useGoalsTree();
+  const goals = goalsQuery.data?.goals ?? [];
 
   const idempotencyKey = useRef(crypto.randomUUID());
   const lastPayload = useRef('');
@@ -438,6 +526,8 @@ export function HabitEditorDialog({
       startDate,
       endDate,
       parsedTime,
+      goalId,
+      milestoneId,
       key: idempotencyKey.current,
     });
     if (lastPayload.current && lastPayload.current !== preview.serialized) {
@@ -453,6 +543,8 @@ export function HabitEditorDialog({
       startDate,
       endDate,
       parsedTime,
+      goalId,
+      milestoneId,
       key: idempotencyKey.current,
     });
 
@@ -507,6 +599,15 @@ export function HabitEditorDialog({
               onChange={setStartTime}
               invalid={submitted && timeInvalid}
               disabled={pending}
+            />
+
+            <HabitGoalFields
+              goals={goals}
+              goalId={goalId}
+              milestoneId={milestoneId}
+              disabled={pending}
+              onGoalChange={setGoalId}
+              onMilestoneChange={setMilestoneId}
             />
 
             {!existing && (

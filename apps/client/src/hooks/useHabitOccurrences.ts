@@ -38,6 +38,8 @@ export function useToggleHabitOccurrence() {
         client.invalidateQueries({ queryKey: workKey(userId, 'habits/occurrences') }),
         client.invalidateQueries({ queryKey: workKey(userId, 'statistics', 'habits') }),
         client.invalidateQueries({ queryKey: workKey(userId, 'statistics', 'streak') }),
+        client.invalidateQueries({ queryKey: workKey(userId, 'goals/tree') }),
+        client.invalidateQueries({ queryKey: workKey(userId, 'goals/summary') }),
       ]);
     },
     onError: async (error) => {

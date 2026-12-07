@@ -1,4 +1,4 @@
-import { Archive, Check, Clock, Flame, Pause, Pencil, Play, Repeat, Trophy } from 'lucide-react';
+import { Archive, Check, Clock, Flame, Pause, Pencil, Play, Repeat, Target, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -112,6 +112,22 @@ function HabitDayCell({
   );
 }
 
+function HabitGoalChip({ habit }: { habit: Habit }) {
+  if (!habit.goal) return null;
+  const label = habit.milestone
+    ? `${habit.goal.title} · Marco ${habit.milestone.title}`
+    : `Meta ${habit.goal.title}`;
+  const title = habit.milestone
+    ? `Meta ${habit.goal.title} · Marco ${habit.milestone.title}`
+    : `Meta ${habit.goal.title}`;
+  return (
+    <span className={cn(chip, 'max-w-full')} title={title}>
+      <Target aria-hidden className="text-muted-foreground" />
+      <span className="truncate">{label}</span>
+    </span>
+  );
+}
+
 /**
  * Card de hábito da página /habits (direção visual C · Agrupado por propósito).
  * Exibe chips compactos, consistência de 4 semanas, sequência atual/maior e faixa
@@ -158,6 +174,7 @@ export function HabitCard({
                 <Repeat aria-hidden className="text-muted-foreground" />
                 {formatFrequencyChip(schedule)}
               </span>
+              <HabitGoalChip habit={habit} />
               {activeTime && (
                 <span className={cn(chip, 'tabular-nums')} title={`Horário ${activeTime}`}>
                   <Clock aria-hidden className="text-muted-foreground" />

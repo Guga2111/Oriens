@@ -115,7 +115,13 @@ export function HabitOccurrenceRow({ occurrence, onAfterToggle, onRefresh }: Hab
 
         <span className={chip}>
           <Repeat aria-hidden className="text-muted-foreground" />
-          <span>Hábito</span>
+          <span>
+            {occurrence.milestone
+              ? `Hábito · Marco ${occurrence.milestone.title}`
+              : occurrence.goal
+                ? `Hábito · Meta ${occurrence.goal.title}`
+                : 'Hábito'}
+          </span>
         </span>
 
         {occurrence.weeklyTarget !== null && (
