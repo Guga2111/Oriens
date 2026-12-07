@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/Guga2111/Oriens/compare/v1.1.0...v1.2.0) (2026-12-07)
+
+
+### Features
+
+* **goals,habits:** deliver Goals, Milestones and Habits integrated with Today (S1–S7) ([#140](https://github.com/Guga2111/Oriens/issues/140)) ([20dac26](https://github.com/Guga2111/Oriens/commit/20dac2677877eba3168da2ef9676ee14ffd0a9a5))
+
 ## [1.1.0](https://github.com/Guga2111/Oriens/compare/v1.0.0...v1.1.0) (2026-12-06)
 
 
