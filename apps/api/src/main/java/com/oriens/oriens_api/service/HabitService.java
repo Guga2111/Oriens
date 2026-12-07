@@ -171,6 +171,72 @@ public class HabitService {
         if(h.archived==null)db.update("update habits set archived_on=?,version=version+1 where user_id=? and id=?",today().plusDays(1),owner,id);
         return current(owner,id);
     }
+    /**
+     * Reactivates an archived habit from today onward without turning past archived days into {@code MISSED}.
+     * Any uncovered days in {@code [max(from, archived_on), yesterday]} become automatic pauses so prior history
+     * and consistency remain preserved.
+     */
+    public Habit unarchive(Long owner,Long id,Long expected) {
+        lock(owner);Row h=owned(owner,id);version(h,expected);
+        if(h.archived==null) return current(owner,id);
+        LocalDate now=today();
+        if(h.end!=null && h.end.isBefore(now)) {
+            throw fail("INVALID_REQUEST","habit","Não é possível desarquivar um hábito cujo prazo já terminou.");
+        }
+        LocalDate from=h.start.isBefore(h.createdOn)?h.createdOn:h.start;
+        LocalDate gapStart=h.archived.isBefore(from)?from:h.archived;
+        LocalDate gapEnd=now.minusDays(1);
+        if(!gapStart.isAfter(gapEnd)) {
+            insertArchivePauses(owner,id,gapStart,gapEnd);
+        }
+        db.update("update habits set archived_on=null,version=version+1 where user_id=? and id=?",owner,id);
+        return current(owner,id);
+    }
+    /** Permanently deletes a habit and its child history rows in FK-safe order while keeping linked goals intact. */
+    public void delete(Long owner,Long id,Long expected) {
+        lock(owner);Row h=owned(owner,id);version(h,expected);
+        db.update("delete from habit_executions where habit_id=? and user_id=?",id,owner);
+        db.update("delete from habit_pauses where habit_id=? and user_id=?",id,owner);
+        db.update("delete from habit_schedules where habit_id=? and user_id=?",id,owner);
+        db.update("delete from habits where id=? and user_id=?",id,owner);
+    }
+    private void insertArchivePauses(Long owner,Long id,LocalDate gapStart,LocalDate gapEnd) {
+        List<Pause> existing=loadHabitPauses(owner,id);
+        Set<LocalDate> executions=loadHabitExecutions(owner,id,gapStart,gapEnd);
+        List<Pause> gaps=uncoveredArchiveGaps(gapStart,gapEnd,existing,executions);
+        if(gaps.isEmpty()) return;
+        db.batchUpdate("insert into habit_pauses(habit_id,user_id,start_date,end_date) values(?,?,?,?)",
+            gaps.stream().map(g->new Object[]{id,owner,g.startDate(),g.endDate()}).toList());
+    }
+    static List<Pause> uncoveredArchiveGaps(LocalDate rangeStart,LocalDate rangeEnd,List<Pause> existingPauses,Set<LocalDate> executions) {
+        if(rangeStart.isAfter(rangeEnd)) return List.of();
+        List<Pause> blocked=blockedIntervals(rangeStart,rangeEnd,existingPauses,executions);
+        List<Pause> gaps=new ArrayList<>();
+        LocalDate cursor=rangeStart;
+        for(Pause b:blocked) {
+            if(b.startDate().isAfter(cursor)) gaps.add(new Pause(cursor,b.startDate().minusDays(1)));
+            LocalDate next=b.endDate().plusDays(1);
+            if(next.isAfter(cursor)) cursor=next;
+            if(cursor.isAfter(rangeEnd)) break;
+        }
+        if(!cursor.isAfter(rangeEnd)) gaps.add(new Pause(cursor,rangeEnd));
+        return gaps;
+    }
+    private static List<Pause> blockedIntervals(LocalDate rangeStart,LocalDate rangeEnd,List<Pause> existingPauses,Set<LocalDate> executions) {
+        List<Pause> blocked=new ArrayList<>();
+        for(Pause p:existingPauses) {
+            if(!p.endDate().isBefore(rangeStart) && !p.startDate().isAfter(rangeEnd)) {
+                LocalDate s=p.startDate().isBefore(rangeStart)?rangeStart:p.startDate();
+                LocalDate e=p.endDate().isAfter(rangeEnd)?rangeEnd:p.endDate();
+                blocked.add(new Pause(s,e));
+            }
+        }
+        for(LocalDate d:executions) {
+            if(!d.isBefore(rangeStart) && !d.isAfter(rangeEnd)) blocked.add(new Pause(d,d));
+        }
+        blocked.sort(Comparator.comparing(Pause::startDate).thenComparing(Pause::endDate));
+        return blocked;
+    }
     private Habit current(Long owner,Long id) {
         LocalDate now=today();
         Row h=owned(owner,id);

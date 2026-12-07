@@ -79,6 +79,11 @@ class StatisticsPostgresTest {
         assertThat(get(root()+"/streak").path("days").asLong()).isEqualTo(3);
         habits.execute(owner,h.id(),LocalDate.parse("2026-11-13"),new com.oriens.oriens_api.entity.dto.statistics.HabitViews.Execution(1L,false));
         assertThat(get(root()+"/streak").path("days").asLong()).isEqualTo(2);
+        // Re-execute today, then delete the habit -> streak drops back to 2 (from remaining tasks only)
+        habits.execute(owner,h.id(),LocalDate.parse("2026-11-13"),new com.oriens.oriens_api.entity.dto.statistics.HabitViews.Execution(2L,true));
+        assertThat(get(root()+"/streak").path("days").asLong()).isEqualTo(3);
+        mvc.perform(delete("/habits/user/"+owner+"/"+h.id()).with(token).header("If-Match","\"3\"")).andExpect(status().isNoContent());
+        assertThat(get(root()+"/streak").path("days").asLong()).isEqualTo(2);
         db.update("delete from tasks where user_id=? and completed_at='2026-11-12'",owner);
         assertThat(get(root()+"/streak").path("days").asLong()).isZero();
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(root()+"/streak").with(other)).andExpect(status().isNotFound());
