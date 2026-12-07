@@ -310,7 +310,24 @@ Registro cumulativo de validação das fatias definidas na
 ### Lacunas e observações da S7
 
 - **Ambiente local Node 26:** a execução local da suíte Vitest utilizou `NODE_OPTIONS=--no-experimental-webstorage` para evitar conflito com `jsdom` em Node `v26.3.0` (o CI usa Node 22).
-- **E2E full-stack com API local (`npm run test:e2e`) e baselines PNG em Docker:** a verificação em navegador da S7 foi executada com Playwright (`playwright.visual.config.ts`) sobre rotas sintéticas nos 4 perfis (desktop/mobile, claro/escuro). A execução da suíte `npm run test:e2e` contra a API local ativa (PostgreSQL + Spring Boot em `127.0.0.1:8080`) e a comparação de baselines PNG no contêiner `linux/amd64` ficam registradas como lacuna para a rodada de CI / integração final.
+- **E2E full-stack com API local (`npm run test:e2e`):** a verificação em navegador da S7 foi executada com Playwright (`playwright.visual.config.ts`) sobre rotas sintéticas nos 4 perfis (desktop/mobile, claro/escuro). A execução da suíte `npm run test:e2e` contra a API local ativa (PostgreSQL + Spring Boot em `127.0.0.1:8080`) permanece registrada como lacuna para integração full-stack.
+
+## Validação de regressão visual em Docker (`linux/amd64`) e atualização de baselines
+
+- **Contexto:** no workflow `Regressão visual / test-visual` do PR #140 (`main`), 76 testes passaram e 2 falharam em [`project-board.spec.ts`](../../apps/client/e2e/visual/project-board.spec.ts#L108) (`project-board-filters-desktop-light-linux.png` e `project-board-filters-desktop-dark-linux.png`).
+- **Inspeção visual dos diffs (`expected` / `actual` / `diff`):** confirmou que 100% da divergência nos temas claro e escuro ocorre exclusivamente na sidebar de Trabalho devido à mudança esperada da spec (D10): inclusão dos itens **Metas** e **Hábitos** (ordem *Início, Hoje, Projetos, Metas, Hábitos, Explorar*), deslocamento da seção **Projetos** e inclusão do grupo recolhível **Metas** (`SidebarGoals`, com estado vazio *Nenhuma meta ativa.*) abaixo de **Projetos**. Nenhuma alteração ou regressão foi encontrada no cabeçalho, breadcrumb, colunas do quadro, cards ou painel de filtros.
+- **Baselines atualizadas em Docker `linux/amd64` (`mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe`):**
+  - [`project-board-filters-desktop-light-linux.png`](../../apps/client/e2e/visual/project-board.spec.ts-snapshots/project-board-filters-desktop-light-linux.png)
+  - [`project-board-filters-desktop-dark-linux.png`](../../apps/client/e2e/visual/project-board.spec.ts-snapshots/project-board-filters-desktop-dark-linux.png)
+
+### Comandos executados e resultados (regressão visual Docker)
+
+| Área | Comando | Resultado |
+| --- | --- | --- |
+| Reprodução da divergência | `docker run --rm --platform linux/amd64 --ipc=host --user "$(id -u):$(id -g)" -e HOME=/tmp --mount "type=bind,source=$PWD/apps/client,target=/client" --tmpfs /client/node_modules:exec,mode=1777 --workdir /client mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe bash -euc 'npm ci --no-audit --no-fund; npm run test:visual -- --grep "painel de filtros do quadro em claro e escuro"'` | 2 falhas reproduzidas (`desktop-light` e `desktop-dark`, 3366 px / 1% restritos à sidebar de Trabalho); 2 passaram (`mobile-light` e `mobile-dark`) |
+| Atualização das baselines | `docker run --rm --platform linux/amd64 --ipc=host --user "$(id -u):$(id -g)" -e HOME=/tmp --mount "type=bind,source=$PWD/apps/client,target=/client" --tmpfs /client/node_modules:exec,mode=1777 --workdir /client mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe bash -euc 'npm ci --no-audit --no-fund; npm run test:visual -- --update-snapshots=all --grep "painel de filtros do quadro em claro e escuro"'` | 4/4 passaram; apenas `project-board-filters-desktop-light-linux.png` e `project-board-filters-desktop-dark-linux.png` regenerados |
+| Suíte visual completa (sem `--update-snapshots`) | `docker run --rm --platform linux/amd64 --ipc=host --user "$(id -u):$(id -g)" -e HOME=/tmp --mount "type=bind,source=$PWD/apps/client,target=/client" --tmpfs /client/node_modules:exec,mode=1777 --workdir /client mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe bash -euc 'npm ci --no-audit --no-fund; npm run test:visual'` | 78 testes passaram, 14 ignorados (por viewport desktop/mobile), 0 falhas |
+| Documentação | `python3 -B scripts/check-docs-links.py` e `python3 -B -m unittest discover -s scripts/tests -p 'test_check_docs_links.py' -v` | OK |
 
 ## Resumo consolidado (S1–S7)
 
@@ -323,4 +340,4 @@ Registro cumulativo de validação das fatias definidas na
 | **S5A** | Shell `/goals`, `SidebarGoals`, editores, `GoalDetailSheet` e vínculos em Hoje e Hábitos | Concluída | Vitest + lint/build + docs |
 | **S5B** | Visão Checklist Editorial (`/goals?view=checklist`) com stepper rail, tarefas inline, banner D6 e faixas de hábitos | Concluída | Vitest + lint/build + docs |
 | **S6** | Visão Resumo Editorial (`/goals?view=summary`, padrão) com bento 8/4, Consistência 28d, Pulso e Atenção factual | Concluída | Vitest + lint/build + docs |
-| **S7** | Visão Roadmap Editorial (`/goals?view=roadmap`) sobre `lib/timeline.ts` + validação Playwright em 4 perfis | Concluída | Vitest (68 arquivos / 511 testes) + Playwright visual (4/4) + lint/build + docs |
+| **S7** | Visão Roadmap Editorial (`/goals?view=roadmap`) sobre `lib/timeline.ts` + validação Playwright em 4 perfis + regressão visual Docker `linux/amd64` | Concluída | Vitest (68 arquivos / 511 testes) + suíte visual Docker `linux/amd64` (78/78, 0 falhas) + lint/build + docs |
