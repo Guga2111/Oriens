@@ -229,3 +229,30 @@ Registro cumulativo de validação das fatias definidas na
 - **Ambiente local Node 26:** a execução local da suíte Vitest utilizou `NODE_OPTIONS=--no-experimental-webstorage` para evitar conflito com `jsdom` em Node `v26.3.0` (o CI usa Node 22).
 - **Playwright / regressão visual:** não foram executados testes E2E nem capturas visuais de navegador nesta rodada; fica registrado como lacuna para conferência visual com a API local ativa.
 - **Fora do escopo S5A (mantido para S5B, S6 e S7):** visões dedicadas Checklist detalhada (S5B), Resumo editorial completo (S6) e Roadmap/Timeline (S7).
+
+## S5B — Metas: Visão Checklist Editorial (`/goals?view=checklist`)
+
+- **Escopo entregue (frontend; sem novas dependências, apenas shadcn + tokens semânticos):**
+  - Camada de dados e regras puras:
+    - [`hooks/useGoals.ts`](../../apps/client/src/hooks/useGoals.ts): adição de `useCreateMilestoneTask` (POST `/task/user/{userId}` com `milestoneId` e `Idempotency-Key`, invalidando queries de `goals` e `tasks`), mantendo consumo exclusivo de `useGoalsTree` (`/goals/user/{userId}/tree`) sem estado duplicado.
+    - [`lib/goal-checklist.ts`](../../apps/client/src/lib/goal-checklist.ts): funções puras para estado do *stepper rail* (`concluded`, `overdue`, `in_progress`, `neutral`), rótulos acessíveis, regra D6 do banner contextual "Concluir marco" (`shouldShowConcludeMilestoneBanner`), contagens de itens abertos para avisos de conclusão, progresso `X/Y` com `—` sem itens e formatação de recorrência/horário dos hábitos.
+  - Visão Checklist — B · Editorial:
+    - [`GoalChecklist.tsx`](../../apps/client/src/components/goals/GoalChecklist.tsx) e [`GoalChecklistCard.tsx`](../../apps/client/src/components/goals/GoalChecklistCard.tsx): cada meta em `Card + Collapsible` com bloco de ícone (catálogo fechado) + ponto de status, título em destaque, categoria, descrição, progresso `X/Y marcos` (`—` sem marcos), período, prazo/atraso, consistência, seletor de status clicável (`If-Match`), ações (abrir `GoalDetailSheet`, adicionar marco, editar e excluir) e confirmação com aviso ao concluir meta com marcos abertos ou marco com tarefas abertas sem concluir filhos automaticamente.
+    - [`GoalChecklistMilestoneItem.tsx`](../../apps/client/src/components/goals/GoalChecklistMilestoneItem.tsx): trilha vertical de marcos (*stepper rail*) com nó verde + `✓` apenas em `CONCLUDED`, ponto laranja em `ON_DOING`, neutro em `PENDING`/`BACKLOG`/`PAUSED` e vermelho (`negative`) em marco ativo atrasado; sinalização visual + textual para `outOfGoalRange`; superfície expandida (`bg-muted/20`) com tarefas em `Checkbox.task-completion` clicável, criação inline `+ Adicionar tarefa` com validação e `Idempotency-Key`, e banner contextual **Concluir marco** aos 100% mantendo status manual (D6).
+    - [`GoalChecklistHabitsStrip.tsx`](../../apps/client/src/components/goals/GoalChecklistHabitsStrip.tsx): faixas dedicadas e separadas para hábitos de apoio do marco e hábitos ligados diretamente à meta, com ícone `Repeat`, recorrência, horário, taxa e streak — nunca misturados com checkboxes de conclusão.
+    - [`GoalsPage.tsx`](../../apps/client/src/pages/GoalsPage.tsx): integração de `GoalChecklist` e `GoalChecklistSkeleton` em `/goals?view=checklist`, busca expandida (`HeaderSearch`) e filtros de Status + Meta (`HeaderFilterButton`, sincronizados via `?goal=`), preservando estados carregando, vazio (`"Crie sua primeira meta"`) e erro (`Alert` + nova tentativa).
+
+### Comandos executados e resultados (S5B)
+
+| Área | Comando | Resultado |
+| --- | --- | --- |
+| Cliente (lint + tsc + complexidade) | `cd apps/client && npm run lint` | 0 erros (18 avisos pré-existentes fora dos arquivos alterados) |
+| Cliente (Vitest) | `cd apps/client && NODE_OPTIONS=--no-experimental-webstorage npm test` | 66 arquivos de teste, 501 testes passaram, 0 falhas (inclui 9 testes novos em `goals-checklist.test.tsx`) |
+| Cliente (build) | `cd apps/client && npm run build` | OK (`vite build` concluído) |
+| Documentação | `python3 -B scripts/check-docs-links.py` e `python3 -B -m unittest discover -s scripts/tests -p 'test_check_docs_links.py' -v` | OK |
+
+### Lacunas e observações da S5B
+
+- **Ambiente local Node 26:** a execução local da suíte Vitest utilizou `NODE_OPTIONS=--no-experimental-webstorage` para evitar conflito com `jsdom` em Node `v26.3.0` (o CI usa Node 22).
+- **Playwright / regressão visual:** não foram executados testes E2E em navegador nem capturas visuais de desktop/celular nos dois temas nesta rodada; a conferência visual com a API local ativa permanece registrada como lacuna.
+- **Fora do escopo S5B (mantido para S6 e S7):** visão Resumo editorial completa (S6) e Roadmap/Timeline (S7).
