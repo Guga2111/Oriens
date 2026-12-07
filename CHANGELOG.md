@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.2.1](https://github.com/Guga2111/Oriens/compare/v1.2.0...v1.2.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **goals,habits:** resolve P0 design system, dark-mode contrast and mobile layout issues ([#155](https://github.com/Guga2111/Oriens/issues/155)) ([34a5fc5](https://github.com/Guga2111/Oriens/commit/34a5fc5d7a1b305c136b24edf13302205af707c6))
+* **goals:** align Goals Summary, Checklist, Sheet, Editors, Roadmap and Sidebar icons to design spec ([#159](https://github.com/Guga2111/Oriens/issues/159)) ([2186309](https://github.com/Guga2111/Oriens/commit/21863098fc1e58ae5c97b1f5457663ce6dd63a77))
+* **habits,today:** align Today habit rows, Habits page, cards and editor to design spec ([#157](https://github.com/Guga2111/Oriens/issues/157)) ([1b5466e](https://github.com/Guga2111/Oriens/commit/1b5466ef348cc4b9d415aa561d9dda1742b39448))
+
 ## [1.2.0](https://github.com/Guga2111/Oriens/compare/v1.1.0...v1.2.0) (2026-12-07)
 
 
