@@ -152,7 +152,7 @@ public class LibraryTracking {
         requireEpisodic(t.item);
         LocalDate today = today();
         LocalDate on = date(watchedOn, today, "watchedOn");
-        EpisodeSchedule schedule = EpisodeSchedule.of(t.item.getSeasons(), today);
+        EpisodeSchedule schedule = EpisodeSchedule.of(t.item, today);
         SortedSet<EpisodeRef> episodes = new TreeSet<>(requested);
         for (EpisodeRef e : episodes)
             if (!schedule.released(e))
@@ -273,7 +273,7 @@ public class LibraryTracking {
         t.entry.follow(t.entry.getStatus(), now);
         if (!mayComplete || cycle.getStatus() == ConsumptionStatus.COMPLETED) return;
         boolean done = switch (t.item.getType()) {
-            case SERIES, ANIME -> EpisodeSchedule.of(t.item.getSeasons(), today()).finishedBy(totals.regularEpisodes());
+            case SERIES, ANIME -> EpisodeSchedule.of(t.item, today()).finishedBy(totals.regularEpisodes());
             case BOOK -> cycle.getTotalPages() != null && totals.lastPage() >= cycle.getTotalPages();
             case MOVIE -> totals.watched();
             case GAME -> false;

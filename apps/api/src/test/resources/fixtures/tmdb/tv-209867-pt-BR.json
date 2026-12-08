@@ -1,0 +1,72 @@
+{
+  "adult": false,
+  "backdrop_path": "/96RT2A47UdzWlUfvIERFyBsLhL2.jpg",
+  "episode_run_time": [],
+  "first_air_date": "2023-09-29",
+  "genres": [
+    {
+      "id": 16,
+      "name": "Animação"
+    },
+    {
+      "id": 10765,
+      "name": "Sci-Fi & Fantasy"
+    }
+  ],
+  "id": 209867,
+  "in_production": true,
+  "last_air_date": "2026-03-13",
+  "last_episode_to_air": {
+    "id": 5000008,
+    "name": "Episódio 8",
+    "air_date": "2026-03-13",
+    "episode_number": 8,
+    "runtime": 24,
+    "season_number": 2,
+    "show_id": 209867
+  },
+  "name": "Frieren e a Jornada para o Além",
+  "next_episode_to_air": {
+    "id": 5000009,
+    "name": "Episódio 9",
+    "air_date": "2026-03-27",
+    "episode_number": 9,
+    "runtime": null,
+    "season_number": 2,
+    "show_id": 209867
+  },
+  "number_of_episodes": 42,
+  "number_of_seasons": 2,
+  "original_language": "ja",
+  "original_name": "葬送のフリーレン",
+  "overview": "A maga elfa Frieren e seus companheiros derrotaram o Rei Demônio.",
+  "popularity": 120.1,
+  "poster_path": "/dqZENchTd7lp5zht7BdlqM7RBhD.jpg",
+  "seasons": [
+    {
+      "air_date": "2023-12-01",
+      "episode_count": 2,
+      "id": 1,
+      "name": "Especiais",
+      "season_number": 0
+    },
+    {
+      "air_date": "2023-09-29",
+      "episode_count": 28,
+      "id": 2,
+      "name": "Temporada 1",
+      "season_number": 1
+    },
+    {
+      "air_date": "2026-01-16",
+      "episode_count": 12,
+      "id": 3,
+      "name": "Temporada 2",
+      "season_number": 2
+    }
+  ],
+  "status": "Returning Series",
+  "type": "Scripted",
+  "vote_average": 8.8,
+  "vote_count": 620
+}

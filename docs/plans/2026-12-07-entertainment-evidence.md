@@ -132,3 +132,105 @@ schemas `Entertainment*` (925 linhas). O `schema.gen.ts` foi regerado.
   Fatia 2. A listagem tem só os filtros de tipo e estado e a ordem padrão
   (fixados, depois a última atividade); os demais filtros e ordenações da Minha
   lista entram com a tela.
+
+## #225 — Adapter TMDB: filmes e séries
+
+Branch `feat/entertainment-225-tmdb-adapter`, base
+`origin/Guga2111/entertainment-mvp-main` em `e3dc502`. O PR registra o head
+revisado.
+
+**Entregue.** O pacote `entertainment/adapter/tmdb` com o `TmdbCatalogProvider`
+(id `tmdb`, ids externos `movie:<id>` e `tv:<id>`): busca (`/search/multi`, ou
+`/search/movie` e `/search/tv` quando só um tipo é pedido), detalhe em `pt-BR`
+com título e sinopse vazios caindo para `en-US`, episódios por temporada,
+lançamentos do período (`/discover/movie` e `/discover/tv` por popularidade) e
+o `ImageSet` com pôster `w342`/`w780` e backdrop `w1280`, só de
+`image.tmdb.org`. O adapter só vira bean com `TMDB_API_READ_TOKEN`, enviado como
+Bearer, com timeout de conexão de 2 s, de leitura de 3 s e sem seguir
+redirecionamentos. Um `429` vira `CatalogSourceException`, e o resolver responde
+503. As propriedades `oriens.entertainment.providers.movie` e `series` apontam
+para `tmdb`, e o Compose repassa o token para a API.
+
+Os lançados de uma série vêm dos episódios datados dos especiais e das
+temporadas a partir da última exibida, numa só chamada com
+`append_to_response`. As temporadas anteriores já foram exibidas inteiras.
+
+Pelas notas do coordenador na tarefa:
+
+- **Em produção na fonte.** A migração `V23__entertainment_snapshot_renewal.sql`
+  acrescenta `media_item.in_production` (padrão `false`) e um índice em
+  `fetched_at`. O `EpisodeSchedule` considera o sinal: uma série em produção com
+  todos os lançados vistos não conclui e fica **Aguardando lançamento**.
+- **Renovação ao abrir.** `GET /entertainment/library/{id}` renova o snapshot
+  com mais de 7 dias antes de responder, fora de transação e sem o cache de
+  24 h. Se a fonte falha, o snapshot antigo continua legível, e o item espera
+  15 minutos antes de tentar de novo ao abrir.
+
+**Ajuste da revisão do PR #167.** Um episódio que estreia depois da busca
+deixou de ficar “não lançado” até a próxima renovação. No `EpisodeSchedule`,
+uma temporada cuja `nextEpisodeDate` já chegou (até hoje, na data do produto)
+conta esse episódio como lançado (`releasedCount + 1`, sem passar do total
+conhecido da temporada). Marcar, “marcar próximo”, Aguardando lançamento e a
+conclusão usam esse valor. Ao abrir, um snapshot com data vencida também é
+renovado, mesmo com menos de 7 dias, no máximo a cada 6 horas, porque a fonte
+pode ainda listar o mesmo episódio como o próximo. O backoff de 15 minutos e a
+renovação fora de transação continuam.
+
+O **job semanal** `entertainment-tmdb-renewal` (segunda às 04:30 em
+`America/Recife`, `@SchedulerLock`, `ScheduledJobMetrics`) renova até 2.000
+itens do TMDB com mais de 150 dias, um por vez e fora de transação. Uma rodada
+que deixa itens velhos porque a fonte falhou conta como falha na métrica.
+
+**Critérios de aceite.**
+
+| Critério | Prova |
+| --- | --- |
+| Trocar o adapter de filmes por um falso via propriedade não exige mudança fora de `adapter/tmdb` | `TmdbConfigurationTest.aFakeMovieAdapterReplacesTmdbByPropertyWhileSeriesStayOnTmdb` (com o bean TMDB presente, `movie=fake-movies` seleciona o falso e `series=tmdb` continua no TMDB) e `withoutATokenThereIsNoAdapterAndNoRenewal`. `TmdbSnapshotRenewalPostgresTest.moviesAndSeriesComeFromTmdbByDefault` prova a configuração padrão. Os DTOs do TMDB (`TmdbJson`) são package-private: nenhum tipo do TMDB compila fora do pacote |
+| Episódio sem data é tratado como não lançado, e episódio sem duração não soma horas | `TmdbCatalogProviderTest.anEpisodeWithoutDateIsNotReleasedAndOneWithoutRuntimeHasNoDuration` (sem `air_date` → `releasedBy` falso; `runtime` nulo ou 0 → duração nula) e `seriesDetailsReadTheCurrentSeasonsByEpisodeAndKeepTheProductionFlag` (T2 com 12 episódios, 8 lançados e o próximo em 27/03). `EpisodeScheduleTest.seasonFromEpisodesCountsReleasedUpToTheFirstUndatedOrFutureOne` |
+| O job renova só os itens com mais de 150 dias e roda em uma instância por vez | `EntertainmentLibraryPostgresTest.renewalRewritesOnlySnapshotsOlderThanTheCutoffAndKeepsThemWhenTheSourceFails` (151 dias renovado, 149 dias intacto; com a fonte fora, o snapshot fica e a falha é contada). `TmdbSnapshotRenewalPostgresTest.aRunningRenewalBlocksASecondCallerAndASecondInstance` (um só run, corte em agora − 150 dias, segunda instância sem o lock) e `aRunThatLeavesItemsStaleCountsAsAFailure` (métricas D104) |
+| O token nunca aparece em log | O token só entra no cabeçalho `Authorization` (`searchSendsTheBearerTokenOnlyInTheHeader…`). `rateLimitAndErrorsAreSourceFailuresWithoutTheToken` captura a saída com 429, 500, JSON inválido e falha de rede e confere que nem a saída nem a mensagem trazem o token. As mensagens de falha só nomeiam o status ou o tipo da falha |
+
+Também cobertos: `429` e erros como falha da fonte, `404` como item
+desconhecido, referência de outra fonte ou malformada sem chamada à fonte,
+termo com `&` codificado na query, caminho de imagem fora do padrão descartado,
+nota sem votos ausente, timeout de leitura de 3 s contra um servidor local que
+não responde (`aSourceThatDoesNotAnswerWithinTheReadTimeoutFails`) e, no banco,
+`aSeriesStillInProductionWithEveryReleasedEpisodeWatchedDoesNotCompleteAndAwaitsRelease`
+e `openingAnEntryRefreshesASnapshotOlderThanSevenDaysAndKeepsTheOldOneWhenTheSourceFails`
+(6 dias sem chamada; 8 dias renovado; fonte fora mantém o snapshot e não repete
+a chamada a cada abertura). Da revisão:
+`EpisodeScheduleTest.theEpisodeOfAPassedNextAirDateIsReleasedBeforeTheSnapshotIsRefreshed`
+e `aPassedNextAirDateNeverGoesPastTheSeasonsKnownEpisodes` e, no banco,
+`anEpisodeAiredAfterTheSnapshotIsMarkableAndAPassedAirDateRefreshesTheDetail`
+(ep. 9 de 18/03 marcado num snapshot com 8 lançados; sem chamada com menos de
+6 horas; renovado com 1 dia).
+
+**Validação local** (macOS, JDK 25, Docker com Testcontainers e PostgreSQL 17).
+
+| Comando | Resultado |
+| --- | --- |
+| `cd apps/api && ./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` | 385 testes, 0 falhas, 5 ignorados (pré-existentes); BUILD SUCCESS. Depois do ajuste da revisão: 388 testes, 0 falhas, 5 ignorados |
+| `scripts/postgres-tests.sh` (McpP2, McpP3 e McpP4) | 140 testes, 0 falhas, 9 ignorados (antes do ajuste, que não toca o MCP) |
+| `python3 -B scripts/check-docs-links.py` e testes do checker | 0 erros (209 arquivos); 8 testes ok, também depois do ajuste |
+
+O `docs/contracts/openapi.json` não mudou: nenhuma rota nem schema público foi
+alterado. Por isso o cliente não muda e não precisou de `npm run api:types`.
+
+**Lacunas.**
+
+- As respostas gravadas em `apps/api/src/test/resources/fixtures/tmdb` foram
+  montadas a partir dos formatos documentados do TMDB e reduzidas aos campos
+  usados. Não houve captura ao vivo, porque não havia token nesta máquina.
+  Confira uma busca e um detalhe reais quando o token estiver no ambiente.
+- O alerta do job segue a D104 só pela métrica: `oriens_scheduler_failures_total`
+  e `oriens_scheduler_last_success_seconds` com `job="entertainment-tmdb-renewal"`.
+  O alerta no Telegram ainda não existe (#172), e as regras ficam no stack de
+  observabilidade compartilhado, fora deste repositório.
+- Um item que o TMDB deixou de conhecer (404) continua com o snapshot antigo e
+  é contado como `missing` a cada rodada. Apagar ou esconder esses itens é uma
+  decisão de produto fora desta tarefa.
+- Entre as renovações, só o episódio da `nextEpisodeDate` vencida passa a
+  contar como lançado. Se mais de um episódio estrear antes da renovação (que
+  ocorre ao abrir o item, no máximo a cada 6 horas), os seguintes esperam por
+  ela.
+- Sem validação do cliente nem capturas: o contrato e as telas não mudaram.

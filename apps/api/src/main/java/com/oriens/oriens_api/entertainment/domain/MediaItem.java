@@ -36,6 +36,7 @@ public class MediaItem {
     private Integer pageCount;
     @Column(length = 20) private String isbn;
     @Column(length = 200) private String edition;
+    @Column(nullable = false) private boolean inProduction;
     @Column(nullable = false) private Instant fetchedAt;
     @Column(nullable = false) private Instant createdAt;
 
@@ -60,6 +61,7 @@ public class MediaItem {
         pageCount = item.pageCount();
         isbn = item.isbn();
         edition = item.edition();
+        inProduction = item.inProduction();
         this.fetchedAt = fetchedAt;
     }
 

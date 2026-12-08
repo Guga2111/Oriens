@@ -36,7 +36,7 @@ public final class CatalogSanitizer {
             text(item.description()), item.releaseDate(), item.releaseYear(), images(item.images()),
             labels(item.genres()), rating(item.externalRating()), nonNegative(item.runtimeMinutes()),
             seasons(item.seasons()), labels(item.platforms()), nonNegative(item.pageCount()),
-            clip(text(item.isbn()), 20), clip(text(item.edition()), 200));
+            clip(text(item.isbn()), 20), clip(text(item.edition()), 200), item.inProduction());
     }
 
     public static ImageSet images(ImageSet images) {

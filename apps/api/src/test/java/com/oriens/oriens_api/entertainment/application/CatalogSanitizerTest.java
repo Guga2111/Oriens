@@ -54,7 +54,7 @@ class CatalogSanitizerTest {
         CatalogItem raw = new CatalogItem(new ExternalRef("fake", "1"), MediaType.BOOK, "<b>Título</b>", null,
             "<p>Texto</p>", null, 2020, new ImageSet("https://books.google.com/c", "https://evil.example/c", "http://image.tmdb.org/b"),
             List.of("Fantasia", "<i>Fantasia</i>", " "), new BigDecimal("11"), -5, List.of(new SeasonInfo(-1, 1, 1, null)),
-            List.of(), -1, "9788535914849-extra-long", "x".repeat(300));
+            List.of(), -1, "9788535914849-extra-long", "x".repeat(300), false);
         CatalogItem clean = CatalogSanitizer.item(raw);
         assertThat(clean.title()).isEqualTo("Título");
         assertThat(clean.description()).isEqualTo("Texto");
