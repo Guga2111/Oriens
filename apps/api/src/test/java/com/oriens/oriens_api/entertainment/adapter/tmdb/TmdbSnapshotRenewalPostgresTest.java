@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.entertainment.adapter.tmdb;
 
+import com.oriens.oriens_api.entertainment.application.AnimeSliceSource;
 import com.oriens.oriens_api.entertainment.application.CatalogProviders;
 import com.oriens.oriens_api.entertainment.application.CatalogRenewal;
 import com.oriens.oriens_api.entertainment.domain.MediaType;
@@ -42,6 +43,8 @@ import static org.mockito.Mockito.when;
 @PostgresTest
 class TmdbSnapshotRenewalPostgresTest {
     @MockitoBean CatalogRenewal renewal;
+    /** The token also enables the anime-lists job: no download at startup. */
+    @MockitoBean AnimeSliceSource animeSlices;
     @MockitoBean FileStorageProjectService projectFiles;
     @MockitoBean FileStorageService profileFiles;
     @Autowired TmdbSnapshotRenewal job;

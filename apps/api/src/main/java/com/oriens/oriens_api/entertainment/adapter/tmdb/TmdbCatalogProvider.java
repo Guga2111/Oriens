@@ -2,6 +2,7 @@ package com.oriens.oriens_api.entertainment.adapter.tmdb;
 
 import com.oriens.oriens_api.configuration.ProductClockConfiguration;
 import com.oriens.oriens_api.entertainment.adapter.tmdb.TmdbJson.*;
+import com.oriens.oriens_api.entertainment.application.AnimeSlices;
 import com.oriens.oriens_api.entertainment.application.CatalogProvider;
 import com.oriens.oriens_api.entertainment.application.CatalogSourceException;
 import com.oriens.oriens_api.entertainment.domain.*;
@@ -26,6 +27,10 @@ import java.util.stream.Collectors;
  * the kind ({@code movie:550}, {@code tv:1399}). A series' released episodes come from the dated episodes of the
  * specials and of every season from the last aired one on; earlier seasons have aired whole. A 429, an error status
  * or a network failure is a {@link CatalogSourceException}, never retried here.
+ *
+ * <p>A series that anime-lists slices is ANIME: it appears as its Japanese seasons ({@code anime:<AniDB id>}), never
+ * as the series itself. Each slice is one season of its own whose episode N is TMDB episode offset + N of the sliced
+ * TMDB season. A series without slices stays SERIES with the TMDB seasons.
  */
 public class TmdbCatalogProvider implements CatalogProvider {
     public static final String ID = "tmdb";
@@ -34,7 +39,7 @@ public class TmdbCatalogProvider implements CatalogProvider {
     static final String EN = "en-US";
     /** TMDB appends at most 20 sub-requests to one call. */
     static final int APPEND_MAX = 20;
-    private static final Pattern REF = Pattern.compile("(movie|tv):([1-9][0-9]{0,9})");
+    private static final Pattern REF = Pattern.compile("(movie|tv|anime):([1-9][0-9]{0,9})");
     private static final Pattern IMAGE_PATH = Pattern.compile("/[A-Za-z0-9_-]{1,100}\\.(jpg|jpeg|png|webp)");
     private static final JsonMapper JSON = JsonMapper.builder()
         .propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
@@ -42,12 +47,17 @@ public class TmdbCatalogProvider implements CatalogProvider {
         .build();
 
     private final RestClient http;
+    private final AnimeSlices animeSlices;
     private final Clock clock;
 
-    TmdbCatalogProvider(RestClient http, Clock clock) {
+    TmdbCatalogProvider(RestClient http, AnimeSlices animeSlices, Clock clock) {
         this.http = http;
+        this.animeSlices = animeSlices;
         this.clock = clock;
     }
+
+    /** The TMDB season of one slice: its episodes renumbered from 1, and whether no later slice follows it. */
+    private record SlicedSeason(Tv tv, Season season, int episodeCount, List<EpisodeInfo> episodes, boolean last) {}
 
     @Override
     public String id() {
@@ -58,27 +68,48 @@ public class TmdbCatalogProvider implements CatalogProvider {
     public List<CatalogItem> search(String query, Set<MediaType> types) {
         boolean movies = types.contains(MediaType.MOVIE);
         boolean series = types.contains(MediaType.SERIES);
-        if (!movies && !series) return List.of();
-        String path = movies && series ? "/search/multi" : movies ? "/search/movie" : "/search/tv";
+        boolean anime = types.contains(MediaType.ANIME);
+        boolean tv = series || anime;
+        if (!movies && !tv) return List.of();
+        String path = movies && tv ? "/search/multi" : movies ? "/search/movie" : "/search/tv";
         Page page = get(path + "?query={query}&language={language}&include_adult=false&page=1",
             Map.of("query", query, "language", PT), Page.class).orElse(new Page(List.of()));
-        return results(page).stream()
-            .map(r -> summary(r, movies && series ? kind(r.mediaType()) : movies ? MediaType.MOVIE : MediaType.SERIES))
-            .filter(Objects::nonNull).toList();
+        List<Result> results = results(page);
+        Function<Result, MediaType> kind = r -> movies && tv ? kind(r.mediaType()) : movies ? MediaType.MOVIE : MediaType.SERIES;
+        Map<Integer, List<AnimeSeasonSlice>> sliced = tv ? animeSlices.forSeries(results.stream()
+            .filter(r -> kind.apply(r) == MediaType.SERIES).map(r -> tvId(r.id())).filter(Objects::nonNull).toList()) : Map.of();
+        List<CatalogItem> found = new ArrayList<>();
+        for (Result r : results) {
+            MediaType type = kind.apply(r);
+            List<AnimeSeasonSlice> slices = type == MediaType.SERIES ? sliced.get(tvId(r.id())) : null;
+            if (slices != null) {
+                if (anime) slices.stream().map(s -> animeSummary(r, s)).filter(Objects::nonNull).forEach(found::add);
+            } else if (type == MediaType.MOVIE || series) {
+                CatalogItem item = summary(r, type);
+                if (item != null) found.add(item);
+            }
+        }
+        return found;
     }
 
     @Override
     public Optional<CatalogItem> details(ExternalRef ref) {
         Matcher id = parse(ref);
         if (id == null) return Optional.empty();
-        long tmdbId = Long.parseLong(id.group(2));
-        return "movie".equals(id.group(1)) ? movie(ref, tmdbId) : tv(ref, tmdbId);
+        return switch (id.group(1)) {
+            case "movie" -> movie(ref, Long.parseLong(id.group(2)));
+            case "tv" -> tv(ref, Long.parseLong(id.group(2)));
+            default -> animeSlices.find(id.group(2)).flatMap(slice -> anime(ref, slice));
+        };
     }
 
     @Override
     public List<EpisodeInfo> episodes(ExternalRef ref, int season) {
         Matcher id = parse(ref);
-        if (id == null || !"tv".equals(id.group(1)) || season < 0) return List.of();
+        if (id == null || "movie".equals(id.group(1)) || season < 0) return List.of();
+        if ("anime".equals(id.group(1)))
+            return season != 1 ? List.of() : animeSlices.find(id.group(2)).flatMap(this::sliced)
+                .map(SlicedSeason::episodes).orElse(List.of());
         return get("/tv/{id}/season/{season}?language={language}",
             Map.of("id", id.group(2), "season", season, "language", PT), Season.class)
             .map(s -> episodes(season, s)).orElse(List.of());
@@ -123,6 +154,60 @@ public class TmdbCatalogProvider implements CatalogProvider {
             text(pt.overview(), en, Tv::overview), firstAired, year(firstAired), images(pt.posterPath(), pt.backdropPath()),
             genres(pt.genres()), rating(pt.voteAverage(), pt.voteCount()), episodeRuntime(pt), seasons(id, pt), List.of(),
             null, null, null, Boolean.TRUE.equals(pt.inProduction())));
+    }
+
+    /**
+     * One Japanese season: the series' texts and genres in pt-BR (en-US fallback), titled "<series> — Nª temporada",
+     * with the season's poster when it has one. It is in production only when it is the last slice of its TMDB season
+     * and TMDB's next episode falls in it.
+     */
+    private Optional<CatalogItem> anime(ExternalRef ref, AnimeSeasonSlice slice) {
+        Optional<SlicedSeason> found = sliced(slice);
+        if (found.isEmpty()) return Optional.empty();
+        SlicedSeason cut = found.get();
+        Tv pt = cut.tv();
+        Tv en = blank(pt.name()) || blank(pt.overview())
+            ? get("/tv/{id}?language={language}", Map.of("id", slice.tmdbTvId(), "language", EN), Tv.class).orElse(null) : null;
+        String series = text(pt.name(), en, Tv::name);
+        LocalDate first = cut.episodes().stream().filter(e -> e.number() == 1).map(EpisodeInfo::airDate).filter(Objects::nonNull)
+            .findFirst().orElse(null);
+        OptionalDouble runtime = cut.episodes().stream().map(EpisodeInfo::runtimeMinutes).filter(Objects::nonNull)
+            .mapToInt(Integer::intValue).average();
+        String poster = cut.season().posterPath() != null && IMAGE_PATH.matcher(cut.season().posterPath()).matches()
+            ? cut.season().posterPath() : pt.posterPath();
+        Episode next = pt.nextEpisodeToAir();
+        boolean airing = cut.last() && Boolean.TRUE.equals(pt.inProduction()) && next != null
+            && Objects.equals(next.seasonNumber(), slice.tmdbSeason()) && next.episodeNumber() != null
+            && next.episodeNumber() > slice.episodeOffset();
+        LocalDate today = LocalDate.now(clock.withZone(ProductClockConfiguration.ZONE));
+        return Optional.of(new CatalogItem(ref, MediaType.ANIME, series == null ? null : slice.title(series),
+            pt.originalName(), text(pt.overview(), en, Tv::overview), first, year(first), images(poster, pt.backdropPath()),
+            genres(pt.genres()), rating(pt.voteAverage(), pt.voteCount()),
+            runtime.isPresent() ? (Integer) (int) Math.round(runtime.getAsDouble()) : episodeRuntime(pt),
+            List.of(SeasonInfo.of(1, cut.episodeCount(), cut.episodes(), today)), List.of(), null, null, null, airing));
+    }
+
+    /** The series and its sliced TMDB season in one call; empty when TMDB no longer knows either. */
+    private Optional<SlicedSeason> sliced(AnimeSeasonSlice slice) {
+        int number = slice.tmdbSeason();
+        JsonNode body = get("/tv/{id}?language={language}&append_to_response={append}",
+            Map.of("id", slice.tmdbTvId(), "language", PT, "append", "season/" + number), JsonNode.class).orElse(null);
+        JsonNode node = body == null ? null : body.get("season/" + number);
+        if (node == null || !node.isObject()) return Optional.empty();
+        Tv tv = read(body, Tv.class);
+        Season season = read(node, Season.class);
+        List<EpisodeInfo> episodes = episodes(number, season);
+        int announced = tv.seasons() == null ? 0 : tv.seasons().stream()
+            .filter(s -> s != null && Objects.equals(s.seasonNumber(), number) && s.episodeCount() != null)
+            .mapToInt(SeasonSummary::episodeCount).max().orElse(0);
+        int seasonEpisodes = Math.max(announced, episodes.stream().mapToInt(EpisodeInfo::number).max().orElse(0));
+        List<AnimeSeasonSlice> series = animeSlices.forSeries(List.of(slice.tmdbTvId())).getOrDefault(slice.tmdbTvId(), List.of(slice));
+        int count = slice.episodeCount(series, seasonEpisodes);
+        List<EpisodeInfo> own = episodes.stream()
+            .filter(e -> e.number() > slice.episodeOffset() && e.number() <= slice.episodeOffset() + count)
+            .map(e -> new EpisodeInfo(1, e.number() - slice.episodeOffset(), e.title(), e.airDate(), e.runtimeMinutes()))
+            .toList();
+        return Optional.of(new SlicedSeason(tv, season, count, own, slice.episodeOffset() + count >= seasonEpisodes));
     }
 
     /**
@@ -201,6 +286,22 @@ public class TmdbCatalogProvider implements CatalogProvider {
             movie ? r.originalTitle() : r.originalName(), r.overview(), released, year(released),
             images(r.posterPath(), r.backdropPath()), List.of(), rating(r.voteAverage(), r.voteCount()), null, List.of(),
             List.of(), null, null, null, false);
+    }
+
+    /** A sliced series' search result as one of its Japanese seasons; dates come only with the details. */
+    private static CatalogItem animeSummary(Result r, AnimeSeasonSlice slice) {
+        if (blank(r.name())) return null;
+        return new CatalogItem(animeRef(slice), MediaType.ANIME, slice.title(r.name()), r.originalName(), r.overview(),
+            null, null, images(r.posterPath(), r.backdropPath()), List.of(), rating(r.voteAverage(), r.voteCount()),
+            null, List.of(), List.of(), null, null, null, false);
+    }
+
+    private static ExternalRef animeRef(AnimeSeasonSlice slice) {
+        return new ExternalRef(ID, "anime:" + slice.sourceKey());
+    }
+
+    private static Integer tvId(Long id) {
+        return id == null || id <= 0 || id > Integer.MAX_VALUE ? null : id.intValue();
     }
 
     private static MediaType kind(String mediaType) {

@@ -234,3 +234,136 @@ alterado. Por isso o cliente não muda e não precisou de `npm run api:types`.
   ocorre ao abrir o item, no máximo a cada 6 horas), os seguintes esperam por
   ela.
 - Sem validação do cliente nem capturas: o contrato e as telas não mudaram.
+
+## #226 — Animes: anime-lists e temporadas japonesas sobre o TMDB
+
+Branch `feat/entertainment-226-anime-slices`, base
+`origin/Guga2111/entertainment-mvp-main` em `c42d9b8`. O PR registra o head
+revisado.
+
+**Entregue.** O pacote `entertainment/adapter/animelists` com o
+`AnimeListsSliceSource`, que implementa a porta `AnimeSliceSource`: baixa o
+`anime-list-mini.json` da URL fixa do anime-lists com GET condicional
+(`If-None-Match`), sem credencial, e devolve a lista com o `ETag` dela. Um `304`
+significa lista inalterada. Uma lista ilegível, maior que 16 MiB ou sem nenhum
+recorte falha inteira, e uma entrada malformada é ignorada. A porta passou a
+receber a versão conhecida e a devolver `Download(version, slices)`, ou vazio
+quando nada mudou.
+
+O **job** `entertainment-anime-lists` (terça às 05:00 em `America/Recife`,
+`@SchedulerLock`, `ScheduledJobMetrics`) troca o conteúdo de
+`anime_season_slice` numa só transação (`AnimeSlices.replace`): quem lê vê a
+última versão boa ou a nova, nunca uma mistura. Se o download ou a gravação
+falham, a versão anterior continua, e a falha conta na métrica. Na subida, um
+ouvinte de `ApplicationReadyEvent` carrega a lista em segundo plano só se a
+tabela estiver vazia, com o mesmo lock (`syncIfEmpty`), sem atrasar a prontidão
+da API. O source e o job só existem com `TMDB_API_READ_TOKEN`, porque os
+recortes cortam séries do TMDB.
+
+O `TmdbCatalogProvider` atende o tipo `ANIME`
+(`oriens.entertainment.providers.anime=tmdb`), com ids externos
+`anime:<AniDB id>`:
+
+- **Busca.** As séries do resultado são classificadas numa só consulta
+  (`AnimeSlices.forSeries`). Uma série com recorte aparece só como as suas
+  temporadas japonesas (`ANIME`), na ordem temporada → offset, e nunca como a
+  série. Uma série sem recorte continua `SERIES`. Um filme de anime continua
+  `MOVIE`.
+- **Detalhe e episódios.** Uma chamada traz a série e a temporada recortada
+  (`append_to_response=season/N`). O tamanho é o offset do próximo recorte da
+  mesma temporada menos o offset, ou o total da temporada menos o offset. O
+  episódio N do item é o episódio offset + N no TMDB, com data e duração reais.
+  O item tem uma temporada só (1). O título é “<série pt-BR> — Nª temporada”, e
+  a capa é o pôster da temporada, ou o da série se a temporada não tiver. O
+  item só fica “em produção” quando é o último recorte da temporada e o próximo
+  episódio do TMDB cai nele.
+
+**Decisões registradas** (aprovadas pelo coordenador em 08/12/2026):
+
+- A chave estável do recorte é o `anidb_id`, presente e único em todas as
+  entradas. Das 7.152 entradas com `themoviedb_id.tv`, 153 não têm `mal_id`.
+- Só entradas com `season.tmdb` ≥ 1 viram recorte. A temporada 0 reúne
+  especiais, OVAs e filmes, e uma entrada sem temporada (One Piece) deixa a
+  série como `SERIES` com as temporadas do TMDB. No arquivo de 08/12/2026 isso
+  dá 5.480 entradas, das quais 36 repetem (série, temporada, offset) de outra.
+  A primeira do arquivo fica.
+- Sem `season.tvdb`, o título usa a temporada do TMDB.
+- O `ETag` fica em memória e se perde num restart. A primeira rodada depois
+  dele baixa a lista inteira e a regrava, o que mantém a tabela correta.
+- O timeout de leitura do download é de 30 s, e o de conexão, de 2 s. O cliente
+  JDK do Spring mede o corpo inteiro no timeout de leitura, e 3 s não bastam
+  para os 6 MB do arquivo. As chamadas ao TMDB continuam com 3 s.
+
+**Crédito para o rodapé (T7, #229).** “Recorte de temporadas de anime:
+[anime-lists](https://github.com/Fribb/anime-lists), de Fribb.”
+
+**Critérios de aceite.**
+
+| Critério | Prova |
+| --- | --- |
+| Frieren: a T1 (MAL 52991) tem os episódios 1–28, e a T2 (MAL 59978) tem 1–10, mapeados para TMDB T1E29–E38 | `TmdbAnimeSlicesTest.frierenFirstSeasonHasEpisodes1To28OfTmdbSeason1` (`SeasonInfo(1, 28, 28)`) e `frierenSecondSeasonHasEpisodes1To10MappedToTmdbSeason1Episodes29To38` (38 − 28 = 10; o ep. 1 é o TMDB E29 de 16/01/2026, e o 10 é o E38 de 20/03/2026). `AnimeSeasonSliceTest.aSliceRunsToTheNextOffsetOfItsSeasonAndTheLastOneToTheSeasonEnd`. `AnimeListsSliceSourceTest` lê as duas entradas reais (AniDB 17617 e 18886) do arquivo gravado |
+| Jujutsu Kaisen T2 (MAL 51009) corresponde à série 95479 do TMDB, T2 | `AnimeListsSliceSourceTest.theRecordedListKeepsOnlyEntriesWithATmdbSeriesSeasonAndTheFirstOfEachPlace` (`AnimeSeasonSlice("17196", 95479, 2, 0, 2)`), `AnimeListsSyncPostgresTest.aRunWritesTheRecordedSlicesAndTheNextRunSendsTheirETagAndKeepsThemWhenUnchanged` (gravado no banco) e `TmdbAnimeSlicesTest.jujutsuKaisenSecondSeasonIsTmdbSeries95479Season2` (episódios 1–23 da T2) |
+| One Piece sem recorte usa as temporadas do TMDB | A entrada real (MAL 21, sem `season`) não vira recorte (`AnimeListsSliceSourceTest`, `forSeries` sem a série 37854 no banco), e a busca devolve `tv:37854` como `SERIES` (`aSlicedSeriesIsSearchedAsItsJapaneseSeasonsAndOnePieceWithoutSlicesStaysASeries`). O detalhe de `tv:` não mudou |
+| Na busca, a série do TMDB que tem recorte aparece como as suas temporadas japonesas, sem duplicar | `aSlicedSeriesIsSearchedAsItsJapaneseSeasonsAndOnePieceWithoutSlicesStaysASeries`: Frieren e Jujutsu aparecem como `anime:*`, nunca como `tv:209867` ou `tv:95479`, com uma consulta de recortes por busca. `anAnimeMovieStaysAMovieInTheMultiSearch` |
+| Testes com um arquivo gravado, sem rede | `fixtures/anime-lists/anime-list-mini.json` tem 13 entradas reais do arquivo de 08/12/2026: Frieren, Jujutsu, One Piece, D.C. (duplicatas), Cardcaptor Sakura (sem `season.tvdb`), um especial, um filme e uma entrada sem TMDB. As respostas do TMDB estão em `fixtures/tmdb/anime-*` e `search-*-anime.json`. Os testes usam `MockRestServiceServer` ou um source simulado |
+
+Também cobertos:
+
+- O job grava, manda o `ETag` na rodada seguinte e não reescreve a lista
+  inalterada.
+- Uma falha da fonte, ou uma gravação que viola a chave única, mantém a última
+  lista boa, conta a falha (`aFailingRunKeepsTheLastGoodListAndCountsAFailure`)
+  e preserva o `ETag` dessa lista.
+- A carga da subida só roda com a tabela vazia
+  (`theStartupLoadOnlyRunsOnAnEmptyTable`).
+- **ShedLock:** `aRunningSyncBlocksASecondCallerAndASecondInstance`. Com o
+  semanal rodando, o `syncIfEmpty` concorrente volta sem executar, e um
+  segundo `JdbcTemplateLockProvider` no mesmo banco não pega o lock.
+- Um recorte que o TMDB ainda não lista, ou que sumiu do anime-lists, não chega
+  à fonte. Uma temporada no ar espera o próximo episódio
+  (`theAiringLastSliceOfASeasonAwaitsItsNextEpisode`: Jujutsu T3, 59 − 47 = 12,
+  11 lançados, próximo em 26/03).
+- Sem o token, não existe nem o source nem o job
+  (`AnimeListsConfigurationTest`).
+
+**Validação local** (macOS, JDK 25, Docker com Testcontainers e PostgreSQL 17).
+
+| Comando | Resultado |
+| --- | --- |
+| `cd apps/api && ./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` | 409 testes, 0 falhas, 5 ignorados (pré-existentes); BUILD SUCCESS. Inclui as classes PostgreSQL novas e afetadas (`AnimeListsSyncPostgresTest`, `TmdbSnapshotRenewalPostgresTest`, `EntertainmentCatalogPostgresTest`, `EntertainmentLibraryPostgresTest`, `SchedulerLockPostgresTest`, `OpenInViewPostgresTest`) |
+| `scripts/postgres-tests.sh` (McpP2, McpP3 e McpP4) | 140 testes, 0 falhas, 9 ignorados (pré-existentes) |
+| `python3 -B scripts/check-docs-links.py` e testes do checker | 0 erros (209 arquivos); 8 testes ok |
+
+O `docs/contracts/openapi.json` não mudou: as rotas e os schemas são os mesmos,
+e `ANIME` já existia em `MediaType`. Por isso o cliente não muda e não precisou
+de `npm run api:types`.
+
+**Lacunas.**
+
+- **Marca `anime` em filmes.** É uma decisão pendente do dono, porque exige a
+  tabela de filmes do anime-lists e a marca no `media_item`. Os filmes de anime
+  continuam `MOVIE`, sem marca. Nenhum filtro do MVP depende dela.
+- **Lançamentos (#149).** O `/discover/tv` ainda devolve uma série recortada
+  como `SERIES`. A visão Em alta de animes e o próximo episódio por recorte
+  ficam com a #149.
+- **Busca.** Os itens recortados da busca não trazem data nem ano, que só vêm
+  com o detalhe. Trazer exigiria uma chamada por série no resultado.
+- **Recortes ambíguos.** Recortes de partes de uma mesma temporada japonesa
+  (mesmo `season.tvdb`) ficam com o mesmo título. As temporadas do TMDB de uma
+  série recortada que nenhum recorte cobre não aparecem. Os dois casos
+  dependem da qualidade do anime-lists, um risco aceito na spec. Por exemplo,
+  o Jujutsu Kaisen T1 tem 47 episódios pela regra, porque o anime-lists põe a
+  T3 no offset 47 da temporada 1 do TMDB.
+- **Detalhe de `tv:`.** Uma referência `tv:<id>` de série recortada, resolvida
+  diretamente, continua `SERIES`. A busca nunca a oferece.
+- **Alerta.** O alerta do job segue a D104 só pela métrica
+  (`oriens_scheduler_failures_total` e
+  `oriens_scheduler_last_success_seconds` com
+  `job="entertainment-anime-lists"`). O alerta no Telegram (#172) e as regras
+  ficam no stack de observabilidade compartilhado, fora deste repositório,
+  como na #225.
+- **Fixtures.** As respostas do TMDB em `fixtures/tmdb/anime-*` foram montadas
+  com os formatos documentados e as contagens da spec, sem token nesta
+  máquina. O excerto do anime-lists é real (baixado em 08/12/2026, `ETag`
+  `76b086bd…`).
+- Sem validação do cliente nem capturas: o contrato e as telas não mudaram.

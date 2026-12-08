@@ -1,6 +1,7 @@
 package com.oriens.oriens_api.entertainment.adapter.tmdb;
 
 import com.oriens.oriens_api.controller.scheduler.ScheduledJobMetrics;
+import com.oriens.oriens_api.entertainment.application.AnimeSlices;
 import com.oriens.oriens_api.entertainment.application.CatalogRenewal;
 import org.springframework.context.annotation.*;
 import org.springframework.core.env.Environment;
@@ -29,8 +30,8 @@ class TmdbConfiguration {
     static final Duration READ_TIMEOUT = Duration.ofSeconds(3);
 
     @Bean
-    TmdbCatalogProvider tmdbCatalogProvider(Environment environment, Clock clock) {
-        return new TmdbCatalogProvider(client(environment.getRequiredProperty(TOKEN)).build(), clock);
+    TmdbCatalogProvider tmdbCatalogProvider(Environment environment, AnimeSlices animeSlices, Clock clock) {
+        return new TmdbCatalogProvider(client(environment.getRequiredProperty(TOKEN)).build(), animeSlices, clock);
     }
 
     @Bean

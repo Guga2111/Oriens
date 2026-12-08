@@ -1,0 +1,305 @@
+[
+ {
+  "type": "SPECIAL",
+  "anidb_id": 6,
+  "anilist_id": 1124,
+  "animecountdown_id": 40816,
+  "animenewsnetwork_id": 787,
+  "anime-planet_id": "crest-of-the-stars-birth",
+  "anisearch_id": 3304,
+  "imdb_id": [
+   "tt0286390"
+  ],
+  "kitsu_id": 1008,
+  "livechart_id": 6910,
+  "mal_id": 1124,
+  "simkl_id": 40816,
+  "themoviedb_id": {
+   "tv": 26209
+  },
+  "tvdb_id": 72025,
+  "season": {
+   "tvdb": 0,
+   "tmdb": 0
+  }
+ },
+ {
+  "type": "MOVIE",
+  "anidb_id": 7,
+  "anilist_id": 164,
+  "animecountdown_id": 36228,
+  "animenewsnetwork_id": 197,
+  "anime-planet_id": "princess-mononoke",
+  "anisearch_id": 3320,
+  "imdb_id": [
+   "tt0119698"
+  ],
+  "kitsu_id": 142,
+  "livechart_id": 3081,
+  "mal_id": 164,
+  "simkl_id": 36228,
+  "themoviedb_id": {
+   "movie": [
+    128
+   ]
+  }
+ },
+ {
+  "type": "TV",
+  "anidb_id": 54,
+  "anilist_id": 403,
+  "animecountdown_id": 36516,
+  "animenewsnetwork_id": 505,
+  "anime-planet_id": "hanaukyo-maid-team",
+  "anisearch_id": 2252,
+  "kitsu_id": 370,
+  "livechart_id": 4742,
+  "mal_id": 403,
+  "simkl_id": 36516,
+  "tvdb_id": 80654,
+  "season": {
+   "tvdb": 1
+  }
+ },
+ {
+  "type": "TV",
+  "anidb_id": 69,
+  "anilist_id": 21,
+  "animecountdown_id": 38636,
+  "animenewsnetwork_id": 836,
+  "anime-planet_id": "one-piece",
+  "anisearch_id": 2227,
+  "imdb_id": [
+   "tt0388629"
+  ],
+  "kitsu_id": 12,
+  "livechart_id": 321,
+  "mal_id": 21,
+  "simkl_id": 38636,
+  "themoviedb_id": {
+   "tv": 37854
+  },
+  "tvdb_id": 81797
+ },
+ {
+  "type": "TV",
+  "anidb_id": 102,
+  "anilist_id": 232,
+  "animecountdown_id": 40753,
+  "animenewsnetwork_id": 126,
+  "anime-planet_id": "cardcaptor-sakura",
+  "anisearch_id": 1913,
+  "imdb_id": [
+   "tt0221735"
+  ],
+  "kitsu_id": 207,
+  "livechart_id": 3665,
+  "mal_id": 232,
+  "simkl_id": 40753,
+  "themoviedb_id": {
+   "tv": 35790
+  },
+  "tvdb_id": 70668,
+  "season": {
+   "tmdb": 1
+  }
+ },
+ {
+  "type": "TV",
+  "anidb_id": 837,
+  "anilist_id": 62,
+  "animecountdown_id": 41508,
+  "animenewsnetwork_id": 2670,
+  "anime-planet_id": "da-capo",
+  "anisearch_id": 3482,
+  "imdb_id": [
+   "tt0486952"
+  ],
+  "kitsu_id": 43,
+  "livechart_id": 4192,
+  "mal_id": 62,
+  "simkl_id": 41508,
+  "themoviedb_id": {
+   "tv": 26444
+  },
+  "tvdb_id": 84187,
+  "season": {
+   "tvdb": 1,
+   "tmdb": 1
+  }
+ },
+ {
+  "type": "TV",
+  "anidb_id": 5419,
+  "anilist_id": 2595,
+  "animecountdown_id": 39225,
+  "animenewsnetwork_id": 8092,
+  "anime-planet_id": "da-capo-ii",
+  "anisearch_id": 4453,
+  "imdb_id": [
+   "tt0486952"
+  ],
+  "kitsu_id": 2359,
+  "livechart_id": 4907,
+  "mal_id": 2595,
+  "simkl_id": 39225,
+  "themoviedb_id": {
+   "tv": 26444
+  },
+  "tvdb_id": 84187,
+  "season": {
+   "tvdb": 1,
+   "tmdb": 1
+  }
+ },
+ {
+  "type": "TV",
+  "anidb_id": 9307,
+  "anilist_id": 14827,
+  "animecountdown_id": 38485,
+  "animenewsnetwork_id": 14921,
+  "anime-planet_id": "da-capo-iii",
+  "anisearch_id": 7937,
+  "imdb_id": [
+   "tt0486952"
+  ],
+  "kitsu_id": 7172,
+  "livechart_id": 880,
+  "mal_id": 14827,
+  "simkl_id": 38485,
+  "themoviedb_id": {
+   "tv": 26444
+  },
+  "tvdb_id": 84187,
+  "season": {
+   "tvdb": 1,
+   "tmdb": 1
+  }
+ },
+ {
+  "type": "TV",
+  "anidb_id": 15275,
+  "anilist_id": 113415,
+  "animecountdown_id": 1211265,
+  "animenewsnetwork_id": 22944,
+  "anime-planet_id": "jujutsu-kaisen",
+  "anisearch_id": 14790,
+  "imdb_id": [
+   "tt12343534"
+  ],
+  "kitsu_id": 42765,
+  "livechart_id": 9680,
+  "mal_id": 40748,
+  "simkl_id": 1211265,
+  "themoviedb_id": {
+   "tv": 95479
+  },
+  "tvdb_id": 377543,
+  "season": {
+   "tvdb": 1,
+   "tmdb": 1
+  }
+ },
+ {
+  "type": "TV",
+  "anidb_id": 17196,
+  "anilist_id": 145064,
+  "animecountdown_id": 1847578,
+  "animenewsnetwork_id": 25346,
+  "anime-planet_id": "jujutsu-kaisen-season-2",
+  "anisearch_id": 17085,
+  "imdb_id": [
+   "tt12343534"
+  ],
+  "kitsu_id": 45857,
+  "livechart_id": 11083,
+  "mal_id": 51009,
+  "simkl_id": 1847578,
+  "themoviedb_id": {
+   "tv": 95479
+  },
+  "tvdb_id": 377543,
+  "season": {
+   "tvdb": 2,
+   "tmdb": 2
+  }
+ },
+ {
+  "type": "TV",
+  "anidb_id": 17617,
+  "anilist_id": 154587,
+  "animecountdown_id": 1990194,
+  "animenewsnetwork_id": 26334,
+  "anime-planet_id": "frieren-beyond-journeys-end",
+  "anisearch_id": 17669,
+  "imdb_id": [
+   "tt22248376"
+  ],
+  "kitsu_id": 46474,
+  "livechart_id": 11376,
+  "mal_id": 52991,
+  "simkl_id": 1990194,
+  "themoviedb_id": {
+   "tv": 209867
+  },
+  "tvdb_id": 424536,
+  "season": {
+   "tvdb": 1,
+   "tmdb": 1
+  }
+ },
+ {
+  "type": "TV",
+  "anidb_id": 18363,
+  "anilist_id": 172463,
+  "animecountdown_id": 2333706,
+  "animenewsnetwork_id": 31174,
+  "anime-planet_id": "jujutsu-kaisen-the-culling-game",
+  "anisearch_id": 18987,
+  "imdb_id": [
+   "tt12343534"
+  ],
+  "kitsu_id": 48363,
+  "livechart_id": 12482,
+  "mal_id": 57658,
+  "simkl_id": 2333706,
+  "themoviedb_id": {
+   "tv": 95479
+  },
+  "tvdb_id": 377543,
+  "season": {
+   "tvdb": 3,
+   "tmdb": 1
+  },
+  "episode_offset": {
+   "tmdb": 47
+  }
+ },
+ {
+  "type": "TV",
+  "anidb_id": 18886,
+  "anilist_id": 182255,
+  "animecountdown_id": 2595284,
+  "animenewsnetwork_id": 33628,
+  "anime-planet_id": "frieren-beyond-journeys-end-season-2",
+  "anisearch_id": 19635,
+  "imdb_id": [
+   "tt22248376"
+  ],
+  "kitsu_id": 49240,
+  "livechart_id": 12860,
+  "mal_id": 59978,
+  "simkl_id": 2595284,
+  "themoviedb_id": {
+   "tv": 209867
+  },
+  "tvdb_id": 424536,
+  "season": {
+   "tvdb": 2,
+   "tmdb": 1
+  },
+  "episode_offset": {
+   "tmdb": 28
+  }
+ }
+]

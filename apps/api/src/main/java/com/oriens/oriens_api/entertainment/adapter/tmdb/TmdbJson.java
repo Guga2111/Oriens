@@ -26,7 +26,7 @@ final class TmdbJson {
 
     record SeasonSummary(Integer seasonNumber, Integer episodeCount) {}
 
-    record Season(Integer seasonNumber, List<Episode> episodes) {}
+    record Season(Integer seasonNumber, String posterPath, List<Episode> episodes) {}
 
     record Episode(Integer seasonNumber, Integer episodeNumber, String name, String airDate, Integer runtime) {}
 }

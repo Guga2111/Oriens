@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.entertainment.adapter.tmdb;
 
+import com.oriens.oriens_api.entertainment.application.AnimeSlices;
 import com.oriens.oriens_api.entertainment.application.CatalogSourceException;
 import com.oriens.oriens_api.entertainment.domain.*;
 import com.sun.net.httpserver.HttpServer;
@@ -25,6 +26,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
@@ -44,7 +46,7 @@ class TmdbCatalogProviderTest {
     void setup() {
         RestClient.Builder builder = TmdbConfiguration.client(TOKEN);
         server = MockRestServiceServer.bindTo(builder).build();
-        tmdb = new TmdbCatalogProvider(builder.build(), TODAY);
+        tmdb = new TmdbCatalogProvider(builder.build(), mock(AnimeSlices.class), TODAY);
     }
 
     @Test
@@ -212,7 +214,7 @@ class TmdbCatalogProviderTest {
         stalled.start();
         try {
             TmdbCatalogProvider slow = new TmdbCatalogProvider(TmdbConfiguration.client(TOKEN)
-                .baseUrl("http://127.0.0.1:" + stalled.getAddress().getPort() + "/3").build(), TODAY);
+                .baseUrl("http://127.0.0.1:" + stalled.getAddress().getPort() + "/3").build(), mock(AnimeSlices.class), TODAY);
             long started = System.nanoTime();
 
             assertThatThrownBy(() -> slow.details(new ExternalRef("tmdb", "movie:550"))).isInstanceOf(CatalogSourceException.class);

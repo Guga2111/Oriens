@@ -2,6 +2,7 @@ package com.oriens.oriens_api.entertainment.adapter.tmdb;
 
 import com.oriens.oriens_api.controller.scheduler.ScheduledJobMetrics;
 import com.oriens.oriens_api.entertainment.FakeCatalogProvider;
+import com.oriens.oriens_api.entertainment.application.AnimeSlices;
 import com.oriens.oriens_api.entertainment.application.CatalogProvider;
 import com.oriens.oriens_api.entertainment.application.CatalogProviders;
 import com.oriens.oriens_api.entertainment.application.CatalogRenewal;
@@ -24,6 +25,7 @@ class TmdbConfigurationTest {
         .withUserConfiguration(TmdbConfiguration.class)
         .withBean(Clock.class, Clock::systemUTC)
         .withBean(CatalogRenewal.class, () -> mock(CatalogRenewal.class))
+        .withBean(AnimeSlices.class, () -> mock(AnimeSlices.class))
         .withBean(ScheduledJobMetrics.class, () -> new ScheduledJobMetrics(new SimpleMeterRegistry(), Clock.systemUTC()));
 
     @Test
