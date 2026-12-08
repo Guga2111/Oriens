@@ -71,11 +71,12 @@ export function NotesCard({ entry }: { entry: LibraryEntry }) {
   async function flush(text = draft) {
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = null;
-    if (text === sent.current) { if (state === 'dirty') setState(savedAt ? 'saved' : 'idle'); return; }
+    if ((text.trim() ? text : '') === sent.current) { if (state === 'dirty') setState(savedAt ? 'saved' : 'idle'); return; }
     setState('saving');
     const result = await save(entry, text);
     if (result.ok) {
-      sent.current = text;
+      // Blank notes are stored as none: compare with what the API keeps, so the draft is not replaced.
+      sent.current = text.trim() ? text : '';
       setSavedAt(new Date());
       setState('saved');
     } else setState('error');

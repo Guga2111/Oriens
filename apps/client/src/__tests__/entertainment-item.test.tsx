@@ -18,6 +18,7 @@ vi.mock('@/services/api', () => ({ default: { get: vi.fn(), patch: vi.fn(), post
 const get = vi.mocked(api.get);
 const post = vi.mocked(api.post);
 const del = vi.mocked(api.delete);
+const patch = vi.mocked(api.patch);
 
 const RECORD = {
   createdAt: '2026-12-01T12:00:00Z', endPage: null, episode: null, fromStatus: null, minutes: null, platform: null,
@@ -168,6 +169,24 @@ describe('página do item', () => {
     const list = within(screen.getByRole('list', { name: 'Episódios de Temporada 1' }));
     expect(list.getAllByRole('checkbox')).toHaveLength(10);
     expect(list.getByRole('checkbox', { name: 'Episódio 4' })).toBeChecked();
+  });
+
+  it('as anotações se salvam ao sair do campo, com a versão do ciclo, e dizem quando salvaram', async () => {
+    const user = userEvent.setup();
+    patch.mockImplementation(async () => {
+      // Like the API: the saved notes come back in the write and in the next read of the item.
+      const entry = { ...ENTRY, cycle: { ...ENTRY.cycle!, notes: 'Rever o ep. 3', version: 1 } };
+      detail = { ...detail, entry };
+      return { data: entry };
+    });
+    renderItem();
+    const notes = await screen.findByRole('textbox', { name: 'Anotações sobre Frieren' });
+    await user.type(notes, 'Rever o ep. 3');
+    expect(screen.getByText('Alterações não salvas')).toBeInTheDocument();
+    await user.tab();
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/entertainment/library/2/cycles/502', { notes: 'Rever o ep. 3' }, { headers: { 'If-Match': '"0"' } }));
+    expect(await screen.findByText(/Salvo às \d\d:\d\d/)).toBeInTheDocument();
+    expect(notes).toHaveValue('Rever o ep. 3');
   });
 
   it('item de outra conta ou removido responde como não encontrado', async () => {

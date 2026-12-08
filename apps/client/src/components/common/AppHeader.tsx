@@ -96,8 +96,8 @@ function ProjectBreadcrumb({ id }: { id: number }) {
 
 /** The item page of a library entry: Minha lista / title, named from the page's own query. */
 function EntryBreadcrumb({ id }: { id: number }) {
-  const { data, isPending, isError } = useLibraryEntry(id);
-  const title = data?.media.title ?? (isPending && !isError ? "Carregando item…" : "Item");
+  const { data, isLoading } = useLibraryEntry(id);
+  const title = data?.media.title ?? (isLoading ? "Carregando item…" : "Item");
   return (
     <>
       <BreadcrumbItem className="shrink-0 max-sm:hidden">
