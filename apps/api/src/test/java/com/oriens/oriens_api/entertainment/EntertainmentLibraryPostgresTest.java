@@ -310,6 +310,54 @@ class EntertainmentLibraryPostgresTest {
             .isEqualTo(second.path("id").asLong());
     }
 
+    /** Task #229: Minha lista filters and orders in Postgres over the owner's library, pinned entries always first. */
+    @Test
+    void myListFiltersAndOrdersInPostgresWithPinnedEntriesFirst() throws Exception {
+        JsonNode alfa = add(MediaType.MOVIE, i -> titled(i, "Alfa 100%_"));
+        JsonNode watched = ok(post(path(alfa.path("id").asLong(), "/watch")), "{}", owner);
+        ok(patch(path(alfa.path("id").asLong(), "/cycles/" + watched.path("cycle").path("id").asLong()))
+            .header("If-Match", etag(watched.path("cycle").path("version").asLong())), "{\"rating\":9}", owner);
+        JsonNode beta = add(MediaType.SERIES, i -> titled(seasons(i, new SeasonInfo(1, 4, 4, null)), "Beta"));
+        JsonNode marked = ok(post(path(beta.path("id").asLong(), "/episodes")), episodes(1, 1, 2), owner);
+        JsonNode betaFavorite = ok(patch(path(beta.path("id").asLong(), "")).header("If-Match", etag(marked.path("version").asLong())),
+            "{\"favorite\":true}", owner);
+        ok(patch(path(beta.path("id").asLong(), "/cycles/" + betaFavorite.path("cycle").path("id").asLong()))
+            .header("If-Match", etag(betaFavorite.path("cycle").path("version").asLong())), "{\"rating\":6}", owner);
+        JsonNode gama = add(MediaType.GAME, i -> titled(i, "Gama"));
+        created(post(path(gama.path("id").asLong(), "/game-sessions")), "{\"minutes\":30}", UUID.randomUUID().toString(), owner);
+        JsonNode delta = add(MediaType.BOOK, i -> titled(pages(i, 100), "Delta"));
+        ok(patch(path(delta.path("id").asLong(), "")).header("If-Match", etag(delta.path("version").asLong())), "{\"pinned\":true}", owner);
+        add(MediaType.MOVIE, i -> titled(i, "Alfa de outra conta"), other);
+
+        assertThat(titles(Map.of())).containsExactly("Delta", "Gama", "Beta", "Alfa 100%_");
+        assertThat(titles(Map.of("type", List.of("MOVIE", "SERIES")))).containsExactly("Beta", "Alfa 100%_");
+        assertThat(titles(Map.of("status", List.of("COMPLETED", "PLANNED")))).containsExactly("Delta", "Alfa 100%_");
+        assertThat(titles(Map.of("favorite", List.of("true")))).containsExactly("Beta");
+        assertThat(titles(Map.of("pinned", List.of("true")))).containsExactly("Delta");
+        assertThat(titles(Map.of("ratingMin", List.of("7")))).as("an unrated entry is out of a rating range").containsExactly("Alfa 100%_");
+        assertThat(titles(Map.of("ratingMin", List.of("1"), "ratingMax", List.of("6")))).containsExactly("Beta");
+        assertThat(titles(Map.of("finishedFrom", List.of("2026-03-01"), "finishedTo", List.of("2026-03-31")))).containsExactly("Alfa 100%_");
+        assertThat(titles(Map.of("startedFrom", List.of("2026-03-20")))).as("a planned book has no cycle")
+            .containsExactly("Gama", "Beta", "Alfa 100%_");
+        assertThat(titles(Map.of("activeSince", List.of("2026-03-14")))).hasSize(4);
+        assertThat(titles(Map.of("activeSince", List.of("2026-03-21")))).isEmpty();
+        assertThat(titles(Map.of("q", List.of("100%_")))).as("wildcards are literal").containsExactly("Alfa 100%_");
+        assertThat(titles(Map.of("q", List.of("  ALF ")))).containsExactly("Alfa 100%_");
+        assertThat(titles(Map.of("sort", List.of("TITLE"), "direction", List.of("ASC")))).containsExactly("Delta", "Alfa 100%_", "Beta", "Gama");
+        assertThat(titles(Map.of("sort", List.of("RATING")))).as("no rating goes last").containsExactly("Delta", "Alfa 100%_", "Beta", "Gama");
+        assertThat(titles(Map.of("sort", List.of("PROGRESS"), "direction", List.of("ASC"))))
+            .as("progress groups the types, so it only compares items of the same type")
+            .containsExactly("Delta", "Gama", "Alfa 100%_", "Beta");
+
+        assertThat(List.of(
+            send(get("/entertainment/library").param("ratingMin", "0"), null, owner),
+            send(get("/entertainment/library").param("ratingMin", "8").param("ratingMax", "7"), null, owner),
+            send(get("/entertainment/library").param("startedFrom", "2026-03-21").param("startedTo", "2026-03-20"), null, owner),
+            send(get("/entertainment/library").param("q", "x".repeat(201)), null, owner),
+            send(get("/entertainment/library").param("sort", "ID"), null, owner)))
+            .extracting(MockHttpServletResponse::getStatus).containsOnly(400);
+    }
+
     @Test
     void addingAnItemTwiceIsRefusedAndRemovingTheEntryRemovesItsCycleAndRecords() throws Exception {
         long item = resolve(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 3, 3, null)));
@@ -375,14 +423,17 @@ class EntertainmentLibraryPostgresTest {
         Statistics stats = emf.unwrap(SessionFactory.class).getStatistics();
         trackedEntries(1);
         long one = queries(stats, get("/entertainment/library"));
+        long filteredOne = queries(stats, get("/entertainment/library").param("ratingMax", "10").param("sort", "PROGRESS"));
         long detailOne = queries(stats, get(path(firstEntry(), "")));
 
         trackedEntries(4);
         long many = queries(stats, get("/entertainment/library"));
+        long filteredMany = queries(stats, get("/entertainment/library").param("ratingMax", "10").param("sort", "PROGRESS"));
         long detailMany = queries(stats, get(path(firstEntry(), "")));
 
         assertThat(ok(get("/entertainment/library"), null, owner).path("totalElements").asInt()).isEqualTo(25);
         assertThat(many).isEqualTo(one);
+        assertThat(filteredMany).isEqualTo(filteredOne);
         assertThat(detailMany).isEqualTo(detailOne);
     }
 
@@ -562,6 +613,20 @@ class EntertainmentLibraryPostgresTest {
         media.with(item("fake-media", externalId, type, "Obra " + externalId, change));
         return ok(post("/entertainment/items/resolve"), "{\"type\":\"" + type + "\",\"provider\":\"fake-media\",\"externalId\":\""
             + externalId + "\"}", owner).path("id").asLong();
+    }
+
+    private List<String> titles(Map<String, List<String>> params) throws Exception {
+        MockHttpServletRequestBuilder request = get("/entertainment/library");
+        params.forEach((name, values) -> request.param(name, values.toArray(String[]::new)));
+        List<String> titles = new ArrayList<>();
+        ok(request, null, owner).path("content").forEach(e -> titles.add(e.path("item").path("title").asString()));
+        return titles;
+    }
+
+    private static CatalogItem titled(CatalogItem i, String title) {
+        return new CatalogItem(i.ref(), i.type(), title, i.originalTitle(), i.description(), i.releaseDate(), i.releaseYear(),
+            i.images(), i.genres(), i.externalRating(), i.runtimeMinutes(), i.seasons(), i.platforms(), i.pageCount(), i.isbn(),
+            i.edition(), i.inProduction(), i.sourceUrl(), i.authors());
     }
 
     private static CatalogItem seasons(CatalogItem i, SeasonInfo... seasons) {

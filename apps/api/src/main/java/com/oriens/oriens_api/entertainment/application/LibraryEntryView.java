@@ -18,7 +18,8 @@ public record LibraryEntryView(
 ) {
     @Schema(name = "EntertainmentLibraryItem")
     public record Item(Long id, MediaType type, String title, String originalTitle, Integer releaseYear,
-                       LocalDate releaseDate, ImageSet images, Integer runtimeMinutes, Integer pageCount) {}
+                       LocalDate releaseDate, ImageSet images, Integer runtimeMinutes, Integer pageCount,
+                       List<String> platforms) {}
 
     @Schema(name = "EntertainmentConsumptionCycle")
     public record Cycle(Long id, long version, int number, ConsumptionStatus status, LocalDate startedOn,

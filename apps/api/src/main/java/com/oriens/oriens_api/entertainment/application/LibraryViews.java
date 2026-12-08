@@ -27,17 +27,18 @@ public class LibraryViews {
     static final int PAGE_MAX = 100;
 
     private final LibraryEntryRepository entries;
+    private final LibraryEntrySearch search;
     private final ConsumptionCycleRepository cycles;
     private final ConsumptionRecordRepository records;
     private final MediaItemRepository items;
     private final MediaExternalRefRepository refs;
     private final Clock clock;
 
-    public PageResponse<LibraryEntryView> page(Long owner, MediaType type, ConsumptionStatus status, int page, int size) {
+    public PageResponse<LibraryEntryView> page(Long owner, LibraryFilter filter, int page, int size) {
         if (page < 0 || size < 1 || size > PAGE_MAX || (long) page * size > Integer.MAX_VALUE)
             throw new WorkDomainException("INVALID_REQUEST", "page", "Paginação inválida (size: 1–" + PAGE_MAX + ").");
         PageRequest request = PageRequest.of(page, size);
-        Page<LibraryEntry> found = entries.page(owner, type, status, request);
+        Page<LibraryEntry> found = search.page(owner, filter, request);
         return PageResponse.of(views(owner, found.getContent()), request, found.getTotalElements());
     }
 
@@ -117,7 +118,7 @@ public class LibraryViews {
 
     private static Item summary(MediaItem m) {
         return new Item(m.getId(), m.getType(), m.getTitle(), m.getOriginalTitle(), m.getReleaseYear(), m.getReleaseDate(),
-            m.images(), m.getRuntimeMinutes(), m.getPageCount());
+            m.images(), m.getRuntimeMinutes(), m.getPageCount(), m.getPlatforms());
     }
 
     private static Cycle cycle(ConsumptionCycle c) {
