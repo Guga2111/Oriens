@@ -594,3 +594,99 @@ foi atualizada (snapshot e migrações).
 - **Atribuição.** O selo “powered by Google” e o link por resultado são da UI
   de Buscar (#231).
 - Sem capturas: nenhuma tela mudou.
+
+## #229 — Shell do Lazer, design system e Minha lista
+
+Branch `feat/entertainment-229-shell-my-list`, base
+`origin/Guga2111/entertainment-mvp-main` em `1edd61e`. O PR registra o head
+revisado.
+
+**Entregue.**
+
+- **API.** `GET /entertainment/library` filtra e ordena no Postgres: tipos e
+  estados múltiplos, favoritos, fixados, faixa de nota, datas de início e de
+  conclusão, atividade recente e busca por título ou título original. Os
+  fixados vêm sempre primeiro, do mais recente ao mais antigo. Todo filtro e
+  toda ordem são fragmentos fixos com valores só em parâmetros, sob
+  `e.userId = :owner`, em uma consulta mais a contagem. O OpenAPI mudou só de
+  forma aditiva (novos parâmetros de query) e o `schema.gen.ts` foi regerado.
+- **Shell.** O contexto Lazer entra no trilho, com barra lateral (Resumo,
+  Minha lista, Buscar, Lançamentos), grupo “Fixados” com capas e o rodapé de
+  atribuição das fontes. Resumo, Buscar, Lançamentos e o detalhe do item são
+  páginas “em breve” até as tarefas delas.
+- **Minha lista.** Tabela e capas, com filtros, ordem, busca e visualização
+  na URL (sobrevivem a recarregar). Carregando, vazio, sem resultado e erro
+  com “Tentar de novo”. Ações rápidas no menu do estado (marcar próximo
+  episódio, registrar sessão, atualizar página, marcar como assistido, mudar
+  estado e concluir jogo com tipo de conclusão), nota no popover, favoritar e
+  fixar. Cada ação troca só o item no cache, sem buscar a lista de novo.
+  Mudanças reversíveis oferecem Desfazer e ⌘Z. Um 409 busca a versão atual,
+  mostra o conflito e oferece “Tentar de novo”. Sessões de jogo e de leitura
+  enviam `Idempotency-Key`.
+- **Design system.** Botão ghost sem preenchimento ao passar o mouse
+  (sublinha o texto; ícone sozinho fica apagado), variante `overlay` para
+  sobre capas, chip editável `DropdownMenuChipTrigger quiet`, aviso com
+  Desfazer e `Kbd`, cantos e largura mínima do cabeçalho da tabela, slider de
+  faixa, `Progress overImage`, `Badge overlay`, ícone de anime e logos dos
+  serviços de streaming (usados nas telas de onde assistir, Fatia 4). O
+  `HeaderFilterPanel` ganhou o modo `expanded` do protótipo, opcional, sem
+  efeito nas outras telas.
+
+**Paridade visual.** Capturas lado a lado (protótipo à esquerda,
+implementação à direita) em 1440×900 e 390×844, claro e escuro:
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+|---|---|---|---|---|
+| Tabela | [captura](evidence/entertainment-229/tabela-desktop-light.png) | [captura](evidence/entertainment-229/tabela-desktop-dark.png) | [captura](evidence/entertainment-229/tabela-mobile-light.png) | [captura](evidence/entertainment-229/tabela-mobile-dark.png) |
+| Capas | [captura](evidence/entertainment-229/capas-desktop-light.png) | [captura](evidence/entertainment-229/capas-desktop-dark.png) | [captura](evidence/entertainment-229/capas-mobile-light.png) | [captura](evidence/entertainment-229/capas-mobile-dark.png) |
+| Filtros | [captura](evidence/entertainment-229/filtros-desktop-light.png) | [captura](evidence/entertainment-229/filtros-desktop-dark.png) | [captura](evidence/entertainment-229/filtros-mobile-light.png) | [captura](evidence/entertainment-229/filtros-mobile-dark.png) |
+| Vazio | [captura](evidence/entertainment-229/vazio-desktop-light.png) | [captura](evidence/entertainment-229/vazio-desktop-dark.png) | [captura](evidence/entertainment-229/vazio-mobile-light.png) | [captura](evidence/entertainment-229/vazio-mobile-dark.png) |
+| Erro | [captura](evidence/entertainment-229/erro-desktop-light.png) | [captura](evidence/entertainment-229/erro-desktop-dark.png) | [captura](evidence/entertainment-229/erro-mobile-light.png) | [captura](evidence/entertainment-229/erro-mobile-dark.png) |
+| Carregando | [captura](evidence/entertainment-229/carregando-desktop-light.png) | [captura](evidence/entertainment-229/carregando-desktop-dark.png) | [captura](evidence/entertainment-229/carregando-mobile-light.png) | [captura](evidence/entertainment-229/carregando-mobile-dark.png) |
+
+As diferenças que sobram são de escopo, não de estilo:
+
+- **Fora desta tarefa.** “Escolher o que consumir” (#233), Coleções (Fatia 3),
+  Histórico (Fatia 2) e “Onde assistir: JustWatch” (Fatia 4) não aparecem.
+- **Textos de exemplo.** O protótipo abrevia títulos na barra lateral
+  (“Frieren — 2ª temporada”). A implementação mostra o título real do item,
+  truncado.
+- **Avatar.** As iniciais vêm da conta da fixture visual.
+
+**Divergências com a spec.**
+
+- **Filtros aplicam na hora**, como no protótipo, em vez de um botão “Aplicar
+  filtros”. Num celular o painel lista todas as seções numa rolagem e fecha
+  com “Concluir”. “Limpar filtros” fica sempre no rodapé, também sem filtro.
+- **Busca na lista** aplica ao enviar, como as outras buscas do cabeçalho.
+- **Ações rápidas.** O protótipo mostra o estado como texto. Ele virou um chip
+  discreto, igual ao texto em repouso, que abre o menu com a ação rápida e a
+  troca de estado. Assim a tela fica igual ao protótipo e as ações da tarefa
+  continuam a um clique.
+
+**Regressão visual.** A suíte ganhou `entertainment-library.spec.ts`
+(tabela, capas, vazio, erro e aviso com Desfazer) com baselines geradas na
+imagem Docker oficial linux/amd64. As baselines existentes mudaram só pelo
+item “Lazer” no trilho e pelo ghost novo (botão de filtro aberto sem fundo e
+ícones apagados). Cada mudança foi conferida contra a baseline anterior.
+Duas execuções independentes na imagem oficial: `npm run test:visual --
+--update-snapshots=changed` (106 passaram) e depois `npm run test:visual`
+sem atualizar (106 passaram, nenhuma baseline mudou).
+
+**Validação.**
+
+- API: `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest'`
+  → 436 testes, 0 falhas. `scripts/postgres-tests.sh` → 140 testes, 0 falhas,
+  9 ignorados.
+- Cliente: `npm ci`, `npm run lint` (0 erros, 22 avisos já existentes do
+  mesmo tipo), `npm test` → 536 testes, `npm run build` → ok.
+- Docs: `python3 -B scripts/check-docs-links.py` e os testes do checker.
+
+**Lacunas.**
+
+- **Node 26.** Nesta máquina o Node 26 quebra o `localStorage` do jsdom: 28
+  testes de auth e hábitos, que esta tarefa não altera, falham com o
+  `localStorage` experimental do Node. Com
+  `NODE_OPTIONS=--no-experimental-webstorage` todos passam. O CI usa Node 22.
+- **Logo do TMDB.** O rodapé usa a marca em texto do protótipo. O arquivo
+  oficial do TMDB entra quando a tela de detalhe (#230) o usar.
