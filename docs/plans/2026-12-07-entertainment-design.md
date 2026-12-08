@@ -244,6 +244,22 @@ Por decisão do dono, as horas assistidas **não** levam rótulo de “estimado�
 
 Toda tela cobre: carregando (skeleton), vazio (com uma ação que leva a Buscar), erro de fonte externa (parcial ou total, com nova tentativa), item sem capa, texto longo, desktop e celular, tema claro e escuro, foco visível e navegação por teclado.
 
+### Mudanças no design system
+
+O protótipo usa peças que o design system do app ainda não tem. Elas entram na #229, a primeira tarefa de UI, antes de qualquer tela do Lazer. As que mudam componentes existentes valem para o app inteiro: a regressão visual cobre também as telas atuais que usam esses componentes.
+
+| Peça | Onde | O que muda |
+| --- | --- | --- |
+| Button ghost | `ui/button.tsx`, variante `ghost` | O hover não tem fundo. Com texto, o rótulo fica na cor do texto e ganha sublinhado de 1 px, 4 px abaixo. Só com ícone, o ícone passa de `muted-foreground` para `foreground`. O estado aberto (`aria-expanded`) segue o hover. |
+| Button sobre imagem | `ui/button.tsx`, variante nova | Botão de ícone de 32 px sobre capas: fundo preto a 50% com desfoque de 8 px, ícone branco, ativo (`aria-pressed`) na cor primária e hover a 70%. Usado em Favoritar e Fixar no card de pôster. |
+| Chip de propriedade editável | `ui/badge.tsx` e `ui/dropdown-menu.tsx` | Chip compacto (h-6) que abre um menu: ícone, rótulo e chevron, hover em `accent` e anel de foco. Substitui o seletor de estado no cabeçalho do item. |
+| Toast com Desfazer | `ui/sonner.tsx` e `ui/kbd.tsx` (novo, do shadcn) | Largura de 26rem. O botão Desfazer mostra o atalho ⌘Z ou Ctrl+Z num `Kbd`. Avisos com Desfazer ficam 10 segundos e pausam com ponteiro ou foco. |
+| Tabela | `ui/table.tsx` e as tabelas do Explorar | Cabeçalho com cantos arredondados sem cortar menus e dicas que saem da tabela. Tabelas dentro de cards rolam na horizontal, com largura mínima de 32rem. |
+| Ícone de anime | `components/icons/` ou `lucide-react` | `bowl-chopsticks`, conforme a decisão pendente em [Decisões que exigem aprovação](#decisões-que-exigem-aprovação). |
+| Logos dos serviços | `components/icons/` | Netflix, Crunchyroll, Max, Prime Video, Apple TV, Apple TV+, Steam, Epic Games Store, GOG, Google Play, PlayStation Store e Nintendo eShop, na cor da marca. Marcas escuras usam a cor do texto. Prime Video usa só o recorte do nome, e Nintendo eShop usa o símbolo do Switch. |
+
+As demais peças do protótipo são do módulo e ficam com a tela que as usa: card de pôster, agenda de Lançamentos, diálogo do sorteio, chip da nota externa, indicador de salvamento das anotações e linhas de obras relacionadas.
+
 ## Dados, segurança e consistência
 
 - **Posse.**
@@ -300,7 +316,10 @@ Toda tela cobre: carregando (skeleton), vazio (com uma ação que leva a Buscar)
 | Contrato público | Rotas novas `/entertainment/**`, no prefixo vigente da API quando a #223 começar (a #178 pode introduzir `/api/v1`) | pendente na #148 |
 | Navegação | Contexto “Lazer” no rail, com o ícone `Popcorn` | aceita na sabatina em 07/12/2026 |
 | Fontes de anime | TMDB + recorte do anime-lists; AniList, MAL e Kitsu fora | aceita na sabatina em 07/12/2026 |
-| Identidade visual | Telas pixel perfect com o [protótipo aprovado](https://share.orca.dev/a/H3VvqjyG06uu), proposta Prateleira, sem fonte nem token novo | aprovada pelo dono em 07/12/2026 |
+| Identidade visual | Telas pixel perfect com o protótipo aprovado, proposta Prateleira, sem fonte nem token novo. A referência é a [cópia versionada de 08/12/2026](prototypes/lazer.html); o [link publicado](https://share.orca.dev/a/H3VvqjyG06uu) é a mesma página | aprovada pelo dono em 07/12/2026, com os ajustes até 08/12/2026 |
+| Design system | Ajustes no `Button` ghost, que valem para o app inteiro, e as peças novas listadas em [Mudanças no design system](#mudanças-no-design-system), feitas na #229 antes das telas | aprovada pelo dono em 08/12/2026 |
+| Ícone de anime | `bowl-chopsticks` do Lucide, que só existe a partir da versão 1.x (o app usa a 0.462): copiar o SVG para `components/icons/` ou atualizar o `lucide-react` | pendente: escolha do dono |
+| Logos dos serviços | SVGs do Simple Icons (CC0) só dos serviços usados, num componente local, ou o pacote `simple-icons` como dependência nova | pendente: escolha do dono |
 | Fluxo de merge | Uma branch de integração por objetivo, sem CI nos PRs de tarefa, com validação local completa e revisão do pai; PR final para a `main` com os nove checks (veja [Fluxo de entrega](#fluxo-de-entrega)) | escolhido pelo dono em 07/12/2026; desvio da [política de merge](../guides/merge-policy.md) |
 
 ## Referências
@@ -345,20 +364,20 @@ Leituras feitas em 07/12/2026:
 
 ## Entregas no Oriens
 
-Cada objetivo tem uma branch de integração própria e **uma tarefa por PR**. Toda tarefa com tela exige **paridade pixel perfect com o protótipo aprovado**. As tarefas e os objetivos foram criados no Oriens em 07/12/2026.
+Cada objetivo tem uma branch de integração própria e **uma tarefa por PR**. Toda tarefa com tela exige **paridade pixel perfect com o [protótipo aprovado](prototypes/lazer.html)** em desktop e celular, tema claro e escuro. A paridade vale para layout, componentes, espaçamentos, estados e movimento; os textos, números e capas do protótipo são exemplos. As tarefas e os objetivos foram criados no Oriens em 07/12/2026.
 
 **Objetivo #20 — Lazer — MVP: catálogo, tracking, Resumo, Escolher e Lançamentos** (`Guga2111/entertainment-mvp-main`)
 
 | Tarefa | Resultado | Dependências |
 | --- | --- | --- |
-| #148 | Spec aprovada e protótipo navegável de todas as fatias, com o link registrado aqui: [protótipo aprovado](https://share.orca.dev/a/H3VvqjyG06uu) (proposta Prateleira) | Etapa inicial |
+| #148 | Spec aprovada e protótipo navegável de todas as fatias: [cópia versionada](prototypes/lazer.html) e [link publicado](https://share.orca.dev/a/H3VvqjyG06uu) (proposta Prateleira) | Etapa inicial |
 | #223 | Fundação do catálogo: ADR, migrações do catálogo, portas, busca unificada orquestrada, cache Caffeine, resolver item, propriedades, `.env.example` e um adapter falso nos testes | #148 |
 | #224 | Tracking: migrações da biblioteca, ciclos e registros, regras de estado, recálculo, checklist, sessões, favoritar e fixar, 404 entre usuários, concorrência e idempotência, inventário de dados | #223 |
 | #225 | Adapter TMDB de filmes e séries, com episódios, lançamentos, `ImageSet` e a renovação de 150 dias | #223 |
 | #226 | Animes: job do anime-lists, `anime_season_slice` e o recorte em temporadas japonesas sobre o TMDB, com Frieren e Jujutsu como casos de teste | #225 |
 | #227 | Adapter IGDB: token Twitch, limite 4/s, jogos, lançamentos e `ImageSet` | #223 |
 | #228 | Adapter Google Books: busca, detalhe, `ImageSet`, branding e conferência da cota | #223 |
-| #229 | UI: contexto Lazer, sidebar, rodapé de atribuição e Minha lista com filtros, ordenação, favoritar, fixar e ações rápidas | #224, #225 |
+| #229 | UI: [mudanças no design system](#mudanças-no-design-system), contexto Lazer, sidebar, rodapé de atribuição e Minha lista com filtros, ordenação, favoritar, fixar e ações rápidas | #224, #225 |
 | #230 | UI: detalhe com banner, checklist de episódios, sessões, conclusão, nota, anotações e Aguardando lançamento | #229, #226, #227, #228 |
 | #231 | UI: Buscar, com a busca unificada e os resultados parciais | #229 |
 | #232 | Resumo: API de agregação por período e UI (Continue, indicadores e gráficos do MVP) | #230 |
@@ -411,6 +430,6 @@ Os critérios de aceite ficam na descrição de cada tarefa, que começa com o b
 - **Cliente.**
   - Lint, testes e build ([setup](../guides/setup.md#cliente)).
   - Fluxos com teclado e leitor de tela.
-  - Regressão visual de cada tela nova ([guia visual](../guides/visual-regression.md)), com capturas comparadas ao protótipo em desktop e celular, claro e escuro.
+  - Regressão visual de cada tela nova ([guia visual](../guides/visual-regression.md)), com capturas comparadas à [cópia versionada do protótipo](prototypes/lazer.html) em desktop e celular, claro e escuro. As telas atuais que usam o `Button` ghost, o toast e a tabela também entram na comparação da #229.
 - **Documentação.** `python3 -B scripts/check-docs-links.py` e os testes do checker.
 - **Evidência.** `docs/plans/2026-12-07-entertainment-evidence.md`, criada pela primeira tarefa de implementação e atualizada a cada PR com comandos, resultados e lacunas.
