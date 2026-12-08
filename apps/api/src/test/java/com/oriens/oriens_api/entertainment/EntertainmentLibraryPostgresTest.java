@@ -31,6 +31,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -359,6 +360,16 @@ class EntertainmentLibraryPostgresTest {
     }
 
     @Test
+    void externalRatingOrdersEveryTypeOnTheSameZeroToTenScale() throws Exception {
+        add(MediaType.BOOK, i -> rated(titled(i, "Livro"), "4.5"));
+        add(MediaType.MOVIE, i -> rated(titled(i, "Filme"), "7.0"));
+        add(MediaType.GAME, i -> titled(i, "Jogo sem nota"));
+
+        assertThat(titles(Map.of("sort", List.of("EXTERNAL_RATING")))).as("a book's rating is not rescaled")
+            .containsExactly("Filme", "Livro", "Jogo sem nota");
+    }
+
+    @Test
     void addingAnItemTwiceIsRefusedAndRemovingTheEntryRemovesItsCycleAndRecords() throws Exception {
         long item = resolve(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 3, 3, null)));
         JsonNode entry = created(post("/entertainment/library"), "{\"mediaItemId\":" + item + "}", UUID.randomUUID().toString(), owner);
@@ -632,6 +643,12 @@ class EntertainmentLibraryPostgresTest {
     private static CatalogItem seasons(CatalogItem i, SeasonInfo... seasons) {
         return new CatalogItem(i.ref(), i.type(), i.title(), null, null, null, 2026, i.images(), List.of(), null, 24,
             List.of(seasons), List.of(), null, null, null, false, null, List.of());
+    }
+
+    private static CatalogItem rated(CatalogItem i, String rating) {
+        return new CatalogItem(i.ref(), i.type(), i.title(), i.originalTitle(), i.description(), i.releaseDate(), i.releaseYear(),
+            i.images(), i.genres(), new BigDecimal(rating), i.runtimeMinutes(), i.seasons(), i.platforms(), i.pageCount(), i.isbn(),
+            i.edition(), i.inProduction(), i.sourceUrl(), i.authors());
     }
 
     private static CatalogItem inProduction(CatalogItem i) {

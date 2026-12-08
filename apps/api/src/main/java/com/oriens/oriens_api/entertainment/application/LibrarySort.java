@@ -10,9 +10,8 @@ public enum LibrarySort {
     TITLE("lower(m.title)"),
     RELEASE("m.releaseDate"),
     RATING("c.rating"),
-    /** Google Books rates from 0 to 5; doubled to share the 0–10 scale of TMDB and IGDB. */
-    EXTERNAL_RATING("case when m.type = com.oriens.oriens_api.entertainment.domain.MediaType.BOOK"
-        + " then m.externalRating * 2 else m.externalRating end"),
+    /** The source's rating, kept on the 0–10 scale by the catalog sanitizer. */
+    EXTERNAL_RATING("m.externalRating"),
     /**
      * Progress only compares items of the same type, so the type leads: episodes watched, minutes played, the share of
      * pages read or whether the movie was watched.
