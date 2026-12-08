@@ -5,7 +5,7 @@ import type { LibraryEntry } from "../../src/types/entertainment";
  * Minha lista of the prototype (docs/plans/prototypes/lazer.html, 8 Dec 2026): the same 21 items, order, states and
  * progress, so the screenshots compare with it side by side. Covers are the prototype's gradients, served as SVG.
  */
-const COVER_ORIGIN = "http://127.0.0.1:4179/visual-api";
+export const COVER_ORIGIN = "http://127.0.0.1:4179/visual-api";
 
 const covers: Record<string, [number, number]> = {
   "ainda-estou-aqui": [45, 210],
@@ -28,6 +28,8 @@ const covers: Record<string, [number, number]> = {
   "your-name": [215, 300],
   "bg3": [24, 0],
   "one-piece": [28, 200],
+  "frieren-filme": [200, 240],
+  "frieren-livro": [195, 215],
 };
 
 // The API sends every field; what the prototype does not show is null.
