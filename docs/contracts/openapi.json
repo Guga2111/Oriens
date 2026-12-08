@@ -7215,6 +7215,9 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "sourceUrl" : {
+            "type" : "string"
+          },
           "title" : {
             "type" : "string"
           },

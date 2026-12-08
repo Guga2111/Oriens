@@ -127,7 +127,7 @@ class EntertainmentCatalogPostgresTest {
         video.with(item("fake-video", id, MediaType.MOVIE, "Frieren: o filme", i -> new CatalogItem(i.ref(), i.type(), i.title(),
             "Sousou no Frieren", "<p>Uma <b>elfa</b> &amp; amigos.</p><script>x()</script>", LocalDate.of(2026, 3, 20), 2026,
             new ImageSet("https://image.tmdb.org/t/p/w342/a.jpg", "https://evil.example/b.jpg", "http://image.tmdb.org/t/p/w1280/c.jpg"),
-            List.of("Fantasia"), new BigDecimal("8.7"), 120, null, null, null, null, null, false)));
+            List.of("Fantasia"), new BigDecimal("8.7"), 120, null, null, null, null, null, false, null)));
 
         JsonNode first = resolve("MOVIE", "fake-video", id);
         JsonNode second = resolve("MOVIE", "fake-video", id);

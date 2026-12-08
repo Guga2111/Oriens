@@ -2,6 +2,7 @@ package com.oriens.oriens_api.entertainment;
 
 import com.oriens.oriens_api.entertainment.application.CatalogRenewal;
 import com.oriens.oriens_api.entertainment.domain.CatalogItem;
+import com.oriens.oriens_api.entertainment.domain.ImageSet;
 import com.oriens.oriens_api.entertainment.domain.MediaType;
 import com.oriens.oriens_api.entertainment.domain.SeasonInfo;
 import com.oriens.oriens_api.entity.User;
@@ -230,6 +231,27 @@ class EntertainmentLibraryPostgresTest {
         assertThat(code(beyond)).isEqualTo("PAGE_OUT_OF_RANGE");
         JsonNode last = created(post(path(id, "/reading-sessions")), "{\"startPage\":24,\"endPage\":336}", UUID.randomUUID().toString(), owner);
         assertThat(last.path("status").asString()).as("the last page completes the book").isEqualTo("COMPLETED");
+    }
+
+    /** Task #228: a source book may have no cover and no page count; the reader types the edition's total in. */
+    @Test
+    void aBookWithoutCoverOrPageCountIsTrackedAndItsTotalIsTypedIn() throws Exception {
+        JsonNode added = add(MediaType.BOOK, i -> new CatalogItem(i.ref(), i.type(), i.title(), null, null, null, 2023,
+            ImageSet.NONE, List.of(), null, null, List.of(), List.of(), null, null, null, false, null));
+        long id = added.path("id").asLong();
+        assertThat(added.path("item").path("images").path("cover").isNull()).as("the UI shows the placeholder").isTrue();
+        assertThat(added.path("item").path("pageCount").isNull()).isTrue();
+
+        JsonNode started = created(post(path(id, "/reading-sessions")), "{\"startPage\":0,\"endPage\":24}", UUID.randomUUID().toString(), owner);
+        assertThat(started.path("cycle").path("totalPages").isNull()).isTrue();
+        assertThat(started.path("progress").path("currentPage").asInt()).isEqualTo(24);
+        assertThat(started.path("progress").path("percent").isNull()).as("no total, no percent").isTrue();
+
+        JsonNode typed = ok(patch(path(id, "/cycles/" + started.path("cycle").path("id").asLong()))
+            .header("If-Match", etag(started.path("cycle").path("version").asLong())), "{\"totalPages\":240}", owner);
+        assertThat(typed.path("cycle").path("totalPages").asInt()).isEqualTo(240);
+        assertThat(typed.path("progress").path("totalPages").asInt()).isEqualTo(240);
+        assertThat(typed.path("progress").path("percent").asInt()).isEqualTo(10);
     }
 
     @Test
@@ -507,18 +529,18 @@ class EntertainmentLibraryPostgresTest {
 
     private static CatalogItem seasons(CatalogItem i, SeasonInfo... seasons) {
         return new CatalogItem(i.ref(), i.type(), i.title(), null, null, null, 2026, i.images(), List.of(), null, 24,
-            List.of(seasons), List.of(), null, null, null, false);
+            List.of(seasons), List.of(), null, null, null, false, null);
     }
 
     private static CatalogItem inProduction(CatalogItem i) {
         return new CatalogItem(i.ref(), i.type(), i.title(), i.originalTitle(), i.description(), i.releaseDate(), i.releaseYear(),
             i.images(), i.genres(), i.externalRating(), i.runtimeMinutes(), i.seasons(), i.platforms(), i.pageCount(), i.isbn(),
-            i.edition(), true);
+            i.edition(), true, i.sourceUrl());
     }
 
     private static CatalogItem pages(CatalogItem i, int pages) {
         return new CatalogItem(i.ref(), i.type(), i.title(), null, null, null, 2026, i.images(), List.of(), null, null,
-            List.of(), List.of(), pages, null, null, false);
+            List.of(), List.of(), pages, null, null, false, null);
     }
 
     private static String episodes(int season, int... numbers) {

@@ -2307,6 +2307,7 @@ export interface components {
             ref?: components["schemas"]["ExternalRef"];
             /** Format: int32 */
             releaseYear?: number;
+            sourceUrl?: string;
             title?: string;
             /** @enum {string} */
             type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";

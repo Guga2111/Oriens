@@ -1,0 +1,12 @@
+{
+  "kind": "books#volume",
+  "id": "Ab3xDwAAQBAJ",
+  "volumeInfo": {
+    "title": "Torto arado",
+    "subtitle": "Edição especial",
+    "authors": ["Itamar Vieira Junior"],
+    "publishedDate": "2023",
+    "printType": "BOOK",
+    "language": "pt-BR"
+  }
+}

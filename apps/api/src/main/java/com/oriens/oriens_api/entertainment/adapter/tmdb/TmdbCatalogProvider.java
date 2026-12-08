@@ -140,7 +140,7 @@ public class TmdbCatalogProvider implements CatalogProvider {
         return Optional.of(new CatalogItem(ref, MediaType.MOVIE, text(pt.title(), en, Movie::title), pt.originalTitle(),
             text(pt.overview(), en, Movie::overview), released, year(released), images(pt.posterPath(), pt.backdropPath()),
             genres(pt.genres()), rating(pt.voteAverage(), pt.voteCount()), positive(pt.runtime()), List.of(), List.of(),
-            null, null, null, false));
+            null, null, null, false, null));
     }
 
     private Optional<CatalogItem> tv(ExternalRef ref, long id) {
@@ -153,7 +153,7 @@ public class TmdbCatalogProvider implements CatalogProvider {
         return Optional.of(new CatalogItem(ref, MediaType.SERIES, text(pt.name(), en, Tv::name), pt.originalName(),
             text(pt.overview(), en, Tv::overview), firstAired, year(firstAired), images(pt.posterPath(), pt.backdropPath()),
             genres(pt.genres()), rating(pt.voteAverage(), pt.voteCount()), episodeRuntime(pt), seasons(id, pt), List.of(),
-            null, null, null, Boolean.TRUE.equals(pt.inProduction())));
+            null, null, null, Boolean.TRUE.equals(pt.inProduction()), null));
     }
 
     /**
@@ -184,7 +184,7 @@ public class TmdbCatalogProvider implements CatalogProvider {
             pt.originalName(), text(pt.overview(), en, Tv::overview), first, year(first), images(poster, pt.backdropPath()),
             genres(pt.genres()), rating(pt.voteAverage(), pt.voteCount()),
             runtime.isPresent() ? (Integer) (int) Math.round(runtime.getAsDouble()) : episodeRuntime(pt),
-            List.of(SeasonInfo.of(1, cut.episodeCount(), cut.episodes(), today)), List.of(), null, null, null, airing));
+            List.of(SeasonInfo.of(1, cut.episodeCount(), cut.episodes(), today)), List.of(), null, null, null, airing, null));
     }
 
     /** The series and its sliced TMDB season in one call; empty when TMDB no longer knows either. */
@@ -285,7 +285,7 @@ public class TmdbCatalogProvider implements CatalogProvider {
         return new CatalogItem(new ExternalRef(ID, (movie ? "movie:" : "tv:") + r.id()), type, title,
             movie ? r.originalTitle() : r.originalName(), r.overview(), released, year(released),
             images(r.posterPath(), r.backdropPath()), List.of(), rating(r.voteAverage(), r.voteCount()), null, List.of(),
-            List.of(), null, null, null, false);
+            List.of(), null, null, null, false, null);
     }
 
     /** A sliced series' search result as one of its Japanese seasons; dates come only with the details. */
@@ -293,7 +293,7 @@ public class TmdbCatalogProvider implements CatalogProvider {
         if (blank(r.name())) return null;
         return new CatalogItem(animeRef(slice), MediaType.ANIME, slice.title(r.name()), r.originalName(), r.overview(),
             null, null, images(r.posterPath(), r.backdropPath()), List.of(), rating(r.voteAverage(), r.voteCount()),
-            null, List.of(), List.of(), null, null, null, false);
+            null, List.of(), List.of(), null, null, null, false, null);
     }
 
     private static ExternalRef animeRef(AnimeSeasonSlice slice) {

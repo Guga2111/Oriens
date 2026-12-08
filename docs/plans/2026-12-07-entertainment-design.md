@@ -287,7 +287,7 @@ As demais peças do protótipo são do módulo e ficam com a tela que as usa: ca
   - Rollback: as tabelas são novas e nada existente depende delas. Voltar para a tag anterior basta, e as tabelas ficam órfãs até uma migração de limpeza aprovada.
 - **Segredos.**
   - Variáveis novas em `.env.example`: `TMDB_API_READ_TOKEN`, `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` e `GOOGLE_BOOKS_API_KEY`.
-  - Nunca entram em log. A chave do Google Books vai na query string, então o adapter não registra a URL completa.
+  - Nunca entram em log. A chave do Google Books vai no cabeçalho `X-Goog-Api-Key`, nunca na query string, então nenhuma URL a carrega (#228).
   - O token da Twitch fica só em memória, dentro do adapter do IGDB, renovado antes de expirar.
 - **Chamadas externas.**
   - Só para as URLs base fixas de cada adapter.

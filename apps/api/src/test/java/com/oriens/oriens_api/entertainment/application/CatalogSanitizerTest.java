@@ -54,7 +54,7 @@ class CatalogSanitizerTest {
         CatalogItem raw = new CatalogItem(new ExternalRef("fake", "1"), MediaType.BOOK, "<b>Título</b>", null,
             "<p>Texto</p>", null, 2020, new ImageSet("https://books.google.com/c", "https://evil.example/c", "http://image.tmdb.org/b"),
             List.of("Fantasia", "<i>Fantasia</i>", " "), new BigDecimal("11"), -5, List.of(new SeasonInfo(-1, 1, 1, null)),
-            List.of(), -1, "9788535914849-extra-long", "x".repeat(300), false);
+            List.of(), -1, "9788535914849-extra-long", "x".repeat(300), false, "https://books.google.com/books?id=1");
         CatalogItem clean = CatalogSanitizer.item(raw);
         assertThat(clean.title()).isEqualTo("Título");
         assertThat(clean.description()).isEqualTo("Texto");
@@ -66,5 +66,17 @@ class CatalogSanitizerTest {
         assertThat(clean.seasons()).isEmpty();
         assertThat(clean.isbn()).hasSize(20);
         assertThat(clean.edition()).hasSize(200);
+        assertThat(clean.sourceUrl()).isEqualTo("https://books.google.com/books?id=1");
+    }
+
+    @Test
+    void keepsSourcePagesOnlyOnTheirHosts() {
+        CatalogItem page = new CatalogItem(new ExternalRef("fake", "1"), MediaType.BOOK, "Livro", null, null, null, null, null,
+            null, null, null, null, null, null, null, null, false, "http://books.google.com/books?id=1");
+        assertThat(CatalogSanitizer.item(page).sourceUrl()).as("plain HTTP").isNull();
+        for (String url : List.of("https://evil.example/books?id=1", "https://books.google.com.evil.example/x",
+            "javascript:alert(1)", "https://image.tmdb.org/t/p/w342/x.jpg"))
+            assertThat(CatalogSanitizer.item(new CatalogItem(page.ref(), page.type(), "Livro", null, null, null, null, null, null,
+                null, null, null, null, null, null, null, false, url)).sourceUrl()).as(url).isNull();
     }
 }

@@ -1,0 +1,68 @@
+{
+  "kind": "books#volumes",
+  "totalItems": 412,
+  "items": [
+    {
+      "kind": "books#volume",
+      "id": "zV4mEAAAQBAJ",
+      "volumeInfo": {
+        "title": "Torto arado",
+        "authors": ["Itamar Vieira Junior"],
+        "publisher": "Todavia",
+        "publishedDate": "2019-08-01",
+        "description": "Nas profundezas do sertão baiano, as irmãs Bibiana e Belonísia...",
+        "industryIdentifiers": [
+          {"type": "ISBN_10", "identifier": "6580309318"},
+          {"type": "ISBN_13", "identifier": "9786580309313"}
+        ],
+        "pageCount": 264,
+        "printType": "BOOK",
+        "categories": ["Fiction"],
+        "imageLinks": {
+          "smallThumbnail": "http://books.google.com/books/content?id=zV4mEAAAQBAJ&printsec=frontcover&img=1&zoom=5&edge=curl&source=gbs_api",
+          "thumbnail": "http://books.google.com/books/content?id=zV4mEAAAQBAJ&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+        },
+        "language": "pt-BR",
+        "infoLink": "http://books.google.com.br/books?id=zV4mEAAAQBAJ&dq=torto+arado&hl=&source=gbs_api",
+        "canonicalVolumeLink": "https://books.google.com/books/about/Torto_arado.html?hl=&id=zV4mEAAAQBAJ"
+      }
+    },
+    {
+      "kind": "books#volume",
+      "id": "Ab3xDwAAQBAJ",
+      "volumeInfo": {
+        "title": "Torto arado",
+        "subtitle": "Edição especial",
+        "authors": ["Itamar Vieira Junior"],
+        "publishedDate": "2023",
+        "pageCount": 0,
+        "printType": "BOOK",
+        "language": "pt-BR"
+      }
+    },
+    {
+      "kind": "books#volume",
+      "id": "Qq9aBQAAQBAJ",
+      "volumeInfo": {
+        "title": "A arte de arar a terra",
+        "publisher": "Editora Rural",
+        "publishedDate": "1987-03",
+        "industryIdentifiers": [{"type": "OTHER", "identifier": "UOM:39015012345678"}],
+        "printType": "BOOK",
+        "imageLinks": {
+          "thumbnail": "http://covers.example.com/books/content?id=Qq9aBQAAQBAJ"
+        }
+      }
+    },
+    {
+      "kind": "books#volume",
+      "id": "zV4mEAAAQBAJ",
+      "volumeInfo": {"title": "Torto arado", "printType": "BOOK"}
+    },
+    {
+      "kind": "books#volume",
+      "id": "NoTitle0AAAJ",
+      "volumeInfo": {"authors": ["Sem título"], "printType": "BOOK"}
+    }
+  ]
+}
