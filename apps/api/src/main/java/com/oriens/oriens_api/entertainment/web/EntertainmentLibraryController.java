@@ -14,10 +14,13 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -36,13 +39,31 @@ public class EntertainmentLibraryController {
     private final WorkCreationService creation;
     private final WorkOwner owner;
 
+    /**
+     * Minha lista. Repeat {@code type} and {@code status} to accept several; dates are product dates (America/Recife).
+     * Pinned entries always come first.
+     */
     @GetMapping
     public PageResponse<LibraryEntryView> list(Authentication auth,
-                                               @RequestParam(required = false) MediaType type,
-                                               @RequestParam(required = false) ConsumptionStatus status,
+                                               @RequestParam(required = false) List<MediaType> type,
+                                               @RequestParam(required = false) List<ConsumptionStatus> status,
+                                               @RequestParam(defaultValue = "false") boolean favorite,
+                                               @RequestParam(defaultValue = "false") boolean pinned,
+                                               @RequestParam(required = false) Integer ratingMin,
+                                               @RequestParam(required = false) Integer ratingMax,
+                                               @RequestParam(required = false) LocalDate startedFrom,
+                                               @RequestParam(required = false) LocalDate startedTo,
+                                               @RequestParam(required = false) LocalDate finishedFrom,
+                                               @RequestParam(required = false) LocalDate finishedTo,
+                                               @RequestParam(required = false) LocalDate activeSince,
+                                               @RequestParam(required = false) String q,
+                                               @RequestParam(defaultValue = "ACTIVITY") LibrarySort sort,
+                                               @RequestParam(defaultValue = "DESC") Sort.Direction direction,
                                                @RequestParam(defaultValue = "0") int page,
                                                @RequestParam(defaultValue = "50") int size) {
-        return views.page(owner.id(auth), type, status, page, size);
+        LibraryFilter filter = new LibraryFilter(type, status, favorite, pinned, ratingMin, ratingMax, startedFrom, startedTo,
+            finishedFrom, finishedTo, activeSince, q, sort, direction);
+        return views.page(owner.id(auth), filter, page, size);
     }
 
     @PostMapping

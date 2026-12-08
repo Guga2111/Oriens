@@ -2229,6 +2229,7 @@ export interface components {
             originalTitle?: string;
             /** Format: int32 */
             pageCount?: number;
+            platforms?: string[];
             /** Format: date */
             releaseDate?: string;
             /** Format: int32 */
@@ -3908,8 +3909,20 @@ export interface operations {
     EntertainmentLibraryController_list: {
         parameters: {
             query?: {
-                type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
-                status?: "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "DROPPED";
+                type?: ("MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK")[];
+                status?: ("PLANNED" | "IN_PROGRESS" | "COMPLETED" | "DROPPED")[];
+                favorite?: boolean;
+                pinned?: boolean;
+                ratingMin?: number;
+                ratingMax?: number;
+                startedFrom?: string;
+                startedTo?: string;
+                finishedFrom?: string;
+                finishedTo?: string;
+                activeSince?: string;
+                q?: string;
+                sort?: "ACTIVITY" | "ADDED" | "TITLE" | "RELEASE" | "RATING" | "EXTERNAL_RATING" | "PROGRESS";
+                direction?: "ASC" | "DESC";
                 page?: number;
                 size?: number;
             };

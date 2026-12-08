@@ -1,12 +1,41 @@
 import * as React from "react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { Check, ChevronRight } from "lucide-react";
+import { Check, ChevronDown, ChevronRight } from "lucide-react";
+
+import { badgeVariants } from "@/components/ui/badge";
 
 import { cn } from "@/lib/utils";
 
 const DropdownMenu = DropdownMenuPrimitive.Root;
 
 const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
+
+/**
+ * Editable property chip: a compact badge (h-6) that opens the menu, with its icon, label and a chevron. Hover and
+ * the open state take the accent fill; the focus ring follows the app.
+ */
+const DropdownMenuChipTrigger = React.forwardRef<
+  React.ElementRef<typeof DropdownMenuPrimitive.Trigger>,
+  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Trigger> & {
+    /** Reads as plain text at rest, aligned with its column; the chip shows on hover, focus and while open. */
+    quiet?: boolean;
+  }
+>(({ className, children, quiet = false, ...props }, ref) => (
+  <DropdownMenuPrimitive.Trigger
+    ref={ref}
+    className={cn(
+      badgeVariants({ variant: "chip" }),
+      "group/chip cursor-pointer transition-colors duration-[120ms] hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[state=open]:bg-accent disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-10",
+      quiet && "-ml-[0.5625rem] max-w-[calc(100%+1.125rem)] border-transparent hover:border-border data-[state=open]:border-border",
+      className,
+    )}
+    {...props}
+  >
+    {children}
+    <ChevronDown aria-hidden className={cn("-mr-0.5 text-muted-foreground", quiet && "hidden group-hover/chip:block group-focus-visible/chip:block group-data-[state=open]/chip:block")} />
+  </DropdownMenuPrimitive.Trigger>
+));
+DropdownMenuChipTrigger.displayName = "DropdownMenuChipTrigger";
 
 const DropdownMenuGroup = DropdownMenuPrimitive.Group;
 
@@ -165,6 +194,7 @@ DropdownMenuShortcut.displayName = "DropdownMenuShortcut";
 export {
   DropdownMenu,
   DropdownMenuTrigger,
+  DropdownMenuChipTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuCheckboxItem,

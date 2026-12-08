@@ -171,16 +171,119 @@
           "name" : "type",
           "required" : false,
           "schema" : {
-            "type" : "string",
-            "enum" : [ "MOVIE", "SERIES", "ANIME", "GAME", "BOOK" ]
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "MOVIE", "SERIES", "ANIME", "GAME", "BOOK" ]
+            }
           }
         }, {
           "in" : "query",
           "name" : "status",
           "required" : false,
           "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PLANNED", "IN_PROGRESS", "COMPLETED", "DROPPED" ]
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "favorite",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "in" : "query",
+          "name" : "pinned",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "in" : "query",
+          "name" : "ratingMin",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "ratingMax",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "startedFrom",
+          "required" : false,
+          "schema" : {
             "type" : "string",
-            "enum" : [ "PLANNED", "IN_PROGRESS", "COMPLETED", "DROPPED" ]
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "startedTo",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "finishedFrom",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "finishedTo",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "activeSince",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "ACTIVITY",
+            "enum" : [ "ACTIVITY", "ADDED", "TITLE", "RELEASE", "RATING", "EXTERNAL_RATING", "PROGRESS" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "direction",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "DESC",
+            "enum" : [ "ASC", "DESC" ]
           }
         }, {
           "in" : "query",
@@ -7025,6 +7128,12 @@
           "pageCount" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "platforms" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           },
           "releaseDate" : {
             "type" : "string",
