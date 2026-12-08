@@ -1,0 +1,32 @@
+package com.oriens.oriens_api.entertainment.application;
+
+import com.oriens.oriens_api.entertainment.domain.*;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Port to an external catalog source. An adapter lives in its own {@code adapter/<source>} package, exists as a bean
+ * only when its credentials are configured, and never lets a provider DTO out. The property
+ * {@code oriens.entertainment.providers.<type>=<id>} picks the adapter of each type (CatalogProviders).
+ *
+ * <p>A source failure (network, timeout, 429) is a {@link CatalogSourceException}; no method retries in a loop.
+ */
+public interface CatalogProvider {
+    /** Stable adapter id, stored as {@code media_external_ref.provider}. */
+    String id();
+
+    /** Results in the source's own order, restricted to {@code types}. */
+    List<CatalogItem> search(String query, Set<MediaType> types);
+
+    /** Full item, or empty when the source does not know the reference. */
+    Optional<CatalogItem> details(ExternalRef ref);
+
+    /** Episodes of one season (series and anime). */
+    List<EpisodeInfo> episodes(ExternalRef ref, int season);
+
+    /** Releases between {@code from} and {@code to}, inclusive. */
+    List<ReleaseInfo> releases(LocalDate from, LocalDate to, Set<MediaType> types);
+}

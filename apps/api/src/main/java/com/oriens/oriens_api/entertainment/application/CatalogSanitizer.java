@@ -1,0 +1,93 @@
+package com.oriens.oriens_api.entertainment.application;
+
+import com.oriens.oriens_api.entertainment.domain.CatalogItem;
+import com.oriens.oriens_api.entertainment.domain.ImageSet;
+import com.oriens.oriens_api.entertainment.domain.SeasonInfo;
+import org.springframework.web.util.HtmlUtils;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * Applied to every item an adapter returns, before it reaches a client or the snapshot: image URLs outside the
+ * HTTPS host allowlist become absent, source HTML becomes plain text and values are bounded to the snapshot columns.
+ */
+public final class CatalogSanitizer {
+    static final Set<String> IMAGE_HOSTS = Set.of(
+        "image.tmdb.org", "images.igdb.com", "books.google.com", "books.googleusercontent.com");
+    private static final int URL_MAX = 2048;
+    /** Source text is bounded before any pattern runs, so hostile markup cannot make the regexes expensive. */
+    static final int TEXT_MAX = 20_000;
+    private static final Pattern HIDDEN = Pattern.compile("(?is)<(script|style)\\b[^>]*>.*?</\\1\\s*>");
+    private static final Pattern BREAK = Pattern.compile("(?i)<br\\s*/?>|</(p|div|li|h[1-6])\\s*>");
+    private static final Pattern TAG = Pattern.compile("<[^>]*>");
+    private static final Pattern CONTROL = Pattern.compile("[\\p{Cc}&&[^\\n]]");
+
+    private CatalogSanitizer() {}
+
+    public static CatalogItem item(CatalogItem item) {
+        return new CatalogItem(item.ref(), item.type(), clip(text(item.title()), 500), clip(text(item.originalTitle()), 500),
+            text(item.description()), item.releaseDate(), item.releaseYear(), images(item.images()),
+            labels(item.genres()), rating(item.externalRating()), nonNegative(item.runtimeMinutes()),
+            seasons(item.seasons()), labels(item.platforms()), nonNegative(item.pageCount()),
+            clip(text(item.isbn()), 20), clip(text(item.edition()), 200));
+    }
+
+    public static ImageSet images(ImageSet images) {
+        return new ImageSet(image(images.cover()), image(images.coverLarge()), image(images.banner()));
+    }
+
+    /** An HTTPS URL on an allowed host, without credentials or a custom port; anything else is no image. */
+    static String image(String url) {
+        if (url == null || url.length() > URL_MAX) return null;
+        try {
+            URI uri = new URI(url);
+            boolean allowed = "https".equals(uri.getScheme()) && uri.getHost() != null
+                && IMAGE_HOSTS.contains(uri.getHost()) && uri.getRawUserInfo() == null
+                && (uri.getPort() == -1 || uri.getPort() == 443);
+            return allowed ? url : null;
+        } catch (URISyntaxException e) {
+            return null;
+        }
+    }
+
+    /** Source HTML reduced to plain text: tags dropped, entities decoded, blank lines and spaces collapsed. */
+    static String text(String html) {
+        if (html == null) return null;
+        String text = HIDDEN.matcher(clip(html, TEXT_MAX)).replaceAll(" ");
+        text = BREAK.matcher(text).replaceAll("\n");
+        text = TAG.matcher(text).replaceAll(" ");
+        text = HtmlUtils.htmlUnescape(text);
+        text = CONTROL.matcher(text).replaceAll(" ");
+        text = text.replaceAll("[ \\t\\x0B\\f\\u00A0]+", " ").replaceAll(" *\\n *", "\n").replaceAll("\\n{3,}", "\n\n").strip();
+        return text.isEmpty() ? null : text;
+    }
+
+    private static String clip(String value, int max) {
+        if (value == null || value.length() <= max) return value;
+        return value.substring(0, Character.isHighSurrogate(value.charAt(max - 1)) ? max - 1 : max);
+    }
+
+    private static List<String> labels(List<String> values) {
+        return values.stream().map(CatalogSanitizer::text).filter(Objects::nonNull).map(v -> clip(v, 100)).distinct().limit(30).toList();
+    }
+
+    private static BigDecimal rating(BigDecimal value) {
+        if (value == null || value.signum() < 0 || value.compareTo(BigDecimal.TEN) > 0) return null;
+        return value.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private static Integer nonNegative(Integer value) {
+        return value == null || value < 0 ? null : value;
+    }
+
+    private static List<SeasonInfo> seasons(List<SeasonInfo> seasons) {
+        return seasons.stream().filter(s -> s.number() >= 0).limit(200).toList();
+    }
+}
