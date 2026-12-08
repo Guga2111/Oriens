@@ -1,0 +1,181 @@
+package com.oriens.oriens_api.entertainment.adapter.googlebooks;
+
+import com.oriens.oriens_api.entertainment.adapter.googlebooks.GoogleBooksJson.*;
+import com.oriens.oriens_api.entertainment.application.CatalogProvider;
+import com.oriens.oriens_api.entertainment.application.CatalogSourceException;
+import com.oriens.oriens_api.entertainment.domain.*;
+import org.springframework.web.client.RestClient;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Books from Google Books, each volume one edition: its id is the external id. Results keep Google's order, as its
+ * branding terms require, and each one links to its Google Books page. Google Books has no releases or trending
+ * books: a book reaches the releases only by a future publication date in its snapshot (#149). A 429, an error status
+ * or a network failure is a {@link CatalogSourceException}, never retried here.
+ */
+public class GoogleBooksCatalogProvider implements CatalogProvider {
+    public static final String ID = "googlebooks";
+    /** The largest page Google Books serves. */
+    static final int SEARCH_LIMIT = 40;
+    static final String PAGE = "https://books.google.com/books?id=";
+    /** Geographically restricted operations need a country, and Oriens serves Brazil. */
+    private static final String COUNTRY = "BR";
+    private static final Pattern VOLUME_ID = Pattern.compile("[A-Za-z0-9_-]{1,40}");
+    private static final Pattern ISBN = Pattern.compile("[0-9]{9}[0-9X]|[0-9]{13}");
+    private static final Pattern PUBLISHED = Pattern.compile("([0-9]{4})(-[0-9]{2}(-[0-9]{2})?)?");
+    private static final Set<String> IMAGE_HOSTS = Set.of("books.google.com", "books.googleusercontent.com");
+    /** Google's page-curl decoration, which a 2:3 card would show as a folded corner. */
+    private static final Pattern EDGE_CURL = Pattern.compile("&edge=curl(?=&|$)");
+    private static final JsonMapper JSON = JsonMapper.builder()
+        .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+        .build();
+
+    private final RestClient http;
+
+    GoogleBooksCatalogProvider(RestClient http) {
+        this.http = http;
+    }
+
+    @Override
+    public String id() {
+        return ID;
+    }
+
+    /** Up to 40 books, in Google's order; a volume repeated on the page is kept at its first place. */
+    @Override
+    public List<CatalogItem> search(String query, Set<MediaType> types) {
+        if (!types.contains(MediaType.BOOK) || query == null || query.isBlank()) return List.of();
+        Volumes page = get("/volumes?q={q}&maxResults={max}&printType=books&country={country}",
+            Map.of("q", query.strip(), "max", SEARCH_LIMIT, "country", COUNTRY), Volumes.class).orElse(null);
+        if (page == null || page.items() == null) return List.of();
+        Set<String> seen = new HashSet<>();
+        return page.items().stream().map(GoogleBooksCatalogProvider::item)
+            .filter(i -> i != null && seen.add(i.ref().externalId())).toList();
+    }
+
+    @Override
+    public Optional<CatalogItem> details(ExternalRef ref) {
+        if (ref == null || !ID.equals(ref.provider()) || ref.externalId() == null || !VOLUME_ID.matcher(ref.externalId()).matches())
+            return Optional.empty();
+        return get("/volumes/{id}?country={country}", Map.of("id", ref.externalId(), "country", COUNTRY), Volume.class)
+            .map(GoogleBooksCatalogProvider::item);
+    }
+
+    @Override
+    public List<EpisodeInfo> episodes(ExternalRef ref, int season) {
+        return List.of();
+    }
+
+    /** Google Books has no release or popularity endpoint. */
+    @Override
+    public List<ReleaseInfo> releases(LocalDate from, LocalDate to, Set<MediaType> types) {
+        return List.of();
+    }
+
+    /**
+     * A volume as an Oriens edition, or null without id or title. The authors keep Google's order and the publisher
+     * fills the edition; a missing or zero
+     * page count stays empty, so the reading cycle's total is typed in by the reader.
+     */
+    private static CatalogItem item(Volume v) {
+        if (v == null || v.id() == null || !VOLUME_ID.matcher(v.id()).matches()) return null;
+        VolumeInfo info = v.volumeInfo();
+        if (info == null || blank(info.title())) return null;
+        String title = blank(info.subtitle()) ? info.title() : info.title() + ": " + info.subtitle();
+        Matcher published = info.publishedDate() == null ? null : PUBLISHED.matcher(info.publishedDate().strip());
+        boolean dated = published != null && published.matches();
+        return new CatalogItem(new ExternalRef(ID, v.id()), MediaType.BOOK, title, null, info.description(),
+            dated && published.group(3) != null ? date(published.group()) : null,
+            dated ? Integer.valueOf(published.group(1)) : null, images(info.imageLinks()),
+            present(info.categories()),
+            null, null, List.of(), List.of(),
+            info.pageCount() == null || info.pageCount() <= 0 ? null : info.pageCount(),
+            isbn(info.industryIdentifiers()), blank(info.publisher()) ? null : info.publisher(), false, PAGE + v.id(),
+            present(info.authors()));
+    }
+
+    /** {@code thumbnail} (else {@code small}) for cards and {@code medium} for the detail, else the card's cover. */
+    static ImageSet images(ImageLinks links) {
+        if (links == null) return ImageSet.NONE;
+        String cover = image(links.thumbnail());
+        if (cover == null) cover = image(links.small());
+        String large = image(links.medium());
+        return new ImageSet(cover, large == null ? cover : large, null);
+    }
+
+    /** Google sends its cover URLs over plain HTTP: only its own hosts move to HTTPS, anything else is no image. */
+    private static String image(String url) {
+        if (url == null) return null;
+        String secure = url.startsWith("http://") ? "https://" + url.substring("http://".length()) : url;
+        if (!secure.startsWith("https://")) return null;
+        String rest = secure.substring("https://".length());
+        int end = rest.indexOf('/');
+        if (end < 0 || !IMAGE_HOSTS.contains(rest.substring(0, end))) return null;
+        return EDGE_CURL.matcher(secure).replaceAll("");
+    }
+
+    /** ISBN-13 when present, else ISBN-10, without separators. */
+    private static String isbn(List<Identifier> identifiers) {
+        if (identifiers == null) return null;
+        String isbn10 = null;
+        for (Identifier id : identifiers) {
+            if (id == null || id.identifier() == null) continue;
+            String value = id.identifier().replace("-", "").strip();
+            if (!ISBN.matcher(value).matches()) continue;
+            if ("ISBN_13".equals(id.type()) && value.length() == 13) return value;
+            if ("ISBN_10".equals(id.type()) && value.length() == 10 && isbn10 == null) isbn10 = value;
+        }
+        return isbn10;
+    }
+
+    /**
+     * GET on the fixed Google Books base URL with encoded variables; the key goes in its header only. A 404 is empty;
+     * any other failure is a {@link CatalogSourceException} whose message names only the status or the failure type.
+     */
+    private <T> Optional<T> get(String uri, Map<String, ?> variables, Class<T> type) {
+        String body;
+        try {
+            body = http.get().uri(uri, variables).exchange((request, response) -> {
+                int status = response.getStatusCode().value();
+                if (status == 404) return null;
+                if (status == 429) throw new CatalogSourceException("Google Books rate limit (429)");
+                if (status < 200 || status > 299) throw new CatalogSourceException("Google Books status " + status);
+                return response.bodyTo(String.class);
+            });
+        } catch (CatalogSourceException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new CatalogSourceException("Google Books request failed: " + e.getClass().getSimpleName());
+        }
+        if (body == null || body.isBlank()) return Optional.empty();
+        try {
+            return Optional.ofNullable(JSON.readValue(body, type));
+        } catch (RuntimeException e) {
+            throw new CatalogSourceException("Google Books response unreadable: " + e.getClass().getSimpleName());
+        }
+    }
+
+    /** Google may send null entries, which an Oriens list does not hold. */
+    private static List<String> present(List<String> values) {
+        return values == null ? List.of() : values.stream().filter(Objects::nonNull).toList();
+    }
+
+    private static LocalDate date(String value) {
+        try {
+            return LocalDate.parse(value);
+        } catch (DateTimeParseException e) {
+            return null;
+        }
+    }
+
+    private static boolean blank(String value) {
+        return value == null || value.isBlank();
+    }
+}

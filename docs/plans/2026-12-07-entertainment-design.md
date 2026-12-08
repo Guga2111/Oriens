@@ -88,7 +88,7 @@ As funcionalidades entram em quatro objetivos sequenciais no Oriens, cada um com
 - **Porta `AnimeSliceSource`.** Fornece os recortes `(tmdb_tv_id, tmdb_season, episode_offset, japanese_season)` vindos do anime-lists.
 - **Seleção por configuração.** As propriedades `oriens.entertainment.providers.<tipo>=<adapter>` definem a fonte de cada tipo. Sem a chave de uma fonte, a API sobe e o tipo correspondente fica indisponível: a busca responde 503 para ele, com mensagem amigável, e o tracking já salvo continua legível pelo snapshot.
 - **Idioma.** O TMDB é consultado com `language=pt-BR`. Sinopse ou título vazio caem para `en-US`.
-- **Snapshot.** O `media_item` guarda título, título original, tipo, ano e data de lançamento, `ImageSet`, gêneros, nota externa, duração (filme e média de episódio), estrutura de temporadas (número, episódios, já lançados e próxima data), plataformas (jogo), número de páginas, ISBN e edição (livro), além de `fetched_at`.
+- **Snapshot.** O `media_item` guarda título, título original, tipo, ano e data de lançamento, `ImageSet`, gêneros, nota externa, duração (filme e média de episódio), estrutura de temporadas (número, episódios, já lançados e próxima data), plataformas (jogo), número de páginas, ISBN, edição (a editora), autores e o link para a página na fonte (livro, #228), além de `fetched_at`.
   - O detalhe é renovado quando você abre o item e o snapshot tem mais de 7 dias.
   - O **job semanal** renova os itens do TMDB com mais de 150 dias, para respeitar o limite de cache de 6 meses dos termos do TMDB.
   - O cliente nunca envia campos de snapshot. O servidor sempre busca na fonte a partir da referência externa.
@@ -282,12 +282,13 @@ As demais peças do protótipo são do módulo e ficam com a tela que as usa: ca
 - **Migrações Flyway aditivas.** Usam a próxima versão livre na branch de integração no momento da tarefa, hoje V21.
   - #223: `media_item`, `media_external_ref` e `anime_season_slice`.
   - #224: `library_entry`, `consumption_cycle` e `consumption_record`, com `CHECK` por tipo de registro e índice único parcial para episódios.
+  - #228: `authors` (`jsonb`, lista vazia nas outras fontes) e `source_url` em `media_item`.
   - Fatia 3: `collection` e `collection_item`.
   - As FKs para `users` usam `ON DELETE CASCADE`, para não piorar a exclusão de conta (#206).
   - Rollback: as tabelas são novas e nada existente depende delas. Voltar para a tag anterior basta, e as tabelas ficam órfãs até uma migração de limpeza aprovada.
 - **Segredos.**
   - Variáveis novas em `.env.example`: `TMDB_API_READ_TOKEN`, `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` e `GOOGLE_BOOKS_API_KEY`.
-  - Nunca entram em log. A chave do Google Books vai na query string, então o adapter não registra a URL completa.
+  - Nunca entram em log. A chave do Google Books vai no cabeçalho `X-Goog-Api-Key`, nunca na query string, então nenhuma URL a carrega (#228).
   - O token da Twitch fica só em memória, dentro do adapter do IGDB, renovado antes de expirar.
 - **Chamadas externas.**
   - Só para as URLs base fixas de cada adapter.

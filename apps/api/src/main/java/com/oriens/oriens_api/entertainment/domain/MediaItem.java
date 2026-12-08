@@ -37,6 +37,8 @@ public class MediaItem {
     @Column(length = 20) private String isbn;
     @Column(length = 200) private String edition;
     @Column(nullable = false) private boolean inProduction;
+    @JdbcTypeCode(SqlTypes.JSON) @Column(nullable = false) private List<String> authors;
+    @Column(length = 2048) private String sourceUrl;
     @Column(nullable = false) private Instant fetchedAt;
     @Column(nullable = false) private Instant createdAt;
 
@@ -62,6 +64,8 @@ public class MediaItem {
         isbn = item.isbn();
         edition = item.edition();
         inProduction = item.inProduction();
+        authors = item.authors();
+        sourceUrl = item.sourceUrl();
         this.fetchedAt = fetchedAt;
     }
 

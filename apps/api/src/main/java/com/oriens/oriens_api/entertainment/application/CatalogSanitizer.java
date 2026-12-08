@@ -21,7 +21,11 @@ import java.util.regex.Pattern;
 public final class CatalogSanitizer {
     static final Set<String> IMAGE_HOSTS = Set.of(
         "image.tmdb.org", "images.igdb.com", "books.google.com", "books.googleusercontent.com");
+    /** Hosts of the source pages an item may link to. */
+    static final Set<String> PAGE_HOSTS = Set.of("books.google.com");
     private static final int URL_MAX = 2048;
+    static final int NAME_MAX = 200;
+    static final int NAMES_MAX = 20;
     /** Source text is bounded before any pattern runs, so hostile markup cannot make the regexes expensive. */
     static final int TEXT_MAX = 20_000;
     private static final Pattern HIDDEN = Pattern.compile("(?is)<(script|style)\\b[^>]*>.*?</\\1\\s*>");
@@ -36,7 +40,8 @@ public final class CatalogSanitizer {
             text(item.description()), item.releaseDate(), item.releaseYear(), images(item.images()),
             labels(item.genres()), rating(item.externalRating()), nonNegative(item.runtimeMinutes()),
             seasons(item.seasons()), labels(item.platforms()), nonNegative(item.pageCount()),
-            clip(text(item.isbn()), 20), clip(text(item.edition()), 200), item.inProduction());
+            clip(text(item.isbn()), 20), clip(text(item.edition()), 200), item.inProduction(),
+            url(item.sourceUrl(), PAGE_HOSTS), names(item.authors()));
     }
 
     public static ImageSet images(ImageSet images) {
@@ -45,11 +50,15 @@ public final class CatalogSanitizer {
 
     /** An HTTPS URL on an allowed host, without credentials or a custom port; anything else is no image. */
     static String image(String url) {
+        return url(url, IMAGE_HOSTS);
+    }
+
+    private static String url(String url, Set<String> hosts) {
         if (url == null || url.length() > URL_MAX) return null;
         try {
             URI uri = new URI(url);
             boolean allowed = "https".equals(uri.getScheme()) && uri.getHost() != null
-                && IMAGE_HOSTS.contains(uri.getHost()) && uri.getRawUserInfo() == null
+                && hosts.contains(uri.getHost()) && uri.getRawUserInfo() == null
                 && (uri.getPort() == -1 || uri.getPort() == 443);
             return allowed ? url : null;
         } catch (URISyntaxException e) {
@@ -76,6 +85,12 @@ public final class CatalogSanitizer {
 
     private static List<String> labels(List<String> values) {
         return values.stream().map(CatalogSanitizer::text).filter(Objects::nonNull).map(v -> clip(v, 100)).distinct().limit(30).toList();
+    }
+
+    /** Names as plain text, trimmed and bounded, in the source's order; blanks and repeats are dropped. */
+    private static List<String> names(List<String> values) {
+        return values.stream().map(CatalogSanitizer::text).filter(Objects::nonNull).map(v -> clip(v, NAME_MAX))
+            .distinct().limit(NAMES_MAX).toList();
     }
 
     private static BigDecimal rating(BigDecimal value) {
