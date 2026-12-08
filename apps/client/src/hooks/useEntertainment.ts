@@ -3,12 +3,16 @@ import { isAxiosError } from 'axios';
 import { toast, undoToast } from '@/components/ui/sonner';
 import { useAuth } from '@/context/AuthContext';
 import { workKey } from '@/hooks/useWork';
-import { formatMinutes, libraryApiParams, statusLabel, type LibraryState } from '@/lib/entertainment';
+import { SEARCH_MIN_LENGTH, entryPath, formatMinutes, libraryApiParams, statusLabel, type LibraryState } from '@/lib/entertainment';
+import { apiError } from '@/lib/api-error';
 import { isWorkVersionConflict, workError } from '@/lib/work-form';
 import { entertainmentService, type EntryPatch } from '@/services/entertainmentService';
-import type { ConsumptionStatus, CyclePatch, EpisodeRef, LibraryEntry, LibraryEntryDetail, LibraryPage } from '@/types/entertainment';
+import type {
+  ConsumptionStatus, CyclePatch, EpisodeRef, LibraryEntry, LibraryEntryDetail, LibraryPage, MediaType, SearchItem, SearchResult,
+} from '@/types/entertainment';
 
 const LIBRARY = 'entertainment/library';
+const SEARCH = 'entertainment/search';
 const PAGE_SIZE = 60;
 const PINNED_MAX = 20;
 
@@ -247,4 +251,53 @@ export function useSaveNotes() {
     entry: cachedEntry(client, userId, entry.id) ?? entry, quiet: true,
     perform: current => entertainmentService.patchCycle(current, { notes: notes.trim() ? notes : null }),
   });
+}
+
+const searchKey = (user: number | null, ...params: unknown[]) => workKey(user, SEARCH, ...params);
+const sameRef = (a: SearchItem['ref'], b: SearchItem['ref']) => a.provider === b.provider && a.externalId === b.externalId;
+
+/**
+ * Buscar: the unified search for a term already debounced and normalized, from 2 characters on. The API caches each
+ * source for 1 h, so Tentar de novo only reaches the sources that failed.
+ */
+export function useCatalogSearch(term: string, types: readonly MediaType[]) {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: searchKey(userId, term, [...types].sort().join(',')),
+    enabled: userId !== null && term.length >= SEARCH_MIN_LENGTH,
+    queryFn: ({ signal }) => entertainmentService.search(term, types, signal),
+    staleTime: 60 * 1000,
+    retry: false,
+  });
+}
+
+/**
+ * Adicionar from a search result: the entry starts as PLANNED and the result shows it at once. When the item is
+ * already in the library (another tab, a repeated click), nothing is duplicated and the search is reloaded to show
+ * its state. `open` leads to the item page from the confirmation.
+ */
+export function useAddFromSearch(open: (path: string) => void) {
+  const client = useQueryClient();
+  const { userId } = useAuth();
+  return async (item: SearchItem, key: string): Promise<ActionResult> => {
+    try {
+      const entry = await entertainmentService.addFromSearch(item, key);
+      client.setQueriesData<SearchResult>({ queryKey: searchKey(userId) }, data => data && {
+        groups: data.groups.map(group => ({
+          ...group, items: group.items.map(found => (sameRef(found.ref, item.ref) ? { ...found, entry } : found)),
+        })),
+      });
+      void client.invalidateQueries({ queryKey: libraryKey(userId) });
+      toast.success(`${entry.item.title} adicionado à sua lista`, { action: { label: 'Abrir', onClick: () => open(entryPath(entry)) } });
+      return { ok: true };
+    } catch (error) {
+      if (apiError(error).code === 'ALREADY_IN_LIBRARY') {
+        await client.invalidateQueries({ queryKey: searchKey(userId) });
+        toast.info(`${item.title} já está na sua lista`);
+        return { ok: true };
+      }
+      toast.error(workError(error));
+      return { ok: false, error };
+    }
+  };
 }

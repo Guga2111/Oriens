@@ -1,6 +1,7 @@
 import api from './api';
 import type {
   CompletionType, ConsumptionStatus, CyclePatch, EpisodeGuide, EpisodeRef, LibraryEntry, LibraryEntryDetail, LibraryPage,
+  MediaDetail, MediaType, SearchItem, SearchResult,
 } from '@/types/entertainment';
 
 const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
@@ -9,6 +10,19 @@ const entryPath = (entryId: number) => `/entertainment/library/${entryId}`;
 export interface EntryPatch { favorite?: boolean; pinned?: boolean; status?: ConsumptionStatus; completionType?: CompletionType }
 
 export const entertainmentService = {
+  /** Unified search over the chosen types (all of them when none); a failing source only flags its own group. */
+  search: async (term: string, types: readonly MediaType[], signal?: AbortSignal): Promise<SearchResult> => {
+    const params = new URLSearchParams({ q: term });
+    types.forEach(type => params.append('types', type));
+    return (await api.get<SearchResult>('/entertainment/search', { params, signal })).data;
+  },
+
+  /** Adds a search result: the server resolves the reference into the catalog item, then creates the entry as PLANNED. */
+  addFromSearch: async (item: SearchItem, key: string): Promise<LibraryEntry> => {
+    const media = (await api.post<MediaDetail>('/entertainment/items/resolve', { type: item.type, ...item.ref })).data;
+    return (await api.post<LibraryEntry>('/entertainment/library', { mediaItemId: media.id }, { headers: { 'Idempotency-Key': key } })).data;
+  },
+
   /** Minha lista; `params` repeats `type` and `status` for several values. */
   library: async (params: URLSearchParams, page: number, size: number, signal?: AbortSignal): Promise<LibraryPage> => {
     const query = new URLSearchParams(params);

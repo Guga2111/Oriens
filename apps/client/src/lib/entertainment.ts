@@ -156,6 +156,16 @@ const oneOf = <T extends string>(values: readonly T[], value: string | null, fal
   values.find(item => item === value) ?? fallback;
 const unique = <T extends string>(values: readonly T[], raw: string[]) => values.filter(value => raw.includes(value));
 
+export const SEARCH_MIN_LENGTH = 2;
+export const SEARCH_MAX_LENGTH = 100;
+export const SEARCH_DEBOUNCE_MS = 400;
+
+/** The term as the API reads it: trimmed, with spaces collapsed. */
+export const searchTerm = (raw: string) => raw.trim().replace(/\s+/g, ' ');
+
+/** The types chosen in Buscar's filter; unknown values are dropped. */
+export const searchTypesFromParams = (params: URLSearchParams) => unique(MEDIA_TYPES, params.getAll('type'));
+
 /** Reads Minha lista from the URL; anything unknown falls back to the default, so a stale link still opens. */
 export function libraryStateFromParams(params: URLSearchParams): LibraryState {
   const [low, high] = (params.get('rating') ?? '').split('-').map(Number);
