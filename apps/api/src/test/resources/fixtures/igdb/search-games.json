@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1942,
+    "name": "The Witcher 3: Wild Hunt",
+    "summary": "RPG and sequel to The Witcher 2 (2011), in which Geralt of Rivia hunts for his adopted daughter.",
+    "first_release_date": 1431993600,
+    "cover": {"id": 89386, "image_id": "co1wyy"},
+    "screenshots": [{"id": 31, "image_id": "em1y2ugcwy2myuhvb9db"}],
+    "artworks": [{"id": 1000, "image_id": "ar5l8"}],
+    "genres": [{"id": 12, "name": "Role-playing (RPG)"}, {"id": 31, "name": "Adventure"}],
+    "platforms": [{"id": 6, "name": "PC (Microsoft Windows)"}, {"id": 48, "name": "PlayStation 4"}, {"id": 49, "name": "Xbox One"}],
+    "aggregated_rating": 92.7,
+    "aggregated_rating_count": 33
+  },
+  {
+    "id": 22439,
+    "name": "The Witcher 3: Wild Hunt - Blood and Wine",
+    "first_release_date": 1464048000,
+    "cover": {"id": 1, "image_id": "../../evil"},
+    "artworks": [{"id": 2, "image_id": "ar6b2"}],
+    "aggregated_rating": 0,
+    "aggregated_rating_count": 0
+  },
+  {
+    "id": 999001,
+    "name": "  "
+  },
+  {
+    "id": 999002,
+    "name": "Witcher Fan Game Without Date"
+  }
+]
