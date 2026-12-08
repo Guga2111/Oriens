@@ -8,6 +8,7 @@ import java.util.List;
  * A catalog item as the adapters deliver it, in Oriens types only. Search results fill the summary fields; details
  * fill the rest. {@code externalRating} uses a 0–10 scale; {@code runtimeMinutes} is the movie runtime or the
  * average episode runtime; {@code description} may still hold source HTML until CatalogSanitizer reduces it to text.
+ * {@code inProduction} marks a series the source still produces, so more episodes are expected.
  */
 public record CatalogItem(
     ExternalRef ref,
@@ -25,7 +26,8 @@ public record CatalogItem(
     List<String> platforms,
     Integer pageCount,
     String isbn,
-    String edition
+    String edition,
+    boolean inProduction
 ) {
     public CatalogItem {
         images = images == null ? ImageSet.NONE : images;

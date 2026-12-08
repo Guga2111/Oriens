@@ -7,6 +7,11 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import com.oriens.oriens_api.entertainment.domain.MediaType;
+import org.springframework.data.domain.Pageable;
+
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 public interface MediaExternalRefRepository extends JpaRepository<MediaExternalRef, Long> {
@@ -16,4 +21,16 @@ public interface MediaExternalRefRepository extends JpaRepository<MediaExternalR
     Optional<MediaExternalRef> lockByRef(@Param("provider") String provider, @Param("externalId") String externalId);
 
     Optional<MediaExternalRef> findFirstByItemIdOrderByIdAsc(Long itemId);
+
+    record StaleRef(Long id, String provider, String externalId, MediaType type) {}
+
+    /** References of one source whose snapshot was fetched before {@code cutoff}, in id order after {@code afterId}. */
+    @Query("""
+        select new com.oriens.oriens_api.entertainment.application.MediaExternalRefRepository$StaleRef(r.id, r.provider, r.externalId, i.type)
+        from MediaExternalRef r join r.item i
+        where r.provider = :provider and i.fetchedAt < :cutoff and r.id > :afterId
+        order by r.id
+        """)
+    List<StaleRef> stale(@Param("provider") String provider, @Param("cutoff") Instant cutoff,
+                         @Param("afterId") long afterId, Pageable page);
 }

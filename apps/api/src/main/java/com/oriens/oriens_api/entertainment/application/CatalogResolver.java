@@ -12,29 +12,45 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.time.Duration;
 
 /**
  * Resolves an external reference into the canonical item: the server fetches the details from the type's source
  * (cached for 24 h) and creates or refreshes the snapshot. The client only names the reference. Idempotent by the
- * (provider, external_id) unique key.
+ * (provider, external_id) unique key. Opening an item whose snapshot is older than 7 days refreshes it first; when
+ * the source fails, the old snapshot stays readable and that item is not retried on open for 15 minutes.
  */
 @Service
 @RequiredArgsConstructor
 public class CatalogResolver {
     private static final Logger log = LoggerFactory.getLogger(CatalogResolver.class);
     static final Duration DETAILS_TTL = Duration.ofHours(24);
+    static final Duration SNAPSHOT_MAX_AGE = Duration.ofDays(7);
+    static final Duration REFRESH_BACKOFF = Duration.ofMinutes(15);
 
     private final CatalogProviders providers;
     private final MediaCatalog catalog;
+    private final Clock clock;
     private final Cache<ExternalRef, CatalogItem> details =
         Caffeine.newBuilder().expireAfterWrite(DETAILS_TTL).maximumSize(5_000).build();
+    private final Cache<ExternalRef, Boolean> failedRefreshes =
+        Caffeine.newBuilder().expireAfterWrite(REFRESH_BACKOFF).maximumSize(5_000).build();
 
     public MediaItemView resolve(MediaType type, ExternalRef ref) {
+        return resolve(type, ref, true);
+    }
+
+    /** Fetches the item from its source, past the details cache, and rewrites the snapshot. */
+    public MediaItemView refresh(MediaType type, ExternalRef ref) {
+        return resolve(type, ref, false);
+    }
+
+    private MediaItemView resolve(MediaType type, ExternalRef ref, boolean cached) {
         CatalogProvider provider = providers.forType(type).orElseThrow(() ->
             new WorkDomainException("TEMPORARILY_UNAVAILABLE", "type", "Este tipo de mídia está indisponível no momento."));
         if (!provider.id().equals(ref.provider())) throw missing();
-        CatalogItem item = details.getIfPresent(ref);
+        CatalogItem item = cached ? details.getIfPresent(ref) : null;
         if (item == null) {
             item = fetch(provider, ref);
             details.put(ref, item);
@@ -44,6 +60,23 @@ public class CatalogResolver {
         } catch (DataIntegrityViolationException raced) {
             // A concurrent first resolution created the reference: this attempt now refreshes that item.
             return catalog.upsert(ref, item);
+        }
+    }
+
+    /**
+     * Refreshes a snapshot fetched more than 7 days ago, outside any transaction. Returns whether it was refreshed;
+     * a failing or unconfigured source leaves the snapshot as it is, and the item waits 15 minutes before the next try.
+     */
+    public boolean refreshIfStale(MediaItemView media) {
+        if (media.ref() == null || !media.fetchedAt().isBefore(clock.instant().minus(SNAPSHOT_MAX_AGE))
+            || failedRefreshes.getIfPresent(media.ref()) != null) return false;
+        try {
+            refresh(media.type(), media.ref());
+            return true;
+        } catch (WorkDomainException e) {
+            failedRefreshes.put(media.ref(), Boolean.TRUE);
+            log.warn("Catalog refresh skipped item={} code={}", media.id(), e.getCode());
+            return false;
         }
     }
 

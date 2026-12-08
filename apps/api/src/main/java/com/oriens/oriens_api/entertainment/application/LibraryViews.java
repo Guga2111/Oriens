@@ -80,7 +80,7 @@ public class LibraryViews {
         Progress progress;
         switch (item.getType()) {
             case SERIES, ANIME -> {
-                EpisodeSchedule schedule = EpisodeSchedule.of(item.getSeasons(), today);
+                EpisodeSchedule schedule = EpisodeSchedule.of(item, today);
                 int seen = cycle == null ? 0 : cycle.getWatchedEpisodes();
                 progress = new Progress(seen, schedule.releasedTotal(), schedule.total(), null, null, null, null, null, null);
                 next = schedule.next(watched).orElse(null);

@@ -32,6 +32,7 @@ public class EntertainmentLibraryController {
 
     private final LibraryViews views;
     private final LibraryTracking tracking;
+    private final CatalogResolver resolver;
     private final WorkCreationService creation;
     private final WorkOwner owner;
 
@@ -56,9 +57,12 @@ public class EntertainmentLibraryController {
         }, id -> tracking.entryExists(user, id)));
     }
 
+    /** Opening an entry refreshes its catalog snapshot when it is older than 7 days, outside any transaction. */
     @GetMapping("/{entryId}")
     public ResponseEntity<LibraryEntryView.Detail> detail(Authentication auth, @PathVariable Long entryId) {
-        LibraryEntryView.Detail detail = views.detail(owner.id(auth), entryId);
+        Long user = owner.id(auth);
+        LibraryEntryView.Detail detail = views.detail(user, entryId);
+        if (resolver.refreshIfStale(detail.media())) detail = views.detail(user, entryId);
         return WorkHttp.ok(detail, detail.entry().version());
     }
 

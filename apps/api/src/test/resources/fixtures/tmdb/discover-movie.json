@@ -1,0 +1,26 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "id": 1100001,
+      "title": "Estreia de Março",
+      "original_title": "March Premiere",
+      "overview": "",
+      "poster_path": "/m1.jpg",
+      "backdrop_path": "/b1.jpg",
+      "release_date": "2026-03-12",
+      "vote_average": 7.1,
+      "vote_count": 40
+    },
+    {
+      "id": 1100002,
+      "title": "Sem data",
+      "original_title": "No date",
+      "release_date": "",
+      "vote_average": 0,
+      "vote_count": 0
+    }
+  ],
+  "total_pages": 1,
+  "total_results": 2
+}

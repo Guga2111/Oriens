@@ -11,19 +11,26 @@ import java.util.stream.Stream;
 /**
  * Episode structure of a series or anime on the product's today, read from the snapshot seasons. An episode is
  * released when its number is within the season's released count. Specials (season 0) can be marked but never count
- * in the overall progress, the totals or the next episode.
+ * in the overall progress, the totals or the next episode. A series still in production at its source expects more
+ * episodes even when none is announced yet: it never completes by itself and stays awaiting release once caught up.
  */
 public final class EpisodeSchedule {
     private final List<SeasonInfo> seasons;
+    private final boolean inProduction;
     private final LocalDate today;
 
-    private EpisodeSchedule(List<SeasonInfo> seasons, LocalDate today) {
+    private EpisodeSchedule(List<SeasonInfo> seasons, boolean inProduction, LocalDate today) {
         this.seasons = seasons.stream().sorted(Comparator.comparingInt(SeasonInfo::number)).toList();
+        this.inProduction = inProduction;
         this.today = today;
     }
 
-    public static EpisodeSchedule of(List<SeasonInfo> seasons, LocalDate today) {
-        return new EpisodeSchedule(seasons == null ? List.of() : seasons, today);
+    public static EpisodeSchedule of(List<SeasonInfo> seasons, boolean inProduction, LocalDate today) {
+        return new EpisodeSchedule(seasons == null ? List.of() : seasons, inProduction, today);
+    }
+
+    public static EpisodeSchedule of(MediaItem item, LocalDate today) {
+        return of(item.getSeasons(), item.isInProduction(), today);
     }
 
     public boolean released(EpisodeRef ref) {
@@ -54,12 +61,16 @@ public final class EpisodeSchedule {
     /** Every released episode outside the specials is watched and nothing else is coming: the work is over. */
     public boolean finishedBy(int watchedRegular) {
         int total = total();
-        return total > 0 && watchedRegular >= total && !hasFutureEpisode();
+        return total > 0 && watchedRegular >= total && !moreToCome();
     }
 
-    /** In progress, caught up with every released episode, and a later one is known. */
+    /** In progress, caught up with every released episode, and a later one is known or the source still produces it. */
     public boolean awaitingRelease(int watchedRegular) {
-        return watchedRegular >= releasedTotal() && hasFutureEpisode();
+        return watchedRegular >= releasedTotal() && moreToCome();
+    }
+
+    private boolean moreToCome() {
+        return inProduction || hasFutureEpisode();
     }
 
     private Stream<SeasonInfo> regular() {

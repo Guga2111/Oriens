@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.entertainment;
 
+import com.oriens.oriens_api.entertainment.application.CatalogRenewal;
 import com.oriens.oriens_api.entertainment.domain.CatalogItem;
 import com.oriens.oriens_api.entertainment.domain.MediaType;
 import com.oriens.oriens_api.entertainment.domain.SeasonInfo;
@@ -30,6 +31,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -75,6 +77,7 @@ class EntertainmentLibraryPostgresTest {
     @Autowired UserRepository users;
     @Autowired FakeCatalogProvider media;
     @Autowired EntityManagerFactory emf;
+    @Autowired CatalogRenewal renewal;
 
     private RequestPostProcessor owner;
     private RequestPostProcessor other;
@@ -361,6 +364,84 @@ class EntertainmentLibraryPostgresTest {
         assertThat(detailMany).isEqualTo(detailOne);
     }
 
+    @Test
+    void aSeriesStillInProductionWithEveryReleasedEpisodeWatchedDoesNotCompleteAndAwaitsRelease() throws Exception {
+        long id = add(MediaType.SERIES, i -> inProduction(seasons(i, new SeasonInfo(1, 3, 3, null)))).path("id").asLong();
+
+        JsonNode all = ok(post(path(id, "/episodes")), episodes(1, 1, 2, 3), owner);
+
+        assertThat(all.path("progress").path("watchedEpisodes").asInt()).isEqualTo(3);
+        assertThat(all.path("progress").path("totalEpisodes").asInt()).isEqualTo(3);
+        assertThat(all.path("status").asString()).isEqualTo("IN_PROGRESS");
+        assertThat(all.path("awaitingRelease").asBoolean()).isTrue();
+    }
+
+    @Test
+    void openingAnEntryRefreshesASnapshotOlderThanSevenDaysAndKeepsTheOldOneWhenTheSourceFails() throws Exception {
+        long id = add(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 4, 4, null))).path("id").asLong();
+        JsonNode opened = ok(get(path(id, "")), null, owner).path("media");
+        String externalId = opened.path("ref").path("externalId").asString();
+        long itemId = opened.path("id").asLong();
+        Instant now = Instant.parse("2026-03-20T15:00:00Z");
+
+        media.with(item("fake-media", externalId, MediaType.SERIES, "Título novo", i -> seasons(i, new SeasonInfo(1, 6, 6, null))));
+        db.update("update media_item set fetched_at = ? where id = ?", java.sql.Timestamp.from(now.minus(Duration.ofDays(6))), itemId);
+        int calls = media.detailCalls.get();
+        assertThat(ok(get(path(id, "")), null, owner).path("media").path("title").asString())
+            .as("six days old: no source call").startsWith("Obra ");
+        assertThat(media.detailCalls.get()).isEqualTo(calls);
+
+        db.update("update media_item set fetched_at = ? where id = ?", java.sql.Timestamp.from(now.minus(Duration.ofDays(8))), itemId);
+        JsonNode refreshed = ok(get(path(id, "")), null, owner);
+        assertThat(refreshed.path("media").path("title").asString()).isEqualTo("Título novo");
+        assertThat(refreshed.path("media").path("fetchedAt").asString()).isEqualTo("2026-03-20T15:00:00Z");
+        assertThat(refreshed.path("entry").path("progress").path("totalEpisodes").asInt()).isEqualTo(6);
+
+        media.with(item("fake-media", externalId, MediaType.SERIES, "Título que não chega"));
+        media.failing(FakeCatalogProvider.down());
+        try {
+            db.update("update media_item set fetched_at = ? where id = ?", java.sql.Timestamp.from(now.minus(Duration.ofDays(30))), itemId);
+            JsonNode kept = ok(get(path(id, "")), null, owner);
+            assertThat(kept.path("media").path("title").asString()).as("the old snapshot stays readable").isEqualTo("Título novo");
+        } finally {
+            media.failing(null);
+        }
+        int failedCalls = media.detailCalls.get();
+        ok(get(path(id, "")), null, owner);
+        assertThat(media.detailCalls.get()).as("a failed refresh is not retried on every open").isEqualTo(failedCalls);
+    }
+
+    @Test
+    void renewalRewritesOnlySnapshotsOlderThanTheCutoffAndKeepsThemWhenTheSourceFails() throws Exception {
+        Instant now = Instant.parse("2026-03-20T15:00:00Z");
+        JsonNode old = ok(get(path(add(MediaType.MOVIE, Function.identity()).path("id").asLong(), "")), null, owner).path("media");
+        JsonNode recent = ok(get(path(add(MediaType.MOVIE, Function.identity()).path("id").asLong(), "")), null, owner).path("media");
+        for (JsonNode m : List.of(old, recent))
+            media.with(item("fake-media", m.path("ref").path("externalId").asString(), MediaType.MOVIE, "Renovado"));
+        db.update("update media_item set fetched_at = ? where id = ?", java.sql.Timestamp.from(now.minus(Duration.ofDays(151))), old.path("id").asLong());
+        db.update("update media_item set fetched_at = ? where id = ?", java.sql.Timestamp.from(now.minus(Duration.ofDays(149))), recent.path("id").asLong());
+
+        CatalogRenewal.Outcome outcome = renewal.renew("fake-media", now.minus(Duration.ofDays(150)), 2_000);
+
+        assertThat(outcome).isEqualTo(new CatalogRenewal.Outcome(1, 0, 0));
+        assertThat(title(old)).isEqualTo("Renovado");
+        assertThat(db.queryForObject("select fetched_at from media_item where id = ?", Instant.class, old.path("id").asLong())).isEqualTo(now);
+        assertThat(title(recent)).as("149 days old stays as it is").startsWith("Obra ");
+
+        db.update("update media_item set fetched_at = ?, title = 'Antigo' where id = ?", java.sql.Timestamp.from(now.minus(Duration.ofDays(200))), old.path("id").asLong());
+        media.failing(FakeCatalogProvider.down());
+        try {
+            assertThat(renewal.renew("fake-media", now.minus(Duration.ofDays(150)), 2_000)).isEqualTo(new CatalogRenewal.Outcome(0, 0, 1));
+            assertThat(title(old)).isEqualTo("Antigo");
+        } finally {
+            media.failing(null);
+        }
+    }
+
+    private String title(JsonNode media) {
+        return db.queryForObject("select title from media_item where id = ?", String.class, media.path("id").asLong());
+    }
+
     /** One series, game, book, movie and planned anime per round, each with progress except the anime. */
     private void trackedEntries(int rounds) throws Exception {
         for (int r = 0; r < rounds; r++) {
@@ -401,12 +482,18 @@ class EntertainmentLibraryPostgresTest {
 
     private static CatalogItem seasons(CatalogItem i, SeasonInfo... seasons) {
         return new CatalogItem(i.ref(), i.type(), i.title(), null, null, null, 2026, i.images(), List.of(), null, 24,
-            List.of(seasons), List.of(), null, null, null);
+            List.of(seasons), List.of(), null, null, null, false);
+    }
+
+    private static CatalogItem inProduction(CatalogItem i) {
+        return new CatalogItem(i.ref(), i.type(), i.title(), i.originalTitle(), i.description(), i.releaseDate(), i.releaseYear(),
+            i.images(), i.genres(), i.externalRating(), i.runtimeMinutes(), i.seasons(), i.platforms(), i.pageCount(), i.isbn(),
+            i.edition(), true);
     }
 
     private static CatalogItem pages(CatalogItem i, int pages) {
         return new CatalogItem(i.ref(), i.type(), i.title(), null, null, null, 2026, i.images(), List.of(), null, null,
-            List.of(), List.of(), pages, null, null);
+            List.of(), List.of(), pages, null, null, false);
     }
 
     private static String episodes(int season, int... numbers) {

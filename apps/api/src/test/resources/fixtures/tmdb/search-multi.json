@@ -1,0 +1,72 @@
+{
+  "page": 1,
+  "total_pages": 1,
+  "total_results": 4,
+  "results": [
+    {
+      "adult": false,
+      "backdrop_path": "/hZkgoQYus5vegHoetLkCJzb17zJ.jpg",
+      "id": 550,
+      "title": "Clube da Luta",
+      "original_title": "Fight Club",
+      "overview": "Um homem deprimido...",
+      "poster_path": "/r3pPehX4ik8NLYPpbDRAh0YRtMb.jpg",
+      "media_type": "movie",
+      "original_language": "en",
+      "genre_ids": [
+        18
+      ],
+      "popularity": 73.4,
+      "release_date": "1999-10-15",
+      "video": false,
+      "vote_average": 8.438,
+      "vote_count": 30000
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/96RT2A47UdzWlUfvIERFyBsLhL2.jpg",
+      "id": 209867,
+      "name": "Frieren e a Jornada para o Além",
+      "original_name": "葬送のフリーレン",
+      "overview": "A maga elfa Frieren...",
+      "poster_path": "/dqZENchTd7lp5zht7BdlqM7RBhD.jpg",
+      "media_type": "tv",
+      "original_language": "ja",
+      "genre_ids": [
+        16,
+        10759
+      ],
+      "popularity": 120.1,
+      "first_air_date": "2023-09-29",
+      "vote_average": 8.8,
+      "vote_count": 620,
+      "origin_country": [
+        "JP"
+      ]
+    },
+    {
+      "adult": false,
+      "id": 287,
+      "name": "Brad Pitt",
+      "original_name": "Brad Pitt",
+      "media_type": "person",
+      "popularity": 30.2,
+      "gender": 2,
+      "known_for_department": "Acting",
+      "profile_path": "/cckcYc2v0yh1tc9QjRelptcOBko.jpg"
+    },
+    {
+      "adult": false,
+      "backdrop_path": null,
+      "id": 999001,
+      "name": "Série sem votos",
+      "original_name": "Unvoted",
+      "overview": "",
+      "poster_path": "https://evil.example/p.jpg",
+      "media_type": "tv",
+      "first_air_date": "",
+      "vote_average": 0,
+      "vote_count": 0
+    }
+  ]
+}
