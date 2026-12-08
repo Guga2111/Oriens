@@ -1,0 +1,459 @@
+package com.oriens.oriens_api.entertainment;
+
+import com.oriens.oriens_api.entertainment.domain.CatalogItem;
+import com.oriens.oriens_api.entertainment.domain.MediaType;
+import com.oriens.oriens_api.entertainment.domain.SeasonInfo;
+import com.oriens.oriens_api.entity.User;
+import com.oriens.oriens_api.repository.UserRepository;
+import com.oriens.oriens_api.service.FileStorageProjectService;
+import com.oriens.oriens_api.service.FileStorageService;
+import com.oriens.oriens_api.support.PostgresTest;
+import com.oriens.oriens_api.support.SignedIn;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.function.Function;
+
+import static com.oriens.oriens_api.entertainment.FakeCatalogProvider.item;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+
+/**
+ * Task #224: library entries, cycles and records over the fake catalog, with the product's today fixed on 20/03/2026.
+ * Each example of the spec's Tracking section is reproduced through the HTTP API.
+ */
+@SpringBootTest(properties = {
+    "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
+    "spring.task.scheduling.enabled=false",
+    "spring.jpa.properties.hibernate.generate_statistics=true",
+    "file.upload-dir=${java.io.tmpdir}/oriens-library-profile",
+    "file.upload-project-dir=${java.io.tmpdir}/oriens-library-project",
+    "oriens.entertainment.providers.movie=fake-media",
+    "oriens.entertainment.providers.series=fake-media",
+    "oriens.entertainment.providers.anime=fake-media",
+    "oriens.entertainment.providers.game=fake-media",
+    "oriens.entertainment.providers.book=fake-media"
+})
+@AutoConfigureMockMvc
+@PostgresTest
+class EntertainmentLibraryPostgresTest {
+    @TestConfiguration
+    static class Setup {
+        @Bean FakeCatalogProvider fakeMedia() { return new FakeCatalogProvider("fake-media"); }
+        /** 20/03/2026, 12:00 in America/Recife. */
+        @Bean @Primary Clock fixedClock() { return Clock.fixed(Instant.parse("2026-03-20T15:00:00Z"), ZoneOffset.UTC); }
+    }
+
+    @MockitoBean FileStorageService profileFiles;
+    @MockitoBean FileStorageProjectService projectFiles;
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper json;
+    @Autowired JdbcTemplate db;
+    @Autowired UserRepository users;
+    @Autowired FakeCatalogProvider media;
+    @Autowired EntityManagerFactory emf;
+
+    private RequestPostProcessor owner;
+    private RequestPostProcessor other;
+    private Long ownerId;
+
+    @BeforeEach
+    void setup() {
+        User first = user();
+        ownerId = first.getId();
+        owner = SignedIn.as(first.getEmail(), "USER");
+        other = SignedIn.as(user().getEmail(), "USER");
+    }
+
+    @Test
+    void frierenSecondSeasonIsFiveOfTenAndTheTenthEpisodeCompletesTheCycle() throws Exception {
+        JsonNode entry = add(MediaType.ANIME, i -> seasons(i, new SeasonInfo(0, 2, 2, null), new SeasonInfo(1, 10, 10, null)));
+        long id = entry.path("id").asLong();
+        assertThat(entry.path("status").asString()).isEqualTo("PLANNED");
+        assertThat(entry.path("cycle").isNull()).as("a new entry has no cycle").isTrue();
+
+        JsonNode upToFour = ok(post(path(id, "/episodes")), episodes(1, 1, 2, 3, 4), owner);
+        JsonNode next = upToFour.path("nextEpisode");
+        assertThat(next.path("season").asInt()).isEqualTo(1);
+        assertThat(next.path("episode").asInt()).isEqualTo(5);
+        JsonNode five = ok(post(path(id, "/episodes")), episodes(next.path("season").asInt(), next.path("episode").asInt()), owner);
+
+        assertThat(five.path("progress").path("watchedEpisodes").asInt()).isEqualTo(5);
+        assertThat(five.path("progress").path("releasedEpisodes").asInt()).isEqualTo(10);
+        assertThat(five.path("progress").path("totalEpisodes").asInt()).isEqualTo(10);
+        assertThat(five.path("status").asString()).isEqualTo("IN_PROGRESS");
+        assertThat(five.path("cycle").path("number").asInt()).isEqualTo(1);
+        assertThat(five.path("cycle").path("startedOn").asString()).isEqualTo("2026-03-20");
+
+        JsonNode special = ok(post(path(id, "/episodes")), episodes(0, 1), owner);
+        assertThat(special.path("progress").path("watchedEpisodes").asInt()).as("specials never count").isEqualTo(5);
+
+        JsonNode done = ok(post(path(id, "/episodes")), episodes(1, 6, 7, 8, 9, 10), owner);
+        assertThat(done.path("progress").path("watchedEpisodes").asInt()).isEqualTo(10);
+        assertThat(done.path("status").asString()).isEqualTo("COMPLETED");
+        assertThat(done.path("cycle").path("status").asString()).isEqualTo("COMPLETED");
+        assertThat(done.path("cycle").path("finishedOn").asString()).isEqualTo("2026-03-20");
+        assertThat(done.path("nextEpisode").isNull()).isTrue();
+        assertThat(db.queryForList("select to_status from consumption_record where cycle_id = ? and type = 'STATUS' order by id",
+            String.class, done.path("cycle").path("id").asLong())).containsExactly("IN_PROGRESS", "COMPLETED");
+    }
+
+    @Test
+    void airingSeriesCaughtUpIsAwaitingReleaseAndRefusesUnreleasedEpisodes() throws Exception {
+        long id = add(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 12, 8, LocalDate.of(2026, 3, 27)))).path("id").asLong();
+
+        JsonNode eight = ok(post(path(id, "/episodes")), episodes(1, 1, 2, 3, 4, 5, 6, 7, 8), owner);
+
+        assertThat(eight.path("progress").path("watchedEpisodes").asInt()).isEqualTo(8);
+        assertThat(eight.path("progress").path("totalEpisodes").asInt()).isEqualTo(12);
+        assertThat(eight.path("awaitingRelease").asBoolean()).isTrue();
+        assertThat(eight.path("status").asString()).as("not finished while episodes are coming").isEqualTo("IN_PROGRESS");
+        MockHttpServletResponse unreleased = send(post(path(id, "/episodes")), episodes(1, 9), owner);
+        assertThat(unreleased.getStatus()).isEqualTo(422);
+        assertThat(code(unreleased)).isEqualTo("EPISODE_NOT_RELEASED");
+        assertThat(records(id, "EPISODE")).isEqualTo(8);
+    }
+
+    @Test
+    void markingTheSameEpisodeAgainDoesNotDuplicateAndAnUnmarkedOneIsNext() throws Exception {
+        long id = add(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 10, 10, null))).path("id").asLong();
+        ok(post(path(id, "/episodes")), episodes(1, 1, 2, 3, 4, 5), owner);
+
+        JsonNode again = ok(post(path(id, "/episodes")), episodes(1, 1, 2), owner);
+        assertThat(again.path("progress").path("watchedEpisodes").asInt()).isEqualTo(5);
+        assertThat(records(id, "EPISODE")).isEqualTo(5);
+
+        JsonNode unmarked = ok(delete(path(id, "/episodes/1/3")), null, owner);
+        assertThat(unmarked.path("progress").path("watchedEpisodes").asInt()).isEqualTo(4);
+        assertThat(unmarked.path("nextEpisode").path("episode").asInt()).isEqualTo(3);
+        assertThat(ok(delete(path(id, "/episodes/1/3")), null, owner).path("progress").path("watchedEpisodes").asInt())
+            .as("unmarking twice is harmless").isEqualTo(4);
+    }
+
+    @Test
+    void concurrentMarksOfOneEpisodeKeepOneRecord() throws Exception {
+        long id = add(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 10, 10, null))).path("id").asLong();
+        int calls = 6;
+        ExecutorService pool = Executors.newFixedThreadPool(calls);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Integer>> results = new ArrayList<>();
+        for (int i = 0; i < calls; i++)
+            results.add(pool.submit(() -> { start.await(); return send(post(path(id, "/episodes")), episodes(1, 1), owner).getStatus(); }));
+        start.countDown();
+        for (Future<Integer> result : results) assertThat(result.get(30, TimeUnit.SECONDS)).isEqualTo(200);
+        pool.shutdown();
+        assertThat(records(id, "EPISODE")).isEqualTo(1);
+        assertThat(db.queryForObject("select count(*) from consumption_cycle where entry_id = ?", Integer.class, id)).isEqualTo(1);
+    }
+
+    @Test
+    void gameSessionsAddUpToTwoHoursFifteenWithoutAPercentage() throws Exception {
+        long id = add(MediaType.GAME, Function.identity()).path("id").asLong();
+        String key = UUID.randomUUID().toString();
+
+        JsonNode first = created(post(path(id, "/game-sessions")), "{\"minutes\":90,\"platform\":\"PC\"}", key, owner);
+        JsonNode replay = created(post(path(id, "/game-sessions")), "{\"minutes\":90,\"platform\":\"PC\"}", key, owner);
+        JsonNode second = created(post(path(id, "/game-sessions")), "{\"minutes\":45}", UUID.randomUUID().toString(), owner);
+
+        assertThat(replay.path("progress").path("minutesPlayed").asInt()).isEqualTo(first.path("progress").path("minutesPlayed").asInt());
+        assertThat(second.path("progress").path("minutesPlayed").asInt()).isEqualTo(135);
+        assertThat(second.path("progress").path("percent").isNull()).isTrue();
+        assertThat(second.path("status").asString()).as("games only complete by hand").isEqualTo("IN_PROGRESS");
+        assertThat(records(id, "GAME_SESSION")).isEqualTo(2);
+        MockHttpServletResponse reused = send(post(path(id, "/game-sessions")).header("Idempotency-Key", key), "{\"minutes\":30}", owner);
+        assertThat(reused.getStatus()).isEqualTo(409);
+        assertThat(code(reused)).isEqualTo("IDEMPOTENCY_CONFLICT");
+        assertThat(send(post(path(id, "/game-sessions")), "{\"minutes\":30}", owner).getStatus()).as("Idempotency-Key is required").isEqualTo(428);
+
+        long version = second.path("version").asLong();
+        MockHttpServletResponse noType = send(patch(path(id, "")).header("If-Match", etag(version)), "{\"status\":\"COMPLETED\"}", owner);
+        assertThat(noType.getStatus()).isEqualTo(400);
+        JsonNode completed = ok(patch(path(id, "")).header("If-Match", etag(version)), "{\"status\":\"COMPLETED\",\"completionType\":\"MAIN\"}", owner);
+        assertThat(completed.path("status").asString()).isEqualTo("COMPLETED");
+        assertThat(completed.path("cycle").path("completionType").asString()).isEqualTo("MAIN");
+        JsonNode full = ok(patch(path(id, "/cycles/" + completed.path("cycle").path("id").asLong()))
+            .header("If-Match", etag(completed.path("cycle").path("version").asLong())), "{\"completionType\":\"FULL\"}", owner);
+        assertThat(full.path("cycle").path("completionType").asString()).isEqualTo("FULL");
+    }
+
+    @Test
+    void bookPageIsEightyOfThreeThirtySixAndTwentyFourAfterTheCorrection() throws Exception {
+        long id = add(MediaType.BOOK, i -> pages(i, 320)).path("id").asLong();
+        JsonNode started = created(post(path(id, "/reading-sessions")), "{\"startPage\":0,\"endPage\":24}", UUID.randomUUID().toString(), owner);
+        assertThat(started.path("cycle").path("totalPages").asInt()).as("the cycle starts with the source's page count").isEqualTo(320);
+
+        JsonNode edition = ok(patch(path(id, "/cycles/" + started.path("cycle").path("id").asLong()))
+            .header("If-Match", etag(started.path("cycle").path("version").asLong())), "{\"totalPages\":336}", owner);
+        JsonNode eighty = created(post(path(id, "/reading-sessions")), "{\"startPage\":24,\"endPage\":80}", UUID.randomUUID().toString(), owner);
+
+        assertThat(edition.path("progress").path("totalPages").asInt()).isEqualTo(336);
+        assertThat(eighty.path("progress").path("currentPage").asInt()).isEqualTo(80);
+        assertThat(eighty.path("progress").path("totalPages").asInt()).isEqualTo(336);
+        assertThat(eighty.path("progress").path("percent").asInt()).isEqualTo(24);
+        assertThat(eighty.path("progress").path("pagesRead").asInt()).isEqualTo(80);
+
+        long session = db.queryForObject("select r.id from consumption_record r join consumption_cycle c on c.id = r.cycle_id"
+            + " where c.entry_id = ? and r.type = 'READING_SESSION' and r.end_page = 80", Long.class, id);
+        JsonNode corrected = ok(delete(path(id, "/records/" + session)), null, owner);
+        assertThat(corrected.path("progress").path("currentPage").asInt()).isEqualTo(24);
+        assertThat(corrected.path("progress").path("percent").asInt()).isEqualTo(7);
+        assertThat(corrected.path("progress").path("pagesRead").asInt()).isEqualTo(24);
+
+        MockHttpServletResponse beyond = send(post(path(id, "/reading-sessions")).header("Idempotency-Key", UUID.randomUUID().toString()),
+            "{\"startPage\":24,\"endPage\":337}", owner);
+        assertThat(code(beyond)).isEqualTo("PAGE_OUT_OF_RANGE");
+        JsonNode last = created(post(path(id, "/reading-sessions")), "{\"startPage\":24,\"endPage\":336}", UUID.randomUUID().toString(), owner);
+        assertThat(last.path("status").asString()).as("the last page completes the book").isEqualTo("COMPLETED");
+    }
+
+    @Test
+    void watchingAMovieCompletesItOnce() throws Exception {
+        long id = add(MediaType.MOVIE, Function.identity()).path("id").asLong();
+
+        JsonNode watched = ok(post(path(id, "/watch")), "{\"watchedOn\":\"2026-03-18\"}", owner);
+        ok(post(path(id, "/watch")), "{}", owner);
+
+        assertThat(watched.path("progress").path("watched").asBoolean()).isTrue();
+        assertThat(watched.path("status").asString()).isEqualTo("COMPLETED");
+        assertThat(watched.path("cycle").path("startedOn").asString()).isEqualTo("2026-03-18");
+        assertThat(watched.path("cycle").path("finishedOn").asString()).isEqualTo("2026-03-18");
+        assertThat(records(id, "WATCH")).isEqualTo(1);
+        assertThat(code(send(post(path(id, "/watch")), "{\"watchedOn\":\"2026-03-21\"}", owner))).isEqualTo("DATE_IN_FUTURE");
+        assertThat(code(send(post(path(id, "/episodes")), episodes(1, 1), owner))).isEqualTo("WRONG_MEDIA_TYPE");
+    }
+
+    @Test
+    void stateFavoritePinRatingAndNotesFollowTheVersions() throws Exception {
+        JsonNode first = add(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 3, 3, null)));
+        JsonNode second = add(MediaType.MOVIE, Function.identity());
+        long id = first.path("id").asLong();
+
+        JsonNode started = ok(patch(path(id, "")).header("If-Match", etag(first.path("version").asLong())),
+            "{\"status\":\"IN_PROGRESS\",\"favorite\":true}", owner);
+        assertThat(started.path("cycle").path("number").asInt()).as("the change to IN_PROGRESS starts cycle 1").isEqualTo(1);
+        assertThat(started.path("favorite").asBoolean()).isTrue();
+
+        MockHttpServletResponse stale = send(patch(path(id, "")).header("If-Match", etag(first.path("version").asLong())), "{\"pinned\":true}", owner);
+        assertThat(stale.getStatus()).isEqualTo(409);
+        assertThat(code(stale)).isEqualTo("VERSION_CONFLICT");
+        assertThat(send(patch(path(id, "")), "{\"pinned\":true}", owner).getStatus()).isEqualTo(428);
+
+        long cycle = started.path("cycle").path("id").asLong();
+        long cycleVersion = started.path("cycle").path("version").asLong();
+        JsonNode rated = ok(patch(path(id, "/cycles/" + cycle)).header("If-Match", etag(cycleVersion)),
+            "{\"rating\":8,\"notes\":\"  Ótima trilha.  \",\"startedOn\":\"2026-03-01\"}", owner);
+        assertThat(rated.path("cycle").path("rating").asInt()).isEqualTo(8);
+        assertThat(rated.path("cycle").path("notes").asString()).isEqualTo("Ótima trilha.");
+        assertThat(rated.path("cycle").path("startedOn").asString()).isEqualTo("2026-03-01");
+        assertThat(send(patch(path(id, "/cycles/" + cycle)).header("If-Match", etag(cycleVersion)), "{\"rating\":9}", owner).getStatus())
+            .as("a stale cycle version").isEqualTo(409);
+        assertThat(send(patch(path(id, "/cycles/" + cycle)).header("If-Match", etag(rated.path("cycle").path("version").asLong())),
+            "{\"rating\":11}", owner).getStatus()).isEqualTo(400);
+        assertThat(records(id, "RATING")).isEqualTo(1);
+
+        JsonNode pinned = ok(patch(path(second.path("id").asLong(), "")).header("If-Match", etag(second.path("version").asLong())),
+            "{\"pinned\":true}", owner);
+        assertThat(pinned.path("pinnedAt").isNull()).isFalse();
+        JsonNode list = ok(get("/entertainment/library"), null, owner);
+        assertThat(list.path("totalElements").asInt()).isEqualTo(2);
+        assertThat(list.path("content").get(0).path("id").asLong()).as("pinned first").isEqualTo(second.path("id").asLong());
+        assertThat(ok(get("/entertainment/library").param("status", "IN_PROGRESS"), null, owner).path("totalElements").asInt()).isEqualTo(1);
+        assertThat(ok(get("/entertainment/library").param("type", "MOVIE"), null, owner).path("content").get(0).path("id").asLong())
+            .isEqualTo(second.path("id").asLong());
+    }
+
+    @Test
+    void addingAnItemTwiceIsRefusedAndRemovingTheEntryRemovesItsCycleAndRecords() throws Exception {
+        long item = resolve(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 3, 3, null)));
+        JsonNode entry = created(post("/entertainment/library"), "{\"mediaItemId\":" + item + "}", UUID.randomUUID().toString(), owner);
+        MockHttpServletResponse twice = send(post("/entertainment/library").header("Idempotency-Key", UUID.randomUUID().toString()),
+            "{\"mediaItemId\":" + item + "}", owner);
+        assertThat(code(twice)).isEqualTo("ALREADY_IN_LIBRARY");
+        assertThat(send(post("/entertainment/library").header("Idempotency-Key", UUID.randomUUID().toString()),
+            "{\"mediaItemId\":999999999}", owner).getStatus()).isEqualTo(404);
+
+        long id = entry.path("id").asLong();
+        JsonNode marked = ok(post(path(id, "/episodes")), episodes(1, 1), owner);
+        assertThat(mvc.perform(delete(path(id, "")).with(owner).header("If-Match", etag(marked.path("version").asLong())))
+            .andReturn().getResponse().getStatus()).isEqualTo(204);
+        assertThat(db.queryForObject("select count(*) from consumption_cycle where entry_id = ?", Integer.class, id)).isZero();
+        assertThat(db.queryForObject("select count(*) from consumption_record where user_id = ?", Integer.class, ownerId)).isZero();
+    }
+
+    @Test
+    void anotherAccountGets404OnEveryRouteAndTheOwnersDataStaysIntact() throws Exception {
+        JsonNode entry = add(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 5, 5, null)));
+        long id = entry.path("id").asLong();
+        JsonNode marked = ok(post(path(id, "/episodes")), episodes(1, 1, 2), owner);
+        long cycle = marked.path("cycle").path("id").asLong();
+        long record = db.queryForObject("select min(id) from consumption_record where cycle_id = ? and type = 'EPISODE'", Long.class, cycle);
+        String entryTag = etag(marked.path("version").asLong());
+        String cycleTag = etag(marked.path("cycle").path("version").asLong());
+        long game = add(MediaType.GAME, Function.identity()).path("id").asLong();
+        long book = add(MediaType.BOOK, i -> pages(i, 100)).path("id").asLong();
+        long movie = add(MediaType.MOVIE, Function.identity()).path("id").asLong();
+        String key = UUID.randomUUID().toString();
+
+        List<MockHttpServletResponse> attempts = List.of(
+            send(get(path(id, "")), null, other),
+            send(patch(path(id, "")).header("If-Match", entryTag), "{\"favorite\":true}", other),
+            send(delete(path(id, "")).header("If-Match", entryTag), null, other),
+            send(patch(path(id, "/cycles/" + cycle)).header("If-Match", cycleTag), "{\"rating\":1}", other),
+            send(post(path(id, "/episodes")), episodes(1, 3), other),
+            send(delete(path(id, "/episodes/1/1")), null, other),
+            send(delete(path(id, "/records/" + record)), null, other),
+            send(post(path(game, "/game-sessions")).header("Idempotency-Key", key), "{\"minutes\":10}", other),
+            send(post(path(book, "/reading-sessions")).header("Idempotency-Key", key), "{\"startPage\":0,\"endPage\":10}", other),
+            send(post(path(movie, "/watch")), "{}", other));
+        assertThat(attempts).extracting(MockHttpServletResponse::getStatus).containsOnly(404);
+
+        long foreign = add(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 5, 5, null)), other).path("id").asLong();
+        assertThat(send(delete(path(foreign, "/records/" + record)), null, other).getStatus()).as("a record of another entry").isEqualTo(404);
+        assertThat(send(patch(path(foreign, "/cycles/" + cycle)).header("If-Match", cycleTag), "{\"rating\":1}", other).getStatus())
+            .as("a cycle of another entry").isEqualTo(404);
+        assertThat(ok(get("/entertainment/library"), null, other).path("totalElements").asInt()).isEqualTo(1);
+
+        JsonNode after = ok(get(path(id, "")), null, owner);
+        assertThat(after.path("entry").path("version").asLong()).isEqualTo(marked.path("version").asLong());
+        assertThat(after.path("entry").path("favorite").asBoolean()).isFalse();
+        assertThat(after.path("entry").path("progress").path("watchedEpisodes").asInt()).isEqualTo(2);
+        assertThat(after.path("entry").path("cycle").path("rating").isNull()).isTrue();
+        assertThat(after.path("records")).hasSize(3);
+        assertThat(db.queryForObject("select count(*) from consumption_record where user_id = ?", Integer.class, ownerId)).isEqualTo(3);
+    }
+
+    @Test
+    void listAndDetailRunAConstantNumberOfQueries() throws Exception {
+        Statistics stats = emf.unwrap(SessionFactory.class).getStatistics();
+        trackedEntries(1);
+        long one = queries(stats, get("/entertainment/library"));
+        long detailOne = queries(stats, get(path(firstEntry(), "")));
+
+        trackedEntries(4);
+        long many = queries(stats, get("/entertainment/library"));
+        long detailMany = queries(stats, get(path(firstEntry(), "")));
+
+        assertThat(ok(get("/entertainment/library"), null, owner).path("totalElements").asInt()).isEqualTo(25);
+        assertThat(many).isEqualTo(one);
+        assertThat(detailMany).isEqualTo(detailOne);
+    }
+
+    /** One series, game, book, movie and planned anime per round, each with progress except the anime. */
+    private void trackedEntries(int rounds) throws Exception {
+        for (int r = 0; r < rounds; r++) {
+            ok(post(path(add(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 4, 4, null))).path("id").asLong(), "/episodes")), episodes(1, 1, 2), owner);
+            created(post(path(add(MediaType.GAME, Function.identity()).path("id").asLong(), "/game-sessions")), "{\"minutes\":30}", UUID.randomUUID().toString(), owner);
+            created(post(path(add(MediaType.BOOK, i -> pages(i, 200)).path("id").asLong(), "/reading-sessions")), "{\"startPage\":0,\"endPage\":20}", UUID.randomUUID().toString(), owner);
+            ok(post(path(add(MediaType.MOVIE, Function.identity()).path("id").asLong(), "/watch")), "{}", owner);
+            add(MediaType.ANIME, i -> seasons(i, new SeasonInfo(1, 12, 12, null)));
+        }
+    }
+
+    private long firstEntry() {
+        return db.queryForObject("select min(id) from library_entry where user_id = ?", Long.class, ownerId);
+    }
+
+    private long queries(Statistics stats, MockHttpServletRequestBuilder request) throws Exception {
+        stats.setStatisticsEnabled(true);
+        stats.clear();
+        ok(request, null, owner);
+        return stats.getPrepareStatementCount();
+    }
+
+    private JsonNode add(MediaType type, Function<CatalogItem, CatalogItem> change) throws Exception {
+        return add(type, change, owner);
+    }
+
+    private JsonNode add(MediaType type, Function<CatalogItem, CatalogItem> change, RequestPostProcessor as) throws Exception {
+        long item = resolve(type, change);
+        return created(post("/entertainment/library"), "{\"mediaItemId\":" + item + "}", UUID.randomUUID().toString(), as);
+    }
+
+    private long resolve(MediaType type, Function<CatalogItem, CatalogItem> change) throws Exception {
+        String externalId = type.name().toLowerCase(Locale.ROOT) + ":" + UUID.randomUUID();
+        media.with(item("fake-media", externalId, type, "Obra " + externalId, change));
+        return ok(post("/entertainment/items/resolve"), "{\"type\":\"" + type + "\",\"provider\":\"fake-media\",\"externalId\":\""
+            + externalId + "\"}", owner).path("id").asLong();
+    }
+
+    private static CatalogItem seasons(CatalogItem i, SeasonInfo... seasons) {
+        return new CatalogItem(i.ref(), i.type(), i.title(), null, null, null, 2026, i.images(), List.of(), null, 24,
+            List.of(seasons), List.of(), null, null, null);
+    }
+
+    private static CatalogItem pages(CatalogItem i, int pages) {
+        return new CatalogItem(i.ref(), i.type(), i.title(), null, null, null, 2026, i.images(), List.of(), null, null,
+            List.of(), List.of(), pages, null, null);
+    }
+
+    private static String episodes(int season, int... numbers) {
+        StringJoiner list = new StringJoiner(",", "{\"episodes\":[", "]}");
+        for (int n : numbers) list.add("{\"season\":" + season + ",\"episode\":" + n + "}");
+        return list.toString();
+    }
+
+    private static String path(long entry, String suffix) {
+        return "/entertainment/library/" + entry + suffix;
+    }
+
+    private static String etag(long version) {
+        return "\"" + version + "\"";
+    }
+
+    private int records(long entry, String type) {
+        return db.queryForObject("select count(*) from consumption_record r join consumption_cycle c on c.id = r.cycle_id"
+            + " where c.entry_id = ? and r.type = ?", Integer.class, entry, type);
+    }
+
+    private JsonNode ok(MockHttpServletRequestBuilder request, String body, RequestPostProcessor as) throws Exception {
+        MockHttpServletResponse response = send(request, body, as);
+        assertThat(response.getStatus()).as(response.getContentAsString()).isEqualTo(200);
+        return json.readTree(response.getContentAsString());
+    }
+
+    private JsonNode created(MockHttpServletRequestBuilder request, String body, String key, RequestPostProcessor as) throws Exception {
+        MockHttpServletResponse response = send(request.header("Idempotency-Key", key), body, as);
+        assertThat(response.getStatus()).as(response.getContentAsString()).isEqualTo(201);
+        return json.readTree(response.getContentAsString());
+    }
+
+    private MockHttpServletResponse send(MockHttpServletRequestBuilder request, String body, RequestPostProcessor as) throws Exception {
+        if (body != null) request.contentType("application/json").content(body);
+        return mvc.perform(request.with(as)).andReturn().getResponse();
+    }
+
+    private String code(MockHttpServletResponse response) throws Exception {
+        return json.readTree(response.getContentAsString()).path("code").asString();
+    }
+
+    private User user() {
+        User user = new User();
+        user.setName("Pessoa");
+        user.setEmail(UUID.randomUUID() + "@example.invalid");
+        user.setPassword("synthetic");
+        return users.save(user);
+    }
+}

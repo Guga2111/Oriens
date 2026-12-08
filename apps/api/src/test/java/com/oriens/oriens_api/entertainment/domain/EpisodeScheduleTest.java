@@ -1,0 +1,87 @@
+package com.oriens.oriens_api.entertainment.domain;
+
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** The Tracking examples of the spec, on the product's today of 20/03/2026. */
+class EpisodeScheduleTest {
+    private static final LocalDate TODAY = LocalDate.of(2026, 3, 20);
+
+    @Test
+    void frierenSecondSeasonIsFiveOfTenAfterUpToFourAndNext() {
+        EpisodeSchedule frieren = EpisodeSchedule.of(List.of(new SeasonInfo(1, 10, 10, null)), TODAY);
+        Set<EpisodeRef> upToFour = episodes(1, 4);
+
+        EpisodeRef next = frieren.next(upToFour).orElseThrow();
+
+        assertThat(next).isEqualTo(new EpisodeRef(1, 5));
+        assertThat(frieren.releasedTotal()).isEqualTo(10);
+        assertThat(frieren.total()).isEqualTo(10);
+        assertThat(frieren.finishedBy(5)).isFalse();
+        assertThat(frieren.finishedBy(10)).as("the work is over: the tenth episode completes the cycle").isTrue();
+        assertThat(frieren.awaitingRelease(10)).isFalse();
+    }
+
+    @Test
+    void airingSeriesCaughtUpIsAwaitingRelease() {
+        EpisodeSchedule airing = EpisodeSchedule.of(List.of(new SeasonInfo(1, 12, 8, LocalDate.of(2026, 3, 27))), TODAY);
+
+        assertThat(airing.releasedTotal()).isEqualTo(8);
+        assertThat(airing.total()).isEqualTo(12);
+        assertThat(airing.awaitingRelease(8)).isTrue();
+        assertThat(airing.awaitingRelease(7)).isFalse();
+        assertThat(airing.finishedBy(8)).isFalse();
+        assertThat(airing.released(new EpisodeRef(1, 8))).isTrue();
+        assertThat(airing.released(new EpisodeRef(1, 9))).as("airs on 27/03").isFalse();
+        assertThat(airing.next(episodes(1, 8))).isEmpty();
+    }
+
+    @Test
+    void anAirDateThatIsTodayIsNoLongerInTheFuture() {
+        EpisodeSchedule ended = EpisodeSchedule.of(List.of(new SeasonInfo(1, 8, 8, TODAY)), TODAY);
+
+        assertThat(ended.hasFutureEpisode()).isFalse();
+        assertThat(ended.finishedBy(8)).isTrue();
+    }
+
+    @Test
+    void anUnmarkedEpisodeIsTheNextOne() {
+        EpisodeSchedule series = EpisodeSchedule.of(List.of(new SeasonInfo(1, 10, 10, null)), TODAY);
+        Set<EpisodeRef> watched = Set.of(new EpisodeRef(1, 1), new EpisodeRef(1, 2), new EpisodeRef(1, 4), new EpisodeRef(1, 5));
+
+        assertThat(series.next(watched)).contains(new EpisodeRef(1, 3));
+    }
+
+    @Test
+    void specialsAreMarkableButNeverCounted() {
+        EpisodeSchedule series = EpisodeSchedule.of(List.of(new SeasonInfo(0, 3, 3, null), new SeasonInfo(1, 2, 2, null),
+            new SeasonInfo(2, 4, 1, LocalDate.of(2026, 4, 1))), TODAY);
+
+        assertThat(series.released(new EpisodeRef(0, 2))).isTrue();
+        assertThat(series.releasedTotal()).isEqualTo(3);
+        assertThat(series.total()).isEqualTo(6);
+        assertThat(series.next(Set.of())).contains(new EpisodeRef(1, 1));
+        assertThat(series.next(Set.of(new EpisodeRef(1, 1), new EpisodeRef(1, 2)))).contains(new EpisodeRef(2, 1));
+    }
+
+    @Test
+    void unknownEpisodesAreNeitherReleasedNorCounted() {
+        EpisodeSchedule series = EpisodeSchedule.of(List.of(new SeasonInfo(1, null, null, null)), TODAY);
+
+        assertThat(series.released(new EpisodeRef(1, 1))).isFalse();
+        assertThat(series.released(new EpisodeRef(2, 1))).isFalse();
+        assertThat(series.total()).isZero();
+        assertThat(series.finishedBy(0)).as("no known episode never completes").isFalse();
+    }
+
+    private static Set<EpisodeRef> episodes(int season, int upTo) {
+        return IntStream.rangeClosed(1, upTo).mapToObj(e -> new EpisodeRef(season, e)).collect(Collectors.toSet());
+    }
+}

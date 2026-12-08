@@ -1,0 +1,76 @@
+package com.oriens.oriens_api.entertainment.domain;
+
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+
+/**
+ * Episode structure of a series or anime on the product's today, read from the snapshot seasons. An episode is
+ * released when its number is within the season's released count. Specials (season 0) can be marked but never count
+ * in the overall progress, the totals or the next episode.
+ */
+public final class EpisodeSchedule {
+    private final List<SeasonInfo> seasons;
+    private final LocalDate today;
+
+    private EpisodeSchedule(List<SeasonInfo> seasons, LocalDate today) {
+        this.seasons = seasons.stream().sorted(Comparator.comparingInt(SeasonInfo::number)).toList();
+        this.today = today;
+    }
+
+    public static EpisodeSchedule of(List<SeasonInfo> seasons, LocalDate today) {
+        return new EpisodeSchedule(seasons == null ? List.of() : seasons, today);
+    }
+
+    public boolean released(EpisodeRef ref) {
+        return ref.episode() >= 1 && seasons.stream().anyMatch(s -> s.number() == ref.season() && ref.episode() <= released(s));
+    }
+
+    /** Released episodes outside the specials. */
+    public int releasedTotal() {
+        return regular().mapToInt(EpisodeSchedule::released).sum();
+    }
+
+    /** Known episodes outside the specials; a season without a count contributes its released episodes. */
+    public int total() {
+        return regular().mapToInt(EpisodeSchedule::known).sum();
+    }
+
+    /** A known episode is still to come: a next air date after today, or announced episodes not yet released. */
+    public boolean hasFutureEpisode() {
+        return regular().anyMatch(s -> (s.nextEpisodeDate() != null && s.nextEpisodeDate().isAfter(today)) || known(s) > released(s));
+    }
+
+    /** The smallest released, unwatched episode outside the specials. */
+    public Optional<EpisodeRef> next(Set<EpisodeRef> watched) {
+        return regular().flatMap(s -> IntStream.rangeClosed(1, released(s)).mapToObj(e -> new EpisodeRef(s.number(), e)))
+            .filter(e -> !watched.contains(e)).findFirst();
+    }
+
+    /** Every released episode outside the specials is watched and nothing else is coming: the work is over. */
+    public boolean finishedBy(int watchedRegular) {
+        int total = total();
+        return total > 0 && watchedRegular >= total && !hasFutureEpisode();
+    }
+
+    /** In progress, caught up with every released episode, and a later one is known. */
+    public boolean awaitingRelease(int watchedRegular) {
+        return watchedRegular >= releasedTotal() && hasFutureEpisode();
+    }
+
+    private Stream<SeasonInfo> regular() {
+        return seasons.stream().filter(s -> s.number() > 0);
+    }
+
+    private static int released(SeasonInfo s) {
+        return s.releasedCount() == null ? 0 : Math.max(0, s.releasedCount());
+    }
+
+    private static int known(SeasonInfo s) {
+        return Math.max(released(s), s.episodeCount() == null ? 0 : s.episodeCount());
+    }
+}
