@@ -2302,6 +2302,7 @@ export interface components {
             type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
         };
         EntertainmentSearchItem: {
+            authors?: string[];
             images?: components["schemas"]["ImageSet"];
             originalTitle?: string;
             ref?: components["schemas"]["ExternalRef"];
@@ -2747,6 +2748,7 @@ export interface components {
             version?: number;
         };
         MediaItemView: {
+            authors?: string[];
             description?: string;
             edition?: string;
             externalRating?: number;
@@ -2769,6 +2771,7 @@ export interface components {
             /** Format: int32 */
             runtimeMinutes?: number;
             seasons?: components["schemas"]["SeasonInfo"][];
+            sourceUrl?: string;
             title?: string;
             /** @enum {string} */
             type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";

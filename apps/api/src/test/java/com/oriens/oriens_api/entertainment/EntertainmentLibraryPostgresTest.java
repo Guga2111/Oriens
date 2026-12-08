@@ -237,7 +237,7 @@ class EntertainmentLibraryPostgresTest {
     @Test
     void aBookWithoutCoverOrPageCountIsTrackedAndItsTotalIsTypedIn() throws Exception {
         JsonNode added = add(MediaType.BOOK, i -> new CatalogItem(i.ref(), i.type(), i.title(), null, null, null, 2023,
-            ImageSet.NONE, List.of(), null, null, List.of(), List.of(), null, null, null, false, null));
+            ImageSet.NONE, List.of(), null, null, List.of(), List.of(), null, null, null, false, null, List.of()));
         long id = added.path("id").asLong();
         assertThat(added.path("item").path("images").path("cover").isNull()).as("the UI shows the placeholder").isTrue();
         assertThat(added.path("item").path("pageCount").isNull()).isTrue();
@@ -458,6 +458,42 @@ class EntertainmentLibraryPostgresTest {
         assertThat(refreshed.path("entry").path("progress").path("releasedEpisodes").asInt()).isEqualTo(9);
     }
 
+    /** Task #228: a book's authors and source page live in the snapshot, sanitized, and every refresh rewrites them. */
+    @Test
+    void aBooksAuthorsAndSourcePageArePersistedAndRewrittenByEachRefresh() throws Exception {
+        Instant now = Instant.parse("2026-03-20T15:00:00Z");
+        long id = add(MediaType.BOOK, i -> authored(i, "https://books.google.com/books?id=zV4mEAAAQBAJ",
+            " Itamar Vieira Junior ", "", "Itamar Vieira Junior", "x".repeat(300))).path("id").asLong();
+        JsonNode opened = ok(get(path(id, "")), null, owner).path("media");
+        long itemId = opened.path("id").asLong();
+        String externalId = opened.path("ref").path("externalId").asString();
+
+        assertThat(opened.path("authors")).extracting(JsonNode::asString)
+            .containsExactly("Itamar Vieira Junior", "x".repeat(200));
+        assertThat(opened.path("sourceUrl").asString()).isEqualTo("https://books.google.com/books?id=zV4mEAAAQBAJ");
+        assertThat(db.queryForObject("select authors::text from media_item where id = ?", String.class, itemId))
+            .startsWith("[\"Itamar Vieira Junior\", \"xxx");
+        assertThat(db.queryForObject("select source_url from media_item where id = ?", String.class, itemId))
+            .isEqualTo("https://books.google.com/books?id=zV4mEAAAQBAJ");
+
+        media.with(item("fake-media", externalId, MediaType.BOOK, "Torto arado", i -> authored(i,
+            "http://books.google.com/books?id=zV4mEAAAQBAJ", "Itamar Vieira Junior", "Outra Pessoa")));
+        db.update("update media_item set fetched_at = ? where id = ?", java.sql.Timestamp.from(now.minus(Duration.ofDays(8))), itemId);
+        JsonNode stale = ok(get(path(id, "")), null, owner).path("media");
+        assertThat(stale.path("authors")).as("opened after 7 days").extracting(JsonNode::asString)
+            .containsExactly("Itamar Vieira Junior", "Outra Pessoa");
+        assertThat(stale.path("sourceUrl").isNull()).as("plain HTTP is no link").isTrue();
+        assertThat(db.queryForObject("select source_url from media_item where id = ?", String.class, itemId)).isNull();
+
+        media.with(item("fake-media", externalId, MediaType.BOOK, "Torto arado", i -> authored(i,
+            "https://books.google.com/books?id=zV4mEAAAQBAJ")));
+        db.update("update media_item set fetched_at = ? where id = ?", java.sql.Timestamp.from(now.minus(Duration.ofDays(200))), itemId);
+        assertThat(renewal.renew("fake-media", now.minus(Duration.ofDays(150)), 2_000).renewed()).isEqualTo(1);
+        assertThat(db.queryForObject("select authors::text from media_item where id = ?", String.class, itemId)).isEqualTo("[]");
+        assertThat(db.queryForObject("select source_url from media_item where id = ?", String.class, itemId))
+            .isEqualTo("https://books.google.com/books?id=zV4mEAAAQBAJ");
+    }
+
     @Test
     void renewalRewritesOnlySnapshotsOlderThanTheCutoffAndKeepsThemWhenTheSourceFails() throws Exception {
         Instant now = Instant.parse("2026-03-20T15:00:00Z");
@@ -494,7 +530,8 @@ class EntertainmentLibraryPostgresTest {
         for (int r = 0; r < rounds; r++) {
             ok(post(path(add(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 4, 4, null))).path("id").asLong(), "/episodes")), episodes(1, 1, 2), owner);
             created(post(path(add(MediaType.GAME, Function.identity()).path("id").asLong(), "/game-sessions")), "{\"minutes\":30}", UUID.randomUUID().toString(), owner);
-            created(post(path(add(MediaType.BOOK, i -> pages(i, 200)).path("id").asLong(), "/reading-sessions")), "{\"startPage\":0,\"endPage\":20}", UUID.randomUUID().toString(), owner);
+            created(post(path(add(MediaType.BOOK, i -> authored(pages(i, 200), "https://books.google.com/books?id=" + UUID.randomUUID(),
+                "Autora " + UUID.randomUUID(), "Autor")).path("id").asLong(), "/reading-sessions")), "{\"startPage\":0,\"endPage\":20}", UUID.randomUUID().toString(), owner);
             ok(post(path(add(MediaType.MOVIE, Function.identity()).path("id").asLong(), "/watch")), "{}", owner);
             add(MediaType.ANIME, i -> seasons(i, new SeasonInfo(1, 12, 12, null)));
         }
@@ -529,18 +566,24 @@ class EntertainmentLibraryPostgresTest {
 
     private static CatalogItem seasons(CatalogItem i, SeasonInfo... seasons) {
         return new CatalogItem(i.ref(), i.type(), i.title(), null, null, null, 2026, i.images(), List.of(), null, 24,
-            List.of(seasons), List.of(), null, null, null, false, null);
+            List.of(seasons), List.of(), null, null, null, false, null, List.of());
     }
 
     private static CatalogItem inProduction(CatalogItem i) {
         return new CatalogItem(i.ref(), i.type(), i.title(), i.originalTitle(), i.description(), i.releaseDate(), i.releaseYear(),
             i.images(), i.genres(), i.externalRating(), i.runtimeMinutes(), i.seasons(), i.platforms(), i.pageCount(), i.isbn(),
-            i.edition(), true, i.sourceUrl());
+            i.edition(), true, i.sourceUrl(), i.authors());
+    }
+
+    private static CatalogItem authored(CatalogItem i, String sourceUrl, String... authors) {
+        return new CatalogItem(i.ref(), i.type(), i.title(), i.originalTitle(), i.description(), i.releaseDate(), i.releaseYear(),
+            i.images(), i.genres(), i.externalRating(), i.runtimeMinutes(), i.seasons(), i.platforms(), i.pageCount(), i.isbn(),
+            i.edition(), i.inProduction(), sourceUrl, List.of(authors));
     }
 
     private static CatalogItem pages(CatalogItem i, int pages) {
         return new CatalogItem(i.ref(), i.type(), i.title(), null, null, null, 2026, i.images(), List.of(), null, null,
-            List.of(), List.of(), pages, null, null, false, null);
+            List.of(), List.of(), pages, null, null, false, null, List.of());
     }
 
     private static String episodes(int season, int... numbers) {

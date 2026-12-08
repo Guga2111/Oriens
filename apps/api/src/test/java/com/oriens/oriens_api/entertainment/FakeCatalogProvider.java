@@ -69,7 +69,7 @@ public class FakeCatalogProvider implements CatalogProvider {
                                    Function<CatalogItem, CatalogItem> change) {
         return change.apply(new CatalogItem(new ExternalRef(provider, externalId), type, title, null, null, null, null,
             new ImageSet("https://image.tmdb.org/t/p/w342/a.jpg", "https://image.tmdb.org/t/p/w780/a.jpg", null),
-            List.of(), null, null, List.of(), List.of(), null, null, null, false, null));
+            List.of(), null, null, List.of(), List.of(), null, null, null, false, null, List.of()));
     }
 
     public static CatalogSourceException down() { return new CatalogSourceException("source down"); }

@@ -109,7 +109,7 @@ public class CatalogSearch {
     }
 
     private static Item item(CatalogItem i) {
-        return new Item(i.ref(), i.type(), i.title(), i.originalTitle(), i.releaseYear(), i.images(), i.sourceUrl());
+        return new Item(i.ref(), i.type(), i.title(), i.originalTitle(), i.releaseYear(), i.images(), i.authors(), i.sourceUrl());
     }
 
     private static String unavailable(MediaType type) {

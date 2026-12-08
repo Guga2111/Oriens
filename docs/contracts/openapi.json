@@ -7202,6 +7202,12 @@
       "EntertainmentSearchItem" : {
         "type" : "object",
         "properties" : {
+          "authors" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
           "images" : {
             "$ref" : "#/components/schemas/ImageSet"
           },
@@ -8312,6 +8318,12 @@
       "MediaItemView" : {
         "type" : "object",
         "properties" : {
+          "authors" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
           "description" : {
             "type" : "string"
           },
@@ -8374,6 +8386,9 @@
             "items" : {
               "$ref" : "#/components/schemas/SeasonInfo"
             }
+          },
+          "sourceUrl" : {
+            "type" : "string"
           },
           "title" : {
             "type" : "string"

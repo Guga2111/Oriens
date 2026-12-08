@@ -484,19 +484,27 @@ edição, e o id do volume é o id externo (`ExternalRef("googlebooks",
   e `country=BR` (operações com restrição geográfica exigem o país). A ordem
   do Google é mantida. Só saem os volumes sem título e as repetições do mesmo
   volume na página, que ficam no primeiro lugar.
-- **Detalhe.** `GET /books/v1/volumes/{id}`. Lê `pageCount`, o ISBN-13 (ou,
-  sem ele, o ISBN-10) de `industryIdentifiers`, a editora como edição,
-  `publishedDate` e as categorias. A descrição HTML passa pelo
+- **Detalhe.** `GET /books/v1/volumes/{id}`. Lê os autores (na ordem do
+  Google), `pageCount`, o ISBN-13 (ou, sem ele, o ISBN-10) de
+  `industryIdentifiers`, a editora como edição, `publishedDate` e as
+  categorias. A descrição HTML passa pelo
   `CatalogSanitizer` e vira texto. A data só é gravada quando é completa. Com
   ano e mês, ou só com o ano, fica só o ano.
 - **`ImageSet`.** A capa é a `thumbnail` (ou, sem ela, a `small`), e a capa
   grande é a `medium` (ou, sem ela, a capa). Não há banner. O Google manda as
   URLs em HTTP: só as dos hosts dele passam para HTTPS, sem o efeito de página
   dobrada (`edge=curl`). Qualquer outro host vira ausência de imagem.
-- **Branding.** O item do catálogo e o item da busca ganham o campo aditivo
-  `sourceUrl`, com o link `https://books.google.com/books?id=<id>`. O
-  sanitizador só aceita links HTTPS em `books.google.com`. O selo “powered by
-  Google” fica com a UI (#231), que o mostra no grupo `BOOK`.
+- **Autores e link (opção B do dono).** A migração aditiva
+  `V24__entertainment_book_authors_source_url.sql` cria em `media_item` as
+  colunas `authors jsonb NOT NULL DEFAULT '[]'` e `source_url varchar(2048)`.
+  O snapshot grava as duas a cada resolução e a cada renovação (ao abrir depois
+  de 7 dias e no job). O item da busca e o `MediaItemView` (resolve e detalhe
+  da biblioteca) ganham os campos aditivos `authors` e `sourceUrl`. O link é
+  `https://books.google.com/books?id=<id>`. O sanitizador só aceita links
+  HTTPS em `books.google.com` e reduz os autores a texto, sem vazios nem
+  repetições, com até 20 nomes de até 200 caracteres. TMDB e IGDB deixam a
+  lista vazia e o link nulo. O selo “powered by Google” fica com a UI (#231),
+  que o mostra no grupo `BOOK`.
 - **Lançamentos.** O Google Books não tem lançamentos nem populares, e
   `releases` responde vazio. Na #149, os livros entram pela data de publicação
   futura do snapshot.
@@ -509,7 +517,19 @@ edição, e o id do volume é o id externo (`ExternalRef("googlebooks",
 | Livro sem capa ou sem `pageCount` é aceito, com placeholder e total editável no ciclo | `aBookWithoutCoverOrPageCountIsAccepted`: o volume gravado sem `imageLinks` e sem `pageCount` (e o `pageCount: 0` da busca) vira `ImageSet.NONE` e páginas nulas. `EntertainmentLibraryPostgresTest.aBookWithoutCoverOrPageCountIsTrackedAndItsTotalIsTypedIn`: a entrada sai com capa e páginas nulas, a sessão 0→24 é aceita sem total e sem percentual, e o `PATCH` do ciclo com `totalPages: 240` dá 24/240, 10% |
 | A chave nunca aparece em log | `quotaErrorsAndNetworkFailuresAreSourceFailuresAndTheKeyNeverReachesALog`: com o log do `RestClient` em `TRACE`, passa por 429 de cota, 500, JSON inválido e falha de rede no detalhe, e por um 429 na busca unificada (grupo `FAILED`, “Livros indisponíveis no momento.”). Nem as mensagens nem a saída capturada trazem a chave. `searchKeepsGooglesOrderAndSendsTheKeyOnlyInItsHeader` confere a chave só no cabeçalho e nenhuma `key=` na URL |
 
-Também cobertos: o detalhe com páginas, ISBN, editora, data, categorias e texto
+**Persistência dos autores e do link.**
+`EntertainmentLibraryPostgresTest.aBooksAuthorsAndSourcePageArePersistedAndRewrittenByEachRefresh`
+grava autores e link na resolução (sem o nome vazio e o repetido, com o nome
+longo cortado em 200), reescreve os dois ao abrir o item depois de 7 dias (o
+link HTTP vira nulo) e de novo na renovação (`CatalogRenewal`). O
+`listAndDetailRunAConstantNumberOfQueries` agora usa livros com autores e link,
+e a lista e o detalhe continuam com o mesmo número de consultas para 5 e para
+25 entradas. `CatalogSanitizerTest.keepsAuthorsAsTrimmedBoundedPlainTextInTheSourceOrder`
+cobre os autores vazios, longos e em excesso. `EntertainmentCatalogPostgresTest`
+confere `authors` vazio no JSON da busca de um filme.
+
+Também cobertos: o detalhe com autores (um `null` do Google descartado),
+páginas, ISBN, editora, data, categorias e texto
 simples (`detailsReadTheEditionWithPagesIsbnPublisherDateCategoriesAndPlainText`),
 o volume desconhecido (`404`) como vazio, a referência de outra fonte ou
 malformada (`../volumes?q=x`) sem chamada ao Google, o link fora de
@@ -528,20 +548,23 @@ Node 26.3.0).
 
 | Comando | Resultado |
 | --- | --- |
-| `cd apps/api && ./mvnw -B test -Dtest='GoogleBooks*Test,CatalogSanitizerTest,CatalogSearchTest,EntertainmentLibraryPostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` | verde |
-| `cd apps/api && ./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` | 433 testes, 0 falhas, 5 ignorados (pré-existentes); BUILD SUCCESS. Inclui as classes PostgreSQL do Lazer e o `OpenApiContractTest` |
+| `cd apps/api && ./mvnw -B test -Dtest='GoogleBooks*Test,CatalogSanitizerTest,CatalogSearchTest,EntertainmentLibraryPostgresTest,EntertainmentCatalogPostgresTest,Tmdb*Test,Igdb*Test,OpenApiContractTest' -Dsurefire.failIfNoSpecifiedTests=false` | verde |
+| `cd apps/api && ./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` | 435 testes, 0 falhas, 5 ignorados (pré-existentes); BUILD SUCCESS, depois da V24. Inclui as classes PostgreSQL do Lazer e o `OpenApiContractTest` |
 | `scripts/postgres-tests.sh` (McpP2, McpP3 e McpP4) | 140 testes, 0 falhas, 9 ignorados (pré-existentes) |
 | `cd apps/client && npm ci && npm run api:types && npm run lint && npm run build` | 0 erros de lint (18 avisos já existentes); build ok |
 | `cd apps/client && NODE_OPTIONS=--no-webstorage npm test` | 68 arquivos, 518 testes verdes, inclusive a conferência do `schema.gen.ts` |
 | `python3 -B scripts/check-docs-links.py` e testes do checker | 0 erros (209 arquivos); 8 testes ok |
 
 O `docs/contracts/openapi.json` mudou só de forma aditiva: o
-`EntertainmentSearchItem` ganhou `sourceUrl`. O `schema.gen.ts` foi regerado
+`EntertainmentSearchItem` ganhou `authors` e `sourceUrl`, e o `MediaItemView`
+também. O `schema.gen.ts` foi regerado
 com `npm run api:types`.
 
-**Divergências entre a tarefa e a spec.** O coordenador não respondeu à
-pergunta e deixou a decisão para o agente filho, que escolheu o caminho sem
-migração.
+**Divergências entre a tarefa e a spec.** Na primeira versão do PR, sem
+resposta do coordenador, os autores ficaram de fora e o link só ia na busca. Na
+revisão do PR #171, o dono escolheu a opção B (migração V24), para cobrir o chip
+“Autoria” e o “Ver no Google Books” do protótipo na busca e no detalhe. A spec
+foi atualizada (snapshot e migrações).
 
 - **Chave no cabeçalho.** A tarefa e a spec diziam que a chave ia na query
   string e que o adapter não registraria a URL completa. A chave vai no
@@ -549,15 +572,8 @@ migração.
   08/12/2026 com uma chave inválida: `400 API key not valid`). Assim, nenhuma
   URL a carrega, nem nos logs de depuração do Spring. A seção “Segredos” da
   spec foi atualizada.
-- **Autores.** A tarefa pede os autores no detalhe, mas o snapshot da spec
-  (`media_item`) e o `CatalogItem` não têm esse campo. Como na #227, vale a
-  spec, e o adapter não lê os autores. Exibi-los exige coluna e contrato
-  novos, com migração aprovada, na #230 ou numa tarefa própria.
 - **Editora.** A editora fica no campo `edition`, porque o Google Books não
   informa o número da edição. A UI (#230) deve rotular o campo como editora.
-- **Link.** O link vai no campo aditivo `sourceUrl` da busca. Ele não entra no
-  snapshot, então o detalhe resolvido (`MediaItemView`) ainda não o traz. Se a
-  #230 precisar, cabe uma coluna aditiva.
 
 **Lacunas.**
 

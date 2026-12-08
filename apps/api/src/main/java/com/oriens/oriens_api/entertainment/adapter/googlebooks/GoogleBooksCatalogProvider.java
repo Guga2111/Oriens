@@ -80,7 +80,8 @@ public class GoogleBooksCatalogProvider implements CatalogProvider {
     }
 
     /**
-     * A volume as an Oriens edition, or null without id or title. The publisher fills the edition; a missing or zero
+     * A volume as an Oriens edition, or null without id or title. The authors keep Google's order and the publisher
+     * fills the edition; a missing or zero
      * page count stays empty, so the reading cycle's total is typed in by the reader.
      */
     private static CatalogItem item(Volume v) {
@@ -93,10 +94,11 @@ public class GoogleBooksCatalogProvider implements CatalogProvider {
         return new CatalogItem(new ExternalRef(ID, v.id()), MediaType.BOOK, title, null, info.description(),
             dated && published.group(3) != null ? date(published.group()) : null,
             dated ? Integer.valueOf(published.group(1)) : null, images(info.imageLinks()),
-            info.categories() == null ? List.of() : info.categories().stream().filter(Objects::nonNull).toList(),
+            present(info.categories()),
             null, null, List.of(), List.of(),
             info.pageCount() == null || info.pageCount() <= 0 ? null : info.pageCount(),
-            isbn(info.industryIdentifiers()), blank(info.publisher()) ? null : info.publisher(), false, PAGE + v.id());
+            isbn(info.industryIdentifiers()), blank(info.publisher()) ? null : info.publisher(), false, PAGE + v.id(),
+            present(info.authors()));
     }
 
     /** {@code thumbnail} (else {@code small}) for cards and {@code medium} for the detail, else the card's cover. */
@@ -158,6 +160,11 @@ public class GoogleBooksCatalogProvider implements CatalogProvider {
         } catch (RuntimeException e) {
             throw new CatalogSourceException("Google Books response unreadable: " + e.getClass().getSimpleName());
         }
+    }
+
+    /** Google may send null entries, which an Oriens list does not hold. */
+    private static List<String> present(List<String> values) {
+        return values == null ? List.of() : values.stream().filter(Objects::nonNull).toList();
     }
 
     private static LocalDate date(String value) {

@@ -13,7 +13,7 @@ final class GoogleBooksJson {
     record Volume(String id, VolumeInfo volumeInfo) {}
 
     /** {@code publishedDate} is {@code yyyy}, {@code yyyy-MM} or {@code yyyy-MM-dd}; {@code description} may hold HTML. */
-    record VolumeInfo(String title, String subtitle, String publisher, String publishedDate, String description,
+    record VolumeInfo(String title, String subtitle, List<String> authors, String publisher, String publishedDate, String description,
                       List<Identifier> industryIdentifiers, Integer pageCount, List<String> categories,
                       ImageLinks imageLinks) {}
 

@@ -72,6 +72,7 @@ class GoogleBooksCatalogProviderTest {
         assertThat(first.edition()).as("the publisher names the edition").isEqualTo("Todavia");
         assertThat(first.genres()).containsExactly("Fiction");
         assertThat(first.sourceUrl()).isEqualTo("https://books.google.com/books?id=zV4mEAAAQBAJ");
+        assertThat(first.authors()).containsExactly("Itamar Vieira Junior");
         String thumbnail = "https://books.google.com/books/content?id=zV4mEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api";
         assertThat(first.images()).as("search only has the thumbnail: HTTPS, without the page curl")
             .isEqualTo(new ImageSet(thumbnail, thumbnail, null));
@@ -92,6 +93,8 @@ class GoogleBooksCatalogProviderTest {
         assertThat(group.status()).isEqualTo(Status.OK);
         assertThat(group.items()).extracting(Item::title)
             .containsExactly("Torto arado", "Torto arado: Edição especial", "A arte de arar a terra");
+        assertThat(group.items()).extracting(Item::authors).containsExactly(
+            List.of("Itamar Vieira Junior"), List.of("Itamar Vieira Junior"), List.of());
         assertThat(group.items()).extracting(Item::sourceUrl).containsExactly(
             "https://books.google.com/books?id=zV4mEAAAQBAJ", "https://books.google.com/books?id=Ab3xDwAAQBAJ",
             "https://books.google.com/books?id=Qq9aBQAAQBAJ");
@@ -109,6 +112,7 @@ class GoogleBooksCatalogProviderTest {
         assertThat(book.pageCount()).isEqualTo(264);
         assertThat(book.isbn()).isEqualTo("9786580309313");
         assertThat(book.edition()).isEqualTo("Todavia");
+        assertThat(book.authors()).as("Google's order, without null entries").containsExactly("Itamar Vieira Junior", "Coautora Fictícia");
         assertThat(book.releaseDate()).isEqualTo(LocalDate.of(2019, 8, 1));
         assertThat(book.genres()).containsExactly("Fiction / Literary", "Fiction / Cultural Heritage");
         assertThat(book.description()).as("HTML reduced to text").isEqualTo(
@@ -131,6 +135,7 @@ class GoogleBooksCatalogProviderTest {
         assertThat(book.images()).as("the UI shows the placeholder").isEqualTo(ImageSet.NONE);
         assertThat(book.pageCount()).as("the reader types the total in the cycle").isNull();
         assertThat(book.edition()).isNull();
+        assertThat(book.authors()).containsExactly("Itamar Vieira Junior");
         assertThat(book.isbn()).isNull();
         assertThat(book.releaseDate()).as("a year is not a date").isNull();
         assertThat(book.releaseYear()).isEqualTo(2023);

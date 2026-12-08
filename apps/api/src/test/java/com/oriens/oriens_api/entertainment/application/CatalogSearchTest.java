@@ -132,7 +132,7 @@ class CatalogSearchTest {
         games.with(item("fake-games", "11", MediaType.GAME, "Hades",
             i -> new com.oriens.oriens_api.entertainment.domain.CatalogItem(i.ref(), i.type(), i.title(), null, null, null, null,
                 new ImageSet("https://images.igdb.com/igdb/image/upload/t_cover_big/a.jpg", "https://evil.example/a.jpg", "http://images.igdb.com/b.jpg"),
-                null, null, null, null, null, null, null, null, false, null)));
+                null, null, null, null, null, null, null, null, false, null, null)));
         var found = search(Duration.ofSeconds(3)).search("hades", Set.of(MediaType.GAME)).groups().get(0).items().get(0);
         assertThat(found.images()).isEqualTo(new ImageSet("https://images.igdb.com/igdb/image/upload/t_cover_big/a.jpg", null, null));
     }

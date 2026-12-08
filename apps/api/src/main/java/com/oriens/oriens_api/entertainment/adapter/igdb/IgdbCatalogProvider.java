@@ -122,7 +122,7 @@ public class IgdbCatalogProvider implements CatalogProvider {
         return new CatalogItem(ref(g.id()), MediaType.GAME, g.name(), null, g.summary(), released,
             released == null ? null : released.getYear(), images(g), names(g.genres()),
             rating(g.aggregatedRating(), g.aggregatedRatingCount()), null, List.of(), names(g.platforms()),
-            null, null, null, false, null);
+            null, null, null, false, null, List.of());
     }
 
     private static ExternalRef ref(long id) {
