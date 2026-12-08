@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/Guga2111/Oriens/compare/v1.3.0...v1.3.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **client:** fix lovable-tagger JSX generics in dev and full-bleed goals roadmap width ([#164](https://github.com/Guga2111/Oriens/issues/164)) ([a8c5e7d](https://github.com/Guga2111/Oriens/commit/a8c5e7dbdfbfc1b97107e1aa214c6c93a026e010))
+
 ## [1.3.0](https://github.com/Guga2111/Oriens/compare/v1.2.1...v1.3.0) (2026-12-07)
 
 
