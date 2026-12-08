@@ -12,5 +12,5 @@ public record ResolveMediaItem(
     @NotBlank(message = "Informe a fonte.") @Size(max = 40, message = "Fonte inválida.")
     @Pattern(regexp = "[a-z0-9-]+", message = "Fonte inválida.") String provider,
     @NotBlank(message = "Informe o id externo.") @Size(max = 100, message = "Id externo inválido.")
-    @Pattern(regexp = "[A-Za-z0-9:._-]+", message = "Id externo inválido.") String externalId
+    @Pattern(regexp = "[A-Za-z0-9:_-]+", message = "Id externo inválido.") String externalId
 ) {}

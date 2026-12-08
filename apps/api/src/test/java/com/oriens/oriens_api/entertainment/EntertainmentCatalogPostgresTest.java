@@ -178,6 +178,9 @@ class EntertainmentCatalogPostgresTest {
                 .content("{\"type\":\"MOVIE\",\"provider\":\"fake-video\",\"externalId\":\"../../x?y\"}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.fieldErrors[0].field").value("externalId"));
+        mvc.perform(post("/entertainment/items/resolve").with(signedIn).contentType("application/json")
+                .content("{\"type\":\"MOVIE\",\"provider\":\"fake-video\",\"externalId\":\"..\"}"))
+            .andExpect(status().isBadRequest());
         assertThat(video.detailCalls).hasValue(0);
     }
 

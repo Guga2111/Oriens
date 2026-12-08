@@ -40,6 +40,16 @@ class CatalogSanitizerTest {
     }
 
     @Test
+    void boundsHostileMarkupBeforeParsing() {
+        String hostile = "<script>".repeat(50_000) + "fim";
+        long start = System.nanoTime();
+        String text = CatalogSanitizer.text(hostile);
+        assertThat(java.time.Duration.ofNanos(System.nanoTime() - start)).isLessThan(java.time.Duration.ofSeconds(2));
+        assertThat(text).isNull();
+        assertThat(CatalogSanitizer.text("a".repeat(30_000))).hasSize(CatalogSanitizer.TEXT_MAX);
+    }
+
+    @Test
     void sanitizesTheWholeItem() {
         CatalogItem raw = new CatalogItem(new ExternalRef("fake", "1"), MediaType.BOOK, "<b>Título</b>", null,
             "<p>Texto</p>", null, 2020, new ImageSet("https://books.google.com/c", "https://evil.example/c", "http://image.tmdb.org/b"),

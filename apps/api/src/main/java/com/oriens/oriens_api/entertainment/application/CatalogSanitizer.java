@@ -22,6 +22,8 @@ public final class CatalogSanitizer {
     static final Set<String> IMAGE_HOSTS = Set.of(
         "image.tmdb.org", "images.igdb.com", "books.google.com", "books.googleusercontent.com");
     private static final int URL_MAX = 2048;
+    /** Source text is bounded before any pattern runs, so hostile markup cannot make the regexes expensive. */
+    static final int TEXT_MAX = 20_000;
     private static final Pattern HIDDEN = Pattern.compile("(?is)<(script|style)\\b[^>]*>.*?</\\1\\s*>");
     private static final Pattern BREAK = Pattern.compile("(?i)<br\\s*/?>|</(p|div|li|h[1-6])\\s*>");
     private static final Pattern TAG = Pattern.compile("<[^>]*>");
@@ -58,7 +60,7 @@ public final class CatalogSanitizer {
     /** Source HTML reduced to plain text: tags dropped, entities decoded, blank lines and spaces collapsed. */
     static String text(String html) {
         if (html == null) return null;
-        String text = HIDDEN.matcher(html).replaceAll(" ");
+        String text = HIDDEN.matcher(clip(html, TEXT_MAX)).replaceAll(" ");
         text = BREAK.matcher(text).replaceAll("\n");
         text = TAG.matcher(text).replaceAll(" ");
         text = HtmlUtils.htmlUnescape(text);
