@@ -367,3 +367,99 @@ de `npm run api:types`.
   máquina. O excerto do anime-lists é real (baixado em 08/12/2026, `ETag`
   `76b086bd…`).
 - Sem validação do cliente nem capturas: o contrato e as telas não mudaram.
+
+## #227 — Adapter IGDB: jogos, token Twitch, limite de taxa e lançamentos
+
+Branch `feat/entertainment-227-igdb-adapter`, base
+`origin/Guga2111/entertainment-mvp-main` em `bbf5fa5`. O PR registra o head
+revisado.
+
+**Entregue.** O pacote `entertainment/adapter/igdb` com o `IgdbCatalogProvider`,
+que implementa a porta `CatalogProvider` para `GAME`
+(`oriens.entertainment.providers.game=igdb`). Os ids externos são os ids de jogo
+do IGDB (`ExternalRef("igdb", "1942")`).
+
+- **Credenciais.** O adapter só existe com `IGDB_CLIENT_ID` e
+  `IGDB_CLIENT_SECRET` (app confidencial “Oriens” na Twitch). Sem as duas, a API
+  sobe e jogos ficam indisponíveis. As variáveis já estavam no `.env.example` e
+  agora também vão para a API nos dois compose.
+- **Token.** O `IgdbToken` pede o token de app (client credentials) ao endpoint
+  fixo da Twitch, com o segredo só no corpo do formulário. O token fica só em
+  memória e é reaproveitado até 10 minutos antes de expirar (metade da validade,
+  se ela for curta). Um `401` do IGDB descarta o token, e a chamada seguinte
+  pede outro. A falha da chamada atual não é repetida.
+- **Limite de taxa.** O `IgdbRateLimit` usa um semáforo de 8 vagas (requisições
+  abertas) e uma janela deslizante de 1 s com no máximo 4 inícios. Quem não
+  consegue começar em 3 s, o orçamento da busca, falha como fonte indisponível.
+  Um `429`, um status de erro ou uma falha de rede também falham, sem repetir. A
+  busca unificada mostra o grupo “Jogos indisponíveis no momento”, e o resolve
+  responde `503 TEMPORARILY_UNAVAILABLE`, como já provado com o adapter falso na
+  #223.
+- **Busca e detalhe.** Consultas Apicalypse por `POST /v4/games`: nome, resumo,
+  data do primeiro lançamento (timestamp em UTC), capa, screenshots, artworks,
+  gêneros, plataformas e a nota agregada (críticos, 0–100 → 0–10; sem críticas,
+  sem nota). A busca exclui versões e edições (`version_parent = null`), limite
+  20, na ordem de relevância do IGDB. O termo perde aspas, barras invertidas e
+  caracteres de controle antes de entrar entre aspas na consulta.
+- **Lançamentos (#149).** `POST /v4/release_dates` com as datas do período
+  (até 500), e depois `POST /v4/popularity_primitives` com as visitas
+  (`popularity_type = 1`) dos jogos encontrados. Cada jogo aparece uma vez, na
+  primeira data dele no período, ordenado por visitas. Jogo sem popularidade
+  vai para o fim. Limite de 20.
+- **`ImageSet`.** `t_cover_big` (cards), `t_cover_big_2x` (detalhe) e
+  `t_screenshot_big` (banner, do primeiro screenshot ou, sem ele, do primeiro
+  artwork), só em `https://images.igdb.com`. Um `image_id` fora do padrão vira
+  ausência de imagem.
+
+**Critérios de aceite.**
+
+| Critério | Prova |
+| --- | --- |
+| O token é reaproveitado até expirar e nunca aparece em log | `IgdbCatalogProviderTest.theTokenIsReusedUntilTenMinutesBeforeItExpires`: duas buscas, uma só chamada à Twitch, até 1 s antes da margem de 10 min; 1 s depois, um token novo. `aTokenIgdbRejectsIsDiscardedAndTheNextCallAsksTwitchAgain` cobre o `401`. `searchGetsTheAppTokenFromTwitchAndSendsItWithTheClientIdOnlyInHeaders` confere o segredo no corpo do formulário e o token só no `Authorization`. `rateLimitErrorsAndTokenFailuresAreSourceFailuresWithoutCredentials` passa por 429, 500, JSON inválido, falha de rede, Twitch `400` e resposta de token incompleta, e confere que nem as mensagens nem a saída capturada trazem o token ou o segredo |
+| Rajadas de busca respeitam 4/s, sem erro para o usuário além do 503 controlado | `IgdbCatalogProviderTest.aBurstOfSearchesRespectsFourPerSecondAndEightOpenWithoutFailing`: 10 buscas simultâneas contra um IGDB local (`HttpServer` em `127.0.0.1`, 2 s por resposta). Todas respondem, a 5ª requisição depois de qualquer outra chega mais de 950 ms depois, e o servidor vê no máximo 8 abertas. `IgdbRateLimitTest.noMoreThanFourRequestsStartInAnyOneSecondWindow` (9 chamadas levam duas janelas inteiras), `noMoreThanEightRequestsAreOpenAtOnce` (12 chamadas presas: 8 abertas e 4 esperando) e `aRequestThatCannotStartWithinTheWaitFailsAsASourceFailure` (com espera de 300 ms, 4 começam e 2 falham como `CatalogSourceException`). A tradução dessa falha para o grupo FAILED e para o `503` é o `EntertainmentCatalogPostgresTest` da #223 |
+| Nenhum tipo do IGDB sai do pacote do adapter | `IgdbJson`, `IgdbToken`, `IgdbRateLimit` e `IgdbConfiguration` são package-private, e o construtor do provider também. Os métodos públicos do `IgdbCatalogProvider` só usam tipos do Oriens (`CatalogItem`, `ExternalRef`, `ImageSet`, `EpisodeInfo`, `ReleaseInfo`, `MediaType`). Nenhum tipo do IGDB compila fora de `adapter/igdb` |
+
+Também cobertos: a busca e o detalhe com plataformas, gêneros, nota e data
+(`detailsReadOneGameByIdWithPlatformsGenresRatingAndDate`), o jogo desconhecido
+como vazio, a referência de outra fonte ou malformada (`1942; where id > 0`)
+sem chamada à fonte, um termo que tenta fechar as aspas
+(`aSearchTermCannotCloseItsQuotesOrAddClauses`), os lançamentos com a ordem por
+visitas e a primeira data de cada jogo
+(`releasesAreTheMostVisitedGamesDatedInThePeriodEachOnItsFirstDate`) e a
+configuração (`IgdbConfigurationTest`: sem uma das duas credenciais não há
+adapter; com elas, `GAME` usa o IGDB sem chamar a Twitch na subida).
+
+**Validação local** (macOS, JDK 25, Docker com Testcontainers e PostgreSQL 17).
+
+| Comando | Resultado |
+| --- | --- |
+| `cd apps/api && ./mvnw -B test -Dtest='Igdb*Test' -Dsurefire.failIfNoSpecifiedTests=false` | 14 testes, 0 falhas |
+| `cd apps/api && ./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` | 423 testes, 0 falhas, 5 ignorados (pré-existentes); BUILD SUCCESS. Inclui as classes PostgreSQL do Lazer e o `OpenApiContractTest` |
+| `scripts/postgres-tests.sh` (McpP2, McpP3 e McpP4) | 140 testes, 0 falhas, 9 ignorados (pré-existentes) |
+| `python3 -B scripts/check-docs-links.py` e testes do checker | 0 erros (209 arquivos); 8 testes ok |
+
+O `docs/contracts/openapi.json` não mudou: nenhuma rota nem schema público foi
+alterado. Por isso o cliente não muda e não precisou de `npm run api:types`.
+
+**Divergência entre a tarefa e a spec.** A descrição da #227 pede
+desenvolvedora e publicadora na busca e no detalhe. O snapshot da spec
+(`media_item`) e o `CatalogItem` não têm esses campos, e guardá-los exigiria
+schema e contrato novos. Vale a spec: o adapter não busca esses dados. Se o
+dono quiser exibi-los, a mudança cabe na #240 (time-to-beat, lojas e
+plataformas do IGDB) ou numa tarefa nova, com migração aprovada.
+
+**Lacunas.**
+
+- **Fixtures.** As respostas em `apps/api/src/test/resources/fixtures/igdb`
+  foram montadas a partir dos formatos documentados do IGDB e da Twitch e
+  reduzidas aos campos usados. Não houve captura ao vivo, porque não há
+  credenciais da Twitch nesta máquina. Confira um token, uma busca, um detalhe
+  e os lançamentos reais quando o app “Oriens” existir.
+- **Limite por instância.** O semáforo e a janela valem por processo da API. A
+  produção roda uma instância. Com mais de uma, o limite do IGDB precisaria ser
+  repartido.
+- **Datas.** As datas do IGDB são lidas em UTC, como o IGDB as publica (dia à
+  00:00 UTC). Uma data só de ano ou de trimestre aparece como o primeiro dia
+  dela.
+- **Atribuição.** O crédito ao IGDB no rodapé fica com a UI (#229).
+- Sem validação do cliente nem capturas: o contrato e as telas não mudaram.
