@@ -652,6 +652,14 @@ As diferenças que sobram são de escopo, não de estilo:
   (“Frieren — 2ª temporada”). A implementação mostra o título real do item,
   truncado.
 - **Avatar.** As iniciais vêm da conta da fixture visual.
+- **Linhas das opções no celular.** As opções dos filtros têm 44 px de
+  altura, contra 40 px no protótipo. É a altura de toque das opções
+  compartilhadas com os outros painéis (`TaskFilterOptions`), mantida para
+  não mudar essas telas.
+
+O app é capturado na mesma moldura do protótipo abaixo da barra dele
+(390×799 no celular), para que o que fica preso ao pé da tela, como o
+rodapé da folha de filtros, apareça na mesma posição.
 
 **Divergências com a spec.**
 
@@ -673,6 +681,32 @@ Duas execuções independentes na imagem oficial: `npm run test:visual --
 --update-snapshots=changed` (106 passaram) e depois `npm run test:visual`
 sem atualizar (106 passaram, nenhuma baseline mudou).
 
+**Revisão do PR #172.** Dois ajustes pedidos pelo coordenador:
+
+- **Folha de filtros no celular.** Medida no `lazer.html` em 390×844: a folha
+  tem no máximo 85% da altura, recuo lateral de 24 px, título (16/28) e X de
+  40 px na mesma linha, 52 px do título à primeira seção, 20 px entre seções
+  com títulos de 14 px, e rodapé com “Limpar filtros” (40 px, cor do texto) e
+  “Concluir”. O modo `expanded` do `HeaderFilterPanel` reproduz essas medidas
+  com diferença de até 1 px (arredondamento dos 85%), só no celular. A folha
+  das outras telas não muda. As 24 capturas lado a lado foram refeitas.
+  Nenhuma baseline mudou, porque a suíte visual não captura essa folha.
+- **`LibrarySort.EXTERNAL_RATING`.** O caso que dobrava a nota de livros era
+  código morto: o adapter do Google Books (#228) não grava `externalRating` e
+  o sanitizer só aceita 0–10. A ordem agora é `m.externalRating`. O teste
+  `externalRatingOrdersEveryTypeOnTheSameZeroToTenScale` falhava com o caso
+  antigo (o livro com 4,5 vinha antes do filme com 7,0) e passa com o novo.
+
+Revalidação: API 437 testes e 0 falhas; `scripts/postgres-tests.sh` 140
+testes, 0 falhas e 9 ignorados; cliente com lint sem erros, 536 testes e
+build ok; docs sem erros. Na suíte visual em Docker, 105 de 106 passaram com
+`--update-snapshots=changed` e nenhuma baseline mudou. A falha foi um passo
+de interação de `goals-roadmap.spec.ts` (voltar para “Mês” não limpa
+`?scale` em 10 s), depois da captura, que bateu. O mesmo passo falhou em 2
+dos 4 projetos ao rodar o head anterior (`086604e`, que passara 106/106) nas
+mesmas condições. Por isso é instabilidade do ambiente (emulação amd64 com a
+máquina carregada), não desta mudança.
+
 **Validação.**
 
 - API: `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest'`
@@ -690,3 +724,7 @@ sem atualizar (106 passaram, nenhuma baseline mudou).
   `NODE_OPTIONS=--no-experimental-webstorage` todos passam. O CI usa Node 22.
 - **Logo do TMDB.** O rodapé usa a marca em texto do protótipo. O arquivo
   oficial do TMDB entra quando a tela de detalhe (#230) o usar.
+- **Suíte visual instável nesta máquina.** Os passos de interação de
+  `goals-roadmap.spec.ts` e do painel de filtros de `project-board.spec.ts`
+  estouram o tempo de forma intermitente sob emulação amd64, também no head
+  anterior. As capturas desses testes bateram. Confira no CI.

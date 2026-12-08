@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ChevronRight, RotateCcw, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ChevronRight, RotateCcw, X, type LucideIcon } from "lucide-react";
 import { HeaderFilterButton } from "@/components/common/HeaderFilterButton";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -81,7 +81,7 @@ export function HeaderFilterPanel({ count, onClear, description, title = "Filtro
 
   const trigger = <HeaderFilterButton count={count} label={title} />;
   const clear = (count > 0 || expanded) && (
-    <Button type="button" variant="ghost" size="sm" className="justify-start text-muted-foreground"
+    <Button type="button" variant="ghost" size={stacked ? "default" : "sm"} className={cn("justify-start", !stacked && "text-muted-foreground")}
       onClick={() => { titleRef.current?.focus(); onClear(); }}>
       <RotateCcw aria-hidden />Limpar filtros
     </Button>
@@ -110,16 +110,15 @@ export function HeaderFilterPanel({ count, onClear, description, title = "Filtro
     </nav>
   );
   const fields = (
-    <div hidden={!showFields} className={cn("min-h-0 overflow-y-auto", stacked ? "py-1" : "p-3", isDesktop && (expanded ? "w-56" : "w-64"), isDesktop && !single && "border-r")}>
+    <div hidden={!showFields} className={cn("min-h-0 overflow-y-auto", stacked ? "-mx-1 flex flex-col gap-5 p-1" : "p-3", isDesktop && (expanded ? "w-56" : "w-64"), isDesktop && !single && "border-r")}>
       {sections.map(section => (
-        <section key={section.id} id={`${id}-${section.id}-fields`} hidden={!single && !stacked && active?.id !== section.id}
-          className={cn(stacked && "mb-4 last:mb-0")}>
+        <section key={section.id} id={`${id}-${section.id}-fields`} hidden={!single && !stacked && active?.id !== section.id}>
           {!single && (
             <div className="mb-2 flex items-center gap-2">
               {!isDesktop && !stacked && <Button type="button" variant="ghost" size="icon" aria-label="Voltar aos filtros" onClick={goBack}>
                 <ArrowLeft aria-hidden />
               </Button>}
-              <h3 ref={active?.id === section.id ? sectionTitleRef : undefined} tabIndex={-1} className="text-sm font-medium focus:outline-none">
+              <h3 ref={active?.id === section.id ? sectionTitleRef : undefined} tabIndex={-1} className={cn("text-sm font-medium focus:outline-none", stacked && "leading-none")}>
                 {section.label}
               </h3>
             </div>
@@ -145,10 +144,17 @@ export function HeaderFilterPanel({ count, onClear, description, title = "Filtro
   return (
     <Sheet onOpenChange={onOpenChange}>
       <SheetTrigger asChild>{trigger}</SheetTrigger>
-      <SheetContent side="bottom" showClose={stacked} onEscapeKeyDown={onEscapeKeyDown}
+      <SheetContent side="bottom" showClose={false} onEscapeKeyDown={onEscapeKeyDown}
         onOpenAutoFocus={event => { if (stacked) { event.preventDefault(); titleRef.current?.focus(); } }}
-        className="flex max-h-dialog flex-col gap-2 rounded-t-lg pb-4 motion-reduce:animate-none">
-        <SheetTitle ref={titleRef} tabIndex={-1} className="text-base">{title}</SheetTitle>
+        className={cn("flex flex-col gap-2 rounded-t-lg pb-4 motion-reduce:animate-none", stacked ? "max-h-[85dvh] px-6" : "max-h-dialog")}>
+        {stacked ? (
+          <div className="flex shrink-0 items-start justify-between gap-4">
+            <SheetTitle ref={titleRef} tabIndex={-1} className="text-base leading-7">{title}</SheetTitle>
+            <SheetClose asChild>
+              <Button type="button" variant="ghost" size="icon" aria-label="Fechar" className="size-10 shrink-0"><X aria-hidden /></Button>
+            </SheetClose>
+          </div>
+        ) : <SheetTitle ref={titleRef} tabIndex={-1} className="text-base">{title}</SheetTitle>}
         <SheetDescription className="sr-only">{description}</SheetDescription>
         {navigation}
         {fields}
