@@ -53,6 +53,22 @@ public class LibraryViews {
         return new Detail(view, MediaItemView.of(item, ref), trail);
     }
 
+    /** The owner's entries of the items behind these references, keyed by reference; absent when not in the library. */
+    public Map<ExternalRef, LibraryEntryView> byRefs(Long owner, Collection<ExternalRef> wanted) {
+        if (wanted.isEmpty()) return Map.of();
+        Set<ExternalRef> refsWanted = Set.copyOf(wanted);
+        Map<ExternalRef, LibraryEntry> found = new HashMap<>();
+        for (LibraryEntryRepository.ByRef row : entries.ownedByExternalIds(owner, refsWanted.stream().map(ExternalRef::externalId).collect(toSet()))) {
+            ExternalRef ref = new ExternalRef(row.provider(), row.externalId());
+            if (refsWanted.contains(ref)) found.put(ref, row.entry());
+        }
+        Map<Long, LibraryEntryView> byId = views(owner, found.values().stream().distinct().toList()).stream()
+            .collect(toMap(LibraryEntryView::id, Function.identity()));
+        Map<ExternalRef, LibraryEntryView> result = new HashMap<>();
+        found.forEach((ref, entry) -> result.put(ref, byId.get(entry.getId())));
+        return result;
+    }
+
     public LibraryEntryView view(Long owner, LibraryEntry entry) {
         return views(owner, List.of(entry)).getFirst();
     }

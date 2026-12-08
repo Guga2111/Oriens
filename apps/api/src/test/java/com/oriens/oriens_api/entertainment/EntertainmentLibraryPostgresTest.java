@@ -653,6 +653,41 @@ class EntertainmentLibraryPostgresTest {
         assertThat(ok(get(path(id, "/episodes")), null, owner).path("seasons").get(0).path("episodes")).as("a failure is not cached").hasSize(3);
     }
 
+    @Test
+    void searchShowsOnlyTheCallersOwnEntriesWithTheExternalRatingInConstantQueries() throws Exception {
+        Statistics stats = emf.unwrap(SessionFactory.class).getStatistics();
+        JsonNode mine = add(MediaType.MOVIE, i -> rated(i, "8.7"));
+        String mineRef = db.queryForObject("select external_id from media_external_ref where media_item_id = ?", String.class,
+            mine.path("item").path("id").asLong());
+        long theirs = resolve(MediaType.MOVIE, i -> i);
+        created(post("/entertainment/library"), "{\"mediaItemId\":" + theirs + "}", UUID.randomUUID().toString(), other);
+        String theirsRef = db.queryForObject("select external_id from media_external_ref where media_item_id = ?", String.class, theirs);
+
+        JsonNode found = searchItems(owner);
+        JsonNode mineFound = byExternalId(found, mineRef);
+        assertThat(mineFound.path("externalRating").decimalValue()).isEqualByComparingTo("8.7");
+        assertThat(mineFound.path("entry").path("id").asLong()).isEqualTo(mine.path("id").asLong());
+        assertThat(mineFound.path("entry").path("status").asString()).isEqualTo("PLANNED");
+        assertThat(byExternalId(found, theirsRef).path("entry").isNull()).as("another account's entry never shows").isTrue();
+        assertThat(byExternalId(searchItems(other), mineRef).path("entry").isNull()).isTrue();
+
+        long one = queries(stats, get("/entertainment/search").param("q", "obra").param("types", "MOVIE"));
+        for (int i = 0; i < 4; i++) add(MediaType.MOVIE, c -> c);
+        long many = queries(stats, get("/entertainment/search").param("q", "obra").param("types", "MOVIE"));
+        assertThat(many).isEqualTo(one);
+    }
+
+    private JsonNode searchItems(RequestPostProcessor as) throws Exception {
+        JsonNode result = ok(get("/entertainment/search").param("q", "obra").param("types", "MOVIE"), null, as);
+        assertThat(result.path("groups").get(0).path("status").asString()).isEqualTo("OK");
+        return result.path("groups").get(0).path("items");
+    }
+
+    private static JsonNode byExternalId(JsonNode items, String externalId) {
+        for (JsonNode item : items) if (item.path("ref").path("externalId").asString().equals(externalId)) return item;
+        throw new AssertionError("not found: " + externalId);
+    }
+
     private long firstEntry() {
         return db.queryForObject("select min(id) from library_entry where user_id = ?", Long.class, ownerId);
     }

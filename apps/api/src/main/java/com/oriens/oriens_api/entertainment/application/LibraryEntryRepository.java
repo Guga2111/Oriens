@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /** Every query carries the owner: an entry of another account is simply absent. */
@@ -16,6 +18,16 @@ public interface LibraryEntryRepository extends JpaRepository<LibraryEntry, Long
     boolean existsByIdAndUserId(Long id, Long userId);
 
     boolean existsByUserIdAndMediaItemId(Long userId, Long mediaItemId);
+
+    record ByRef(String provider, String externalId, LibraryEntry entry) {}
+
+    /** The owner's entries of the items known by these external ids at any source; the caller matches the provider. */
+    @Query("""
+        select new com.oriens.oriens_api.entertainment.application.LibraryEntryRepository$ByRef(r.provider, r.externalId, e)
+        from LibraryEntry e, MediaExternalRef r
+        where r.item.id = e.mediaItemId and e.userId = :ownerId and r.externalId in :externalIds
+        """)
+    List<ByRef> ownedByExternalIds(@Param("ownerId") Long ownerId, @Param("externalIds") Collection<String> externalIds);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from LibraryEntry e where e.id = :id and e.userId = :ownerId")
