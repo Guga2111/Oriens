@@ -19,6 +19,11 @@ export default defineConfig({
   use: {
     ...e2e.use,
     baseURL: url,
+    // Keep software Skia rasterization identical across local Docker (ARM64 Rosetta) and CI x86_64 runners.
+    launchOptions: {
+      ...e2e.use?.launchOptions,
+      args: [...(e2e.use?.launchOptions?.args ?? []), "--disable-gpu"],
+    },
     reducedMotion: "reduce",
     serviceWorkers: "block",
     screenshot: "only-on-failure",
