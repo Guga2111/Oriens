@@ -2,6 +2,7 @@ package com.oriens.oriens_api.entertainment;
 
 import com.oriens.oriens_api.entertainment.application.CatalogRenewal;
 import com.oriens.oriens_api.entertainment.domain.CatalogItem;
+import com.oriens.oriens_api.entertainment.domain.EpisodeInfo;
 import com.oriens.oriens_api.entertainment.domain.ImageSet;
 import com.oriens.oriens_api.entertainment.domain.MediaType;
 import com.oriens.oriens_api.entertainment.domain.SeasonInfo;
@@ -411,7 +412,8 @@ class EntertainmentLibraryPostgresTest {
             send(delete(path(id, "/records/" + record)), null, other),
             send(post(path(game, "/game-sessions")).header("Idempotency-Key", key), "{\"minutes\":10}", other),
             send(post(path(book, "/reading-sessions")).header("Idempotency-Key", key), "{\"startPage\":0,\"endPage\":10}", other),
-            send(post(path(movie, "/watch")), "{}", other));
+            send(post(path(movie, "/watch")), "{}", other),
+            send(get(path(id, "/episodes")), null, other));
         assertThat(attempts).extracting(MockHttpServletResponse::getStatus).containsOnly(404);
 
         long foreign = add(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 5, 5, null)), other).path("id").asLong();
@@ -597,6 +599,58 @@ class EntertainmentLibraryPostgresTest {
             ok(post(path(add(MediaType.MOVIE, Function.identity()).path("id").asLong(), "/watch")), "{}", owner);
             add(MediaType.ANIME, i -> seasons(i, new SeasonInfo(1, 12, 12, null)));
         }
+    }
+
+    @Test
+    void theEpisodeGuideListsEverySeasonWithTheSourceTitlesAndTheTrackingsReleasedRule() throws Exception {
+        String externalId = "series:" + UUID.randomUUID();
+        media.withEpisodes(externalId, 1, List.of(
+            new EpisodeInfo(1, 1, "<b>Começo</b>", LocalDate.of(2026, 1, 30), 24),
+            new EpisodeInfo(1, 8, "Oito", LocalDate.of(2026, 3, 20), 25),
+            new EpisodeInfo(1, 9, "Nove", LocalDate.of(2026, 3, 27), null)));
+        media.with(item("fake-media", externalId, MediaType.SERIES, "Em exibição",
+            i -> seasons(i, new SeasonInfo(0, 1, 1, null), new SeasonInfo(1, 12, 8, LocalDate.of(2026, 3, 27)))));
+        long item = ok(post("/entertainment/items/resolve"), "{\"type\":\"SERIES\",\"provider\":\"fake-media\",\"externalId\":\""
+            + externalId + "\"}", owner).path("id").asLong();
+        long id = created(post("/entertainment/library"), "{\"mediaItemId\":" + item + "}", UUID.randomUUID().toString(), owner)
+            .path("id").asLong();
+        int calls = media.episodeCalls.get();
+
+        JsonNode guide = ok(get(path(id, "/episodes")), null, owner);
+
+        JsonNode seasons = guide.path("seasons");
+        assertThat(seasons).extracting(s -> s.path("number").asInt()).containsExactly(0, 1);
+        assertThat(seasons.get(0).path("episodes")).hasSize(1);
+        assertThat(seasons.get(0).path("episodes").get(0).path("title").isNull()).as("a number the source does not list").isTrue();
+        JsonNode regular = seasons.get(1).path("episodes");
+        assertThat(regular).hasSize(12);
+        assertThat(regular.get(0).path("title").asString()).as("plain text").isEqualTo("Começo");
+        assertThat(regular.get(0).path("runtimeMinutes").asInt()).isEqualTo(24);
+        assertThat(regular.get(7).path("released").asBoolean()).isTrue();
+        assertThat(regular.get(8).path("released").asBoolean()).as("airs on 27/03").isFalse();
+        assertThat(regular.get(8).path("airDate").asString()).isEqualTo("2026-03-27");
+        assertThat(regular.get(11).path("title").isNull()).isTrue();
+        assertThat(media.episodeCalls.get() - calls).isEqualTo(2);
+
+        ok(get(path(id, "/episodes")), null, owner);
+        assertThat(media.episodeCalls.get() - calls).as("seasons are cached").isEqualTo(2);
+        assertThat(code(send(get(path(add(MediaType.GAME, Function.identity()).path("id").asLong(), "/episodes")), null, owner)))
+            .isEqualTo("WRONG_MEDIA_TYPE");
+    }
+
+    @Test
+    void theEpisodeGuideAnswers503WhileTheSourceIsDownAndTheEntryStaysReadable() throws Exception {
+        long id = add(MediaType.ANIME, i -> seasons(i, new SeasonInfo(1, 3, 3, null))).path("id").asLong();
+        media.failing(FakeCatalogProvider.down());
+        try {
+            MockHttpServletResponse down = send(get(path(id, "/episodes")), null, owner);
+            assertThat(down.getStatus()).isEqualTo(503);
+            assertThat(code(down)).isEqualTo("TEMPORARILY_UNAVAILABLE");
+            assertThat(ok(get(path(id, "")), null, owner).path("media").path("seasons")).hasSize(1);
+        } finally {
+            media.failing(null);
+        }
+        assertThat(ok(get(path(id, "/episodes")), null, owner).path("seasons").get(0).path("episodes")).as("a failure is not cached").hasSize(3);
     }
 
     private long firstEntry() {

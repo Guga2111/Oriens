@@ -17,6 +17,8 @@ public class FakeCatalogProvider implements CatalogProvider {
     private final Map<String, CatalogItem> byExternalId = new ConcurrentHashMap<>();
     public final AtomicInteger searches = new AtomicInteger();
     public final AtomicInteger detailCalls = new AtomicInteger();
+    public final AtomicInteger episodeCalls = new AtomicInteger();
+    private final Map<String, List<EpisodeInfo>> episodes = new ConcurrentHashMap<>();
     private volatile RuntimeException failure;
     private volatile long delayMillis;
 
@@ -28,12 +30,19 @@ public class FakeCatalogProvider implements CatalogProvider {
         return this;
     }
 
+    /** The episodes the source lists for one season of an item. */
+    public FakeCatalogProvider withEpisodes(String externalId, int season, List<EpisodeInfo> listed) {
+        episodes.put(externalId + "#" + season, listed);
+        return this;
+    }
+
     public FakeCatalogProvider failing(RuntimeException failure) { this.failure = failure; return this; }
 
     public FakeCatalogProvider stalling(long delayMillis) { this.delayMillis = delayMillis; return this; }
 
     public void reset() {
-        items.clear(); byExternalId.clear(); searches.set(0); detailCalls.set(0); failure = null; delayMillis = 0;
+        items.clear(); byExternalId.clear(); episodes.clear(); searches.set(0); detailCalls.set(0); episodeCalls.set(0);
+        failure = null; delayMillis = 0;
     }
 
     @Override public String id() { return id; }
@@ -50,7 +59,11 @@ public class FakeCatalogProvider implements CatalogProvider {
         return Optional.ofNullable(byExternalId.get(ref.externalId()));
     }
 
-    @Override public List<EpisodeInfo> episodes(ExternalRef ref, int season) { return List.of(); }
+    @Override public List<EpisodeInfo> episodes(ExternalRef ref, int season) {
+        episodeCalls.incrementAndGet();
+        act();
+        return episodes.getOrDefault(ref.externalId() + "#" + season, List.of());
+    }
 
     @Override public List<ReleaseInfo> releases(LocalDate from, LocalDate to, Set<MediaType> types) { return List.of(); }
 

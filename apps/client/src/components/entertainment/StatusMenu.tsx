@@ -10,6 +10,7 @@ import { FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useLibraryActions, usePendingEntryIds } from '@/hooks/useEntertainment';
 import { STATUSES, entryStatusLabel, quickActionOf, statusLabel } from '@/lib/entertainment';
+import { cn } from '@/lib/utils';
 import type { CompletionType, ConsumptionStatus, LibraryEntry } from '@/types/entertainment';
 import { PageDialog, SessionDialog } from './EntryDialogs';
 import { ConsumptionStatusIcon, EntryStatus } from './EntryStatus';
@@ -19,11 +20,15 @@ import { ConsumptionStatusIcon, EntryStatus } from './EntryStatus';
  * the next episode, log a session, update the page or mark as watched) and then changes the state; a game asks how it
  * was finished.
  */
-export function StatusMenu({ entry }: { entry: LibraryEntry }) {
+export function StatusMenu({ entry, chip = false }: {
+  entry: LibraryEntry;
+  /** On the item page: a bordered chip with only the states, since the page shows the quick action itself. */
+  chip?: boolean;
+}) {
   const actions = useLibraryActions();
   const busy = usePendingEntryIds().includes(entry.id);
   const [dialog, setDialog] = useState<'finish' | 'session' | 'page' | null>(null);
-  const kind = quickActionOf(entry);
+  const kind = chip ? null : quickActionOf(entry);
   const quick = kind && {
     'next-episode': { icon: Check, label: `Marcar ep. ${entry.nextEpisode?.episode}`, act: () => void actions.markNextEpisode(entry) },
     session: { icon: Timer, label: 'Registrar sessão', act: () => setDialog('session') },
@@ -40,9 +45,18 @@ export function StatusMenu({ entry }: { entry: LibraryEntry }) {
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuChipTrigger quiet disabled={busy} aria-label={`Estado: ${entryStatusLabel(entry)}. Alterar estado`}
-          className="relative z-10 [&>span_svg]:size-3.5">
-          <EntryStatus entry={entry} className="min-w-0" />
+        <DropdownMenuChipTrigger quiet={!chip} disabled={busy}
+          aria-label={`Estado: ${chip ? statusLabel(entry.status, entry.item.type) : entryStatusLabel(entry)}. Alterar estado`}
+          className={cn('relative z-10', chip
+            // The chip keeps the prototype's height on phones; its touch area grows past it instead.
+            ? 'after:absolute after:-inset-y-2 after:inset-x-0 max-md:min-h-0 [&>span_svg]:size-3'
+            : '[&>span_svg]:size-3.5')}>
+          {chip
+            // The item page tells “Aguardando lançamento” beside the episodes; its chip names the state itself.
+            ? <span className="inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap text-xs">
+                <ConsumptionStatusIcon status={entry.status} /><span className="min-w-0 truncate">{statusLabel(entry.status, entry.item.type)}</span>
+              </span>
+            : <EntryStatus entry={entry} className="min-w-0" />}
         </DropdownMenuChipTrigger>
         <DropdownMenuContent align="start">
           {quick && <>
@@ -68,7 +82,7 @@ export function StatusMenu({ entry }: { entry: LibraryEntry }) {
   );
 }
 
-function GameFinishDialog({ entry, open, onOpenChange, onFinish }: {
+export function GameFinishDialog({ entry, open, onOpenChange, onFinish }: {
   entry: LibraryEntry; open: boolean; onOpenChange: (open: boolean) => void; onFinish: (completion: CompletionType) => void;
 }) {
   const id = useId();

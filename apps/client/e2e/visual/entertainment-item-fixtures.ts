@@ -1,0 +1,173 @@
+import type { Page } from "@playwright/test";
+import type { ConsumptionRecord, EpisodeGuide, LibraryEntryDetail } from "../../src/types/entertainment";
+import { visualLibrary } from "./entertainment-fixtures";
+
+/**
+ * Item pages of the prototype (docs/plans/prototypes/lazer.html, 8 Dec 2026): Ruptura, Chainsaw Man, Hades II, Torto
+ * Arado and Duna: Parte Dois with the prototype's texts, episodes, sessions and dates. Banners are the prototype's
+ * backdrop gradients, served as SVG.
+ */
+const ORIGIN = "http://127.0.0.1:4179/visual-api";
+
+const hues: Record<string, [number, number]> = {
+  "ruptura": [200, 180], "chainsaw-2": [355, 20], "hades-2": [280, 15], "torto-arado": [18, 35], "duna-2": [32, 18],
+};
+
+const MEDIA = {
+  description: null, edition: null, externalRating: null, isbn: null, originalTitle: null, pageCount: null, platforms: [],
+  ref: { provider: "fixture", externalId: "1" }, releaseDate: null, runtimeMinutes: null, seasons: [], sourceUrl: null,
+  authors: [], genres: [], fetchedAt: "2026-11-30T12:00:00Z",
+};
+const RECORD = {
+  createdAt: "2026-11-30T12:00:00Z", endPage: null, episode: null, fromStatus: null, minutes: null, platform: null,
+  rating: null, season: null, startPage: null, toStatus: null,
+};
+
+const images = (slug: string, banner = true) => ({
+  cover: `${ORIGIN}/covers/${slug}.svg`, coverLarge: `${ORIGIN}/covers/${slug}.svg`, banner: banner ? `${ORIGIN}/banners/${slug}.svg` : null,
+});
+
+let recordId = 9000;
+const episodes = (season: number, numbers: number[], occurredOn: string): ConsumptionRecord[] =>
+  numbers.map((episode) => ({ ...RECORD, id: recordId++, type: "EPISODE", season, episode, occurredOn }));
+
+/** Weekly episodes from `start`, as the prototype's eps(): released ones dated, the next three unreleased dated too. */
+function weekly(count: number, start: string, runtime: number, released: number, titles: string[] = []) {
+  const base = new Date(`${start}T12:00:00Z`);
+  return Array.from({ length: count }, (_, i) => {
+    const day = new Date(base);
+    day.setUTCDate(base.getUTCDate() + i * 7);
+    return {
+      number: i + 1, title: titles[i] ?? `Episódio ${i + 1}`, airDate: i < released + 3 ? day.toISOString().slice(0, 10) : null,
+      runtimeMinutes: runtime, released: i < released,
+    };
+  });
+}
+
+const entryOf = (id: number) => {
+  const entry = visualLibrary.find((item) => item.id === id);
+  if (!entry) throw new Error(`No fixture entry ${id}`);
+  return entry;
+};
+
+const ruptura: LibraryEntryDetail = {
+  entry: {
+    ...entryOf(3),
+    item: { ...entryOf(3).item, images: images("ruptura"), runtimeMinutes: 52 },
+    cycle: { ...entryOf(3).cycle!, startedOn: "2026-11-01", notes: "Rever o episódio 7 da T1 antes do final." },
+    nextEpisode: { season: 2, episode: 5 },
+  },
+  media: {
+    ...MEDIA, id: 103, type: "SERIES", title: "Ruptura", originalTitle: "Severance", releaseDate: "2022-02-18", releaseYear: 2022,
+    images: images("ruptura"), genres: ["Drama", "Mistério", "Ficção científica"], externalRating: 8.4, runtimeMinutes: 52,
+    description: "Funcionários da Lumon passam por um procedimento que separa as memórias do trabalho das da vida pessoal. Mark começa a desconfiar do que acontece no andar de refinamento de macrodados.",
+    seasons: [
+      { number: 0, episodeCount: 2, releasedCount: 2, nextEpisodeDate: null },
+      { number: 1, episodeCount: 9, releasedCount: 9, nextEpisodeDate: null },
+      { number: 2, episodeCount: 10, releasedCount: 10, nextEpisodeDate: null },
+    ],
+  },
+  records: [...episodes(1, [1, 2, 3, 4, 5, 6, 7, 8, 9], "2026-11-10"), ...episodes(2, [1, 2, 3, 4], "2026-12-04")],
+};
+
+const rupturaGuide: EpisodeGuide = {
+  seasons: [
+    { number: 0, episodes: weekly(2, "2025-01-10", 12, 2, ["Bastidores da Lumon", "Treinamento de integração"]) },
+    { number: 1, episodes: weekly(9, "2022-02-18", 55, 9, ["Bom dia, Hélio", "Meia-vida", "Na Perpetuidade", "O você que você é", "Os grimes de Mammalians Nurturable", "Esconde e esconde", "Os desafios de Defiant Jazz", "O que é para sempre", "Nós somos nós"]) },
+    { number: 2, episodes: weekly(10, "2025-01-17", 50, 10, ["Olá, Ms. Cobel", "Adeus, Mrs. Selvig", "Quem é o Alvo?", "O Você Sombrio", "Trojan Horse", "Atenciosamente, Irving", "Chikhai Bardo", "Doce Vitríolo", "O after-hours", "Cold Harbor"]) },
+  ],
+};
+
+const chainsaw: LibraryEntryDetail = {
+  entry: {
+    ...entryOf(5),
+    item: { ...entryOf(5).item, images: images("chainsaw-2"), runtimeMinutes: 24 },
+    cycle: { ...entryOf(5).cycle!, startedOn: "2026-10-17" },
+  },
+  media: {
+    ...MEDIA, id: 105, type: "ANIME", title: "Chainsaw Man — 2ª temporada", originalTitle: "Chainsaw Man", releaseDate: "2026-10-03",
+    releaseYear: 2026, images: images("chainsaw-2"), genres: ["Animação", "Ação", "Terror"], externalRating: 8.6, runtimeMinutes: 24,
+    description: "Denji tenta levar uma vida normal enquanto a Segurança Pública caça o Diabo Arma. A temporada adapta o arco da Reze até o começo da guerra.",
+    seasons: [{ number: 1, episodeCount: 12, releasedCount: 8, nextEpisodeDate: "2026-12-12" }],
+  },
+  records: episodes(1, [1, 2, 3, 4, 5, 6, 7, 8], "2026-12-05"),
+};
+
+const chainsawGuide: EpisodeGuide = { seasons: [{ number: 1, episodes: weekly(12, "2026-10-17", 24, 8) }] };
+
+const session = (occurredOn: string, minutes: number, platform: string): ConsumptionRecord =>
+  ({ ...RECORD, id: recordId++, type: "GAME_SESSION", occurredOn, minutes, platform });
+
+const hades: LibraryEntryDetail = {
+  entry: { ...entryOf(4), item: { ...entryOf(4).item, images: images("hades-2") }, cycle: { ...entryOf(4).cycle!, startedOn: "2025-10-01" } },
+  media: {
+    ...MEDIA, id: 104, type: "GAME", title: "Hades II", originalTitle: "Hades II", releaseDate: "2025-09-25", releaseYear: 2025,
+    images: images("hades-2"), genres: ["Roguelike", "Ação", "RPG"], externalRating: 9.0, platforms: ["PC", "Nintendo Switch 2"],
+    description: "Melinoë, princesa do Submundo, enfrenta Cronos, o Titã do Tempo, com a ajuda da bruxaria e dos deuses do Olimpo.",
+  },
+  records: [session("2026-12-06", 90, "PC"), session("2026-12-03", 45, "PC"), session("2026-11-29", 120, "Nintendo Switch 2"), session("2026-11-22", 75, "PC")],
+};
+
+const reading = (occurredOn: string, startPage: number, endPage: number): ConsumptionRecord =>
+  ({ ...RECORD, id: recordId++, type: "READING_SESSION", occurredOn, startPage, endPage });
+
+const torto: LibraryEntryDetail = {
+  entry: { ...entryOf(6), item: { ...entryOf(6).item, images: images("torto-arado", false) }, cycle: { ...entryOf(6).cycle!, startedOn: "2026-11-20", totalPages: 264 } },
+  media: {
+    ...MEDIA, id: 106, type: "BOOK", title: "Torto Arado", originalTitle: "Torto Arado", releaseDate: "2019-08-01", releaseYear: 2019,
+    images: images("torto-arado", false), genres: ["Romance", "Literatura brasileira"], pageCount: 264, isbn: "978-6580309313",
+    edition: "Todavia", authors: ["Itamar Vieira Junior"], sourceUrl: "https://books.google.com/books?id=fixture",
+    description: "No sertão da Chapada Diamantina, as irmãs Bibiana e Belonísia carregam uma ferida de infância que mudará a vida das duas e da fazenda Água Negra.",
+  },
+  records: [reading("2026-12-05", 80, 112), reading("2026-11-28", 24, 80), reading("2026-11-20", 0, 24)],
+};
+
+const duna: LibraryEntryDetail = {
+  entry: {
+    ...entryOf(7), item: { ...entryOf(7).item, images: images("duna-2"), runtimeMinutes: 166 },
+    cycle: { ...entryOf(7).cycle!, startedOn: "2026-12-02", finishedOn: "2026-12-02" },
+  },
+  media: {
+    ...MEDIA, id: 107, type: "MOVIE", title: "Duna: Parte Dois", originalTitle: "Dune: Part Two", releaseDate: "2024-02-29", releaseYear: 2024,
+    images: images("duna-2"), genres: ["Ficção científica", "Aventura"], externalRating: 8.2, runtimeMinutes: 166,
+    description: "Paul Atreides se une a Chani e aos Fremen numa guerra de vingança contra os conspiradores que destruíram a família dele.",
+  },
+  records: [{ ...RECORD, id: recordId++, type: "WATCH", occurredOn: "2026-12-02" }],
+};
+
+export const visualItems: Record<number, LibraryEntryDetail> = { 3: ruptura, 4: hades, 5: chainsaw, 6: torto, 7: duna };
+const guides: Record<number, EpisodeGuide> = { 3: rupturaGuide, 5: chainsawGuide };
+
+/** The backdrop of the prototype's item page: a 200° gradient with two soft glows. */
+function bannerSvg([from, to]: [number, number]) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" preserveAspectRatio="none">
+<defs><linearGradient id="g" gradientTransform="rotate(110 .5 .5)"><stop offset="0" stop-color="hsl(${to} 45% 30%)"/><stop offset=".5" stop-color="hsl(${from} 40% 24%)"/><stop offset="1" stop-color="hsl(${to} 55% 10%)"/></linearGradient>
+<radialGradient id="a" cx=".22" cy=".75" r=".6"><stop offset="0" stop-color="hsl(${from} 65% 55% / .45)"/><stop offset="1" stop-color="transparent"/></radialGradient>
+<radialGradient id="b" cx=".85" cy=".15" r=".45"><stop offset="0" stop-color="hsl(${to} 70% 60% / .3)"/><stop offset="1" stop-color="transparent"/></radialGradient></defs>
+<rect width="320" height="180" fill="url(#g)"/><rect width="320" height="180" fill="url(#a)"/><rect width="320" height="180" fill="url(#b)"/></svg>`;
+}
+
+/**
+ * Answers the item page like the API: the entry detail and, for series and anime, the episode guide. `guide: "fail"`
+ * answers the guide with 503 (source down, snapshot still readable); `detail: "fail"` the detail itself; `detail:
+ * "slow"` never answers, for the loading state.
+ */
+export async function routeEntertainmentItem(page: Page, { guide = "ok", detail = "ok" }: { guide?: "ok" | "fail"; detail?: "ok" | "fail" | "slow" } = {}) {
+  await page.route("**/visual-api/banners/*.svg", (route) => {
+    const id = new URL(route.request().url()).pathname.split("/").pop()?.replace(/\.svg$/, "") ?? "";
+    return hues[id] ? route.fulfill({ contentType: "image/svg+xml", body: bannerSvg(hues[id]) }) : route.abort();
+  });
+  await page.route(/\/visual-api\/entertainment\/library\/\d+(\/episodes)?$/, (route) => {
+    const [, id, sub] = new URL(route.request().url()).pathname.match(/library\/(\d+)(\/episodes)?$/) ?? [];
+    if (sub) {
+      const found = guides[Number(id)];
+      if (guide === "fail") return route.fulfill({ status: 503, json: { code: "TEMPORARILY_UNAVAILABLE", message: "A fonte dos episódios está indisponível no momento. Tente de novo." } });
+      return found ? route.fulfill({ json: found }) : route.fulfill({ status: 404, json: { code: "NOT_FOUND" } });
+    }
+    if (detail === "slow") return undefined;
+    if (detail === "fail") return route.fulfill({ status: 503, json: { code: "TEMPORARILY_UNAVAILABLE" } });
+    const found = visualItems[Number(id)];
+    return found ? route.fulfill({ json: found }) : route.fulfill({ status: 404, json: { code: "NOT_FOUND", message: "Item da biblioteca não encontrado." } });
+  });
+}
+

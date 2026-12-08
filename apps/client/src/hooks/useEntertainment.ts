@@ -1,11 +1,12 @@
 import { useInfiniteQuery, useMutation, useMutationState, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { toast, undoToast } from '@/components/ui/sonner';
 import { useAuth } from '@/context/AuthContext';
 import { workKey } from '@/hooks/useWork';
 import { formatMinutes, libraryApiParams, statusLabel, type LibraryState } from '@/lib/entertainment';
 import { isWorkVersionConflict, workError } from '@/lib/work-form';
 import { entertainmentService, type EntryPatch } from '@/services/entertainmentService';
-import type { ConsumptionStatus, LibraryEntry, LibraryPage } from '@/types/entertainment';
+import type { ConsumptionStatus, CyclePatch, EpisodeRef, LibraryEntry, LibraryEntryDetail, LibraryPage } from '@/types/entertainment';
 
 const LIBRARY = 'entertainment/library';
 const PAGE_SIZE = 60;
@@ -48,18 +49,48 @@ export function usePinnedEntries() {
   });
 }
 
+const entryKey = (user: number | null, id: number) => libraryKey(user, 'entry', id);
+
+/** The item page: entry, snapshot and the latest cycle's records. */
+export function useLibraryEntry(id: number) {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: entryKey(userId, id),
+    enabled: userId !== null && Number.isSafeInteger(id) && id > 0,
+    queryFn: ({ signal }) => entertainmentService.entry(id, signal),
+    retry: (count, error) => !isNotFound(error) && count < 2,
+  });
+}
+
+/** The episode titles, dates and runtimes of a series or anime; the API caches them for 24 h. */
+export function useEpisodeGuide(id: number, enabled: boolean) {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: libraryKey(userId, 'episodes', id),
+    enabled: enabled && userId !== null,
+    queryFn: ({ signal }) => entertainmentService.episodes(id, signal),
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+}
+
+export const isNotFound = (error: unknown) => isAxiosError(error) && error.response?.status === 404;
+
 type Pages = InfiniteData<LibraryPage, number>;
 
-/** Puts the entry returned by a write in every loaded list, in place: the list is not fetched again. */
+/** Puts the entry returned by a write in every loaded list and on its item page, in place. */
 function replaceEntry(client: QueryClient, user: number | null, entry: LibraryEntry) {
   client.setQueriesData<Pages>({ queryKey: libraryKey(user, 'list') }, data => data && {
     ...data,
     pages: data.pages.map(page => ({ ...page, content: page.content.map(item => (item.id === entry.id ? entry : item)) })),
   });
+  client.setQueryData<LibraryEntryDetail>(entryKey(user, entry.id), data => data && { ...data, entry });
 }
 
 /** The entry as the cache knows it now, so an undo sends the current versions. */
 function cachedEntry(client: QueryClient, user: number | null, id: number) {
+  const detail = client.getQueryData<LibraryEntryDetail>(entryKey(user, id));
+  if (detail) return detail.entry;
   for (const [, data] of client.getQueriesData<Pages>({ queryKey: libraryKey(user, 'list') })) {
     const found = data?.pages.flatMap(page => page.content).find(item => item.id === id);
     if (found) return found;
@@ -73,6 +104,10 @@ type EntryAction = {
   done?: (after: LibraryEntry, before: LibraryEntry) => void;
   /** The sidebar lists pinned entries, so a pin change refreshes it. */
   pins?: boolean;
+  /** The caller shows the failure itself: no toast. */
+  quiet?: boolean;
+  /** The entry no longer exists afterwards: nothing to put back in the cache. */
+  removes?: boolean;
 };
 
 const ACTION_KEY = ['entertainment', 'entry-action'] as const;
@@ -82,18 +117,23 @@ export type ActionResult = { ok: boolean; error?: unknown };
 async function runAction(client: QueryClient, user: number | null, action: EntryAction): Promise<ActionResult> {
   try {
     const after = await action.perform(action.entry);
-    replaceEntry(client, user, after);
     if (action.pins) void client.invalidateQueries({ queryKey: libraryKey(user, 'pinned') });
+    if (!action.removes) {
+      replaceEntry(client, user, after);
+      // The item page lists the cycle's records (episodes, sessions): the action ends once they are fresh.
+      await client.invalidateQueries({ queryKey: entryKey(user, after.id) });
+    }
     action.done?.(after, action.entry);
     return { ok: true };
   } catch (error) {
     if (!isWorkVersionConflict(error)) {
-      toast.error(workError(error));
+      if (!action.quiet) toast.error(workError(error));
       return { ok: false, error };
     }
     // Show what changed elsewhere right away; the retry applies the same change over the current version.
     const current = await entertainmentService.entry(action.entry.id).then(detail => detail.entry, () => null);
     if (current) replaceEntry(client, user, current);
+    if (action.quiet) return { ok: false, error };
     toast.error('Este item mudou em outra sessão.', {
       description: current ? 'A lista mostra a versão atual. Tente de novo para aplicar a sua alteração.' : 'Recarregue a lista para ver a versão atual.',
       action: current ? { label: 'Tentar de novo', onClick: () => void runAction(client, user, { ...action, entry: current }) } : undefined,
@@ -141,6 +181,37 @@ export function useLibraryActions() {
       done: (after, before) => undoToast(rating == null ? `Nota de ${title(after)} removida` : `Nota ${rating} salva para ${title(after)}`,
         () => void run({ entry: latest(after), perform: current => entertainmentService.rate(current, before.cycle?.rating ?? null) })),
     }),
+    /** Marks one episode (checklist) or several (“até aqui”, a whole season); several offer Desfazer. */
+    markEpisodes: (entry: LibraryEntry, episodes: EpisodeRef[]) => run({
+      entry, perform: current => entertainmentService.markEpisodes(current.id, episodes),
+      done: after => {
+        if (episodes.length < 2) return;
+        undoToast(`${episodes.length} episódios de ${title(after)} marcados`, () => void run({
+          entry: latest(after),
+          perform: async current => {
+            let last = current;
+            for (const e of episodes) last = await entertainmentService.unmarkEpisode(current.id, e.season, e.episode);
+            return last;
+          },
+        }));
+      },
+    }),
+    unmarkEpisode: (entry: LibraryEntry, episode: EpisodeRef) => run({
+      entry, perform: current => entertainmentService.unmarkEpisode(current.id, episode.season, episode.episode),
+    }),
+    /** Dates and edition pages of the latest cycle. */
+    editCycle: (entry: LibraryEntry, patch: CyclePatch) => run({
+      entry, perform: current => entertainmentService.patchCycle(current, patch),
+    }),
+    remove: (entry: LibraryEntry) => run({
+      entry, pins: true, removes: true,
+      perform: async current => { await entertainmentService.removeEntry(current); return current; },
+      done: after => {
+        void client.invalidateQueries({ queryKey: libraryKey(userId, 'list') });
+        void client.invalidateQueries({ queryKey: libraryKey(userId, 'size') });
+        toast.success(`${title(after)} removido da lista`);
+      },
+    }),
     markNextEpisode: (entry: LibraryEntry) => {
       if (!entry.nextEpisode) return Promise.resolve<ActionResult>({ ok: true });
       const { season, episode } = entry.nextEpisode;
@@ -163,4 +234,17 @@ export function useLibraryActions() {
       done: after => toast.success(`${title(after)} marcado como assistido`),
     }),
   };
+}
+
+/**
+ * Saves the notes of the latest cycle outside the quick-action queue, so typing never holds the page's buttons. A
+ * failure is shown by the caller; a 409 still puts the current entry in the cache for the next try.
+ */
+export function useSaveNotes() {
+  const client = useQueryClient();
+  const { userId } = useAuth();
+  return (entry: LibraryEntry, notes: string) => runAction(client, userId, {
+    entry: cachedEntry(client, userId, entry.id) ?? entry, quiet: true,
+    perform: current => entertainmentService.patchCycle(current, { notes: notes.trim() ? notes : null }),
+  });
 }
