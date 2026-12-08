@@ -97,6 +97,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/entertainment/items/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EntertainmentCatalogController_resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entertainment/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EntertainmentCatalogController_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/financial/user/{userId}/entries": {
         parameters: {
             query?: never;
@@ -1955,6 +1987,27 @@ export interface components {
             id?: string;
             url?: string;
         };
+        EntertainmentSearchGroup: {
+            items?: components["schemas"]["EntertainmentSearchItem"][];
+            message?: string;
+            /** @enum {string} */
+            status?: "OK" | "FAILED" | "UNAVAILABLE";
+            /** @enum {string} */
+            type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
+        };
+        EntertainmentSearchItem: {
+            images?: components["schemas"]["ImageSet"];
+            originalTitle?: string;
+            ref?: components["schemas"]["ExternalRef"];
+            /** Format: int32 */
+            releaseYear?: number;
+            title?: string;
+            /** @enum {string} */
+            type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
+        };
+        EntertainmentSearchResult: {
+            groups?: components["schemas"]["EntertainmentSearchGroup"][];
+        };
         EntryDTO: {
             amount?: number;
             /** Format: date-time */
@@ -1986,6 +2039,10 @@ export interface components {
             completed?: boolean;
             /** Format: int64 */
             version: number;
+        };
+        ExternalRef: {
+            externalId?: string;
+            provider?: string;
         };
         FavoriteChange: {
             favorite?: boolean;
@@ -2265,6 +2322,11 @@ export interface components {
             /** Format: int64 */
             previousExpected?: number;
         };
+        ImageSet: {
+            banner?: string;
+            cover?: string;
+            coverLarge?: string;
+        };
         Investment: {
             /** @enum {string} */
             assetClass?: "FIXED_INCOME" | "STOCKS" | "REAL_ESTATE_FUNDS" | "OTHER";
@@ -2366,6 +2428,33 @@ export interface components {
             scopes?: string[];
             /** Format: int64 */
             version?: number;
+        };
+        MediaItemView: {
+            description?: string;
+            edition?: string;
+            externalRating?: number;
+            /** Format: date-time */
+            fetchedAt?: string;
+            genres?: string[];
+            /** Format: int64 */
+            id?: number;
+            images?: components["schemas"]["ImageSet"];
+            isbn?: string;
+            originalTitle?: string;
+            /** Format: int32 */
+            pageCount?: number;
+            platforms?: string[];
+            ref?: components["schemas"]["ExternalRef"];
+            /** Format: date */
+            releaseDate?: string;
+            /** Format: int32 */
+            releaseYear?: number;
+            /** Format: int32 */
+            runtimeMinutes?: number;
+            seasons?: components["schemas"]["SeasonInfo"][];
+            title?: string;
+            /** @enum {string} */
+            type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
         };
         MilestoneDeletion: {
             /** Format: int64 */
@@ -3016,6 +3105,12 @@ export interface components {
             /** Format: int64 */
             targetColumnId?: number;
         };
+        ResolveMediaItem: {
+            externalId: string;
+            provider: string;
+            /** @enum {string} */
+            type: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
+        };
         Revoke: {
             /** Format: int64 */
             version?: number;
@@ -3030,6 +3125,16 @@ export interface components {
             weekdays?: number[];
             /** Format: int32 */
             weeklyTarget?: number;
+        };
+        SeasonInfo: {
+            /** Format: int32 */
+            episodeCount?: number;
+            /** Format: date */
+            nextEpisodeDate?: string;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            releasedCount?: number;
         };
         SidebarProject: {
             archived?: boolean;
@@ -3434,6 +3539,53 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UserView"];
+                };
+            };
+        };
+    };
+    EntertainmentCatalogController_resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveMediaItem"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MediaItemView"];
+                };
+            };
+        };
+    };
+    EntertainmentCatalogController_search: {
+        parameters: {
+            query: {
+                q: string;
+                types?: ("MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK")[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentSearchResult"];
                 };
             };
         };

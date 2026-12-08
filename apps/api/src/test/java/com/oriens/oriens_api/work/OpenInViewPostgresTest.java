@@ -45,10 +45,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 class OpenInViewPostgresTest {
     private static final Pattern VARIABLE = Pattern.compile("\\{(\\w+)}");
 
-    /** The only GET routes allowed to answer something other than 2xx: MCP is off here (McpPostgresTest covers it on). */
+    /**
+     * The only GET routes allowed to answer something other than 2xx: MCP is off here (McpPostgresTest covers it on),
+     * and no entertainment source is configured, so the catalog search answers 503 (EntertainmentCatalogPostgresTest).
+     */
     private static final Map<String, Integer> EXPECTED_NOT_OK = Map.of(
         "/.well-known/oauth-protected-resource", 404, "/.well-known/oauth-protected-resource/mcp", 404,
-        "/integrations/mcp/connections", 404, "/integrations/mcp/setup", 404);
+        "/integrations/mcp/connections", 404, "/integrations/mcp/setup", 404, "/entertainment/search", 503);
+    /** Protocol routes the web session never reaches (SessionAuthPostgresTest); the test principal would. */
+    private static final Set<String> WITHOUT_SESSION = Set.of("/.well-known/oauth-protected-resource",
+        "/.well-known/oauth-protected-resource/mcp", "/integrations/mcp/connections", "/integrations/mcp/setup");
 
     @Autowired MockMvc mvc;
     @Autowired JsonMapper json;
@@ -101,8 +107,7 @@ class OpenInViewPostgresTest {
             if (operation == null) continue;
             String path = resolve(route.getKey(), user, ids);
             if (path == null) { skipped.add(route.getKey()); continue; }
-            // The web session never reaches the MCP chains (SessionAuthPostgresTest); the test principal would.
-            var request = EXPECTED_NOT_OK.containsKey(route.getKey()) ? get(path) : get(path).with(token);
+            var request = WITHOUT_SESSION.contains(route.getKey()) ? get(path) : get(path).with(token);
             for (JsonNode parameter : operation.path("parameters")) {
                 if (!parameter.path("in").asString().equals("query") || !parameter.path("required").asBoolean()) continue;
                 String name = parameter.path("name").asString();
@@ -116,7 +121,7 @@ class OpenInViewPostgresTest {
             var response = mvc.perform(request).andReturn().getResponse();
             called.add(path + " " + response.getStatus());
             if (response.getStatus() >= 300) notOk.put(route.getKey(), response.getStatus());
-            if (response.getStatus() >= 500) serverErrors.add(path + " -> " + response.getContentAsString());
+            if (response.getStatus() >= 500 && !EXPECTED_NOT_OK.containsKey(route.getKey())) serverErrors.add(path + " -> " + response.getContentAsString());
         }
         System.out.println("open-in-view sweep: " + called.size() + " GET routes called, skipped " + skipped);
         assertThat(serverErrors).isEmpty();
