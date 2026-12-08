@@ -463,3 +463,118 @@ plataformas do IGDB) ou numa tarefa nova, com migração aprovada.
   dela.
 - **Atribuição.** O crédito ao IGDB no rodapé fica com a UI (#229).
 - Sem validação do cliente nem capturas: o contrato e as telas não mudaram.
+
+## #228 — Adapter Google Books: livros, edições, branding e cota
+
+Branch `feat/entertainment-228-google-books-adapter`, base
+`origin/Guga2111/entertainment-mvp-main` em `00dc30e`. O PR registra o head
+revisado.
+
+**Entregue.** O pacote `entertainment/adapter/googlebooks` com o
+`GoogleBooksCatalogProvider`, que implementa a porta `CatalogProvider` para
+`BOOK` (`oriens.entertainment.providers.book=googlebooks`). Cada volume é uma
+edição, e o id do volume é o id externo (`ExternalRef("googlebooks",
+"zV4mEAAAQBAJ")`).
+
+- **Chave.** O adapter só existe com `GOOGLE_BOOKS_API_KEY`. Sem ela, a API
+  sobe e livros ficam indisponíveis. A chave vai no cabeçalho
+  `X-Goog-Api-Key`, nunca na query string, e agora também vai para a API nos
+  dois compose.
+- **Busca.** `GET /books/v1/volumes` com `maxResults=40`, `printType=books`
+  e `country=BR` (operações com restrição geográfica exigem o país). A ordem
+  do Google é mantida. Só saem os volumes sem título e as repetições do mesmo
+  volume na página, que ficam no primeiro lugar.
+- **Detalhe.** `GET /books/v1/volumes/{id}`. Lê `pageCount`, o ISBN-13 (ou,
+  sem ele, o ISBN-10) de `industryIdentifiers`, a editora como edição,
+  `publishedDate` e as categorias. A descrição HTML passa pelo
+  `CatalogSanitizer` e vira texto. A data só é gravada quando é completa. Com
+  ano e mês, ou só com o ano, fica só o ano.
+- **`ImageSet`.** A capa é a `thumbnail` (ou, sem ela, a `small`), e a capa
+  grande é a `medium` (ou, sem ela, a capa). Não há banner. O Google manda as
+  URLs em HTTP: só as dos hosts dele passam para HTTPS, sem o efeito de página
+  dobrada (`edge=curl`). Qualquer outro host vira ausência de imagem.
+- **Branding.** O item do catálogo e o item da busca ganham o campo aditivo
+  `sourceUrl`, com o link `https://books.google.com/books?id=<id>`. O
+  sanitizador só aceita links HTTPS em `books.google.com`. O selo “powered by
+  Google” fica com a UI (#231), que o mostra no grupo `BOOK`.
+- **Lançamentos.** O Google Books não tem lançamentos nem populares, e
+  `releases` responde vazio. Na #149, os livros entram pela data de publicação
+  futura do snapshot.
+
+**Critérios de aceite.**
+
+| Critério | Prova |
+| --- | --- |
+| A busca não reordena os resultados da fonte | `GoogleBooksCatalogProviderTest.searchKeepsGooglesOrderAndSendsTheKeyOnlyInItsHeader`: a ordem da resposta gravada se mantém (`zV4mEAAAQBAJ`, `Ab3xDwAAQBAJ`, `Qq9aBQAAQBAJ`), e só saem a repetição e o volume sem título. `theUnifiedSearchKeepsGooglesOrderAndLinksEachBookToItsPage` passa pela `CatalogSearch` real: a mesma ordem, com o link de cada livro |
+| Livro sem capa ou sem `pageCount` é aceito, com placeholder e total editável no ciclo | `aBookWithoutCoverOrPageCountIsAccepted`: o volume gravado sem `imageLinks` e sem `pageCount` (e o `pageCount: 0` da busca) vira `ImageSet.NONE` e páginas nulas. `EntertainmentLibraryPostgresTest.aBookWithoutCoverOrPageCountIsTrackedAndItsTotalIsTypedIn`: a entrada sai com capa e páginas nulas, a sessão 0→24 é aceita sem total e sem percentual, e o `PATCH` do ciclo com `totalPages: 240` dá 24/240, 10% |
+| A chave nunca aparece em log | `quotaErrorsAndNetworkFailuresAreSourceFailuresAndTheKeyNeverReachesALog`: com o log do `RestClient` em `TRACE`, passa por 429 de cota, 500, JSON inválido e falha de rede no detalhe, e por um 429 na busca unificada (grupo `FAILED`, “Livros indisponíveis no momento.”). Nem as mensagens nem a saída capturada trazem a chave. `searchKeepsGooglesOrderAndSendsTheKeyOnlyInItsHeader` confere a chave só no cabeçalho e nenhuma `key=` na URL |
+
+Também cobertos: o detalhe com páginas, ISBN, editora, data, categorias e texto
+simples (`detailsReadTheEditionWithPagesIsbnPublisherDateCategoriesAndPlainText`),
+o volume desconhecido (`404`) como vazio, a referência de outra fonte ou
+malformada (`../volumes?q=x`) sem chamada ao Google, o link fora de
+`books.google.com` ou sem HTTPS descartado
+(`CatalogSanitizerTest.keepsSourcePagesOnlyOnTheirHosts`) e a configuração
+(`GoogleBooksConfigurationTest`: sem chave, ou com chave em branco, não há
+adapter; com ela, `BOOK` usa o Google Books).
+
+**Achado da revisão, corrigido.** Uma categoria `null` na resposta do Google
+fazia o `List.copyOf` do `CatalogItem` lançar `NullPointerException` fora da
+`CatalogSourceException`. As categorias nulas agora são descartadas. O fixture
+do detalhe tem uma categoria `null`, e o teste falhava antes da correção.
+
+**Validação local** (macOS, JDK 25, Docker com Testcontainers e PostgreSQL 17,
+Node 26.3.0).
+
+| Comando | Resultado |
+| --- | --- |
+| `cd apps/api && ./mvnw -B test -Dtest='GoogleBooks*Test,CatalogSanitizerTest,CatalogSearchTest,EntertainmentLibraryPostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` | verde |
+| `cd apps/api && ./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` | 433 testes, 0 falhas, 5 ignorados (pré-existentes); BUILD SUCCESS. Inclui as classes PostgreSQL do Lazer e o `OpenApiContractTest` |
+| `scripts/postgres-tests.sh` (McpP2, McpP3 e McpP4) | 140 testes, 0 falhas, 9 ignorados (pré-existentes) |
+| `cd apps/client && npm ci && npm run api:types && npm run lint && npm run build` | 0 erros de lint (18 avisos já existentes); build ok |
+| `cd apps/client && NODE_OPTIONS=--no-webstorage npm test` | 68 arquivos, 518 testes verdes, inclusive a conferência do `schema.gen.ts` |
+| `python3 -B scripts/check-docs-links.py` e testes do checker | 0 erros (209 arquivos); 8 testes ok |
+
+O `docs/contracts/openapi.json` mudou só de forma aditiva: o
+`EntertainmentSearchItem` ganhou `sourceUrl`. O `schema.gen.ts` foi regerado
+com `npm run api:types`.
+
+**Divergências entre a tarefa e a spec.** O coordenador não respondeu à
+pergunta e deixou a decisão para o agente filho, que escolheu o caminho sem
+migração.
+
+- **Chave no cabeçalho.** A tarefa e a spec diziam que a chave ia na query
+  string e que o adapter não registraria a URL completa. A chave vai no
+  cabeçalho `X-Goog-Api-Key`, que a API do Google aceita (conferido em
+  08/12/2026 com uma chave inválida: `400 API key not valid`). Assim, nenhuma
+  URL a carrega, nem nos logs de depuração do Spring. A seção “Segredos” da
+  spec foi atualizada.
+- **Autores.** A tarefa pede os autores no detalhe, mas o snapshot da spec
+  (`media_item`) e o `CatalogItem` não têm esse campo. Como na #227, vale a
+  spec, e o adapter não lê os autores. Exibi-los exige coluna e contrato
+  novos, com migração aprovada, na #230 ou numa tarefa própria.
+- **Editora.** A editora fica no campo `edition`, porque o Google Books não
+  informa o número da edição. A UI (#230) deve rotular o campo como editora.
+- **Link.** O link vai no campo aditivo `sourceUrl` da busca. Ele não entra no
+  snapshot, então o detalhe resolvido (`MediaItemView`) ainda não o traz. Se a
+  #230 precisar, cabe uma coluna aditiva.
+
+**Lacunas.**
+
+- **Cota diária.** Não deu para conferir no Google Cloud Console: esta máquina
+  não tem acesso ao projeto nem a uma chave. Uma chamada anônima em 08/12/2026
+  respondeu `429` “Queries per day” do pool compartilhado sem chave, o que
+  confirma o formato do erro gravado. Confira em APIs e serviços → Books API →
+  Cotas o limite de “Queries per day” do projeto da chave. O cache de 1 h por
+  termo e o `429` tratado como 503 já estão provados. Nenhum limite por
+  usuário protege a cota de um usuário autenticado que faça muitas buscas
+  distintas, como nas outras fontes.
+- **Fixtures.** As respostas em `apps/api/src/test/resources/fixtures/googlebooks`
+  foram montadas com os formatos documentados do Google Books e reduzidas aos
+  campos usados. Não houve captura ao vivo, porque não havia chave nesta
+  máquina. Confira uma busca e um detalhe reais quando a chave existir.
+- **Categorias.** As categorias do Google (“Fiction / Literary”) são gravadas
+  como vêm. A normalização entre fontes fica com a #236.
+- **Atribuição.** O selo “powered by Google” e o link por resultado são da UI
+  de Buscar (#231).
+- Sem capturas: nenhuma tela mudou.
