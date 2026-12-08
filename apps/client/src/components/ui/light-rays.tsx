@@ -111,10 +111,14 @@ function Ray({
       data-light-ray="animated"
       className="pointer-events-none absolute -top-[12%] origin-top rounded-full opacity-0 mix-blend-screen"
       style={baseStyle}
-      initial={{ opacity: 0, rotate }}
+      initial={{ opacity: 0, transform: `rotate(${rotate}deg)` }}
       animate={{
         opacity: [0, peakOpacity, 0],
-        rotate: [rotate - swing, rotate + swing, rotate - swing],
+        transform: [
+          `rotate(${rotate - swing}deg)`,
+          `rotate(${rotate + swing}deg)`,
+          `rotate(${rotate - swing}deg)`,
+        ],
       }}
       transition={{
         duration,
@@ -175,6 +179,7 @@ export const LightRays = forwardRef<HTMLDivElement, LightRaysProps>(function Lig
       )}
       style={
         {
+          contain: "strict",
           "--light-rays-tint": color,
           "--light-rays-blur": `${blur}px`,
           "--light-rays-length": length,

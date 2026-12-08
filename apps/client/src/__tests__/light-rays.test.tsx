@@ -31,6 +31,7 @@ describe('LightRays', () => {
     expect(ref.current).toBe(root);
     expect(root).toHaveAttribute('aria-hidden', 'true');
     expect(root).toHaveClass('pointer-events-none', 'isolate');
+    expect(root?.style.contain).toBe('strict');
     expect(root?.style.getPropertyValue('--light-rays-tint')).toBe('var(--light-rays-color)');
     expect(root?.style.getPropertyValue('--light-rays-color')).toBe('');
     expect(root?.style.getPropertyValue('--light-rays-blur')).toBe('36px');
