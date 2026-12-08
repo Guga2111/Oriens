@@ -286,10 +286,10 @@ export function HabitsPage() {
         </Tooltip>
         {!isCompactHeader && (
           <div data-tour="habits-filter" className="inline-flex">
-            <SegmentedControl<HabitFilterTab>
+            <SegmentedControl
               options={FILTER_OPTIONS}
               value={filter}
-              onChange={setFilter}
+              onChange={(next) => setFilter(next)}
               label="Filtrar hábitos por status"
             />
           </div>
@@ -308,10 +308,10 @@ export function HabitsPage() {
 
       {isCompactHeader && (
         <div data-tour="habits-filter" className="inline-flex max-w-full self-start">
-          <SegmentedControl<HabitFilterTab>
+          <SegmentedControl
             options={FILTER_OPTIONS}
             value={filter}
-            onChange={setFilter}
+            onChange={(next) => setFilter(next)}
             label="Filtrar hábitos por status"
           />
         </div>
