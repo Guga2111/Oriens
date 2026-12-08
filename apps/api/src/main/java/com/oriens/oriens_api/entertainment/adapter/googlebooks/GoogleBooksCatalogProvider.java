@@ -93,7 +93,8 @@ public class GoogleBooksCatalogProvider implements CatalogProvider {
         return new CatalogItem(new ExternalRef(ID, v.id()), MediaType.BOOK, title, null, info.description(),
             dated && published.group(3) != null ? date(published.group()) : null,
             dated ? Integer.valueOf(published.group(1)) : null, images(info.imageLinks()),
-            info.categories(), null, null, List.of(), List.of(),
+            info.categories() == null ? List.of() : info.categories().stream().filter(Objects::nonNull).toList(),
+            null, null, List.of(), List.of(),
             info.pageCount() == null || info.pageCount() <= 0 ? null : info.pageCount(),
             isbn(info.industryIdentifiers()), blank(info.publisher()) ? null : info.publisher(), false, PAGE + v.id());
     }

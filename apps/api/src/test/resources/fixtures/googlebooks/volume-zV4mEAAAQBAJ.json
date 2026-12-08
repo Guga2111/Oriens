@@ -14,7 +14,7 @@
     "pageCount": 264,
     "printedPageCount": 266,
     "printType": "BOOK",
-    "categories": ["Fiction / Literary", "Fiction / Cultural Heritage"],
+    "categories": [null, "Fiction / Literary", "Fiction / Cultural Heritage"],
     "imageLinks": {
       "smallThumbnail": "http://books.google.com/books/content?id=zV4mEAAAQBAJ&printsec=frontcover&img=1&zoom=5&edge=curl&imgtk=AFLRE7&source=gbs_api",
       "thumbnail": "http://books.google.com/books/content?id=zV4mEAAAQBAJ&printsec=frontcover&img=1&zoom=1&edge=curl&imgtk=AFLRE7&source=gbs_api",
