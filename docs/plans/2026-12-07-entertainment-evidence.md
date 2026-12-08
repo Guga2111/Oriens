@@ -817,3 +817,31 @@ projetos, com baselines geradas na imagem oficial (linux/amd64).
 - Guia de episódios: `EntertainmentLibraryPostgresTest` cobre títulos em texto
   puro, `released`, cache, 422, 503 com a entrada ainda legível e 404 entre
   contas.
+
+**Revisão.** `code-review` encontrou dois problemas, corrigidos com teste:
+anotações só com espaços eram trocadas pelo vazio depois de salvar, e a
+migalha de um id inválido esperava para sempre por uma consulta desligada.
+`security-review` não encontrou achados. O GET novo filtra pelo dono, o cache
+guarda só dados públicos do catálogo, títulos viram texto puro e `sourceUrl`
+e imagens passam pela lista de hosts do `CatalogSanitizer`.
+
+**Validação.**
+
+- API: `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest'`
+  → 439 testes, 0 falhas, 5 ignorados. `scripts/postgres-tests.sh` → 140
+  testes, 0 falhas, 9 ignorados.
+- Cliente: `npm ci`, `npm run lint` (0 erros, 20 avisos, todos já existentes
+  na base), `npm test` → 545 testes, `npm run build` → ok.
+- Docs: `python3 -B scripts/check-docs-links.py` e os testes do checker.
+- Visual em Docker (`npm run test:visual`): 129 de 130. A falha é o passo de
+  interação de `goals-roadmap.spec.ts` já registrado como instável em #229; a
+  captura dele bateu. Todas as baselines do Lazer bateram.
+
+**Lacunas.**
+
+- O Google Books não fornece nota, então livros não mostram o chip “4,6/5” do
+  protótipo.
+- A tabela de ciclos mostra só o ciclo atual (a API do MVP não lista os
+  anteriores).
+- Node 26 local exige `NODE_OPTIONS=--no-experimental-webstorage` nos testes;
+  o CI usa Node 22.
