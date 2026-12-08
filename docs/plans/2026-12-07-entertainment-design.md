@@ -1,7 +1,7 @@
 # Lazer: módulo unificado de filmes, séries, animes, jogos e livros
 
 Spec de 07/12/2026 para o objetivo #20 do projeto Oriens, “Entretenimento: módulo unificado de filmes, séries, animes, livros e jogos”.
-Estado: rascunho. O conteúdo foi fechado com o dono em 07/12/2026, e a aprovação final depende do protótipo visual (portão abaixo). A aprovação encerra a tarefa #148.
+Estado: aprovada pelo dono em 08/12/2026, com o protótipo visual aprovado. A aprovação encerra a tarefa #148.
 
 O módulo aparece no app como **Lazer**. Ele reúne em um só lugar o catálogo de cinco tipos de mídia, vindo de APIs externas, e o tracking pessoal: progresso, ciclos de consumo, histórico, estatísticas, lançamentos e um sorteio do que consumir. As decisões abaixo saíram da sabatina com o dono. Cada uma traz o motivo.
 
@@ -255,8 +255,8 @@ O protótipo usa peças que o design system do app ainda não tem. Elas entram n
 | Chip de propriedade editável | `ui/badge.tsx` e `ui/dropdown-menu.tsx` | Chip compacto (h-6) que abre um menu: ícone, rótulo e chevron, hover em `accent` e anel de foco. Substitui o seletor de estado no cabeçalho do item. |
 | Toast com Desfazer | `ui/sonner.tsx` e `ui/kbd.tsx` (novo, do shadcn) | Largura de 26rem. O botão Desfazer mostra o atalho ⌘Z ou Ctrl+Z num `Kbd`. Avisos com Desfazer ficam 10 segundos e pausam com ponteiro ou foco. |
 | Tabela | `ui/table.tsx` e as tabelas do Explorar | Cabeçalho com cantos arredondados sem cortar menus e dicas que saem da tabela. Tabelas dentro de cards rolam na horizontal, com largura mínima de 32rem. |
-| Ícone de anime | `components/icons/` ou `lucide-react` | `bowl-chopsticks`, conforme a decisão pendente em [Decisões que exigem aprovação](#decisões-que-exigem-aprovação). |
-| Logos dos serviços | `components/icons/` | Netflix, Crunchyroll, Max, Prime Video, Apple TV, Apple TV+, Steam, Epic Games Store, GOG, Google Play, PlayStation Store e Nintendo eShop, na cor da marca. Marcas escuras usam a cor do texto. Prime Video usa só o recorte do nome, e Nintendo eShop usa o símbolo do Switch. |
+| Ícone de anime | `components/icons/` | SVG do `bowl-chopsticks` do Lucide (ISC) copiado num componente local, sem atualizar o `lucide-react`. |
+| Logos dos serviços | `components/icons/` | SVGs do Simple Icons (CC0) copiados num componente local, sem o pacote `simple-icons`: Netflix, Crunchyroll, Max, Prime Video, Apple TV, Apple TV+, Steam, Epic Games Store, GOG, Google Play, PlayStation Store e Nintendo eShop, na cor da marca. Marcas escuras usam a cor do texto. Prime Video usa só o recorte do nome, e Nintendo eShop usa o símbolo do Switch. |
 
 As demais peças do protótipo são do módulo e ficam com a tela que as usa: card de pôster, agenda de Lançamentos, diálogo do sorteio, chip da nota externa, indicador de salvamento das anotações e linhas de obras relacionadas.
 
@@ -309,17 +309,17 @@ As demais peças do protótipo são do módulo e ficam com a tela que as usa: ca
 
 | Decisão | Proposta | Estado |
 | --- | --- | --- |
-| Estrutura da API | Pacote `entertainment/` por funcionalidade (ports e adapters), registrado em ADR na #223 | aceita na sabatina em 07/12/2026; aprovação final com a #148 |
-| Schema | Tabelas novas em migrações aditivas na #223, #224 e #237, com FKs `ON DELETE CASCADE` para `users` | pendente na #148 |
-| Nova dependência | `com.github.ben-manes.caffeine:caffeine`, versão gerenciada pelo Spring Boot | aceita na sabatina em 07/12/2026; aprovação final com a #148 |
+| Estrutura da API | Pacote `entertainment/` por funcionalidade (ports e adapters), registrado em ADR na #223 | aprovada pelo dono em 08/12/2026 |
+| Schema | Tabelas novas em migrações aditivas na #223, #224 e #237, com FKs `ON DELETE CASCADE` para `users` | aprovada pelo dono em 08/12/2026 |
+| Nova dependência | `com.github.ben-manes.caffeine:caffeine`, versão gerenciada pelo Spring Boot | aprovada pelo dono em 08/12/2026 |
 | Auth das fontes | TMDB Read Access Token, um app novo “Oriens” na Twitch para o IGDB e uma chave do Google Books; a API sobe sem elas | aceita na sabatina em 07/12/2026 |
-| Contrato público | Rotas novas `/entertainment/**`, no prefixo vigente da API quando a #223 começar (a #178 pode introduzir `/api/v1`) | pendente na #148 |
+| Contrato público | Rotas novas `/entertainment/**`, no prefixo vigente da API quando a #223 começar (a #178 pode introduzir `/api/v1`) | aprovada pelo dono em 08/12/2026 |
 | Navegação | Contexto “Lazer” no rail, com o ícone `Popcorn` | aceita na sabatina em 07/12/2026 |
 | Fontes de anime | TMDB + recorte do anime-lists; AniList, MAL e Kitsu fora | aceita na sabatina em 07/12/2026 |
 | Identidade visual | Telas pixel perfect com o protótipo aprovado, proposta Prateleira, sem fonte nem token novo. A referência é a [cópia versionada de 08/12/2026](prototypes/lazer.html); o [link publicado](https://share.orca.dev/a/H3VvqjyG06uu) é a mesma página | aprovada pelo dono em 07/12/2026, com os ajustes até 08/12/2026 |
 | Design system | Ajustes no `Button` ghost, que valem para o app inteiro, e as peças novas listadas em [Mudanças no design system](#mudanças-no-design-system), feitas na #229 antes das telas | aprovada pelo dono em 08/12/2026 |
-| Ícone de anime | `bowl-chopsticks` do Lucide, que só existe a partir da versão 1.x (o app usa a 0.462): copiar o SVG para `components/icons/` ou atualizar o `lucide-react` | pendente: escolha do dono |
-| Logos dos serviços | SVGs do Simple Icons (CC0) só dos serviços usados, num componente local, ou o pacote `simple-icons` como dependência nova | pendente: escolha do dono |
+| Ícone de anime | `bowl-chopsticks` do Lucide, que só existe a partir da versão 1.x (o app usa a 0.462): o SVG é copiado para `components/icons/`, sem atualizar o `lucide-react` | aprovada pelo dono em 08/12/2026 |
+| Logos dos serviços | SVGs do Simple Icons (CC0) só dos serviços usados, num componente local, sem dependência nova. Os logos são marcas dos serviços e servem só para identificar onde consumir, ao lado da atribuição TMDB/JustWatch | aprovada pelo dono em 08/12/2026 |
 | Fluxo de merge | Uma branch de integração por objetivo, sem CI nos PRs de tarefa, com validação local completa e revisão do pai; PR final para a `main` com os nove checks (veja [Fluxo de entrega](#fluxo-de-entrega)) | escolhido pelo dono em 07/12/2026; desvio da [política de merge](../guides/merge-policy.md) |
 
 ## Referências
