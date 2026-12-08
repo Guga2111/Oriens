@@ -18,7 +18,8 @@ import java.lang.reflect.Type;
 import java.io.IOException;
 
 @ControllerAdvice(assignableTypes = {com.oriens.oriens_api.mcp.McpController.class, FinancialEntryController.class, InvestmentController.class, WorkHomeController.class, ProjectController.class, GoalController.class, TaskController.class, TaskLabelController.class, StatisticsController.class,
-    com.oriens.oriens_api.entertainment.web.EntertainmentCatalogController.class})
+    com.oriens.oriens_api.entertainment.web.EntertainmentCatalogController.class,
+    com.oriens.oriens_api.entertainment.web.EntertainmentLibraryController.class})
 public class WorkRequestBodyAdvice extends RequestBodyAdviceAdapter {
     private final ObjectMapper strict;
     public WorkRequestBodyAdvice(ObjectMapper mapper) {
@@ -52,6 +53,7 @@ public class WorkRequestBodyAdvice extends RequestBodyAdviceAdapter {
         boolean bounded = parameter.getDeclaringClass() == com.oriens.oriens_api.mcp.McpController.class
             || parameter.getDeclaringClass() == TaskController.class
             || parameter.getDeclaringClass() == com.oriens.oriens_api.entertainment.web.EntertainmentCatalogController.class
+            || parameter.getDeclaringClass() == com.oriens.oriens_api.entertainment.web.EntertainmentLibraryController.class
             || parameter.getParameterType() == PatchProject.class;
         byte[] bytes = bounded ? input.getBody().readNBytes(262145) : input.getBody().readAllBytes();
         if (bounded && bytes.length > 262144)

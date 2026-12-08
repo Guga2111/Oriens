@@ -113,6 +113,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/entertainment/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EntertainmentLibraryController_list"];
+        put?: never;
+        post: operations["EntertainmentLibraryController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entertainment/library/{entryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EntertainmentLibraryController_detail"];
+        put?: never;
+        post?: never;
+        delete: operations["EntertainmentLibraryController_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["EntertainmentLibraryController_patch"];
+        trace?: never;
+    };
+    "/entertainment/library/{entryId}/cycles/{cycleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["EntertainmentLibraryController_patchCycle"];
+        trace?: never;
+    };
+    "/entertainment/library/{entryId}/episodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EntertainmentLibraryController_markEpisodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entertainment/library/{entryId}/episodes/{season}/{episode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["EntertainmentLibraryController_unmarkEpisode"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entertainment/library/{entryId}/game-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EntertainmentLibraryController_addGameSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entertainment/library/{entryId}/reading-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EntertainmentLibraryController_addReadingSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entertainment/library/{entryId}/records/{recordId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["EntertainmentLibraryController_deleteRecord"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entertainment/library/{entryId}/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EntertainmentLibraryController_watch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/entertainment/search": {
         parameters: {
             query?: never;
@@ -1987,6 +2131,168 @@ export interface components {
             id?: string;
             url?: string;
         };
+        EntertainmentAddLibraryEntry: {
+            /** Format: int64 */
+            mediaItemId: number;
+        };
+        EntertainmentConsumptionCycle: {
+            /** @enum {string} */
+            completionType?: "MAIN" | "FULL";
+            /** Format: date */
+            finishedOn?: string;
+            /** Format: int64 */
+            id?: number;
+            notes?: string;
+            /** Format: int32 */
+            number?: number;
+            platform?: string;
+            /** Format: int32 */
+            rating?: number;
+            /** Format: date */
+            startedOn?: string;
+            /** @enum {string} */
+            status?: "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "DROPPED";
+            /** Format: int32 */
+            totalPages?: number;
+            /** Format: int64 */
+            version?: number;
+        };
+        EntertainmentConsumptionRecord: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int32 */
+            endPage?: number;
+            /** Format: int32 */
+            episode?: number;
+            /** @enum {string} */
+            fromStatus?: "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "DROPPED";
+            /** Format: int64 */
+            id?: number;
+            /** Format: int32 */
+            minutes?: number;
+            /** Format: date */
+            occurredOn?: string;
+            platform?: string;
+            /** Format: int32 */
+            rating?: number;
+            /** Format: int32 */
+            season?: number;
+            /** Format: int32 */
+            startPage?: number;
+            /** @enum {string} */
+            toStatus?: "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "DROPPED";
+            /** @enum {string} */
+            type?: "EPISODE" | "GAME_SESSION" | "READING_SESSION" | "WATCH" | "STATUS" | "RATING";
+        };
+        EntertainmentEpisodeInput: {
+            /** Format: int32 */
+            episode: number;
+            /** Format: int32 */
+            season: number;
+        };
+        EntertainmentGameSessionInput: {
+            /** Format: int32 */
+            minutes: number;
+            platform?: string;
+            /** Format: date */
+            playedOn?: string;
+        };
+        EntertainmentLibraryEntry: {
+            awaitingRelease?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            cycle?: components["schemas"]["EntertainmentConsumptionCycle"];
+            favorite?: boolean;
+            /** Format: int64 */
+            id?: number;
+            item?: components["schemas"]["EntertainmentLibraryItem"];
+            /** Format: date-time */
+            lastActivityAt?: string;
+            nextEpisode?: components["schemas"]["EpisodeRef"];
+            /** Format: date-time */
+            pinnedAt?: string;
+            progress?: components["schemas"]["EntertainmentProgress"];
+            /** @enum {string} */
+            status?: "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "DROPPED";
+            /** Format: int64 */
+            version?: number;
+        };
+        EntertainmentLibraryEntryDetail: {
+            entry?: components["schemas"]["EntertainmentLibraryEntry"];
+            media?: components["schemas"]["MediaItemView"];
+            records?: components["schemas"]["EntertainmentConsumptionRecord"][];
+        };
+        EntertainmentLibraryItem: {
+            /** Format: int64 */
+            id?: number;
+            images?: components["schemas"]["ImageSet"];
+            originalTitle?: string;
+            /** Format: int32 */
+            pageCount?: number;
+            /** Format: date */
+            releaseDate?: string;
+            /** Format: int32 */
+            releaseYear?: number;
+            /** Format: int32 */
+            runtimeMinutes?: number;
+            title?: string;
+            /** @enum {string} */
+            type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
+        };
+        EntertainmentMarkEpisodes: {
+            episodes: components["schemas"]["EntertainmentEpisodeInput"][];
+            /** Format: date */
+            watchedOn?: string;
+        };
+        EntertainmentPatchConsumptionCycle: {
+            /** @enum {string} */
+            completionType?: "MAIN" | "FULL";
+            /** Format: date */
+            finishedOn?: string;
+            notes?: string;
+            platform?: string;
+            /** Format: int32 */
+            rating?: number;
+            /** Format: date */
+            startedOn?: string;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        EntertainmentPatchLibraryEntry: {
+            /** @enum {string} */
+            completionType?: "MAIN" | "FULL";
+            favorite?: boolean;
+            pinned?: boolean;
+            /** @enum {string} */
+            status?: "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "DROPPED";
+        };
+        EntertainmentProgress: {
+            /** Format: int32 */
+            currentPage?: number;
+            /** Format: int32 */
+            minutesPlayed?: number;
+            /** Format: int32 */
+            pagesRead?: number;
+            /** Format: int32 */
+            percent?: number;
+            /** Format: int32 */
+            releasedEpisodes?: number;
+            /** Format: int32 */
+            totalEpisodes?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            watched?: boolean;
+            /** Format: int32 */
+            watchedEpisodes?: number;
+        };
+        EntertainmentReadingSessionInput: {
+            /** Format: int32 */
+            endPage: number;
+            /** Format: date */
+            readOn?: string;
+            /** Format: int32 */
+            startPage: number;
+        };
         EntertainmentSearchGroup: {
             items?: components["schemas"]["EntertainmentSearchItem"][];
             message?: string;
@@ -2007,6 +2313,10 @@ export interface components {
         };
         EntertainmentSearchResult: {
             groups?: components["schemas"]["EntertainmentSearchGroup"][];
+        };
+        EntertainmentWatchInput: {
+            /** Format: date */
+            watchedOn?: string;
         };
         EntryDTO: {
             amount?: number;
@@ -2034,6 +2344,12 @@ export interface components {
             updatedAt?: string;
             /** Format: int64 */
             version?: number;
+        };
+        EpisodeRef: {
+            /** Format: int32 */
+            episode?: number;
+            /** Format: int32 */
+            season?: number;
         };
         Execution: {
             completed?: boolean;
@@ -2688,6 +3004,24 @@ export interface components {
             pageSize?: number;
             /** Format: int64 */
             totalElements?: number;
+        };
+        PageResponseEntertainmentLibraryEntry: {
+            content?: components["schemas"]["EntertainmentLibraryEntry"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
         };
         PageResponseEntryDTO: {
             content?: components["schemas"]["EntryDTO"][];
@@ -3563,6 +3897,313 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MediaItemView"];
+                };
+            };
+        };
+    };
+    EntertainmentLibraryController_list: {
+        parameters: {
+            query?: {
+                type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
+                status?: "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "DROPPED";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseEntertainmentLibraryEntry"];
+                };
+            };
+        };
+    };
+    EntertainmentLibraryController_add: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntertainmentAddLibraryEntry"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentLibraryEntry"];
+                };
+            };
+        };
+    };
+    EntertainmentLibraryController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentLibraryEntryDetail"];
+                };
+            };
+        };
+    };
+    EntertainmentLibraryController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                entryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EntertainmentLibraryController_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                entryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntertainmentPatchLibraryEntry"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentLibraryEntry"];
+                };
+            };
+        };
+    };
+    EntertainmentLibraryController_patchCycle: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                entryId: number;
+                cycleId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntertainmentPatchConsumptionCycle"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentLibraryEntry"];
+                };
+            };
+        };
+    };
+    EntertainmentLibraryController_markEpisodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntertainmentMarkEpisodes"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentLibraryEntry"];
+                };
+            };
+        };
+    };
+    EntertainmentLibraryController_unmarkEpisode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: number;
+                season: number;
+                episode: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentLibraryEntry"];
+                };
+            };
+        };
+    };
+    EntertainmentLibraryController_addGameSession: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                entryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntertainmentGameSessionInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentLibraryEntry"];
+                };
+            };
+        };
+    };
+    EntertainmentLibraryController_addReadingSession: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                entryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntertainmentReadingSessionInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentLibraryEntry"];
+                };
+            };
+        };
+    };
+    EntertainmentLibraryController_deleteRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: number;
+                recordId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentLibraryEntry"];
+                };
+            };
+        };
+    };
+    EntertainmentLibraryController_watch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntertainmentWatchInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentLibraryEntry"];
                 };
             };
         };

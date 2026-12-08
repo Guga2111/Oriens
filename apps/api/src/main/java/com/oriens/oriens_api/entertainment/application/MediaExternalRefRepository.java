@@ -14,4 +14,6 @@ public interface MediaExternalRefRepository extends JpaRepository<MediaExternalR
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from MediaExternalRef r join fetch r.item where r.provider = :provider and r.externalId = :externalId")
     Optional<MediaExternalRef> lockByRef(@Param("provider") String provider, @Param("externalId") String externalId);
+
+    Optional<MediaExternalRef> findFirstByItemIdOrderByIdAsc(Long itemId);
 }
