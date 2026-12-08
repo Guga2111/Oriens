@@ -742,7 +742,11 @@ revisado.
   com título, data, duração e `released`, pela mesma regra do tracking. A
   posse vem de `findByIdAndUserId` (entrada alheia responde 404), outro tipo
   responde 422 `WRONG_MEDIA_TYPE` e a fonte fora do ar responde 503 sem
-  cachear a falha. Cada temporada fica 24 h no Caffeine. Títulos passam pelo
+  cachear a falha. Cada temporada fica 24 h no Caffeine. As temporadas que
+  faltam no cache são buscadas em paralelo (threads virtuais, como em
+  `CatalogSearch`) sob um prazo de 5 s para o guia todo. Uma temporada que
+  falha ou estoura o prazo dá 503 e não entra no cache; as que responderam
+  ficam, e a nova tentativa só pede as que faltam. Títulos passam pelo
   `CatalogSanitizer` como texto puro. A mudança no OpenAPI é aditiva e o
   `schema.gen.ts` foi regerado.
 - **Rota.** `/entertainment/library/:entryId`, no lugar de
@@ -818,6 +822,10 @@ projetos, com baselines geradas na imagem oficial (linux/amd64).
   puro, `released`, cache, 422, 503 com a entrada ainda legível e 404 entre
   contas.
 
+**Revisão do coordenador.** O guia buscava as temporadas uma depois da outra:
+com o cache frio, uma série de 20+ temporadas podia passar de um minuto. A
+busca agora é paralela com prazo total, como descrito acima.
+
 **Revisão.** `code-review` encontrou dois problemas, corrigidos com teste:
 anotações só com espaços eram trocadas pelo vazio depois de salvar, e a
 migalha de um id inválido esperava para sempre por uma consulta desligada.
@@ -828,8 +836,12 @@ e imagens passam pela lista de hosts do `CatalogSanitizer`.
 **Validação.**
 
 - API: `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest'`
-  → 439 testes, 0 falhas, 5 ignorados. `scripts/postgres-tests.sh` → 140
-  testes, 0 falhas, 9 ignorados.
+  → 442 testes, 0 falhas, 5 ignorados, com `EpisodeGuideTest` (seis
+  temporadas buscadas ao mesmo tempo; temporada lenta e temporada com falha dão
+  503 dentro do prazo, sem cachear a que falhou). `scripts/postgres-tests.sh`
+  → 140 testes, 0 falhas, 9 ignorados.
+  `scripts/postgres-tests.sh EntertainmentLibraryPostgresTest` → 21 testes,
+  0 falhas.
 - Cliente: `npm ci`, `npm run lint` (0 erros, 20 avisos, todos já existentes
   na base), `npm test` → 545 testes, `npm run build` → ok.
 - Docs: `python3 -B scripts/check-docs-links.py` e os testes do checker.

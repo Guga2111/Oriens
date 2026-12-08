@@ -5,15 +5,16 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import com.oriens.oriens_api.entertainment.domain.*;
 import com.oriens.oriens_api.exception.WorkDomainException;
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.concurrent.*;
 import java.util.function.Function;
 import java.util.stream.IntStream;
 
@@ -23,23 +24,44 @@ import static java.util.stream.Collectors.toMap;
  * The episode checklist of a library entry: every season of the snapshot with its episodes' titles, air dates and
  * runtimes from the item's source (cached for 24 h per season). Whether an episode is released follows the same rule
  * the tracking applies when marking it. Reads run outside any transaction, so no database connection waits on the
- * source; a failing source answers 503 and the client falls back to the snapshot's season structure.
+ * source. Seasons missing from the cache are fetched in parallel under one deadline for the whole guide; a season that
+ * fails or misses it answers 503 (the client falls back to the snapshot's season structure) and is not cached, while
+ * the seasons that did answer are.
  */
 @Service
-@RequiredArgsConstructor
 public class EpisodeGuide {
     private static final Logger log = LoggerFactory.getLogger(EpisodeGuide.class);
     static final Duration EPISODES_TTL = Duration.ofHours(24);
     /** The tracking accepts episode numbers up to this; a season never lists more. */
     static final int EPISODES_MAX = 2_000;
+    /** The whole guide waits this long for the source: a little over one read timeout, as the seasons run in parallel. */
+    static final Duration TIMEOUT = Duration.ofSeconds(5);
 
     private final LibraryEntryRepository entries;
     private final MediaItemRepository items;
     private final MediaExternalRefRepository refs;
     private final CatalogProviders providers;
     private final Clock clock;
+    private final Duration timeout;
     private final Cache<SeasonKey, List<EpisodeInfo>> episodes =
         Caffeine.newBuilder().expireAfterWrite(EPISODES_TTL).maximumSize(5_000).build();
+    private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+
+    @Autowired
+    public EpisodeGuide(LibraryEntryRepository entries, MediaItemRepository items, MediaExternalRefRepository refs,
+                        CatalogProviders providers, Clock clock) {
+        this(entries, items, refs, providers, clock, TIMEOUT);
+    }
+
+    EpisodeGuide(LibraryEntryRepository entries, MediaItemRepository items, MediaExternalRefRepository refs,
+                 CatalogProviders providers, Clock clock, Duration timeout) {
+        this.entries = entries;
+        this.items = items;
+        this.refs = refs;
+        this.providers = providers;
+        this.clock = clock;
+        this.timeout = timeout;
+    }
 
     record SeasonKey(ExternalRef ref, int season) {}
 
@@ -64,7 +86,8 @@ public class EpisodeGuide {
         EpisodeSchedule schedule = EpisodeSchedule.of(item, LibraryViews.today(clock));
         List<SeasonInfo> seasons = item.getSeasons() == null ? List.of()
             : item.getSeasons().stream().sorted(Comparator.comparingInt(SeasonInfo::number)).toList();
-        return new View(seasons.stream().map(s -> season(s, fetch(provider, ref, s.number()), schedule)).toList());
+        Map<Integer, List<EpisodeInfo>> listed = fetch(provider, ref, seasons.stream().map(SeasonInfo::number).toList());
+        return new View(seasons.stream().map(s -> season(s, listed.get(s.number()), schedule)).toList());
     }
 
     /**
@@ -84,18 +107,31 @@ public class EpisodeGuide {
         }).toList());
     }
 
-    private List<EpisodeInfo> fetch(CatalogProvider provider, ExternalRef ref, int season) {
-        SeasonKey key = new SeasonKey(ref, season);
-        List<EpisodeInfo> cached = episodes.getIfPresent(key);
-        if (cached != null) return cached;
-        List<EpisodeInfo> found;
+    /**
+     * The episodes of each season, from the cache or the source. The missing seasons are asked at once and the guide
+     * waits for all of them up to {@link #timeout}; each season that answers is cached on arrival (even after the
+     * deadline), so a retry only
+     * asks again for the ones that failed. Only the adapter id and the failure type are logged.
+     */
+    Map<Integer, List<EpisodeInfo>> fetch(CatalogProvider provider, ExternalRef ref, List<Integer> seasons) {
+        Map<Integer, CompletableFuture<List<EpisodeInfo>>> pending = new LinkedHashMap<>();
+        for (int season : seasons) {
+            SeasonKey key = new SeasonKey(ref, season);
+            List<EpisodeInfo> cached = episodes.getIfPresent(key);
+            pending.put(season, cached != null ? CompletableFuture.completedFuture(cached)
+                : CompletableFuture.supplyAsync(() -> provider.episodes(ref, season).stream().map(CatalogSanitizer::episode).toList(), executor)
+                    .thenApply(found -> { episodes.put(key, found); return found; }));
+        }
         try {
-            found = provider.episodes(ref, season).stream().map(CatalogSanitizer::episode).toList();
-        } catch (RuntimeException e) {
-            log.warn("Catalog episodes failed provider={} failure={}", provider.id(), e.getClass().getSimpleName());
+            CompletableFuture.allOf(pending.values().toArray(CompletableFuture[]::new))
+                .orTimeout(timeout.toMillis(), TimeUnit.MILLISECONDS).join();
+        } catch (CompletionException | CancellationException e) {
+            Throwable cause = e.getCause() == null ? e : e.getCause();
+            log.warn("Catalog episodes failed provider={} failure={}", provider.id(), cause.getClass().getSimpleName());
             throw unavailable();
         }
-        episodes.put(key, found);
+        Map<Integer, List<EpisodeInfo>> found = new HashMap<>();
+        pending.forEach((season, future) -> found.put(season, future.join()));
         return found;
     }
 
