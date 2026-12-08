@@ -412,6 +412,31 @@ class EntertainmentLibraryPostgresTest {
     }
 
     @Test
+    void anEpisodeAiredAfterTheSnapshotIsMarkableAndAPassedAirDateRefreshesTheDetail() throws Exception {
+        long id = add(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 12, 8, LocalDate.of(2026, 3, 18)))).path("id").asLong();
+        JsonNode opened = ok(get(path(id, "")), null, owner).path("media");
+        String externalId = opened.path("ref").path("externalId").asString();
+        long itemId = opened.path("id").asLong();
+
+        JsonNode nine = ok(post(path(id, "/episodes")), episodes(1, 1, 2, 3, 4, 5, 6, 7, 8, 9), owner);
+        assertThat(nine.path("progress").path("watchedEpisodes").asInt()).as("episode 9 aired on 18/03").isEqualTo(9);
+        assertThat(nine.path("progress").path("releasedEpisodes").asInt()).isEqualTo(9);
+        assertThat(nine.path("awaitingRelease").asBoolean()).isTrue();
+
+        media.with(item("fake-media", externalId, MediaType.SERIES, "Renovada", i -> seasons(i, new SeasonInfo(1, 12, 9, LocalDate.of(2026, 3, 25)))));
+        int calls = media.detailCalls.get();
+        ok(get(path(id, "")), null, owner);
+        assertThat(media.detailCalls.get()).as("fetched less than 6 hours ago").isEqualTo(calls);
+
+        Instant now = Instant.parse("2026-03-20T15:00:00Z");
+        db.update("update media_item set fetched_at = ? where id = ?", java.sql.Timestamp.from(now.minus(Duration.ofDays(1))), itemId);
+        JsonNode refreshed = ok(get(path(id, "")), null, owner);
+        assertThat(refreshed.path("media").path("title").asString()).as("one day old, with a passed air date").isEqualTo("Renovada");
+        assertThat(refreshed.path("media").path("seasons").get(0).path("nextEpisodeDate").asString()).isEqualTo("2026-03-25");
+        assertThat(refreshed.path("entry").path("progress").path("releasedEpisodes").asInt()).isEqualTo(9);
+    }
+
+    @Test
     void renewalRewritesOnlySnapshotsOlderThanTheCutoffAndKeepsThemWhenTheSourceFails() throws Exception {
         Instant now = Instant.parse("2026-03-20T15:00:00Z");
         JsonNode old = ok(get(path(add(MediaType.MOVIE, Function.identity()).path("id").asLong(), "")), null, owner).path("media");

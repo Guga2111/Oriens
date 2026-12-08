@@ -166,6 +166,16 @@ Pelas notas do coordenador na tarefa:
   24 h. Se a fonte falha, o snapshot antigo continua legível, e o item espera
   15 minutos antes de tentar de novo ao abrir.
 
+**Ajuste da revisão do PR #167.** Um episódio que estreia depois da busca
+deixou de ficar “não lançado” até a próxima renovação. No `EpisodeSchedule`,
+uma temporada cuja `nextEpisodeDate` já chegou (até hoje, na data do produto)
+conta esse episódio como lançado (`releasedCount + 1`, sem passar do total
+conhecido da temporada). Marcar, “marcar próximo”, Aguardando lançamento e a
+conclusão usam esse valor. Ao abrir, um snapshot com data vencida também é
+renovado, mesmo com menos de 7 dias, no máximo a cada 6 horas, porque a fonte
+pode ainda listar o mesmo episódio como o próximo. O backoff de 15 minutos e a
+renovação fora de transação continuam.
+
 O **job semanal** `entertainment-tmdb-renewal` (segunda às 04:30 em
 `America/Recife`, `@SchedulerLock`, `ScheduledJobMetrics`) renova até 2.000
 itens do TMDB com mais de 150 dias, um por vez e fora de transação. Uma rodada
@@ -188,15 +198,20 @@ não responde (`aSourceThatDoesNotAnswerWithinTheReadTimeoutFails`) e, no banco,
 `aSeriesStillInProductionWithEveryReleasedEpisodeWatchedDoesNotCompleteAndAwaitsRelease`
 e `openingAnEntryRefreshesASnapshotOlderThanSevenDaysAndKeepsTheOldOneWhenTheSourceFails`
 (6 dias sem chamada; 8 dias renovado; fonte fora mantém o snapshot e não repete
-a chamada a cada abertura).
+a chamada a cada abertura). Da revisão:
+`EpisodeScheduleTest.theEpisodeOfAPassedNextAirDateIsReleasedBeforeTheSnapshotIsRefreshed`
+e `aPassedNextAirDateNeverGoesPastTheSeasonsKnownEpisodes` e, no banco,
+`anEpisodeAiredAfterTheSnapshotIsMarkableAndAPassedAirDateRefreshesTheDetail`
+(ep. 9 de 18/03 marcado num snapshot com 8 lançados; sem chamada com menos de
+6 horas; renovado com 1 dia).
 
 **Validação local** (macOS, JDK 25, Docker com Testcontainers e PostgreSQL 17).
 
 | Comando | Resultado |
 | --- | --- |
-| `cd apps/api && ./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` | 385 testes, 0 falhas, 5 ignorados (pré-existentes); BUILD SUCCESS |
-| `scripts/postgres-tests.sh` (McpP2, McpP3 e McpP4) | 140 testes, 0 falhas, 9 ignorados |
-| `python3 -B scripts/check-docs-links.py` e testes do checker | 0 erros (209 arquivos); 8 testes ok |
+| `cd apps/api && ./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` | 385 testes, 0 falhas, 5 ignorados (pré-existentes); BUILD SUCCESS. Depois do ajuste da revisão: 388 testes, 0 falhas, 5 ignorados |
+| `scripts/postgres-tests.sh` (McpP2, McpP3 e McpP4) | 140 testes, 0 falhas, 9 ignorados (antes do ajuste, que não toca o MCP) |
+| `python3 -B scripts/check-docs-links.py` e testes do checker | 0 erros (209 arquivos); 8 testes ok, também depois do ajuste |
 
 O `docs/contracts/openapi.json` não mudou: nenhuma rota nem schema público foi
 alterado. Por isso o cliente não muda e não precisou de `npm run api:types`.
@@ -214,8 +229,8 @@ alterado. Por isso o cliente não muda e não precisou de `npm run api:types`.
 - Um item que o TMDB deixou de conhecer (404) continua com o snapshot antigo e
   é contado como `missing` a cada rodada. Apagar ou esconder esses itens é uma
   decisão de produto fora desta tarefa.
-- Os lançados ficam no snapshot do dia da busca. Entre as renovações (7 dias ao
-  abrir, 24 h de cache), um episódio recém-exibido pode demorar a ficar
-  marcável. A spec define esse prazo; a #149 e a #230 podem consultar
-  `episodes()` para a data exata.
+- Entre as renovações, só o episódio da `nextEpisodeDate` vencida passa a
+  contar como lançado. Se mais de um episódio estrear antes da renovação (que
+  ocorre ao abrir o item, no máximo a cada 6 horas), os seguintes esperam por
+  ela.
 - Sem validação do cliente nem capturas: o contrato e as telas não mudaram.

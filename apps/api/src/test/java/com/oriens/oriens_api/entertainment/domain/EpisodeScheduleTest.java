@@ -82,6 +82,33 @@ class EpisodeScheduleTest {
     }
 
     @Test
+    void theEpisodeOfAPassedNextAirDateIsReleasedBeforeTheSnapshotIsRefreshed() {
+        EpisodeSchedule weekly = EpisodeSchedule.of(List.of(new SeasonInfo(1, 12, 8, LocalDate.of(2026, 3, 18))), false, TODAY);
+
+        assertThat(weekly.released(new EpisodeRef(1, 9))).as("aired on 18/03").isTrue();
+        assertThat(weekly.released(new EpisodeRef(1, 10))).isFalse();
+        assertThat(weekly.releasedTotal()).isEqualTo(9);
+        assertThat(weekly.next(episodes(1, 8))).contains(new EpisodeRef(1, 9));
+        assertThat(weekly.awaitingRelease(8)).as("episode 9 is on the air").isFalse();
+        assertThat(weekly.awaitingRelease(9)).as("10 to 12 are still announced").isTrue();
+        assertThat(weekly.outdated()).isTrue();
+    }
+
+    @Test
+    void aPassedNextAirDateNeverGoesPastTheSeasonsKnownEpisodes() {
+        EpisodeSchedule finale = EpisodeSchedule.of(List.of(new SeasonInfo(1, 12, 12, LocalDate.of(2026, 3, 18))), false, TODAY);
+        EpisodeSchedule lastOne = EpisodeSchedule.of(List.of(new SeasonInfo(1, 12, 11, TODAY)), false, TODAY);
+
+        assertThat(finale.releasedTotal()).isEqualTo(12);
+        assertThat(finale.released(new EpisodeRef(1, 13))).isFalse();
+        assertThat(finale.hasFutureEpisode()).as("a passed date is no longer the future").isFalse();
+        assertThat(finale.finishedBy(12)).isTrue();
+        assertThat(lastOne.releasedTotal()).as("airs today").isEqualTo(12);
+        assertThat(lastOne.finishedBy(12)).isTrue();
+        assertThat(EpisodeSchedule.of(List.of(new SeasonInfo(1, 12, 8, LocalDate.of(2026, 3, 27))), false, TODAY).outdated()).isFalse();
+    }
+
+    @Test
     void aSeriesInProductionCaughtUpNeverCompletesAndAwaitsRelease() {
         EpisodeSchedule inProduction = EpisodeSchedule.of(List.of(new SeasonInfo(1, 10, 10, null)), true, TODAY);
 
