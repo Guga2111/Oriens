@@ -500,6 +500,31 @@
       }
     },
     "/entertainment/library/{entryId}/episodes" : {
+      "get" : {
+        "operationId" : "EntertainmentLibraryController_episodes",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "entryId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntertainmentEpisodeGuide"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-library-controller" ]
+      },
       "post" : {
         "operationId" : "EntertainmentLibraryController_markEpisodes",
         "parameters" : [ {
@@ -7009,6 +7034,17 @@
           }
         }
       },
+      "EntertainmentEpisodeGuide" : {
+        "type" : "object",
+        "properties" : {
+          "seasons" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentGuideSeason"
+            }
+          }
+        }
+      },
       "EntertainmentEpisodeInput" : {
         "type" : "object",
         "properties" : {
@@ -7047,6 +7083,44 @@
           }
         },
         "required" : [ "minutes" ]
+      },
+      "EntertainmentGuideEpisode" : {
+        "type" : "object",
+        "properties" : {
+          "airDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "released" : {
+            "type" : "boolean"
+          },
+          "runtimeMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        }
+      },
+      "EntertainmentGuideSeason" : {
+        "type" : "object",
+        "properties" : {
+          "episodes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentGuideEpisode"
+            }
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
       },
       "EntertainmentLibraryEntry" : {
         "type" : "object",

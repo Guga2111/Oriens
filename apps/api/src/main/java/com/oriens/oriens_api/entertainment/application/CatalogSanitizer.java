@@ -1,6 +1,7 @@
 package com.oriens.oriens_api.entertainment.application;
 
 import com.oriens.oriens_api.entertainment.domain.CatalogItem;
+import com.oriens.oriens_api.entertainment.domain.EpisodeInfo;
 import com.oriens.oriens_api.entertainment.domain.ImageSet;
 import com.oriens.oriens_api.entertainment.domain.SeasonInfo;
 import org.springframework.web.util.HtmlUtils;
@@ -42,6 +43,12 @@ public final class CatalogSanitizer {
             seasons(item.seasons()), labels(item.platforms()), nonNegative(item.pageCount()),
             clip(text(item.isbn()), 20), clip(text(item.edition()), 200), item.inProduction(),
             url(item.sourceUrl(), PAGE_HOSTS), names(item.authors()));
+    }
+
+    /** An episode with its title as plain text, bounded, and a runtime that is never negative. */
+    public static EpisodeInfo episode(EpisodeInfo episode) {
+        return new EpisodeInfo(episode.season(), episode.number(), clip(text(episode.title()), NAME_MAX), episode.airDate(),
+            nonNegative(episode.runtimeMinutes()));
     }
 
     public static ImageSet images(ImageSet images) {

@@ -34,6 +34,7 @@ public class EntertainmentLibraryController {
     private static final String CREATED = "201";
 
     private final LibraryViews views;
+    private final EpisodeGuide guide;
     private final LibraryTracking tracking;
     private final CatalogResolver resolver;
     private final WorkCreationService creation;
@@ -85,6 +86,12 @@ public class EntertainmentLibraryController {
         LibraryEntryView.Detail detail = views.detail(user, entryId);
         if (resolver.refreshIfStale(detail.media())) detail = views.detail(user, entryId);
         return WorkHttp.ok(detail, detail.entry().version());
+    }
+
+    /** Every season of a series or anime with its episodes from the source; 503 when the source does not answer. */
+    @GetMapping("/{entryId}/episodes")
+    public EpisodeGuide.View episodes(Authentication auth, @PathVariable Long entryId) {
+        return guide.guide(owner.id(auth), entryId);
     }
 
     @PatchMapping("/{entryId}")

@@ -168,7 +168,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["EntertainmentLibraryController_episodes"];
         put?: never;
         post: operations["EntertainmentLibraryController_markEpisodes"];
         delete?: never;
@@ -2184,6 +2184,9 @@ export interface components {
             /** @enum {string} */
             type?: "EPISODE" | "GAME_SESSION" | "READING_SESSION" | "WATCH" | "STATUS" | "RATING";
         };
+        EntertainmentEpisodeGuide: {
+            seasons?: components["schemas"]["EntertainmentGuideSeason"][];
+        };
         EntertainmentEpisodeInput: {
             /** Format: int32 */
             episode: number;
@@ -2196,6 +2199,21 @@ export interface components {
             platform?: string;
             /** Format: date */
             playedOn?: string;
+        };
+        EntertainmentGuideEpisode: {
+            /** Format: date */
+            airDate?: string;
+            /** Format: int32 */
+            number?: number;
+            released?: boolean;
+            /** Format: int32 */
+            runtimeMinutes?: number;
+            title?: string;
+        };
+        EntertainmentGuideSeason: {
+            episodes?: components["schemas"]["EntertainmentGuideEpisode"][];
+            /** Format: int32 */
+            number?: number;
         };
         EntertainmentLibraryEntry: {
             awaitingRelease?: boolean;
@@ -4066,6 +4084,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["EntertainmentLibraryEntry"];
+                };
+            };
+        };
+    };
+    EntertainmentLibraryController_episodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentEpisodeGuide"];
                 };
             };
         };
