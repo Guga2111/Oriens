@@ -1,9 +1,11 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, AxiosHeaders } from 'axios';
-import { useLocation } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Toaster, toast } from '@/components/ui/sonner';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import EntertainmentSearchPage from '@/pages/EntertainmentSearchPage';
 import api from '@/services/api';
 import type { LibraryEntry, SearchGroup, SearchItem } from '@/types/entertainment';
@@ -191,6 +193,21 @@ describe('Buscar: resultados', () => {
 
     expect(await screen.findByText('Frieren: o filme já está na sua lista')).toBeInTheDocument();
     expect((await movies.findByText(/Na biblioteca/)).parentElement).toHaveTextContent('Na biblioteca: Quero assistir');
+    expect(searches()).toHaveLength(2);
+  });
+});
+
+describe('Buscar: estado da biblioteca', () => {
+  it('reabrir a busca recarrega o estado dos resultados, como depois de remover o item na página dele', async () => {
+    const { client, unmount } = renderSearch('/entertainment/search?q=frieren');
+    expect(await screen.findByRole('link', { name: 'Frieren — 2ª temporada' })).toBeInTheDocument();
+    unmount();
+    groups = groups.map(group => (group.type === 'ANIME' ? ok('ANIME', [result('ANIME', 'anime:1', 'Frieren — 2ª temporada')]) : group));
+
+    render(<QueryClientProvider client={client}><TooltipProvider><MemoryRouter initialEntries={['/entertainment/search?q=frieren']}><EntertainmentSearchPage /></MemoryRouter></TooltipProvider></QueryClientProvider>);
+
+    expect(await screen.findByRole('button', { name: 'Adicionar Frieren — 2ª temporada à lista' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Frieren — 2ª temporada' })).not.toBeInTheDocument();
     expect(searches()).toHaveLength(2);
   });
 });

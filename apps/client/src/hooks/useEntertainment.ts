@@ -258,7 +258,8 @@ const sameRef = (a: SearchItem['ref'], b: SearchItem['ref']) => a.provider === b
 
 /**
  * Buscar: the unified search for a term already debounced and normalized, from 2 characters on. The API caches each
- * source for 1 h, so Tentar de novo only reaches the sources that failed.
+ * source for 1 h, so Tentar de novo only reaches the sources that failed, and reopening Buscar refetches at no cost to
+ * the sources: the library state of each result (added, changed or removed on the item page) is always current.
  */
 export function useCatalogSearch(term: string, types: readonly MediaType[]) {
   const { userId } = useAuth();
@@ -266,7 +267,6 @@ export function useCatalogSearch(term: string, types: readonly MediaType[]) {
     queryKey: searchKey(userId, term, [...types].sort().join(',')),
     enabled: userId !== null && term.length >= SEARCH_MIN_LENGTH,
     queryFn: ({ signal }) => entertainmentService.search(term, types, signal),
-    staleTime: 60 * 1000,
     retry: false,
   });
 }
