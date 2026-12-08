@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Toaster, toast } from '@/components/ui/sonner';
+import { Toaster, clearUndoHistory, toast } from '@/components/ui/sonner';
 import {
   NO_LIBRARY_FILTERS, libraryApiParams, libraryStateFromParams, libraryStateToParams,
 } from '@/lib/entertainment';
@@ -216,6 +216,34 @@ describe('Minha lista', () => {
     expect(await (await table()).findByRole('button', { name: 'Estado: Zerado. Alterar estado' })).toBeInTheDocument();
     expect(patch).toHaveBeenCalledWith('/entertainment/library/3', { status: 'COMPLETED', completionType: 'FULL' }, { headers: { 'If-Match': '"1"' } });
     expect(await screen.findByText('Hades II: Zerado')).toBeInTheDocument();
+  });
+
+  it('desfaz a saída de Zerado devolvendo o tipo de conclusão', async () => {
+    const user = userEvent.setup();
+    const finished = entry({ id: 4, title: 'Celeste', type: 'GAME', status: 'COMPLETED', item: { id: 104, type: 'GAME', title: 'Celeste', images: {}, platforms: [] },
+      cycle: { id: 204, number: 1, status: 'COMPLETED', version: 0, rating: 9, completionType: 'FULL' }, progress: { minutesPlayed: 640 } });
+    library = [finished];
+    patch.mockResolvedValueOnce({ data: { ...finished, status: 'IN_PROGRESS', version: 2 } })
+      .mockResolvedValueOnce({ data: { ...finished, version: 3 } });
+    renderLibrary();
+    await user.click(await (await table()).findByRole('button', { name: 'Estado: Zerado. Alterar estado' }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Jogando' }));
+    const notice = await screen.findByText('Celeste: Jogando');
+    await user.click(within(notice.closest('[role="status"]') as HTMLElement).getByRole('button', { name: /Desfazer/ }));
+
+    await waitFor(() => expect(patch).toHaveBeenLastCalledWith('/entertainment/library/4', { status: 'COMPLETED', completionType: 'FULL' },
+      { headers: { 'If-Match': '"2"' } }));
+  });
+
+  it('esquece o ⌘Z pendente quando a sessão muda', async () => {
+    const user = userEvent.setup();
+    patch.mockResolvedValue({ data: { ...library[0], pinnedAt: '2026-12-08T12:00:00Z', version: 2 } });
+    renderLibrary();
+    await user.click(await (await table()).findByRole('button', { name: 'Fixar no topo Duna: Parte Dois' }));
+    await screen.findByText('Duna: Parte Dois fixado no topo');
+    act(() => { clearUndoHistory(); });
+    await user.keyboard('{Control>}z{/Control}');
+    expect(patch).toHaveBeenCalledTimes(1);
   });
 
   it('mostra o vazio com Buscar títulos e o vazio de filtros com Limpar filtros', async () => {

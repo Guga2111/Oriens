@@ -123,7 +123,9 @@ export function useLibraryActions() {
   const setStatus = (entry: LibraryEntry, status: ConsumptionStatus, completionType?: 'MAIN' | 'FULL') => run({
     entry, perform: patch(completionType ? { status, completionType } : { status }),
     done: (after, before) => undoToast(`${title(after)}: ${statusLabel(after.status, after.item.type)}`,
-      () => void run({ entry: latest(after), perform: patch({ status: before.status }) })),
+      // A finished game goes back with how it was finished, which the API requires.
+      () => void run({ entry: latest(after), perform: patch(before.status === 'COMPLETED' && before.cycle?.completionType
+        ? { status: before.status, completionType: before.cycle.completionType } : { status: before.status }) })),
   });
 
   return {

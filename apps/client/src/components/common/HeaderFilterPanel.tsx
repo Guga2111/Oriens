@@ -15,6 +15,18 @@ export interface HeaderFilterSection {
   fields: ReactNode;
 }
 
+/** One section shows alone; a phone either drills into one section or, expanded, stacks them all. */
+function layout(sections: number, expanded: boolean, isDesktop: boolean, hasActive: boolean) {
+  const single = sections === 1;
+  const stacked = expanded && !isDesktop;
+  return {
+    single,
+    stacked,
+    showNavigation: !single && !stacked && (isDesktop || !hasActive),
+    showFields: single || stacked || hasActive,
+  };
+}
+
 export function HeaderFilterPanel({ count, onClear, description, title = "Filtros", sections, action, expanded = false }: {
   count: number;
   onClear: () => void;
@@ -36,10 +48,7 @@ export function HeaderFilterPanel({ count, onClear, description, title = "Filtro
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const [selected, setSelected] = useState<string | null>(null);
   const active = sections.find(section => section.id === selected);
-  const single = sections.length === 1;
-  const stacked = expanded && !isDesktop;
-  const showNavigation = !single && !stacked && (isDesktop || !active);
-  const showFields = single || stacked || !!active;
+  const { single, stacked, showNavigation, showFields } = layout(sections.length, expanded, isDesktop, !!active);
 
   useLayoutEffect(() => {
     if (selected) {

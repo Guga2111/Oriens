@@ -32,6 +32,11 @@ function undoToast(message: string, undo: () => void) {
   toast.custom(id => <UndoToast id={id} message={message} onUndo={() => runUndo(entry)} />, { duration: Infinity });
 }
 
+/** Forgets every pending undo, as when the session changes: an undo belongs to the user who acted. */
+function clearUndoHistory() {
+  undoHistory.length = 0;
+}
+
 function editable(target: EventTarget | null) {
   return target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 }
@@ -117,4 +122,4 @@ const Toaster = ({ style, ...props }: ToasterProps) => {
   );
 };
 
-export { Toaster, toast, undoToast };
+export { Toaster, clearUndoHistory, toast, undoToast };
