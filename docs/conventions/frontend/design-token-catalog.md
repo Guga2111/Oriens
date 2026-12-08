@@ -47,6 +47,7 @@ ao escolher uma composição.
 | Etiquetas de tarefa | `bg-label-<cor>`, `text-label-<cor>-foreground`, `bg-label-<cor>-dot` | Paleta fechada `red`, `orange`, `yellow`, `green`, `blue`, `gray` |
 | Séries de gráficos | `--chart-1` a `--chart-5` | Cores temáticas para `ChartConfig`; `--chart-1` é um alias de `--primary` |
 | Descrição rica | `--description-ink-*`, `--description-highlight-*`, `--description-diagram-surface` | Variáveis do CSS do editor para texto, marcação e fundo dos diagramas |
+| Fundo ambiente | `--light-rays-color` | Cor dos raios de luz em [`light-rays.tsx`](../../../apps/client/src/components/ui/light-rays.tsx) (`208 100% 81% / 0.2` no claro e `213 94% 68% / 0.12` no escuro) |
 
 | Token | Claro | Escuro |
 |---|---|---|

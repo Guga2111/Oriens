@@ -104,7 +104,7 @@ export function AppHeader() {
   const PageIcon = getContextItem(pathname)?.icon;
 
   return (
-    <header className="flex h-app-header shrink-0 items-center gap-2 border-b border-sidebar-border bg-card px-5">
+    <header className="relative z-10 flex h-app-header shrink-0 items-center gap-2 border-b border-sidebar-border bg-card px-5">
       {/* As on plane.so: the sidebar has its own close button, so the header offers the toggle only while
           the sidebar is hidden and otherwise shows the icon of the page being visited. */}
       {!isMobile && !open

@@ -60,6 +60,7 @@
 
     --card: 0 0% 100%;
     --card-foreground: var(--foreground);
+    --light-rays-color: hsl(208 100% 81% / 0.2);
     --sheet-shadow: -8px 0 24px -12px hsl(0 0% 0% / 0.2);
 
     --popover: var(--card);
@@ -137,6 +138,7 @@
 
     --card: 240 2% 8%;
     --card-foreground: var(--foreground);
+    --light-rays-color: hsl(213 94% 68% / 0.12);
     --sheet-shadow: -8px 0 24px -12px hsl(0 0% 0% / 0.4);
 
     --popover: var(--card);

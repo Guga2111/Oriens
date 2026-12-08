@@ -32,6 +32,7 @@ com estilo `default`, base `slate` e variáveis CSS.
 | `class-variance-authority` | Variantes de classes dos componentes shadcn, por exemplo em [`button.tsx`](../../../apps/client/src/components/ui/button.tsx). |
 | `clsx`, `tailwind-merge` | Em [`cn()`](../../../apps/client/src/lib/utils.ts), compõem classes condicionais e resolvem conflitos entre classes Tailwind, respectivamente. |
 | `tailwindcss-animate` | Utilitários de animação em [`tailwind.config.ts`](../../../apps/client/tailwind.config.ts). |
+| `motion` | Animações declarativas e `useReducedMotion` em [`light-rays.tsx`](../../../apps/client/src/components/ui/light-rays.tsx). |
 | `lucide-react` | Ícones de ações e estados, por exemplo em [`pagination.tsx`](../../../apps/client/src/components/ui/pagination.tsx). |
 | `@phosphor-icons/react` | Ícones do [trilho de navegação por contexto](../../../apps/client/src/components/layout/AppContextRail.tsx). |
 | `cmdk` | Lista pesquisável em [`command.tsx`](../../../apps/client/src/components/ui/command.tsx), usada pelo [`WorkCombobox`](../../../apps/client/src/components/common/WorkCombobox.tsx). |
