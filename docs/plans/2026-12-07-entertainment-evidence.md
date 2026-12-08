@@ -678,8 +678,8 @@ sem atualizar (106 passaram, nenhuma baseline mudou).
 - API: `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest'`
   → 436 testes, 0 falhas. `scripts/postgres-tests.sh` → 140 testes, 0 falhas,
   9 ignorados.
-- Cliente: `npm ci`, `npm run lint` (0 erros, 22 avisos já existentes do
-  mesmo tipo), `npm test` → 536 testes, `npm run build` → ok.
+- Cliente: `npm ci`, `npm run lint` (0 erros, 20 avisos, todos já
+  existentes na base), `npm test` → 536 testes, `npm run build` → ok.
 - Docs: `python3 -B scripts/check-docs-links.py` e os testes do checker.
 
 **Lacunas.**
