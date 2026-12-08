@@ -12,6 +12,7 @@ import { ProjectCoverThumbnail } from "@/components/projects/ProjectCoverThumbna
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useProjectBoard, useWorkProject } from "@/hooks/useWork";
+import { useLibraryEntry } from "@/hooks/useEntertainment";
 import { getContextItem } from "@/components/layout/app-contexts";
 import { boardFiltersFromParams } from "@/lib/project-filters";
 import { PROJECT_SECTIONS, projectSectionOf, projectTabFrom } from "@/lib/project-tabs";
@@ -93,6 +94,25 @@ function ProjectBreadcrumb({ id }: { id: number }) {
   );
 }
 
+/** The item page of a library entry: Minha lista / title, named from the page's own query. */
+function EntryBreadcrumb({ id }: { id: number }) {
+  const { data, isPending, isError } = useLibraryEntry(id);
+  const title = data?.media.title ?? (isPending && !isError ? "Carregando item…" : "Item");
+  return (
+    <>
+      <BreadcrumbItem className="shrink-0 max-sm:hidden">
+        <BreadcrumbLink asChild>
+          <Link to="/entertainment/library" className={crumbLink}>Minha lista</Link>
+        </BreadcrumbLink>
+      </BreadcrumbItem>
+      <BreadcrumbSeparator className="shrink-0 max-sm:hidden" />
+      <BreadcrumbItem className="min-w-0">
+        <BreadcrumbPage className="truncate" title={title}>{title}</BreadcrumbPage>
+      </BreadcrumbItem>
+    </>
+  );
+}
+
 /**
  * Navegação de contexto do shell. Compartilha a altura com o topo da sidebar;
  * o único h1 e os metadados continuam no PageHeader; a ação principal da rota
@@ -102,6 +122,7 @@ export function AppHeader() {
   const { pathname } = useLocation();
   const { isMobile, open } = useSidebar();
   const projectMatch = useMatch("/tasks/project/:id");
+  const entryMatch = useMatch("/entertainment/library/:entryId");
   const projectId = Number(projectMatch?.params.id);
   const validProject = Number.isSafeInteger(projectId) && projectId > 0;
   const sectionName = sectionNames[pathname.replace(/\/$/, "")] ?? "Oriens";
@@ -116,7 +137,7 @@ export function AppHeader() {
         : PageIcon && <PageIcon aria-hidden data-page-icon className="size-4 shrink-0 text-muted-foreground" />}
       <Breadcrumb aria-label="Breadcrumb" className="min-w-0 flex-1">
         <BreadcrumbList className="flex-nowrap">
-          {projectMatch ? <ProjectBreadcrumb id={validProject ? projectId : 0} /> : (
+          {projectMatch ? <ProjectBreadcrumb id={validProject ? projectId : 0} /> : entryMatch ? <EntryBreadcrumb id={Number(entryMatch.params.entryId)} /> : (
             <BreadcrumbItem className="min-w-0">
               <BreadcrumbPage className="truncate" title={sectionName}>{sectionName}</BreadcrumbPage>
             </BreadcrumbItem>

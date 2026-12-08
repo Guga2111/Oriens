@@ -728,3 +728,92 @@ máquina carregada), não desta mudança.
   `goals-roadmap.spec.ts` e do painel de filtros de `project-board.spec.ts`
   estouram o tempo de forma intermitente sob emulação amd64, também no head
   anterior. As capturas desses testes bateram. Confira no CI.
+
+## #230 — Detalhe do item: episódios, sessões e ações
+
+Branch `feat/entertainment-230-item-detail`, base
+`origin/Guga2111/entertainment-mvp-main` em `0b94bc5`. O PR registra o head
+revisado.
+
+**Entregue.**
+
+- **API.** `GET /entertainment/library/{entryId}/episodes` devolve o guia de
+  episódios de uma série ou anime da biblioteca: cada temporada da cópia salva
+  com título, data, duração e `released`, pela mesma regra do tracking. A
+  posse vem de `findByIdAndUserId` (entrada alheia responde 404), outro tipo
+  responde 422 `WRONG_MEDIA_TYPE` e a fonte fora do ar responde 503 sem
+  cachear a falha. Cada temporada fica 24 h no Caffeine. Títulos passam pelo
+  `CatalogSanitizer` como texto puro. A mudança no OpenAPI é aditiva e o
+  `schema.gen.ts` foi regerado.
+- **Rota.** `/entertainment/library/:entryId`, no lugar de
+  `/entertainment/item/:id` do protótipo, porque a página é da entrada da
+  biblioteca. A migalha mostra “Minha lista / título”, e no celular só o título.
+- **Cabeçalho.** Capa 2:3 (versão grande da fonte), título, chips de tipo,
+  estado editável, ano, autoria (livros) e a nota da fonte em chip próprio
+  (“Nota média no TMDB, não a sua”). Na barra: Avaliar 1–10 (popover, folha
+  no celular), favoritar, fixar e “Remover da lista” com confirmação.
+- **Séries e animes.** Progresso geral com lançados e tempo restante,
+  “Aguardando lançamento” com a data do próximo episódio, seletor de
+  temporada com especiais à parte (não contam no progresso), contagem da
+  temporada, “Marcar ep. N”, “Temporada inteira” e a lista em que a linha
+  inteira marca ou desmarca e “Até aqui” marca o que falta até ali. Um
+  episódio não lançado continua focável, com `aria-disabled` e o motivo no
+  nome e na dica (“Lança em 12 dez” ou “Ainda sem data de lançamento”). Se a
+  fonte não responde, a lista vem da cópia salva, com o alerta “Dados da fonte
+  desatualizados” e “Tentar de novo”.
+- **Jogos.** Horas do ciclo e sessões, histórico, “Registrar sessão” (minutos
+  e plataforma) e “Concluir jogo” com história principal ou 100%. Nunca
+  percentual.
+- **Livros.** Barra, página atual, percentual, “Atualizar página”, histórico
+  de leitura e total de páginas editável. A ficha traz Autoria, Páginas,
+  Editora (o campo `edition`), ISBN e “Ver no Google Books”.
+- **Filmes.** “Marcar como assistido” ou “Assistido em” com a data.
+- **Todos.** Ciclos de consumo com estado, início e conclusão editáveis pelo
+  calendário e nota. Anotações que se salvam sozinhas (e com ⌘S/Ctrl+S),
+  com o estado do salvamento e “Tentar de novo”. Carregando, não encontrado e
+  erro total com “Tentar de novo”.
+
+**Decisões.**
+
+- A contagem por temporada ao lado do seletor e o “faltam N h” no progresso
+  são acréscimos ao protótipo, pedidos pelo escopo.
+- Sem ciclo (item planejado), as anotações ficam desativadas e explicam que o
+  ciclo começa no primeiro registro de progresso.
+- A tabela de ciclos mostra o ciclo atual: a API do MVP não lista ciclos
+  anteriores.
+- Ficam para as próximas fatias: revisitar, onde assistir, franquia, trailers,
+  coleções e o selo “powered by Google” (#231).
+
+**Paridade visual.** Capturas lado a lado (protótipo à esquerda,
+implementação à direita) em 1440×900 e 390×844, claro e escuro. As diferenças
+restantes são do shell (itens “Fatia” da barra lateral e a barra de controle do
+protótipo), a nota do Google Books (a fonte não a fornece) e os acréscimos
+acima:
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+|---|---|---|---|---|
+| Série (Ruptura) | [captura](evidence/entertainment-230/ruptura-desktop-light.png) | [captura](evidence/entertainment-230/ruptura-desktop-dark.png) | [captura](evidence/entertainment-230/ruptura-mobile-light.png) | [captura](evidence/entertainment-230/ruptura-mobile-dark.png) |
+| Anime em exibição (Chainsaw Man) | [captura](evidence/entertainment-230/chainsaw-desktop-light.png) | [captura](evidence/entertainment-230/chainsaw-desktop-dark.png) | [captura](evidence/entertainment-230/chainsaw-mobile-light.png) | [captura](evidence/entertainment-230/chainsaw-mobile-dark.png) |
+| Jogo (Hades II) | [captura](evidence/entertainment-230/hades-desktop-light.png) | [captura](evidence/entertainment-230/hades-desktop-dark.png) | [captura](evidence/entertainment-230/hades-mobile-light.png) | [captura](evidence/entertainment-230/hades-mobile-dark.png) |
+| Livro (Torto Arado) | [captura](evidence/entertainment-230/torto-arado-desktop-light.png) | [captura](evidence/entertainment-230/torto-arado-desktop-dark.png) | [captura](evidence/entertainment-230/torto-arado-mobile-light.png) | [captura](evidence/entertainment-230/torto-arado-mobile-dark.png) |
+| Filme (Duna: Parte Dois) | [captura](evidence/entertainment-230/duna-desktop-light.png) | [captura](evidence/entertainment-230/duna-desktop-dark.png) | [captura](evidence/entertainment-230/duna-mobile-light.png) | [captura](evidence/entertainment-230/duna-mobile-dark.png) |
+| Fonte fora do ar | [captura](evidence/entertainment-230/fonte-fora-do-ar-desktop-light.png) | — | — | [captura](evidence/entertainment-230/fonte-fora-do-ar-mobile-dark.png) |
+
+A suíte visual ganhou
+[`entertainment-item.spec.ts`](../../apps/client/e2e/visual/entertainment-item.spec.ts):
+as cinco páginas, a fonte fora do ar, não encontrado e carregando, nos quatro
+projetos, com baselines geradas na imagem oficial (linux/amd64).
+
+**Critérios de aceite.**
+
+- Marcar e desmarcar fora de ordem mantém o progresso coerente:
+  `entertainment-item.test.tsx` (“fora de ordem”, “até aqui e depois o
+  próximo deixam 5/10”) e os testes de tracking da API.
+- Episódio não lançado não marca e explica o motivo: teste “marca e desmarca
+  só com o teclado” (`aria-disabled`, nome com “Lança em 12 dez”, nenhuma
+  chamada à API).
+- Checklist só com o teclado: o mesmo teste marca com Espaço, desmarca, anda
+  com Tab até “Até aqui” e o aciona com Enter.
+- Guia de episódios: `EntertainmentLibraryPostgresTest` cobre títulos em texto
+  puro, `released`, cache, 422, 503 com a entrada ainda legível e 404 entre
+  contas.

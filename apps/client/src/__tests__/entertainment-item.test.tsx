@@ -1,0 +1,178 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { AxiosError, AxiosHeaders } from 'axios';
+import { Route, Routes } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Toaster } from '@/components/ui/sonner';
+import { checklist, factRows, initialSeason, releasedCount, remainingMinutes, upTo, watchedEpisodes, wholeSeason } from '@/lib/entertainment-item';
+import EntertainmentItemPage from '@/pages/EntertainmentItemPage';
+import api from '@/services/api';
+import type { ConsumptionRecord, EpisodeGuide, LibraryEntry, LibraryEntryDetail, MediaDetail } from '@/types/entertainment';
+import { renderWork } from './work-fixtures';
+
+vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ userId: 7 }) }));
+vi.mock('@/context/SettingsContext', () => ({ useSettings: () => ({ preferences: { theme: 'light' } }) }));
+vi.mock('@/hooks/useProductToday', () => ({ useProductToday: () => '2026-12-08' }));
+vi.mock('@/services/api', () => ({ default: { get: vi.fn(), patch: vi.fn(), post: vi.fn(), delete: vi.fn() } }));
+
+const get = vi.mocked(api.get);
+const post = vi.mocked(api.post);
+const del = vi.mocked(api.delete);
+
+const RECORD = {
+  createdAt: '2026-12-01T12:00:00Z', endPage: null, episode: null, fromStatus: null, minutes: null, platform: null,
+  rating: null, season: null, startPage: null, toStatus: null,
+};
+const episodeRecords = (season: number, numbers: number[]): ConsumptionRecord[] =>
+  numbers.map(episode => ({ ...RECORD, id: season * 100 + episode, type: 'EPISODE', season, episode, occurredOn: '2026-12-01' }));
+
+const MEDIA: MediaDetail = {
+  id: 102, type: 'ANIME', title: 'Frieren', originalTitle: 'Sousou no Frieren', releaseYear: 2026, releaseDate: '2026-01-09',
+  images: {}, genres: ['Fantasia'], externalRating: 9, runtimeMinutes: 24, description: null, edition: null, isbn: null,
+  pageCount: null, platforms: [], authors: [], sourceUrl: null, ref: { provider: 'tmdb', externalId: '1' }, fetchedAt: '2026-12-01T12:00:00Z',
+  seasons: [
+    { number: 0, episodeCount: 1, releasedCount: 1, nextEpisodeDate: null },
+    { number: 1, episodeCount: 10, releasedCount: 8, nextEpisodeDate: '2026-12-12' },
+  ],
+} as MediaDetail;
+
+const guideEpisode = (number: number, released: boolean) => ({
+  number, title: `Capítulo ${number}`, airDate: released ? '2026-11-01' : number === 9 ? '2026-12-12' : null, runtimeMinutes: 24, released,
+});
+const GUIDE: EpisodeGuide = {
+  seasons: [
+    { number: 0, episodes: [{ number: 1, title: 'Especial', airDate: '2026-02-01', runtimeMinutes: 10, released: true }] },
+    { number: 1, episodes: Array.from({ length: 10 }, (_, i) => guideEpisode(i + 1, i < 8)) },
+  ],
+};
+
+describe('checklist de episódios', () => {
+  it('“até aqui” e depois o próximo deixam 5/10, com especiais à parte', () => {
+    const seasons = checklist(MEDIA, GUIDE, watchedEpisodes(episodeRecords(1, [1, 2, 3, 4])), '2026-12-08');
+    const regular = seasons[1];
+    expect(upTo(regular, 5)).toEqual([{ season: 1, episode: 5 }]);
+    const after = checklist(MEDIA, GUIDE, watchedEpisodes(episodeRecords(1, [1, 2, 3, 4, 5])), '2026-12-08')[1];
+    expect(after.watched).toBe(5);
+    expect(after.total).toBe(10);
+    expect(seasons[0]).toMatchObject({ number: 0, watched: 0, total: 1 });
+    // The special's runtime never counts: 3 pending released episodes of 24 min each.
+    expect(remainingMinutes(checklist(MEDIA, GUIDE, watchedEpisodes(episodeRecords(1, [1, 2, 3, 4, 5])), '2026-12-08'), 24)).toBe(72);
+  });
+
+  it('fora de ordem: desmarcar o 3 mantém os demais e “até aqui” só pega o que falta', () => {
+    const seasons = checklist(MEDIA, GUIDE, watchedEpisodes(episodeRecords(1, [1, 2, 4, 5, 6])), '2026-12-08');
+    expect(seasons[1].watched).toBe(5);
+    expect(upTo(seasons[1], 7)).toEqual([{ season: 1, episode: 3 }, { season: 1, episode: 7 }]);
+    expect(wholeSeason(seasons[1])).toEqual([3, 7, 8].map(episode => ({ season: 1, episode })));
+  });
+
+  it('não lançados nunca entram em “até aqui” nem em “temporada inteira”', () => {
+    const season = checklist(MEDIA, GUIDE, new Set(), '2026-12-08')[1];
+    expect(upTo(season, 10).map(e => e.episode)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(wholeSeason(season)).toHaveLength(8);
+  });
+
+  it('sem o guia, a estrutura salva lista os episódios e aplica a regra de lançamento da API', () => {
+    expect(releasedCount(MEDIA.seasons[1], '2026-12-11')).toBe(8);
+    expect(releasedCount(MEDIA.seasons[1], '2026-12-12')).toBe(9);
+    const season = checklist(MEDIA, undefined, watchedEpisodes(episodeRecords(1, [1])), '2026-12-12')[1];
+    expect(season.episodes).toHaveLength(10);
+    expect(season.episodes.filter(e => e.released)).toHaveLength(9);
+    expect(season.episodes[0]).toMatchObject({ title: null, watched: true });
+    expect(initialSeason([season], null)).toBe(1);
+  });
+
+  it('a ficha de um livro mostra autoria, editora e ISBN', () => {
+    const book = { ...MEDIA, type: 'BOOK', authors: ['Itamar Vieira Junior'], edition: 'Todavia', isbn: '978-6580309313', pageCount: 264, externalRating: null } as MediaDetail;
+    expect(factRows(book)).toEqual(expect.arrayContaining([
+      ['Autoria', 'Itamar Vieira Junior'], ['Editora', 'Todavia'], ['ISBN', '978-6580309313'], ['Páginas', '264'], ['Nota no Google Books', '—'],
+    ]));
+  });
+});
+
+const ENTRY: LibraryEntry = {
+  id: 2, version: 1, status: 'IN_PROGRESS', favorite: false, pinnedAt: null, awaitingRelease: false,
+  createdAt: '2026-01-10T12:00:00Z', lastActivityAt: '2026-12-06T15:00:00Z',
+  item: { id: 102, type: 'ANIME', title: 'Frieren', releaseYear: 2026, images: {}, platforms: [], originalTitle: null, pageCount: null, releaseDate: null, runtimeMinutes: 24 },
+  cycle: { id: 502, number: 1, status: 'IN_PROGRESS', rating: null, version: 0, completionType: null, finishedOn: null, notes: null, platform: null, startedOn: '2026-11-01', totalPages: null },
+  progress: { watchedEpisodes: 4, totalEpisodes: 10, releasedEpisodes: 8, currentPage: null, minutesPlayed: null, pagesRead: null, percent: 40, totalPages: null, watched: null },
+  nextEpisode: { season: 1, episode: 5 },
+} as LibraryEntry;
+
+let detail: LibraryEntryDetail;
+let guide: () => Promise<{ data: EpisodeGuide }>;
+
+function renderItem(id = 2) {
+  return renderWork(<><Routes><Route path="/entertainment/library/:entryId" element={<EntertainmentItemPage />} /></Routes><Toaster /></>, `/entertainment/library/${id}`);
+}
+
+const notFound = () => new AxiosError('not found', '404', undefined, undefined, {
+  status: 404, statusText: 'Not Found', headers: {}, config: { headers: new AxiosHeaders() }, data: { code: 'NOT_FOUND' },
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  detail = { entry: ENTRY, media: MEDIA, records: episodeRecords(1, [1, 2, 3, 4]) };
+  guide = async () => ({ data: GUIDE });
+  get.mockImplementation(async url => {
+    if (url === '/entertainment/library/2') return { data: detail };
+    if (url === '/entertainment/library/2/episodes') return guide();
+    if (url === '/entertainment/library/9') throw notFound();
+    throw new Error(`unexpected GET ${url}`);
+  });
+});
+
+describe('página do item', () => {
+  it('marca e desmarca só com o teclado, e o não lançado explica por que não pode', async () => {
+    const user = userEvent.setup();
+    post.mockResolvedValue({ data: ENTRY });
+    del.mockResolvedValue({ data: ENTRY });
+    renderItem();
+    const list = within(await screen.findByRole('list', { name: 'Episódios de Temporada 1' }));
+
+    // The source's titles arrive after the saved structure.
+    const unreleased = await list.findByRole('checkbox', { name: 'Episódio 9, Capítulo 9, ainda não lançado. Lança em 12 dez' });
+    unreleased.focus();
+    expect(unreleased).toHaveAttribute('aria-disabled', 'true');
+    await user.keyboard(' ');
+    expect(unreleased).not.toBeChecked();
+    expect(post).not.toHaveBeenCalled();
+    expect(list.getByRole('checkbox', { name: /Episódio 10, Capítulo 10, ainda não lançado\. Ainda sem data/ })).toBeInTheDocument();
+
+    const fifth = list.getByRole('checkbox', { name: 'Episódio 5, Capítulo 5' });
+    fifth.focus();
+    await user.keyboard(' ');
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/entertainment/library/2/episodes', { episodes: [{ season: 1, episode: 5 }] }));
+
+    const third = list.getByRole('checkbox', { name: 'Episódio 3, Capítulo 3' });
+    expect(third).toBeChecked();
+    third.focus();
+    await user.keyboard(' ');
+    await waitFor(() => expect(del).toHaveBeenCalledWith('/entertainment/library/2/episodes/1/3'));
+
+    const upToFifth = list.getByRole('button', { name: 'Marcar até o episódio 5' });
+    await waitFor(() => expect(upToFifth).toBeEnabled());
+    list.getByRole('checkbox', { name: 'Episódio 4, Capítulo 4' }).focus();
+    await user.tab();
+    expect(fifth).toHaveFocus();
+    await user.tab();
+    expect(upToFifth).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(post).toHaveBeenLastCalledWith('/entertainment/library/2/episodes', { episodes: [{ season: 1, episode: 5 }] }));
+  });
+
+  it('mostra a cópia salva quando a fonte dos episódios não responde', async () => {
+    guide = async () => { throw new Error('503'); };
+    renderItem();
+    expect(await screen.findByText('Dados da fonte desatualizados')).toBeInTheDocument();
+    const list = within(screen.getByRole('list', { name: 'Episódios de Temporada 1' }));
+    expect(list.getAllByRole('checkbox')).toHaveLength(10);
+    expect(list.getByRole('checkbox', { name: 'Episódio 4' })).toBeChecked();
+  });
+
+  it('item de outra conta ou removido responde como não encontrado', async () => {
+    renderItem(9);
+    expect(await screen.findByText('Item não encontrado')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Buscar títulos' })).toHaveAttribute('href', '/entertainment/search');
+  });
+});

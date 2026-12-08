@@ -1,5 +1,7 @@
 import api from './api';
-import type { CompletionType, ConsumptionStatus, LibraryEntry, LibraryEntryDetail, LibraryPage } from '@/types/entertainment';
+import type {
+  CompletionType, ConsumptionStatus, CyclePatch, EpisodeGuide, EpisodeRef, LibraryEntry, LibraryEntryDetail, LibraryPage,
+} from '@/types/entertainment';
 
 const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
 const entryPath = (entryId: number) => `/entertainment/library/${entryId}`;
@@ -22,14 +24,29 @@ export const entertainmentService = {
     (await api.patch<LibraryEntry>(entryPath(entry.id), body, { headers: ifMatch(entry.version) })).data,
 
   /** Rates the latest cycle; If-Match carries the cycle version and an explicit null clears the rating. */
-  rate: async (entry: LibraryEntry, rating: number | null): Promise<LibraryEntry> => {
+  rate: async (entry: LibraryEntry, rating: number | null): Promise<LibraryEntry> => entertainmentService.patchCycle(entry, { rating }),
+
+  /** Edits the latest cycle (rating, notes, dates, edition pages); If-Match carries the cycle version. */
+  patchCycle: async (entry: LibraryEntry, body: CyclePatch & { rating?: number | null }): Promise<LibraryEntry> => {
     const { cycle } = entry;
-    if (!cycle) throw new Error('A nota pertence a um ciclo iniciado.');
-    return (await api.patch<LibraryEntry>(`${entryPath(entry.id)}/cycles/${cycle.id}`, { rating }, { headers: ifMatch(cycle.version) })).data;
+    if (!cycle) throw new Error('Este dado pertence a um ciclo iniciado.');
+    return (await api.patch<LibraryEntry>(`${entryPath(entry.id)}/cycles/${cycle.id}`, body, { headers: ifMatch(cycle.version) })).data;
   },
 
+  removeEntry: async (entry: LibraryEntry): Promise<void> => {
+    await api.delete(entryPath(entry.id), { headers: ifMatch(entry.version) });
+  },
+
+  /** Every season of a series or anime with its episodes from the source; 503 while the source is down. */
+  episodes: async (entryId: number, signal?: AbortSignal): Promise<EpisodeGuide> =>
+    (await api.get<EpisodeGuide>(`${entryPath(entryId)}/episodes`, { signal })).data,
+
   markEpisode: async (entryId: number, season: number, episode: number): Promise<LibraryEntry> =>
-    (await api.post<LibraryEntry>(`${entryPath(entryId)}/episodes`, { episodes: [{ season, episode }] })).data,
+    entertainmentService.markEpisodes(entryId, [{ season, episode }]),
+
+  /** The exact episodes: one, “até aqui” or a whole season. */
+  markEpisodes: async (entryId: number, episodes: EpisodeRef[]): Promise<LibraryEntry> =>
+    (await api.post<LibraryEntry>(`${entryPath(entryId)}/episodes`, { episodes })).data,
 
   unmarkEpisode: async (entryId: number, season: number, episode: number): Promise<LibraryEntry> =>
     (await api.delete<LibraryEntry>(`${entryPath(entryId)}/episodes/${season}/${episode}`)).data,
