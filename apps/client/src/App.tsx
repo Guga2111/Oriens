@@ -24,6 +24,9 @@ import FinancialPage from "./pages/FinancialPage";
 import FinancialEntriesPage from "./pages/FinancialEntriesPage";
 import FinancialInvestmentsPage from "./pages/FinancialInvestmentsPage";
 import AllDataPage from "./pages/AllDataPage";
+import EntertainmentLibraryPage from "./pages/EntertainmentLibraryPage";
+import EntertainmentComingSoonPage from "./pages/EntertainmentComingSoonPage";
+import { CalendarDays, House, Popcorn, Search } from "lucide-react";
 
 import { queryClient } from "@/lib/query-client";
 
@@ -61,6 +64,11 @@ const App = () => {
                   <Route path="/financial/entries" element={<FinancialEntriesPage />} />
                   <Route path="/financial/investments" element={<FinancialInvestmentsPage />} />
                   <Route path="/all-data" element={<AllDataPage />} />
+                  <Route path="/entertainment" element={<EntertainmentComingSoonPage title="Resumo" icon={House} />} />
+                  <Route path="/entertainment/library" element={<EntertainmentLibraryPage />} />
+                  <Route path="/entertainment/library/:entryId" element={<EntertainmentComingSoonPage title="Item" icon={Popcorn} />} />
+                  <Route path="/entertainment/search" element={<EntertainmentComingSoonPage title="Buscar" icon={Search} />} />
+                  <Route path="/entertainment/releases" element={<EntertainmentComingSoonPage title="Lançamentos" icon={CalendarDays} />} />
                   <Route path="/support" element={<HelpSupportPage />} />
                   <Route path="/admin/support" element={<AdminSupportPage />} />
                   <Route path="/admin/management" element={<AdminManagementPage />} />

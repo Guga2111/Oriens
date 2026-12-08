@@ -15,13 +15,18 @@ export interface HeaderFilterSection {
   fields: ReactNode;
 }
 
-export function HeaderFilterPanel({ count, onClear, description, title = "Filtros", sections, action }: {
+export function HeaderFilterPanel({ count, onClear, description, title = "Filtros", sections, action, expanded = false }: {
   count: number;
   onClear: () => void;
   title?: string;
   description: string;
   sections: readonly HeaderFilterSection[];
   action?: ReactNode;
+  /**
+   * Opens on the first section on desktop and lists every section in one scroll on a phone, closed by Concluir;
+   * Limpar filtros stays in the footer. Without it, the panel opens on the list of sections.
+   */
+  expanded?: boolean;
 }) {
   const id = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -32,8 +37,9 @@ export function HeaderFilterPanel({ count, onClear, description, title = "Filtro
   const [selected, setSelected] = useState<string | null>(null);
   const active = sections.find(section => section.id === selected);
   const single = sections.length === 1;
-  const showNavigation = !single && (isDesktop || !active);
-  const showFields = single || !!active;
+  const stacked = expanded && !isDesktop;
+  const showNavigation = !single && !stacked && (isDesktop || !active);
+  const showFields = single || stacked || !!active;
 
   useLayoutEffect(() => {
     if (selected) {
@@ -53,7 +59,7 @@ export function HeaderFilterPanel({ count, onClear, description, title = "Filtro
   function onOpenChange(open: boolean) {
     if (open) {
       returnFocus.current = null;
-      setSelected(null);
+      setSelected(expanded && isDesktop ? sections[0]?.id ?? null : null);
     }
   }
 
@@ -65,7 +71,7 @@ export function HeaderFilterPanel({ count, onClear, description, title = "Filtro
   }
 
   const trigger = <HeaderFilterButton count={count} label={title} />;
-  const clear = count > 0 && (
+  const clear = (count > 0 || expanded) && (
     <Button type="button" variant="ghost" size="sm" className="justify-start text-muted-foreground"
       onClick={() => { titleRef.current?.focus(); onClear(); }}>
       <RotateCcw aria-hidden />Limpar filtros
@@ -73,7 +79,7 @@ export function HeaderFilterPanel({ count, onClear, description, title = "Filtro
   );
   const navigation = !single && (
     <nav ref={navigationRef} aria-label="Categorias de filtro" hidden={!showNavigation}
-      className="min-h-0 overflow-y-auto p-1 lg:w-52 lg:shrink-0">
+      className={cn("min-h-0 overflow-y-auto p-1 lg:shrink-0", expanded ? "lg:w-48" : "lg:w-52")}>
       {sections.map(({ id: sectionId, label, icon: Icon, count = 0 }) => (
         <Button key={sectionId} id={`${id}-${sectionId}`} type="button" variant="ghost"
           aria-label={label} aria-expanded={active?.id === sectionId} aria-controls={`${id}-${sectionId}-fields`}
@@ -82,7 +88,7 @@ export function HeaderFilterPanel({ count, onClear, description, title = "Filtro
             if (active?.id === sectionId) goBack();
             else setSelected(sectionId);
           }}
-          className="w-full justify-start gap-2.5 px-2.5 font-normal aria-expanded:bg-accent aria-expanded:font-medium max-lg:min-h-11">
+          className="w-full justify-start gap-2.5 px-2.5 font-normal hover:bg-accent hover:no-underline aria-expanded:bg-accent aria-expanded:font-medium max-lg:min-h-11">
           <Icon aria-hidden className="text-muted-foreground" />
           <span className="grow text-left">{label}</span>
           {count > 0 && <span id={`${id}-${sectionId}-count`} className="text-xs tabular-nums text-muted-foreground">
@@ -95,12 +101,13 @@ export function HeaderFilterPanel({ count, onClear, description, title = "Filtro
     </nav>
   );
   const fields = (
-    <div hidden={!showFields} className={cn("min-h-0 overflow-y-auto p-3", isDesktop && "w-64", isDesktop && !single && "border-r")}>
+    <div hidden={!showFields} className={cn("min-h-0 overflow-y-auto", stacked ? "py-1" : "p-3", isDesktop && (expanded ? "w-56" : "w-64"), isDesktop && !single && "border-r")}>
       {sections.map(section => (
-        <section key={section.id} id={`${id}-${section.id}-fields`} hidden={!single && active?.id !== section.id}>
+        <section key={section.id} id={`${id}-${section.id}-fields`} hidden={!single && !stacked && active?.id !== section.id}
+          className={cn(stacked && "mb-4 last:mb-0")}>
           {!single && (
             <div className="mb-2 flex items-center gap-2">
-              {!isDesktop && <Button type="button" variant="ghost" size="icon" aria-label="Voltar aos filtros" onClick={goBack}>
+              {!isDesktop && !stacked && <Button type="button" variant="ghost" size="icon" aria-label="Voltar aos filtros" onClick={goBack}>
                 <ArrowLeft aria-hidden />
               </Button>}
               <h3 ref={active?.id === section.id ? sectionTitleRef : undefined} tabIndex={-1} className="text-sm font-medium focus:outline-none">
@@ -129,7 +136,8 @@ export function HeaderFilterPanel({ count, onClear, description, title = "Filtro
   return (
     <Sheet onOpenChange={onOpenChange}>
       <SheetTrigger asChild>{trigger}</SheetTrigger>
-      <SheetContent side="bottom" showClose={false} onEscapeKeyDown={onEscapeKeyDown}
+      <SheetContent side="bottom" showClose={stacked} onEscapeKeyDown={onEscapeKeyDown}
+        onOpenAutoFocus={event => { if (stacked) { event.preventDefault(); titleRef.current?.focus(); } }}
         className="flex max-h-dialog flex-col gap-2 rounded-t-lg pb-4 motion-reduce:animate-none">
         <SheetTitle ref={titleRef} tabIndex={-1} className="text-base">{title}</SheetTitle>
         <SheetDescription className="sr-only">{description}</SheetDescription>
@@ -137,7 +145,7 @@ export function HeaderFilterPanel({ count, onClear, description, title = "Filtro
         {fields}
         <SheetFooter className="shrink-0 flex-row justify-end gap-2 border-t pt-3 sm:space-x-0">
           {clear}
-          <SheetClose asChild><Button type="button" variant="outline">Fechar</Button></SheetClose>
+          <SheetClose asChild><Button type="button" variant={stacked ? "default" : "outline"}>{stacked ? "Concluir" : "Fechar"}</Button></SheetClose>
         </SheetFooter>
       </SheetContent>
     </Sheet>

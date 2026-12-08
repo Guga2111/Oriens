@@ -22,7 +22,8 @@ docker run --rm --platform linux/amd64 --ipc=host \
 ```
 
 A suíte visual inclui os [fluxos de entrada e edição](../../apps/client/e2e/visual/surfaces.spec.ts)
-e o [quadro de projetos](../../apps/client/e2e/visual/project-board.spec.ts). Ela roda em desktop
+o [quadro de projetos](../../apps/client/e2e/visual/project-board.spec.ts) e a
+[Minha lista do Lazer](../../apps/client/e2e/visual/entertainment-library.spec.ts), com os itens do protótipo. Ela roda em desktop
 1440×900 e mobile 390×844, com tema claro e escuro, DPR 1, locale pt-BR,
 relógio fixo e movimento reduzido. As rotas de API usam respostas sintéticas
 no browser. As demais origens são bloqueadas, com a fonte Inter servida por

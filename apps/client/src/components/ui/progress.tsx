@@ -5,12 +5,15 @@ import { cn } from "@/lib/utils";
 
 const Progress = React.forwardRef<
   React.ElementRef<typeof ProgressPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof ProgressPrimitive.Root>
->(({ className, value, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof ProgressPrimitive.Root> & {
+    /** A thin bar along the bottom of a cover: translucent black track, square ends. */
+    overImage?: boolean;
+  }
+>(({ className, value, overImage = false, ...props }, ref) => (
   <ProgressPrimitive.Root
     ref={ref}
     value={value}
-    className={cn("relative h-4 w-full overflow-hidden rounded-full bg-secondary", className)}
+    className={cn("relative h-4 w-full overflow-hidden rounded-full bg-secondary", overImage && "h-1 rounded-none bg-black/45", className)}
     {...props}
   >
     <ProgressPrimitive.Indicator

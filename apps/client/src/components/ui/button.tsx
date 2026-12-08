@@ -14,7 +14,13 @@ const buttonVariants = cva(
         outline: "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
         "sidebar-action": "border border-sidebar-border bg-sidebar text-sidebar-foreground shadow-sm transition-none active:scale-100 hover:bg-sidebar-hover hover:text-sidebar-accent-foreground",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
+        // No hover fill: a label takes the text colour and a 1px underline 4px below it, and an open menu or popover
+        // (aria-haspopup with aria-expanded) looks the same; a disclosure does not. Icon-only ghost buttons (size
+        // "icon") go from muted to the text colour instead.
+        ghost: "hover:text-foreground hover:underline hover:decoration-1 hover:underline-offset-4 [&[aria-haspopup][aria-expanded=true]]:text-foreground [&[aria-haspopup][aria-expanded=true]]:underline [&[aria-haspopup][aria-expanded=true]]:decoration-1 [&[aria-haspopup][aria-expanded=true]]:underline-offset-4",
+        // Icon button over a cover or banner: translucent black with an 8px blur, white icon; pressed takes the
+        // primary colour with a filled icon.
+        overlay: "size-8 rounded-md bg-black/50 text-white backdrop-blur-[8px] hover:bg-black/70 aria-pressed:text-primary [&[aria-pressed=true]_svg]:fill-current",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
@@ -24,6 +30,9 @@ const buttonVariants = cva(
         icon: "size-8",
       },
     },
+    compoundVariants: [
+      { variant: "ghost", size: "icon", className: "text-muted-foreground hover:no-underline [&[aria-haspopup][aria-expanded=true]]:no-underline" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

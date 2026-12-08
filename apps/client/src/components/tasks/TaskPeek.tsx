@@ -57,7 +57,7 @@ function StatusProperty({ task, onSave, disabled }: { task: WorkTask; onSave: Sa
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild disabled={disabled}>
-        <Button type="button" variant="ghost" aria-label={`Estado: ${label}`} className="h-7 p-0 font-normal hover:bg-accent data-[state=open]:bg-accent">{face}</Button>
+        <Button type="button" variant="ghost" aria-label={`Estado: ${label}`} className="h-7 p-0 font-normal hover:bg-accent hover:no-underline data-[state=open]:bg-accent data-[state=open]:no-underline">{face}</Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-48 p-0">
         <Command aria-label="Estado">
