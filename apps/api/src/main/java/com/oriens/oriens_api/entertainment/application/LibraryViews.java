@@ -132,7 +132,7 @@ public class LibraryViews {
         return LocalDate.now(clock.withZone(ProductClockConfiguration.ZONE));
     }
 
-    private static Item summary(MediaItem m) {
+    static Item summary(MediaItem m) {
         return new Item(m.getId(), m.getType(), m.getTitle(), m.getOriginalTitle(), m.getReleaseYear(), m.getReleaseDate(),
             m.images(), m.getRuntimeMinutes(), m.getPageCount(), m.getPlatforms());
     }

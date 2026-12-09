@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import type { LucideIcon } from 'lucide-react';
 
-/** A Lazer page still being built (Resumo and Lançamentos); Minha lista, Buscar and the item page already work. */
+/** A Lazer page still being built (Lançamentos); the other pages already work. */
 export default function EntertainmentComingSoonPage({ title, icon: Icon }: { title: string; icon: LucideIcon }) {
   return (
     <EntertainmentPage title={title}>

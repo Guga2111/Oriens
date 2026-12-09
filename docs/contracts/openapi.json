@@ -802,6 +802,34 @@
         "tags" : [ "entertainment-catalog-controller" ]
       }
     },
+    "/entertainment/summary" : {
+      "get" : {
+        "operationId" : "EntertainmentSummaryController_summary",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "period",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "MONTH",
+            "enum" : [ "MONTH", "YEAR", "ALL" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntertainmentSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-summary-controller" ]
+      }
+    },
     "/financial/user/{userId}/entries" : {
       "get" : {
         "operationId" : "FinancialEntryController_getAllEntries",
@@ -6921,6 +6949,21 @@
           }
         }
       },
+      "EntertainmentActivity" : {
+        "type" : "object",
+        "properties" : {
+          "entryId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "item" : {
+            "$ref" : "#/components/schemas/EntertainmentLibraryItem"
+          },
+          "record" : {
+            "$ref" : "#/components/schemas/EntertainmentConsumptionRecord"
+          }
+        }
+      },
       "EntertainmentAddLibraryEntry" : {
         "type" : "object",
         "properties" : {
@@ -7034,6 +7077,24 @@
           }
         }
       },
+      "EntertainmentContinueItem" : {
+        "type" : "object",
+        "properties" : {
+          "entry" : {
+            "$ref" : "#/components/schemas/EntertainmentLibraryEntry"
+          },
+          "lastSession" : {
+            "$ref" : "#/components/schemas/EntertainmentLastSession"
+          },
+          "upcomingEpisode" : {
+            "$ref" : "#/components/schemas/EpisodeRef"
+          },
+          "upcomingOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
       "EntertainmentEpisodeGuide" : {
         "type" : "object",
         "properties" : {
@@ -7119,6 +7180,22 @@
           "number" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "EntertainmentLastSession" : {
+        "type" : "object",
+        "properties" : {
+          "minutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "platform" : {
+            "type" : "string"
+          },
+          "playedOn" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },
@@ -7430,6 +7507,207 @@
             "items" : {
               "$ref" : "#/components/schemas/EntertainmentSearchGroup"
             }
+          }
+        }
+      },
+      "EntertainmentSummary" : {
+        "type" : "object",
+        "properties" : {
+          "activity" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentActivity"
+            }
+          },
+          "backlog" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "completedByType" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentSummaryTypeCount"
+            }
+          },
+          "continueItems" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentContinueItem"
+            }
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "inProgress" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "indicators" : {
+            "$ref" : "#/components/schemas/EntertainmentSummaryIndicators"
+          },
+          "period" : {
+            "type" : "string",
+            "enum" : [ "MONTH", "YEAR", "ALL" ]
+          },
+          "previous" : {
+            "$ref" : "#/components/schemas/EntertainmentSummaryComparison"
+          },
+          "ratings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentSummaryRatingCount"
+            }
+          },
+          "timeline" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentSummaryPoint"
+            }
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "upcoming" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentUpcoming"
+            }
+          }
+        }
+      },
+      "EntertainmentSummaryComparison" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "indicators" : {
+            "$ref" : "#/components/schemas/EntertainmentSummaryIndicators"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "EntertainmentSummaryIndicators" : {
+        "type" : "object",
+        "properties" : {
+          "averageRating" : {
+            "type" : "number"
+          },
+          "completed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "completionRate" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dropped" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "episodes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pagesRead" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "playedMinutes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "rated" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "watchedMinutes" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "EntertainmentSummaryPoint" : {
+        "type" : "object",
+        "properties" : {
+          "completed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "episodes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pagesRead" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "playedMinutes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "start" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "watchedMinutes" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "EntertainmentSummaryRatingCount" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rating" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "MOVIE", "SERIES", "ANIME", "GAME", "BOOK" ]
+          }
+        }
+      },
+      "EntertainmentSummaryTypeCount" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "MOVIE", "SERIES", "ANIME", "GAME", "BOOK" ]
+          }
+        }
+      },
+      "EntertainmentUpcoming" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "entryId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "episode" : {
+            "$ref" : "#/components/schemas/EpisodeRef"
+          },
+          "item" : {
+            "$ref" : "#/components/schemas/EntertainmentLibraryItem"
           }
         }
       },

@@ -46,3 +46,39 @@ export type SearchItem = {
 /** FAILED: the source errored or timed out; UNAVAILABLE: the type has no configured source. */
 export type SearchGroup = { type: MediaType; status: 'OK' | 'FAILED' | 'UNAVAILABLE'; message: string | null; items: SearchItem[] };
 export type SearchResult = { groups: SearchGroup[] };
+
+/* ---------- Resumo ---------- */
+export type SummaryPeriod = 'MONTH' | 'YEAR' | 'ALL';
+/** Rating and completion rate are null without closed cycles. */
+export type SummaryIndicators = Omit<Schema<'EntertainmentSummaryIndicators'>, 'averageRating' | 'completionRate'> & {
+  averageRating: number | null;
+  completionRate: number | null;
+};
+/** A day of the month, a month of the year or a year of the history, from `start`. */
+export type SummaryPoint = Schema<'EntertainmentSummaryPoint'>;
+export type ContinueItem = {
+  entry: LibraryEntry;
+  /** The next dated episode of an entry awaiting a release. */
+  upcomingEpisode: EpisodeRef | null;
+  upcomingOn: string | null;
+  lastSession: { minutes: number; platform: string | null; playedOn: string } | null;
+};
+/** A premiere (no episode) or the next episode of a series in progress. */
+export type SummaryUpcoming = { entryId: number; item: LibraryItem; date: string; episode: EpisodeRef | null };
+export type SummaryActivity = { entryId: number; item: LibraryItem; record: ConsumptionRecord };
+export type LibrarySummary = {
+  period: SummaryPeriod;
+  from: string;
+  to: string;
+  inProgress: number;
+  backlog: number;
+  indicators: SummaryIndicators;
+  /** The same days of the previous month or year; null for the whole history. */
+  previous: { from: string; to: string; indicators: SummaryIndicators } | null;
+  timeline: SummaryPoint[];
+  completedByType: { type: MediaType; count: number }[];
+  ratings: { rating: number; type: MediaType; count: number }[];
+  continueItems: ContinueItem[];
+  upcoming: SummaryUpcoming[];
+  activity: SummaryActivity[];
+};

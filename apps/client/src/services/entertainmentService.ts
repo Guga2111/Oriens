@@ -1,7 +1,7 @@
 import api from './api';
 import type {
   CompletionType, ConsumptionStatus, CyclePatch, EpisodeGuide, EpisodeRef, LibraryEntry, LibraryEntryDetail, LibraryPage,
-  MediaDetail, MediaType, SearchItem, SearchResult,
+  LibrarySummary, MediaDetail, MediaType, SearchItem, SearchResult, SummaryPeriod,
 } from '@/types/entertainment';
 
 const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
@@ -30,6 +30,10 @@ export const entertainmentService = {
     query.set('size', String(size));
     return (await api.get<LibraryPage>('/entertainment/library', { params: query, signal })).data;
   },
+
+  /** Resumo: the month or year so far, or the whole history, on the product's today. */
+  summary: async (period: SummaryPeriod, signal?: AbortSignal): Promise<LibrarySummary> =>
+    (await api.get<LibrarySummary>('/entertainment/summary', { params: { period }, signal })).data,
 
   entry: async (entryId: number, signal?: AbortSignal): Promise<LibraryEntryDetail> =>
     (await api.get<LibraryEntryDetail>(entryPath(entryId), { signal })).data,

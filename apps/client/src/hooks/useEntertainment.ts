@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useMutationState, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useMutationState, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { toast, undoToast } from '@/components/ui/sonner';
 import { useAuth } from '@/context/AuthContext';
@@ -9,6 +9,7 @@ import { isWorkVersionConflict, workError } from '@/lib/work-form';
 import { entertainmentService, type EntryPatch } from '@/services/entertainmentService';
 import type {
   ConsumptionStatus, CyclePatch, EpisodeRef, LibraryEntry, LibraryEntryDetail, LibraryPage, MediaType, SearchItem, SearchResult,
+  SummaryPeriod,
 } from '@/types/entertainment';
 
 const LIBRARY = 'entertainment/library';
@@ -50,6 +51,17 @@ export function usePinnedEntries() {
     enabled: userId !== null,
     queryFn: ({ signal }) => entertainmentService.library(new URLSearchParams({ pinned: 'true' }), 0, PINNED_MAX, signal),
     select: page => page.content,
+  });
+}
+
+/** Resumo of the chosen period; any change made from a quick action refreshes it. */
+export function useLibrarySummary(period: SummaryPeriod) {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: libraryKey(userId, 'summary', period),
+    enabled: userId !== null,
+    queryFn: ({ signal }) => entertainmentService.summary(period, signal),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -122,6 +134,7 @@ async function runAction(client: QueryClient, user: number | null, action: Entry
   try {
     const after = await action.perform(action.entry);
     if (action.pins) void client.invalidateQueries({ queryKey: libraryKey(user, 'pinned') });
+    void client.invalidateQueries({ queryKey: libraryKey(user, 'summary') });
     if (!action.removes) {
       replaceEntry(client, user, after);
       // The item page lists the cycle's records (episodes, sessions): the action ends once they are fresh.

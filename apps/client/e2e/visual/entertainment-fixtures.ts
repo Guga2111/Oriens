@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { LibraryEntry } from "../../src/types/entertainment";
+import type { LibraryEntry, LibraryItem, LibrarySummary, SummaryIndicators, SummaryPeriod } from "../../src/types/entertainment";
 
 /**
  * Minha lista of the prototype (docs/plans/prototypes/lazer.html, 8 Dec 2026): the same 21 items, order, states and
@@ -30,6 +30,7 @@ const covers: Record<string, [number, number]> = {
   "one-piece": [28, 200],
   "frieren-filme": [200, 240],
   "frieren-livro": [195, 215],
+  "duna-messias": [20, 5],
 };
 
 // The API sends every field; what the prototype does not show is null.
@@ -97,5 +98,139 @@ export async function routeEntertainment(page: Page, { entries = visualLibrary, 
     return route.fulfill({
       json: { content: content.slice(0, size), number: 0, size, totalElements: content.length, totalPages: 1, last: content.length <= size },
     });
+  });
+}
+
+/* ---------- Resumo ---------- */
+
+/** The prototype's today: the Resumo screenshots use its clock so countdowns and "ontem" match. */
+export const SUMMARY_NOW = new Date("2026-12-07T15:00:00Z");
+
+const entryById = (id: number) => visualLibrary.find((entry) => entry.id === id)!;
+const coverItem = (id: number, type: LibraryItem["type"], title: string, releaseYear: number, cover: string): LibraryItem => ({
+  ...ITEM, id, type, title, releaseYear, platforms: [], images: { cover: `${COVER_ORIGIN}/covers/${cover}.svg` },
+});
+const dunaMessias = coverItem(122, "MOVIE", "Duna: Messias", 2026, "duna-messias");
+const frierenFilme = coverItem(123, "MOVIE", "Frieren: o filme", 2027, "frieren-filme");
+
+const indicators = (values: Omit<SummaryIndicators, "rated" | "dropped"> & { closed: number }): SummaryIndicators => {
+  const { closed, ...rest } = values;
+  return { ...rest, dropped: closed - values.completed, rated: values.completed };
+};
+
+const series = (starts: string[], values: Record<"completed" | "watchedMinutes" | "playedMinutes" | "pagesRead" | "episodes", number[]>) =>
+  starts.map((start, i) => ({
+    start, completed: values.completed[i], watchedMinutes: values.watchedMinutes[i], playedMinutes: values.playedMinutes[i],
+    pagesRead: values.pagesRead[i], episodes: values.episodes[i],
+  }));
+
+// Notas de 1 a 10 por tipo, as concluídas de 2026 do protótipo: somam 31 e dão média 8,1.
+const YEAR_RATINGS: Record<LibraryItem["type"], number[]> = {
+  MOVIE: [0, 0, 0, 0, 0, 1, 2, 3, 2, 1], SERIES: [0, 0, 0, 1, 0, 0, 1, 0, 1, 1], ANIME: [0, 0, 0, 0, 0, 0, 1, 3, 2, 2],
+  GAME: [0, 0, 0, 0, 0, 0, 1, 1, 2, 1], BOOK: [0, 0, 0, 0, 0, 1, 1, 2, 1, 0],
+};
+
+/** What every period shares: the stock, Continue de onde parou, the releases ahead and the recent records. */
+const shared = {
+  inProgress: 5,
+  backlog: 11,
+  continueItems: [
+    { entry: entryById(2), upcomingEpisode: null, upcomingOn: null, lastSession: null },
+    { entry: entryById(3), upcomingEpisode: null, upcomingOn: null, lastSession: null },
+    { entry: entryById(4), upcomingEpisode: null, upcomingOn: null, lastSession: { minutes: 90, platform: "PC", playedOn: "2026-12-06" } },
+    { entry: entryById(5), upcomingEpisode: { season: 1, episode: 9 }, upcomingOn: "2026-12-12", lastSession: null },
+    { entry: entryById(6), upcomingEpisode: null, upcomingOn: null, lastSession: null },
+  ],
+  upcoming: [
+    { entryId: 5, item: entryById(5).item, date: "2026-12-12", episode: { season: 1, episode: 9 } },
+    { entryId: 22, item: dunaMessias, date: "2026-12-18", episode: null },
+    { entryId: 8, item: entryById(8).item, date: "2027-02-10", episode: null },
+    { entryId: 23, item: frierenFilme, date: "2027-03-05", episode: null },
+  ],
+  activity: ([
+    [2, { id: 1, type: "EPISODE", occurredOn: "2026-12-06", createdAt: "2026-12-07T01:41:00Z", season: 1, episode: 5 }],
+    [2, { id: 13, type: "EPISODE", occurredOn: "2026-12-06", createdAt: "2026-12-07T00:55:00Z", season: 1, episode: 4 }],
+    [4, { id: 2, type: "GAME_SESSION", occurredOn: "2026-12-06", createdAt: "2026-12-06T23:10:00Z", minutes: 90, platform: "PC" }],
+    [5, { id: 3, type: "EPISODE", occurredOn: "2026-12-05", createdAt: "2026-12-06T02:02:00Z", season: 1, episode: 8 }],
+    [6, { id: 4, type: "READING_SESSION", occurredOn: "2026-12-05", createdAt: "2026-12-06T00:15:00Z", startPage: 80, endPage: 112 }],
+  ] as const).map(([entryId, record]) => ({
+    entryId,
+    item: entryById(entryId).item,
+    record: {
+      endPage: null, episode: null, fromStatus: null, minutes: null, platform: null, rating: null, season: null, startPage: null,
+      toStatus: null, ...record,
+    } as unknown as LibrarySummary["activity"][number]["record"],
+  })),
+};
+
+const december = Array.from({ length: 7 }, (_, i) => `2026-12-0${i + 1}`);
+const months = Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, "0")}-01`);
+
+/** The prototype's Resumo by period: December 1–7, 2026 by month, and the whole history by year. */
+export const visualSummary: Record<SummaryPeriod, LibrarySummary> = {
+  MONTH: {
+    ...shared,
+    period: "MONTH", from: "2026-12-01", to: "2026-12-07",
+    indicators: indicators({ completed: 2, closed: 3, watchedMinutes: 454, playedMinutes: 135, pagesRead: 88, episodes: 14, averageRating: 9, completionRate: 67 }),
+    previous: {
+      from: "2026-11-01", to: "2026-11-07",
+      indicators: indicators({ completed: 1, closed: 2, watchedMinutes: 382, playedMinutes: 240, pagesRead: 64, episodes: 11, averageRating: 8.5, completionRate: 50 }),
+    },
+    timeline: series(december, {
+      completed: [0, 1, 0, 0, 1, 0, 0], watchedMinutes: [62, 0, 95, 48, 110, 41, 98], playedMinutes: [0, 0, 45, 0, 0, 90, 0],
+      pagesRead: [0, 12, 0, 24, 32, 0, 20], episodes: [2, 1, 3, 2, 3, 1, 2],
+    }),
+    completedByType: [{ type: "MOVIE", count: 1 }, { type: "SERIES", count: 1 }],
+    ratings: [{ rating: 9, type: "MOVIE", count: 1 }, { rating: 9, type: "SERIES", count: 1 }],
+  },
+  YEAR: {
+    ...shared,
+    period: "YEAR", from: "2026-01-01", to: "2026-12-07",
+    indicators: indicators({ completed: 31, closed: 38, watchedMinutes: 8770, playedMinutes: 5080, pagesRead: 2416, episodes: 212, averageRating: 8.1, completionRate: 82 }),
+    previous: {
+      from: "2025-01-01", to: "2025-12-07",
+      indicators: indicators({ completed: 18, closed: 24, watchedMinutes: 6100, playedMinutes: 4100, pagesRead: 1800, episodes: 170, averageRating: 7.8, completionRate: 75 }),
+    },
+    timeline: series(months, {
+      completed: [2, 3, 4, 1, 3, 2, 4, 2, 3, 4, 1, 2],
+      watchedMinutes: [720, 560, 640, 800, 880, 720, 960, 800, 640, 720, 876, 454],
+      playedMinutes: [542, 406, 339, 271, 474, 610, 677, 406, 339, 474, 407, 135],
+      pagesRead: [218, 194, 242, 170, 218, 267, 194, 242, 218, 170, 195, 88],
+      episodes: [15, 13, 17, 19, 23, 17, 21, 19, 15, 17, 22, 14],
+    }),
+    completedByType: [{ type: "MOVIE", count: 9 }, { type: "SERIES", count: 4 }, { type: "ANIME", count: 8 }, { type: "GAME", count: 5 }, { type: "BOOK", count: 5 }],
+    ratings: Object.entries(YEAR_RATINGS).flatMap(([type, counts]) =>
+      counts.flatMap((count, i) => (count ? [{ rating: i + 1, type: type as LibraryItem["type"], count }] : []))),
+  },
+  ALL: {
+    ...shared,
+    period: "ALL", from: "2023-01-01", to: "2026-12-07",
+    indicators: indicators({ completed: 74, closed: 94, watchedMinutes: 24120, playedMinutes: 18680, pagesRead: 6820, episodes: 688, averageRating: 7.9, completionRate: 79 }),
+    previous: null,
+    timeline: series(["2023-01-01", "2024-01-01", "2025-01-01", "2026-01-01"], {
+      completed: [9, 16, 18, 31], watchedMinutes: [4100, 5150, 6100, 8770], playedMinutes: [5200, 4300, 4100, 5080],
+      pagesRead: [1100, 1504, 1800, 2416], episodes: [140, 166, 170, 212],
+    }),
+    completedByType: [{ type: "MOVIE", count: 23 }, { type: "SERIES", count: 11 }, { type: "ANIME", count: 18 }, { type: "GAME", count: 11 }, { type: "BOOK", count: 11 }],
+    ratings: Object.entries(YEAR_RATINGS).flatMap(([type, counts]) =>
+      counts.flatMap((count, i) => (count ? [{ rating: i + 1, type: type as LibraryItem["type"], count: count * 2 }] : []))),
+  },
+};
+
+/** An account with nothing in the library yet. */
+export const blankSummary: LibrarySummary = {
+  ...visualSummary.MONTH,
+  inProgress: 0, backlog: 0, continueItems: [], upcoming: [], activity: [], completedByType: [], ratings: [], previous: null,
+  indicators: { completed: 0, dropped: 0, rated: 0, watchedMinutes: 0, playedMinutes: 0, pagesRead: 0, episodes: 0, averageRating: null, completionRate: null },
+  timeline: visualSummary.MONTH.timeline.map((point) => ({ ...point, completed: 0, watchedMinutes: 0, playedMinutes: 0, pagesRead: 0, episodes: 0 })),
+};
+
+/** Answers the Resumo by `period`; `summary` replaces every period, `fail` answers 503 and `hold` never answers. */
+export async function routeSummary(page: Page, { summary, fail = false, hold = false }: { summary?: LibrarySummary; fail?: boolean; hold?: boolean } = {}) {
+  await page.route("**/visual-api/entertainment/summary?*", (route) => {
+    if (hold) return;
+    if (fail) return route.fulfill({ status: 503, json: { code: "SERVICE_UNAVAILABLE" } });
+    const period = (new URL(route.request().url()).searchParams.get("period") ?? "MONTH") as SummaryPeriod;
+    return route.fulfill({ json: summary ?? visualSummary[period] });
   });
 }

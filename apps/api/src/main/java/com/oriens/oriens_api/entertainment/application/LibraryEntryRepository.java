@@ -1,12 +1,15 @@
 package com.oriens.oriens_api.entertainment.application;
 
+import com.oriens.oriens_api.entertainment.domain.ConsumptionStatus;
 import com.oriens.oriens_api.entertainment.domain.LibraryEntry;
+import com.oriens.oriens_api.entertainment.domain.MediaItem;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -32,4 +35,26 @@ public interface LibraryEntryRepository extends JpaRepository<LibraryEntry, Long
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from LibraryEntry e where e.id = :id and e.userId = :ownerId")
     Optional<LibraryEntry> lockOwned(@Param("id") Long id, @Param("ownerId") Long ownerId);
+
+    record StatusCount(ConsumptionStatus status, long entries) {}
+
+    @Query("""
+        select new com.oriens.oriens_api.entertainment.application.LibraryEntryRepository$StatusCount(e.status, count(e))
+        from LibraryEntry e where e.userId = :ownerId group by e.status
+        """)
+    List<StatusCount> countByStatus(@Param("ownerId") Long ownerId);
+
+    record Tracked(Long entryId, ConsumptionStatus status, MediaItem item) {}
+
+    /** The owner's planned and in-progress entries that may have a release ahead: a later date, or a series. */
+    @Query("""
+        select new com.oriens.oriens_api.entertainment.application.LibraryEntryRepository$Tracked(e.id, e.status, m)
+        from LibraryEntry e, MediaItem m
+        where e.userId = :ownerId and m.id = e.mediaItemId
+          and e.status in (com.oriens.oriens_api.entertainment.domain.ConsumptionStatus.PLANNED,
+                           com.oriens.oriens_api.entertainment.domain.ConsumptionStatus.IN_PROGRESS)
+          and (m.releaseDate > :today or m.type in (com.oriens.oriens_api.entertainment.domain.MediaType.SERIES,
+                                                    com.oriens.oriens_api.entertainment.domain.MediaType.ANIME))
+        """)
+    List<Tracked> withReleaseAhead(@Param("ownerId") Long ownerId, @Param("today") LocalDate today);
 }
