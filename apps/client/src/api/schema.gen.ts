@@ -273,6 +273,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/entertainment/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EntertainmentSummaryController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/financial/user/{userId}/entries": {
         parameters: {
             query?: never;
@@ -2131,6 +2147,12 @@ export interface components {
             id?: string;
             url?: string;
         };
+        EntertainmentActivity: {
+            /** Format: int64 */
+            entryId?: number;
+            item?: components["schemas"]["EntertainmentLibraryItem"];
+            record?: components["schemas"]["EntertainmentConsumptionRecord"];
+        };
         EntertainmentAddLibraryEntry: {
             /** Format: int64 */
             mediaItemId: number;
@@ -2184,6 +2206,13 @@ export interface components {
             /** @enum {string} */
             type?: "EPISODE" | "GAME_SESSION" | "READING_SESSION" | "WATCH" | "STATUS" | "RATING";
         };
+        EntertainmentContinueItem: {
+            entry?: components["schemas"]["EntertainmentLibraryEntry"];
+            lastSession?: components["schemas"]["EntertainmentLastSession"];
+            upcomingEpisode?: components["schemas"]["EpisodeRef"];
+            /** Format: date */
+            upcomingOn?: string;
+        };
         EntertainmentEpisodeGuide: {
             seasons?: components["schemas"]["EntertainmentGuideSeason"][];
         };
@@ -2214,6 +2243,13 @@ export interface components {
             episodes?: components["schemas"]["EntertainmentGuideEpisode"][];
             /** Format: int32 */
             number?: number;
+        };
+        EntertainmentLastSession: {
+            /** Format: int32 */
+            minutes?: number;
+            platform?: string;
+            /** Format: date */
+            playedOn?: string;
         };
         EntertainmentLibraryEntry: {
             awaitingRelease?: boolean;
@@ -2336,6 +2372,88 @@ export interface components {
         };
         EntertainmentSearchResult: {
             groups?: components["schemas"]["EntertainmentSearchGroup"][];
+        };
+        EntertainmentSummary: {
+            activity?: components["schemas"]["EntertainmentActivity"][];
+            /** Format: int32 */
+            backlog?: number;
+            completedByType?: components["schemas"]["EntertainmentSummaryTypeCount"][];
+            continueItems?: components["schemas"]["EntertainmentContinueItem"][];
+            /** Format: date */
+            from?: string;
+            /** Format: int32 */
+            inProgress?: number;
+            indicators?: components["schemas"]["EntertainmentSummaryIndicators"];
+            /** @enum {string} */
+            period?: "MONTH" | "YEAR" | "ALL";
+            previous?: components["schemas"]["EntertainmentSummaryComparison"];
+            ratings?: components["schemas"]["EntertainmentSummaryRatingCount"][];
+            timeline?: components["schemas"]["EntertainmentSummaryPoint"][];
+            /** Format: date */
+            to?: string;
+            upcoming?: components["schemas"]["EntertainmentUpcoming"][];
+        };
+        EntertainmentSummaryComparison: {
+            /** Format: date */
+            from?: string;
+            indicators?: components["schemas"]["EntertainmentSummaryIndicators"];
+            /** Format: date */
+            to?: string;
+        };
+        EntertainmentSummaryIndicators: {
+            averageRating?: number;
+            /** Format: int32 */
+            completed?: number;
+            /** Format: int32 */
+            completionRate?: number;
+            /** Format: int32 */
+            dropped?: number;
+            /** Format: int32 */
+            episodes?: number;
+            /** Format: int64 */
+            pagesRead?: number;
+            /** Format: int64 */
+            playedMinutes?: number;
+            /** Format: int32 */
+            rated?: number;
+            /** Format: int64 */
+            watchedMinutes?: number;
+        };
+        EntertainmentSummaryPoint: {
+            /** Format: int32 */
+            completed?: number;
+            /** Format: int32 */
+            episodes?: number;
+            /** Format: int64 */
+            pagesRead?: number;
+            /** Format: int64 */
+            playedMinutes?: number;
+            /** Format: date */
+            start?: string;
+            /** Format: int64 */
+            watchedMinutes?: number;
+        };
+        EntertainmentSummaryRatingCount: {
+            /** Format: int32 */
+            count?: number;
+            /** Format: int32 */
+            rating?: number;
+            /** @enum {string} */
+            type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
+        };
+        EntertainmentSummaryTypeCount: {
+            /** Format: int32 */
+            count?: number;
+            /** @enum {string} */
+            type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
+        };
+        EntertainmentUpcoming: {
+            /** Format: date */
+            date?: string;
+            /** Format: int64 */
+            entryId?: number;
+            episode?: components["schemas"]["EpisodeRef"];
+            item?: components["schemas"]["EntertainmentLibraryItem"];
         };
         EntertainmentWatchInput: {
             /** Format: date */
@@ -4286,6 +4404,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["EntertainmentSearchResult"];
+                };
+            };
+        };
+    };
+    EntertainmentSummaryController_summary: {
+        parameters: {
+            query?: {
+                period?: "MONTH" | "YEAR" | "ALL";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentSummary"];
                 };
             };
         };

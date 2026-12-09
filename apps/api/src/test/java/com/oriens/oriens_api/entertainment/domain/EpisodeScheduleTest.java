@@ -30,6 +30,16 @@ class EpisodeScheduleTest {
     }
 
     @Test
+    void theUpcomingEpisodeIsTheNinthOnTheTwentySeventhAndNeverASpecial() {
+        EpisodeSchedule airing = EpisodeSchedule.of(List.of(new SeasonInfo(0, 3, 2, LocalDate.of(2026, 3, 21)),
+            new SeasonInfo(1, 12, 8, LocalDate.of(2026, 3, 27)), new SeasonInfo(2, 10, 0, LocalDate.of(2026, 9, 1))), false, TODAY);
+
+        assertThat(airing.upcoming()).contains(new EpisodeSchedule.Upcoming(new EpisodeRef(1, 9), LocalDate.of(2026, 3, 27)));
+        assertThat(EpisodeSchedule.of(List.of(new SeasonInfo(1, 12, 8, TODAY)), false, TODAY).upcoming())
+            .as("an episode airing today is released").isEmpty();
+    }
+
+    @Test
     void airingSeriesCaughtUpIsAwaitingRelease() {
         EpisodeSchedule airing = EpisodeSchedule.of(List.of(new SeasonInfo(1, 12, 8, LocalDate.of(2026, 3, 27))), false, TODAY);
 

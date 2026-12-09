@@ -63,6 +63,16 @@ public final class EpisodeSchedule {
             .filter(e -> !watched.contains(e)).findFirst();
     }
 
+    /** An episode the source has dated after today. */
+    public record Upcoming(EpisodeRef episode, LocalDate airDate) {}
+
+    /** The next dated episode outside the specials: the first one after each season's released episodes. */
+    public Optional<Upcoming> upcoming() {
+        return regular().filter(s -> s.nextEpisodeDate() != null && s.nextEpisodeDate().isAfter(today))
+            .map(s -> new Upcoming(new EpisodeRef(s.number(), released(s) + 1), s.nextEpisodeDate()))
+            .min(Comparator.comparing(Upcoming::airDate).thenComparing(Upcoming::episode));
+    }
+
     /** Every released episode outside the specials is watched and nothing else is coming: the work is over. */
     public boolean finishedBy(int watchedRegular) {
         int total = total();
