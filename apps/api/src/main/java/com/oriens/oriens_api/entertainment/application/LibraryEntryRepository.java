@@ -4,6 +4,7 @@ import com.oriens.oriens_api.entertainment.domain.ConsumptionStatus;
 import com.oriens.oriens_api.entertainment.domain.LibraryEntry;
 import com.oriens.oriens_api.entertainment.domain.MediaItem;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -17,6 +18,8 @@ import java.util.Optional;
 /** Every query carries the owner: an entry of another account is simply absent. */
 public interface LibraryEntryRepository extends JpaRepository<LibraryEntry, Long> {
     Optional<LibraryEntry> findByIdAndUserId(Long id, Long userId);
+
+    List<LibraryEntry> findByUserId(Long userId, Sort sort);
 
     boolean existsByIdAndUserId(Long id, Long userId);
 

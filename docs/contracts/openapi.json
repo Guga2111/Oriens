@@ -764,6 +764,201 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
+    "/entertainment/pick" : {
+      "get" : {
+        "operationId" : "EntertainmentPickController_pick",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "type",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "MOVIE", "SERIES", "ANIME", "GAME", "BOOK" ]
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PLANNED", "IN_PROGRESS", "COMPLETED", "DROPPED" ]
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "genre",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "maxMinutes",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "minRating",
+          "required" : false,
+          "schema" : {
+            "type" : "number"
+          }
+        }, {
+          "in" : "query",
+          "name" : "yearFrom",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "yearTo",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "platform",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "exclude",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntertainmentPick"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-pick-controller" ]
+      }
+    },
+    "/entertainment/pick/pool" : {
+      "get" : {
+        "operationId" : "EntertainmentPickController_pool",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "type",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "MOVIE", "SERIES", "ANIME", "GAME", "BOOK" ]
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PLANNED", "IN_PROGRESS", "COMPLETED", "DROPPED" ]
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "genre",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "maxMinutes",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "minRating",
+          "required" : false,
+          "schema" : {
+            "type" : "number"
+          }
+        }, {
+          "in" : "query",
+          "name" : "yearFrom",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "yearTo",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "platform",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntertainmentPickPool"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-pick-controller" ]
+      }
+    },
     "/entertainment/search" : {
       "get" : {
         "operationId" : "EntertainmentCatalogController_search",
@@ -7372,6 +7567,111 @@
           "status" : {
             "type" : "string",
             "enum" : [ "PLANNED", "IN_PROGRESS", "COMPLETED", "DROPPED" ]
+          }
+        }
+      },
+      "EntertainmentPick" : {
+        "type" : "object",
+        "properties" : {
+          "eligible" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "entry" : {
+            "$ref" : "#/components/schemas/EntertainmentLibraryEntry"
+          },
+          "episode" : {
+            "$ref" : "#/components/schemas/EpisodeRef"
+          },
+          "minutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reel" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentLibraryItem"
+            }
+          },
+          "repeated" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "EntertainmentPickPool" : {
+        "type" : "object",
+        "properties" : {
+          "eligible" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "genres" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentPickValueCount"
+            }
+          },
+          "platforms" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentPickValueCount"
+            }
+          },
+          "preview" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentLibraryItem"
+            }
+          },
+          "statuses" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentPickStatusCount"
+            }
+          },
+          "types" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentPickTypeCount"
+            }
+          }
+        }
+      },
+      "EntertainmentPickStatusCount" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PLANNED", "IN_PROGRESS", "COMPLETED", "DROPPED" ]
+          }
+        }
+      },
+      "EntertainmentPickTypeCount" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "MOVIE", "SERIES", "ANIME", "GAME", "BOOK" ]
+          }
+        }
+      },
+      "EntertainmentPickValueCount" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "value" : {
+            "type" : "string"
           }
         }
       },

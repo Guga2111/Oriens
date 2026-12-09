@@ -75,8 +75,18 @@ public class LibraryViews {
 
     public List<LibraryEntryView> views(Long owner, List<LibraryEntry> source) {
         if (source.isEmpty()) return List.of();
-        Map<Long, MediaItem> media = items.findAllById(source.stream().map(LibraryEntry::getMediaItemId).collect(toSet()))
+        return views(owner, source, media(source));
+    }
+
+    /** The items behind these entries, keyed by id, in one query. */
+    Map<Long, MediaItem> media(List<LibraryEntry> source) {
+        return items.findAllById(source.stream().map(LibraryEntry::getMediaItemId).collect(toSet()))
             .stream().collect(toMap(MediaItem::getId, Function.identity()));
+    }
+
+    /** As {@link #views(Long, List)}, with the entries' items already loaded. */
+    List<LibraryEntryView> views(Long owner, List<LibraryEntry> source, Map<Long, MediaItem> media) {
+        if (source.isEmpty()) return List.of();
         Map<Long, ConsumptionCycle> latest = cycles.latest(owner, source.stream().map(LibraryEntry::getId).toList())
             .stream().collect(toMap(ConsumptionCycle::getEntryId, Function.identity()));
         List<Long> episodic = source.stream().filter(e -> episodic(media.get(e.getMediaItemId())) && latest.containsKey(e.getId()))
