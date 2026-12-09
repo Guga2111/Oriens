@@ -19,7 +19,7 @@ import java.util.Optional;
 public interface LibraryEntryRepository extends JpaRepository<LibraryEntry, Long> {
     Optional<LibraryEntry> findByIdAndUserId(Long id, Long userId);
 
-    List<LibraryEntry> findByUserId(Long userId, Sort sort);
+    List<LibraryEntry> findByUserIdAndStatusIn(Long userId, Collection<ConsumptionStatus> statuses, Sort sort);
 
     boolean existsByIdAndUserId(Long id, Long userId);
 

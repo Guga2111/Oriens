@@ -129,6 +129,14 @@ class LibraryPickTest {
     }
 
     @Test
+    void thePoolReadsTheFinishedHistoryOnlyWhenAskedFor() {
+        PickFilter none = new PickFilter(null, null, null, null, null, null, null, null);
+        assertThat(LibraryPick.loadedStatuses(none)).containsExactly(ConsumptionStatus.PLANNED, ConsumptionStatus.IN_PROGRESS);
+        assertThat(LibraryPick.loadedStatuses(none.withStatuses(List.of(ConsumptionStatus.COMPLETED))))
+            .containsExactly(ConsumptionStatus.PLANNED, ConsumptionStatus.IN_PROGRESS, ConsumptionStatus.COMPLETED);
+    }
+
+    @Test
     void theFiltersAreValidatedAtTheBoundary() {
         assertThatThrownBy(() -> new PickFilter(null, null, null, 0, null, null, null, null)).isInstanceOf(WorkDomainException.class);
         assertThatThrownBy(() -> new PickFilter(null, null, null, null, new BigDecimal("10.5"), null, null, null))

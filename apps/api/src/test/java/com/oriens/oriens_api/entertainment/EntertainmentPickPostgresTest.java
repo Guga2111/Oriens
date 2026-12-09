@@ -97,6 +97,8 @@ class EntertainmentPickPostgresTest {
         assertThat(count(pool.path("types"), "type", "MOVIE")).as("the 140 min movie is too long").isZero();
         assertThat(count(pool.path("genres"), "value", "Fantasia")).isEqualTo(1);
         assertThat(count(pool.path("statuses"), "status", "IN_PROGRESS")).isEqualTo(1);
+        assertThat(pool.path("statuses")).as("the finished history is read only when asked for")
+            .extracting(s -> s.path("status").asString()).containsExactly("PLANNED", "IN_PROGRESS");
 
         JsonNode pick = ok(specExample(get("/entertainment/pick")), owner);
         assertThat(pick.path("entry").path("id").asLong()).isEqualTo(mine.frieren);
@@ -155,6 +157,7 @@ class EntertainmentPickPostgresTest {
         assertThat(send(get("/entertainment/pick/pool").param("yearFrom", "2020").param("yearTo", "2010"), owner).getStatus())
             .isEqualTo(400);
         assertThat(send(get("/entertainment/pick/pool").param("type", "PODCAST"), owner).getStatus()).isEqualTo(400);
+        assertThat(send(get("/entertainment/pick").param("exclude", ""), owner).getStatus()).as("an empty exclude is none").isEqualTo(200);
     }
 
     @Test

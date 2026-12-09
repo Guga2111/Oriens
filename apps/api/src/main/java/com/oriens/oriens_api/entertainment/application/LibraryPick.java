@@ -15,6 +15,7 @@ import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -55,27 +56,36 @@ public class LibraryPick {
         MediaType type() { return view.item().type(); }
 
         boolean passes(PickFilter f) {
-            Item item = view.item();
             if (!f.types().isEmpty() && !f.types().contains(type())) return false;
             if (!f.statuses().contains(view.status())) return false;
             if (!f.genres().isEmpty() && genres.stream().noneMatch(f.genres()::contains)) return false;
-            if (f.minRating() != null && f.minRating().signum() > 0 && (rating == null || rating.compareTo(f.minRating()) < 0)) return false;
-            if ((f.yearFrom() != null || f.yearTo() != null) && item.releaseYear() == null) return false;
-            if (f.yearFrom() != null && item.releaseYear() < f.yearFrom()) return false;
-            if (f.yearTo() != null && item.releaseYear() > f.yearTo()) return false;
             if (!f.platforms().isEmpty() && type() == MediaType.GAME
-                && item.platforms().stream().noneMatch(f.platforms()::contains)) return false;
-            return f.maxMinutes() == null || minutes != null && minutes <= f.maxMinutes();
+                && view.item().platforms().stream().noneMatch(f.platforms()::contains)) return false;
+            return rated(f.minRating()) && released(f.yearFrom(), f.yearTo())
+                && (f.maxMinutes() == null || minutes != null && minutes <= f.maxMinutes());
+        }
+
+        /** A minimum of zero is any rating; above it, an item without a rating fails. */
+        private boolean rated(BigDecimal min) {
+            return min == null || min.signum() == 0 || rating != null && rating.compareTo(min) >= 0;
+        }
+
+        /** With a year bound, an item without a year fails. */
+        private boolean released(Integer from, Integer to) {
+            Integer year = view.item().releaseYear();
+            if (from == null && to == null) return true;
+            return year != null && (from == null || year >= from) && (to == null || year <= to);
         }
     }
 
     public Pool pool(Long owner, PickFilter filter) {
-        List<Candidate> all = candidates(owner);
+        List<ConsumptionStatus> loaded = loadedStatuses(filter);
+        List<Candidate> all = candidates(owner, loaded);
         List<Candidate> eligible = all.stream().filter(c -> c.passes(filter)).toList();
         Collator collator = Collator.getInstance(Locale.forLanguageTag("pt-BR"));
         List<TypeCount> types = Arrays.stream(MediaType.values())
             .map(t -> new TypeCount(t, count(all, filter.withTypes(List.of(t))))).toList();
-        List<StatusCount> statuses = Arrays.stream(ConsumptionStatus.values())
+        List<StatusCount> statuses = loaded.stream()
             .map(s -> new StatusCount(s, count(all, filter.withStatuses(List.of(s))))).toList();
         List<ValueCount> genres = values(all, filter, c -> c.genres().stream(), collator)
             .map(g -> new ValueCount(g, count(all, filter.withGenres(List.of(g))))).toList();
@@ -89,8 +99,9 @@ public class LibraryPick {
     public Pick pick(Long owner, PickFilter filter, List<Long> exclude) {
         if (exclude != null && exclude.size() > EXCLUDE_MAX)
             throw new WorkDomainException("INVALID_REQUEST", "exclude", "Envie até " + EXCLUDE_MAX + " itens já sorteados.");
-        List<Candidate> eligible = candidates(owner).stream().filter(c -> c.passes(filter)).toList();
-        return draw(eligible, exclude == null ? Set.of() : Set.copyOf(exclude), ThreadLocalRandom.current());
+        List<Candidate> eligible = candidates(owner, filter.statuses()).stream().filter(c -> c.passes(filter)).toList();
+        Set<Long> drawn = exclude == null ? Set.of() : exclude.stream().filter(Objects::nonNull).collect(Collectors.toSet());
+        return draw(eligible, drawn, ThreadLocalRandom.current());
     }
 
     /**
@@ -109,9 +120,18 @@ public class LibraryPick {
             List.copyOf(reel.subList(0, Math.min(REEL_MAX, reel.size()))));
     }
 
-    /** Every entry of the owner with its item, pinned first and then the latest activity. */
-    private List<Candidate> candidates(Long owner) {
-        List<LibraryEntry> owned = entries.findByUserId(owner, ACTIVITY);
+    /**
+     * The statuses the pool reads: the chosen ones plus planned and in progress, whose chips always show a count. The
+     * finished history, which only grows, is read only when asked for.
+     */
+    static List<ConsumptionStatus> loadedStatuses(PickFilter filter) {
+        return Arrays.stream(ConsumptionStatus.values())
+            .filter(s -> PickFilter.DEFAULT_STATUSES.contains(s) || filter.statuses().contains(s)).toList();
+    }
+
+    /** The owner's entries in these statuses with their items, pinned first and then the latest activity. */
+    private List<Candidate> candidates(Long owner, Collection<ConsumptionStatus> statuses) {
+        List<LibraryEntry> owned = entries.findByUserIdAndStatusIn(owner, statuses, ACTIVITY);
         if (owned.isEmpty()) return List.of();
         Map<Long, MediaItem> media = views.media(owned);
         Map<Long, MediaItem> byEntry = new HashMap<>();
