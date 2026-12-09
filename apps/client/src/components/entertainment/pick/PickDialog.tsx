@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Check, ChevronRight, Dices, RefreshCw, RotateCcw, Search, Timer, TriangleAlert, X } from 'lucide-react';
 import { ConsumptionStatusIcon } from '@/components/entertainment/EntryStatus';
@@ -95,7 +95,11 @@ function PickDialogContent({ filters, yearMax, drawn, genresAll, moreOpen, onFil
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => {
-    if (draw?.phase === 'found') accept.current?.focus();
+    if (draw?.phase === 'found') {
+      // On a phone the stage scrolls with the filters: bring the result back before focusing Aceitar.
+      stage.current?.parentElement?.scrollTo?.({ top: 0 });
+      accept.current?.focus({ preventScroll: true });
+    }
     else if (draw?.phase === 'spin') stage.current?.focus();
   }, [draw?.phase]);
 
@@ -244,15 +248,15 @@ function StageIdleOrEmpty({ filters, loading, failed, emptyLibrary, eligible, pr
 
 function StageLoading() {
   return (
-    <div className="flex flex-col items-center gap-2" aria-hidden>
+    <div className="flex flex-col items-center gap-2">
       <span role="status" className="sr-only">Carregando o sorteio…</span>
-      <div className="pick-fan relative mb-3 h-[9.5rem] w-36">
+      <div className="pick-fan relative mb-3 h-[9.5rem] w-36" aria-hidden>
         {[-1, 0, 1].map(i => (
           <Skeleton key={i} className="pick-fan-card aspect-[2/3]" style={{ '--i': i } as CSSProperties} />
         ))}
       </div>
-      <Skeleton className="h-5 w-40" />
-      <Skeleton className="h-4 w-56" />
+      <Skeleton aria-hidden className="h-5 w-40" />
+      <Skeleton aria-hidden className="h-4 w-56" />
     </div>
   );
 }
@@ -297,6 +301,19 @@ function StageSpin({ reel, eligible }: { reel: LibraryItem[]; eligible: number }
   );
 }
 
+/** The title letter by letter for the reveal; words never break, and the spaces between them still wrap. */
+function TitleLetters({ title }: { title: string }) {
+  let index = 0;
+  return title.split(' ').map((word, w) => (
+    <Fragment key={w}>
+      {w > 0 && ' '}
+      <span className="whitespace-nowrap">
+        {[...word].map(ch => <span key={index} className="pick-char" style={{ '--i': index++ } as CSSProperties}>{ch}</span>)}
+      </span>
+    </Fragment>
+  ));
+}
+
 /** Found: the cover pops, the title enters letter by letter and the details follow; the reveal plays once. */
 function StageFound({ draw, onLeave }: { draw: Draw; onLeave: () => void }) {
   const { entry, minutes, episode, repeated, eligible } = draw.result;
@@ -310,9 +327,7 @@ function StageFound({ draw, onLeave }: { draw: Draw; onLeave: () => void }) {
       <div className="flex flex-col items-center gap-3">
         <h3 className="text-balance text-[1.375rem] font-bold leading-[1.2] tracking-[-0.02em]" aria-label={entry.item.title}>
           <span aria-hidden>
-            {[...entry.item.title].map((ch, i) => (
-              <span key={i} className="pick-char" style={{ '--i': i } as CSSProperties}>{ch === ' ' ? ' ' : ch}</span>
-            ))}
+            <TitleLetters title={entry.item.title} />
           </span>
         </h3>
         <div className="pick-found-meta flex flex-col items-center gap-1.5">

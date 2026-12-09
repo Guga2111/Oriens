@@ -1074,3 +1074,106 @@ entrada da própria conta.
 - “Escolher o que consumir” sem painel até a T11.
 - Node 26 local exige `NODE_OPTIONS=--no-experimental-webstorage` nos testes;
   o CI usa Node 22.
+
+## #233 — Escolher o que consumir
+
+Branch `feat/entertainment-233-pick`, base
+`origin/Guga2111/entertainment-mvp-main` em `0c3a24a` (também o merge-base).
+O PR registra o head revisado.
+
+**Entregue.**
+
+- **API.** `GET /entertainment/pick/pool` devolve quantos itens passam nos
+  filtros, até 3 capas de prévia e a contagem de cada opção dos chips (tipo,
+  estado, gêneros e plataformas), calculada trocando só aquele campo do filtro.
+  `GET /entertainment/pick` sorteia um item de forma uniforme entre os que
+  passam, fora os ids de `exclude` (até 20, os últimos sorteados na sessão).
+  Quando a exclusão esvazia o sorteio, ele repete um item e avisa com
+  `repeated`. Os filtros são tipo, estado (padrão Quero consumir e Em
+  andamento), gênero, duração máxima, nota externa mínima, faixa de ano e
+  plataforma. Tudo sai da biblioteca da conta em consultas fixas, sem chamar
+  TMDB, IGDB ou Google Books. O histórico de concluídos só é lido quando o
+  estado é pedido. Mudança aditiva no OpenAPI, com o `schema.gen.ts`
+  regerado. Sem migração.
+- **Tela.** O botão do Resumo passa a abrir o diálogo, e Minha lista ganha o
+  mesmo botão. O diálogo tem palco com leque de capas, roleta e revelação, e
+  os filtros do protótipo com a contagem em cada chip. Sortear de novo evita
+  os últimos sorteados. Aceitar leva ao detalhe do item. O painel funciona
+  pelo teclado, e os filtros ficam inertes durante a roleta. O sorteio é
+  anunciado por `role="status"`. Com movimento reduzido, o resultado aparece
+  sem roleta. A tela tem estados carregando, erro com nova tentativa,
+  biblioteca vazia e nenhum item nos filtros, com a ação que destrava.
+
+**Decisões e divergências.**
+
+- **Duração de séries e animes** é a do próximo episódio, pela duração média
+  do snapshot. Um item em andamento sem episódio lançado por assistir fica sem
+  duração e sai quando o limite está ligado.
+- **Item sem ano ou sem nota** sai quando o filtro correspondente está ativo.
+  O Google Books não tem nota.
+- **Coleção** não entra em “Mais filtros”, porque as coleções são da Fatia 3.
+- **Estado sem nenhum chip** mostra 0 itens sem consultar a API.
+- **Aceitar** abre o detalhe do item, sem ação rápida.
+- **Switch** ganhou o tamanho `sm` para o limite de duração do protótipo.
+- **Dados de exemplo:** a faixa de anos vai de 1950 ao ano seguinte. No
+  protótipo vai de 1990 a 2026, por isso o selo de “Mais filtros” difere.
+
+**Paridade visual.** Capturas lado a lado (protótipo à esquerda,
+implementação à direita) em 1440×900 e 390×844, claro e escuro, com o exemplo
+da spec (Filmes e Animes, Fantasia e no máximo 1 h). Carregando e erro não
+existem no protótipo e aparecem sozinhos:
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+|---|---|---|---|---|
+| Filtros | [captura](evidence/entertainment-233/filtros-desktop-light.png) | [captura](evidence/entertainment-233/filtros-desktop-dark.png) | [captura](evidence/entertainment-233/filtros-mobile-light.png) | [captura](evidence/entertainment-233/filtros-mobile-dark.png) |
+| Sorteado | [captura](evidence/entertainment-233/sorteado-desktop-light.png) | [captura](evidence/entertainment-233/sorteado-desktop-dark.png) | [captura](evidence/entertainment-233/sorteado-mobile-light.png) | [captura](evidence/entertainment-233/sorteado-mobile-dark.png) |
+| Sem itens | [captura](evidence/entertainment-233/sem-itens-desktop-light.png) | [captura](evidence/entertainment-233/sem-itens-desktop-dark.png) | [captura](evidence/entertainment-233/sem-itens-mobile-light.png) | [captura](evidence/entertainment-233/sem-itens-mobile-dark.png) |
+| Carregando | [captura](evidence/entertainment-233/carregando-desktop-light.png) | [captura](evidence/entertainment-233/carregando-desktop-dark.png) | [captura](evidence/entertainment-233/carregando-mobile-light.png) | [captura](evidence/entertainment-233/carregando-mobile-dark.png) |
+| Erro | [captura](evidence/entertainment-233/erro-desktop-light.png) | [captura](evidence/entertainment-233/erro-desktop-dark.png) | [captura](evidence/entertainment-233/erro-mobile-light.png) | [captura](evidence/entertainment-233/erro-mobile-dark.png) |
+
+A suíte visual ganhou
+[`entertainment-pick.spec.ts`](../../apps/client/e2e/visual/entertainment-pick.spec.ts),
+com filtros, sorteado, carregando, sem itens e erro nos quatro projetos. As
+baselines do Resumo e de Minha lista foram regeradas por causa do botão. Tudo
+foi gerado na imagem oficial (linux/amd64).
+
+**Critérios de aceite.**
+
+- Exemplo da spec (filme de 140 min fora, Frieren T2 dentro, jogo fora):
+  `LibraryPickTest` e `EntertainmentPickPostgresTest`, que também confirma que
+  nenhuma fonte externa é chamada. Na tela, o teste do exemplo em
+  `entertainment-pick.test.tsx`.
+- A mesma sugestão não se repete logo em seguida quando há outras: 300 rodadas
+  em `LibraryPickTest` e o mesmo pela API no teste Postgres. Uniformidade com
+  8000 sorteios.
+- Dados de outra conta não entram e ids alheios em `exclude` não têm efeito:
+  `EntertainmentPickPostgresTest` com duas contas. Número fixo de consultas
+  aferido com `Statistics` do Hibernate.
+- Painel operável pelo teclado (Tab, Esc, foco em Aceitar após o sorteio) nos
+  testes da tela. Paridade nas capturas acima.
+
+**Revisão.** `code-review` sobre `0c3a24a...HEAD` achou e corrigiu três
+pontos: o pool lia também o histórico de concluídos sem precisar (agora só
+lê os estados em jogo), `exclude=` vazio respondia 500 (agora é ignorado,
+com teste) e `Candidate.passes` passava do limite de complexidade (dividido).
+`security-review` não encontrou achados. Os dois endpoints só leem, resolvem
+o dono por `WorkOwner` e filtram o dono na consulta da biblioteca e dos
+registros. As listas da query têm limite de tamanho, e o sorteio não chama
+fonte externa.
+
+**Validação.**
+
+- API: `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest'`
+  → 469 testes, 0 falhas, 5 ignorados. `scripts/postgres-tests.sh '*PostgresTest'`
+  → 337 testes, 0 falhas, 14 ignorados (inclui `McpP2/P3/P4PostgresTest`).
+- Cliente: `npm ci`, `npm run lint` (0 erros, 20 avisos já existentes),
+  `npm test` → 576 testes, `npm run build` → ok.
+- Docs: `python3 -B scripts/check-docs-links.py` (0 erros) e os 8 testes do checker.
+- Visual em Docker (`npm run test:visual`): 154 passaram, 14 ignorados por
+  projeto. Depois do último ajuste do palco, `entertainment-pick` foi regerado
+  com `--update-snapshots=all` e passou 8 de 8 em duas execuções seguidas.
+
+**Lacunas.**
+
+- Node 26 local exige `NODE_OPTIONS=--no-experimental-webstorage` nos testes;
+  o CI usa Node 22.

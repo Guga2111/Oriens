@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { LibraryEntry, LibraryItem, LibrarySummary, SummaryIndicators, SummaryPeriod } from "../../src/types/entertainment";
+import type { LibraryEntry, LibraryItem, LibrarySummary, PickPool, PickResult, SummaryIndicators, SummaryPeriod } from "../../src/types/entertainment";
 
 /**
  * Minha lista of the prototype (docs/plans/prototypes/lazer.html, 8 Dec 2026): the same 21 items, order, states and
@@ -233,4 +233,47 @@ export async function routeSummary(page: Page, { summary, fail = false, hold = f
     const period = (new URL(route.request().url()).searchParams.get("period") ?? "MONTH") as SummaryPeriod;
     return route.fulfill({ json: summary ?? visualSummary[period] });
   });
+}
+
+/* ---------- Escolher o que consumir ---------- */
+
+const GENRES = ["Ação", "Animação", "Aventura", "Biografia", "Comédia", "Drama", "Estratégia", "Fantasia", "Ficção científica", "Guerra",
+  "História", "Indie", "Literatura brasileira", "Metroidvania", "Mistério", "Plataforma", "Roguelike", "Romance", "RPG", "Terror", "Thriller"];
+const byId = (id: number) => visualLibrary.find((entry) => entry.id === id)!;
+
+/**
+ * The prototype's draw with its opening filters (movies and anime, Fantasia, up to 60 min): Frieren season 2 and Jujutsu
+ * Kaisen season 2 pass, with the prototype's chip counts. Any other filter leaves the planned and in-progress entries.
+ */
+function poolFor(params: URLSearchParams): PickPool {
+  const example = params.has("maxMinutes") && params.getAll("genre").includes("Fantasia");
+  const counts: Record<string, number> = example ? { "Ação": 2, "Animação": 3, "Aventura": 1, Fantasia: 2, Terror: 1 } : { "Ação": 3, "Animação": 6, Fantasia: 4, Drama: 3, RPG: 2 };
+  const preview = (example ? [2, 18] : [1, 2, 3]).map((id) => byId(id).item);
+  return {
+    eligible: example ? 2 : 12,
+    preview,
+    types: example
+      ? [{ type: "MOVIE", count: 0 }, { type: "SERIES", count: 0 }, { type: "ANIME", count: 2 }, { type: "GAME", count: 0 }, { type: "BOOK", count: 0 }]
+      : [{ type: "MOVIE", count: 3 }, { type: "SERIES", count: 2 }, { type: "ANIME", count: 3 }, { type: "GAME", count: 2 }, { type: "BOOK", count: 2 }],
+    statuses: [{ status: "PLANNED", count: example ? 1 : 7 }, { status: "IN_PROGRESS", count: example ? 1 : 5 },
+      { status: "COMPLETED", count: 0 }, { status: "DROPPED", count: 0 }],
+    genres: GENRES.map((value) => ({ value, count: counts[value] ?? 0 })),
+    platforms: [{ value: "Nintendo Switch 2", count: 1 }, { value: "PC", count: 2 }, { value: "PlayStation 5", count: 1 }],
+  };
+}
+
+/** Frieren season 2, next episode 6 of 24 min, drawn between the two eligible entries. */
+export const visualPick: PickResult = {
+  entry: byId(2), minutes: 24, episode: { season: 1, episode: 6 }, repeated: false, eligible: 2, reel: [byId(18).item],
+};
+
+/** Answers the pool and the draw; `empty` leaves nothing eligible, `fail` answers 503 to the pool, `hold` never answers it. */
+export async function routePick(page: Page, { empty = false, fail = false, hold = false }: { empty?: boolean; fail?: boolean; hold?: boolean } = {}) {
+  await page.route("**/visual-api/entertainment/pick/pool?*", (route) => {
+    if (hold) return;
+    if (fail) return route.fulfill({ status: 503, json: { code: "SERVICE_UNAVAILABLE" } });
+    const pool = poolFor(new URL(route.request().url()).searchParams);
+    return route.fulfill({ json: empty ? { ...pool, eligible: 0, preview: [] } : pool });
+  });
+  await page.route("**/visual-api/entertainment/pick?*", (route) => route.fulfill({ json: visualPick }));
 }
