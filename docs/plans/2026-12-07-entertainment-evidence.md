@@ -960,3 +960,117 @@ referência e a `Idempotency-Key`.
 - Livros sem nota da fonte (o Google Books não a fornece).
 - Node 26 local exige `NODE_OPTIONS=--no-experimental-webstorage` nos testes;
   o CI usa Node 22.
+
+## #232 — Resumo
+
+Branch `feat/entertainment-232-summary`, base
+`origin/Guga2111/entertainment-mvp-main` em `7d4e582`. O PR registra o head
+revisado.
+
+**Entregue.**
+
+- **API.** `GET /entertainment/summary?period=MONTH|YEAR|ALL` (padrão `MONTH`,
+  valor inválido responde 400) devolve o record `EntertainmentSummary`: estoque
+  (em andamento, Quero consumir), indicadores do período e dos mesmos dias do
+  período anterior, linha do tempo, concluídas por tipo, notas por tipo,
+  Continue de onde parou (até 8), próximos lançamentos (até 4) e atividade
+  recente (até 12 registros). As somas saem de dois `GROUP BY` por dia
+  (registros e ciclos encerrados), da janela anterior até hoje, dobrados em
+  Java na janela, na comparação e nos pontos. Toda consulta filtra o dono em
+  cada tabela da junção. O número de consultas é constante. As datas são as
+  do produto (America/Recife). Mudança aditiva no OpenAPI, com o
+  `schema.gen.ts` regerado. Sem migração.
+- **Tela.** `/entertainment` deixa de ser “em breve” e vira a home do Lazer.
+  O cabeçalho tem o período (Mês/Ano/Tudo, guardado na URL como `periodo`) e
+  “Escolher o que consumir”. Continue de onde parou tem cards 16:9 com tipo,
+  última atividade, fixado, progresso, o próximo passo e a ação rápida do
+  tipo (Marcar ep., Registrar sessão, Atualizar página, Marcar como
+  assistido). Um item aguardando lançamento mostra a data do próximo episódio
+  no lugar da ação. Os indicadores aparecem em grupos Ritmo, Qualidade e
+  Tempo, com odômetro, variação e minigráfico. Os gráficos do MVP são
+  Concluídas ao longo do tempo, Por tipo de mídia, Suas notas, Próximos
+  lançamentos e Atividade recente. Cada gráfico tem resumo em texto
+  (`role="img"` com `aria-label`) e estado vazio próprio. A tela tem estados
+  carregando, vazio e erro com nova tentativa. As ações rápidas atualizam o
+  resumo.
+
+**Decisões e divergências.**
+
+- **Comparação.** O protótipo compara todos os indicadores com o período
+  anterior. Os de fluxo comparam com os mesmos dias do mês ou do ano anterior.
+  Em andamento e Quero consumir são estoque atual (a spec guarda a série
+  histórica para a Fatia 2), então mostram “Agora”, sem variação.
+- **Concluídas ao longo do tempo** é uma linha por dia, mês ou ano, como no
+  protótipo. O texto da spec fala em barras por semana ou mês.
+- **Escolher o que consumir** fica desabilitado até o painel do sorteio (T11).
+- **Fora do MVP:** os cards da Fatia 2 (Evolução do backlog, Gêneros, Mais
+  revisitadas), “Ver histórico” em Atividade recente (o Histórico é da Fatia
+  2) e o “Erro parcial” de Próximos lançamentos, que usa o snapshot local e
+  não chama fonte externa.
+- **Textos que o catálogo não tem:** título curto (“Frieren — 2ª
+  temporada”), título do episódio no Continue, estimativa de duração do jogo
+  e “Estreia nos cinemas”, que aparece só como “Estreia”.
+
+**Paridade visual.** Capturas lado a lado (protótipo à esquerda,
+implementação à direita, na moldura abaixo da barra do protótipo) em
+1440×900 e 390×844, claro e escuro. Os dados do protótipo estão na fixture
+visual, com o relógio em 7 de dezembro de 2026:
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+|---|---|---|---|---|
+| Com dados (mês) | [captura](evidence/entertainment-232/dados-desktop-light.png) | [captura](evidence/entertainment-232/dados-desktop-dark.png) | [captura](evidence/entertainment-232/dados-mobile-light.png) | [captura](evidence/entertainment-232/dados-mobile-dark.png) |
+| Gráficos (ano) | [captura](evidence/entertainment-232/graficos-ano-desktop-light.png) | [captura](evidence/entertainment-232/graficos-ano-desktop-dark.png) | [captura](evidence/entertainment-232/graficos-ano-mobile-light.png) | [captura](evidence/entertainment-232/graficos-ano-mobile-dark.png) |
+| Carregando | [captura](evidence/entertainment-232/carregando-desktop-light.png) | [captura](evidence/entertainment-232/carregando-desktop-dark.png) | [captura](evidence/entertainment-232/carregando-mobile-light.png) | [captura](evidence/entertainment-232/carregando-mobile-dark.png) |
+| Vazio | [captura](evidence/entertainment-232/vazio-desktop-light.png) | [captura](evidence/entertainment-232/vazio-desktop-dark.png) | [captura](evidence/entertainment-232/vazio-mobile-light.png) | [captura](evidence/entertainment-232/vazio-mobile-dark.png) |
+| Erro | [captura](evidence/entertainment-232/erro-desktop-light.png) | [captura](evidence/entertainment-232/erro-desktop-dark.png) | [captura](evidence/entertainment-232/erro-mobile-light.png) | [captura](evidence/entertainment-232/erro-mobile-dark.png) |
+
+As diferenças que sobram estão em “Decisões e divergências” e nos itens
+“Fatia” da barra lateral do protótipo. A suíte visual ganhou
+[`entertainment-summary.spec.ts`](../../apps/client/e2e/visual/entertainment-summary.spec.ts),
+com mês e ano em página inteira, carregando, vazio e erro, nos quatro
+projetos. As baselines foram geradas na imagem oficial (linux/amd64).
+
+**Critérios de aceite.**
+
+- Exemplo de dezembro da spec (4 h 24 min assistidas, 2 h 15 min jogadas, 24
+  páginas, 6 episódios, nota média 8 e 50% de conclusão): os testes
+  `LibrarySummaryTest` (dobra em Java) e `EntertainmentSummaryPostgresTest`
+  (fim a fim pela API, com a janela anterior de 1 a 20 de novembro). Na tela,
+  o teste “shows the December example…” de `entertainment-summary.test.tsx`.
+- Dados de outra conta não entram: `EntertainmentSummaryPostgresTest` com duas
+  contas. A segunda conta vê só os próprios totais, e uma conta vazia vê zeros.
+- Sem N+1: o mesmo teste afere um número constante de consultas com
+  `Statistics` do Hibernate.
+- Paridade e acessibilidade: capturas acima, baselines visuais e os resumos
+  em texto dos gráficos, conferidos nos testes da tela.
+
+**Revisão.** `code-review` sobre `7d4e582...HEAD` não encontrou achado
+bloqueante. Uma observação ficou registrada: `withReleaseAhead` carrega todas
+as séries e animes planejados ou em andamento da conta para achar o próximo
+episódio, limitado ao tamanho da biblioteca de uma conta.
+`security-review` não encontrou achados. O endpoint só lê dados, resolve o
+dono por `WorkOwner` e filtra o dono em registro, ciclo e entrada em toda
+consulta. O período é um enum, e o catálogo compartilhado só entra pela
+entrada da própria conta.
+
+**Validação.**
+
+- API: `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest'`
+  → 455 testes, 0 falhas, 5 ignorados (inclui `EntertainmentSummaryPostgresTest`
+  com 4, `LibrarySummaryTest` com 7 e `OpenApiContractTest`).
+  `scripts/postgres-tests.sh` → 140 testes, 0 falhas, 9 ignorados.
+- Cliente: `npm ci`, `npm run lint` (0 erros, 20 avisos já existentes),
+  `npm test` → 565 testes, `npm run build` → ok.
+- Docs: `python3 -B scripts/check-docs-links.py` (0 erros) e os 8 testes do checker.
+- Visual em Docker (`npm run test:visual`): 144 passaram, 14 ignorados por
+  projeto e 2 falharam: o Buscar no tema escuro, com 2 pixels no ícone de
+  anime, numa tela que esta branch não altera. Repetido em seguida, o mesmo
+  comando com `entertainment-search` e `entertainment-summary` passou 16 de 16.
+  As 20 baselines do Resumo foram geradas na imagem oficial com
+  `--update-snapshots=all`.
+
+**Lacunas.**
+
+- “Escolher o que consumir” sem painel até a T11.
+- Node 26 local exige `NODE_OPTIONS=--no-experimental-webstorage` nos testes;
+  o CI usa Node 22.
