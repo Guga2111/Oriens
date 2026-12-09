@@ -7391,6 +7391,12 @@
               "type" : "string"
             }
           },
+          "entry" : {
+            "$ref" : "#/components/schemas/EntertainmentLibraryEntry"
+          },
+          "externalRating" : {
+            "type" : "number"
+          },
           "images" : {
             "$ref" : "#/components/schemas/ImageSet"
           },

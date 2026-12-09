@@ -577,14 +577,13 @@ foi atualizada (snapshot e migrações).
 
 **Lacunas.**
 
-- **Cota diária.** Não deu para conferir no Google Cloud Console: esta máquina
-  não tem acesso ao projeto nem a uma chave. Uma chamada anônima em 08/12/2026
-  respondeu `429` “Queries per day” do pool compartilhado sem chave, o que
-  confirma o formato do erro gravado. Confira em APIs e serviços → Books API →
-  Cotas o limite de “Queries per day” do projeto da chave. O cache de 1 h por
-  termo e o `429` tratado como 503 já estão provados. Nenhum limite por
-  usuário protege a cota de um usuário autenticado que faça muitas buscas
-  distintas, como nas outras fontes.
+- **Cota diária (fechada na #231).** O dono conferiu no Google Cloud Console
+  o limite de **1.000 consultas por dia** do projeto da chave. Protegem a cota
+  o cache de 1 h por termo, o `429` tratado como 503 e, na UI (#231), o
+  debounce de 400 ms com o mínimo de 2 caracteres, provados em
+  `entertainment-search.test.tsx` (nenhuma chamada abaixo de 2 caracteres e
+  uma só por pausa de digitação). Nenhum limite por usuário protege a cota de
+  um usuário que faça muitas buscas distintas, como nas outras fontes.
 - **Fixtures.** As respostas em `apps/api/src/test/resources/fixtures/googlebooks`
   foram montadas com os formatos documentados do Google Books e reduzidas aos
   campos usados. Não houve captura ao vivo, porque não havia chave nesta
@@ -855,5 +854,109 @@ e imagens passam pela lista de hosts do `CatalogSanitizer`.
   protótipo.
 - A tabela de ciclos mostra só o ciclo atual (a API do MVP não lista os
   anteriores).
+- Node 26 local exige `NODE_OPTIONS=--no-experimental-webstorage` nos testes;
+  o CI usa Node 22.
+
+## #231 — Buscar: busca unificada e resultados parciais
+
+Branch `feat/entertainment-231-search`, base
+`origin/Guga2111/entertainment-mvp-main` em `1ab7824`. O PR registra o head
+revisado.
+
+**Entregue.**
+
+- **API.** Cada item de `GET /entertainment/search` traz `externalRating` (nota
+  da fonte, 0–10) e `entry`, a entrada da biblioteca **da própria conta** quando
+  ela já acompanha o item. A busca e o cache de 1 h continuam compartilhados e
+  só com dados públicos; as entradas são anexadas depois, por requisição, numa
+  consulta por `(provider, external_id)` filtrada pelo dono, mais as consultas
+  em lote de `LibraryViews`. Mudança aditiva no OpenAPI, com o
+  `schema.gen.ts` regerado.
+- **Tela.** `/entertainment/search`: campo com debounce de 400 ms e mínimo de 2
+  caracteres; o termo e os tipos ficam na URL, então voltar do detalhe mantém
+  os resultados. Filtro de tipo em `HeaderActions`. Grupos por tipo na ordem
+  da fonte, com capa 2:3, título, ano, autoria (livros) e nota da fonte.
+  Fonte que caiu (`FAILED`) ou sem chave (`UNAVAILABLE`) vira aviso no grupo
+  com “Tentar de novo”, e os outros grupos continuam. Livros levam “powered by
+  Google” e “Ver no Google Books” (`sourceUrl`, nova aba). Item já na lista
+  mostra o estado (“Na biblioteca: Assistindo” para leitores de tela) e abre o
+  detalhe; os outros têm “Adicionar”, que resolve o item e cria a entrada
+  `PLANNED` com `Idempotency-Key`, com o aviso “Abrir”. Estados sem termo,
+  carregando (skeleton), sem resultado e erro total com nova tentativa.
+
+**Decisões e divergências.**
+
+- **Filtro de tipo.** A tarefa o pede em `HeaderActions`; o protótipo não tem
+  ação no cabeçalho do Buscar. Usa o `HeaderFilterPanel` de Minha lista, com a
+  seção Tipo.
+- **Descobrir** (botão ao lado do campo) é da Fatia 3 (#238) e não aparece.
+- **Detalhe de item fora da lista.** A página de item do MVP é a da entrada
+  (#230). Um resultado ainda não adicionado não tem detalhe: “Adicionar” leva
+  ao aviso com “Abrir”, e o título passa a ser o link.
+- **“Na biblioteca”.** Visualmente o resultado mostra o estado, como no
+  protótipo; o texto “Na biblioteca” vai para leitores de tela.
+- **Nota de livros.** O Google Books não fornece nota (#228), então livros não
+  mostram “nota 4,7 de 5”.
+
+**Paridade visual.** Capturas lado a lado (protótipo à esquerda,
+implementação à direita, na moldura abaixo da barra do protótipo) em
+1440×900 e 390×844, claro e escuro:
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+|---|---|---|---|---|
+| Resultados | [captura](evidence/entertainment-231/resultados-desktop-light.png) | [captura](evidence/entertainment-231/resultados-desktop-dark.png) | [captura](evidence/entertainment-231/resultados-mobile-light.png) | [captura](evidence/entertainment-231/resultados-mobile-dark.png) |
+| Fonte fora do ar | [captura](evidence/entertainment-231/fonte-fora-do-ar-desktop-light.png) | [captura](evidence/entertainment-231/fonte-fora-do-ar-desktop-dark.png) | [captura](evidence/entertainment-231/fonte-fora-do-ar-mobile-light.png) | [captura](evidence/entertainment-231/fonte-fora-do-ar-mobile-dark.png) |
+| Carregando | [captura](evidence/entertainment-231/carregando-desktop-light.png) | [captura](evidence/entertainment-231/carregando-desktop-dark.png) | [captura](evidence/entertainment-231/carregando-mobile-light.png) | [captura](evidence/entertainment-231/carregando-mobile-dark.png) |
+| Sem resultado | [captura](evidence/entertainment-231/vazio-desktop-light.png) | [captura](evidence/entertainment-231/vazio-desktop-dark.png) | [captura](evidence/entertainment-231/vazio-mobile-light.png) | [captura](evidence/entertainment-231/vazio-mobile-dark.png) |
+| Erro total | [captura](evidence/entertainment-231/erro-desktop-light.png) | [captura](evidence/entertainment-231/erro-desktop-dark.png) | [captura](evidence/entertainment-231/erro-mobile-light.png) | [captura](evidence/entertainment-231/erro-mobile-dark.png) |
+
+As diferenças que sobram são o Descobrir (Fatia 3), o filtro de tipo no
+cabeçalho, os itens “Fatia” da barra lateral do protótipo e a nota de livros.
+A suíte visual ganhou
+[`entertainment-search.spec.ts`](../../apps/client/e2e/visual/entertainment-search.spec.ts):
+resultados, fonte fora do ar, sem termo, carregando, sem resultado e erro, nos
+quatro projetos, com baselines geradas na imagem oficial (linux/amd64).
+
+**Critérios de aceite.**
+
+- Paridade com o protótipo: capturas acima e baselines visuais.
+- Fonte fora do ar: `entertainment-search.test.tsx` (“agrupa por tipo e mostra o
+  aviso da fonte que caiu”, com a nova tentativa) e
+  `EntertainmentCatalogPostgresTest` (grupo `FAILED` com os outros completos).
+- Item adicionado aparece como “Na biblioteca” e não duplica: testes “mostra o
+  item já adicionado como Na biblioteca”, “adiciona como Quero assistir com
+  Idempotency-Key” e “não duplica um item que já estava na lista” (422
+  `ALREADY_IN_LIBRARY` recarrega a busca); na API,
+  `searchShowsOnlyTheCallersOwnEntriesWithTheExternalRatingInConstantQueries`
+  (entrada só da própria conta, nota da fonte e número constante de consultas).
+- Cota do Google Books: “não chama a API abaixo de 2 caracteres e faz uma só
+  chamada por pausa de 400 ms”.
+
+**Revisão.** `code-review` encontrou um problema, corrigido com teste que
+falhava antes: a busca guardava 1 min de cache no cliente, e remover um item
+na página dele e voltar ao Buscar ainda o mostrava na lista, com link para uma
+página 404. `security-review` não encontrou achados: as entradas são filtradas
+pelo dono depois do cache compartilhado, o link do livro vem da lista de hosts
+do servidor e abre com `noopener noreferrer`, e o cliente só envia a
+referência e a `Idempotency-Key`.
+
+**Validação.**
+
+- API: `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest'`
+  → 443 testes, 0 falhas, 5 ignorados (inclui `EntertainmentLibraryPostgresTest`
+  com 22 e `OpenApiContractTest`). `scripts/postgres-tests.sh` → 140 testes,
+  0 falhas, 9 ignorados.
+- Cliente: `npm ci`, `npm run lint` (0 erros, 20 avisos já existentes),
+  `npm test` → 555 testes, `npm run build` → ok.
+- Docs: `python3 -B scripts/check-docs-links.py` e os testes do checker.
+- Visual em Docker (`npm run test:visual`): 135 de 138, com as oito capturas
+  do Buscar batendo. As três falhas são o passo de interação de
+  `goals-roadmap.spec.ts` (URL ainda com `scale=`), já registrado como
+  instável em #229 e #230: sozinho, o mesmo spec passa na base (6 de 6) e
+  nesta branch (9 de 9).
+
+**Lacunas.**
+
+- Livros sem nota da fonte (o Google Books não a fornece).
 - Node 26 local exige `NODE_OPTIONS=--no-experimental-webstorage` nos testes;
   o CI usa Node 22.

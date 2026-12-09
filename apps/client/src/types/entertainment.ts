@@ -28,3 +28,21 @@ export type CyclePatch = Partial<{ notes: string | null; startedOn: string | nul
 export type MediaType = LibraryItem['type'];
 export type ConsumptionStatus = Schema<'EntertainmentLibraryEntry'>['status'];
 export type CompletionType = 'MAIN' | 'FULL';
+/** One unified search result, in its source's order; `entry` is the account's library entry when it already tracks the item. */
+export type SearchItem = {
+  ref: { provider: string; externalId: string };
+  type: MediaType;
+  title: string;
+  originalTitle: string | null;
+  releaseYear: number | null;
+  images: LibraryItem['images'];
+  authors: string[];
+  /** The item's page at its source (Google Books), or null. */
+  sourceUrl: string | null;
+  /** The source's score on a 0–10 scale, or null. */
+  externalRating: number | null;
+  entry: LibraryEntry | null;
+};
+/** FAILED: the source errored or timed out; UNAVAILABLE: the type has no configured source. */
+export type SearchGroup = { type: MediaType; status: 'OK' | 'FAILED' | 'UNAVAILABLE'; message: string | null; items: SearchItem[] };
+export type SearchResult = { groups: SearchGroup[] };

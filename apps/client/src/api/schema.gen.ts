@@ -2322,6 +2322,8 @@ export interface components {
         };
         EntertainmentSearchItem: {
             authors?: string[];
+            entry?: components["schemas"]["EntertainmentLibraryEntry"];
+            externalRating?: number;
             images?: components["schemas"]["ImageSet"];
             originalTitle?: string;
             ref?: components["schemas"]["ExternalRef"];

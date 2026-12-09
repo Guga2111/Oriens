@@ -9,11 +9,11 @@ import { HeaderSearch } from '@/components/common/HeaderSearch';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { EntertainmentPage } from '@/components/entertainment/EntertainmentPage';
 import { LibraryGrid } from '@/components/entertainment/LibraryGrid';
+import { ListLoading } from '@/components/entertainment/ListLoading';
 import { libraryFilterSections } from '@/components/entertainment/LibraryFilterSections';
 import { LibraryTable } from '@/components/entertainment/LibraryTable';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useLibrary, useLibrarySize } from '@/hooks/useEntertainment';
 import { useProductToday } from '@/hooks/useProductToday';
 import {
@@ -25,25 +25,6 @@ const VIEWS = [
   { value: 'table', label: 'Tabela', icon: List },
   { value: 'grid', label: 'Capas', icon: LayoutGrid },
 ] as const;
-
-function LibraryLoading() {
-  return (
-    <div role="status">
-      <span className="sr-only">Carregando sua lista…</span>
-      <ul aria-hidden className="divide-y rounded-lg border bg-card">
-        {Array.from({ length: 8 }, (_, row) => (
-          <li key={row} className="flex items-center gap-3 p-3">
-            <Skeleton className="h-[2.625rem] w-7 motion-reduce:animate-none" />
-            <div className="flex flex-1 flex-col gap-1.5">
-              <Skeleton className="h-3.5 w-[45%] motion-reduce:animate-none" />
-              <Skeleton className="h-3 w-1/4 motion-reduce:animate-none" />
-            </div>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
 
 /**
  * Minha lista: the library with filters, ordering and the table or poster view, all kept in the URL so a reload or a
@@ -72,7 +53,7 @@ export default function EntertainmentLibraryPage() {
   const filtered = filterCount > 0 || Boolean(state.query);
 
   let body;
-  if (library.isPending) body = <LibraryLoading />;
+  if (library.isPending) body = <ListLoading label="Carregando sua lista…" rows={8} />;
   else if (library.isError) body = (
     <Empty role="alert" className="border border-solid">
       <EmptyHeader>
