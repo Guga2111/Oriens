@@ -65,6 +65,24 @@ export function useLibrarySummary(period: SummaryPeriod) {
   });
 }
 
+/** Escolher o que consumir: the pool of the filters; the previous counts stay while the next ones load. */
+export function usePickPool(params: URLSearchParams, enabled: boolean) {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: libraryKey(userId, 'pick', params.toString()),
+    enabled: enabled && userId !== null,
+    queryFn: ({ signal }) => entertainmentService.pickPool(params, signal),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** One draw; never cached, since each call draws again. */
+export function useDrawPick() {
+  return useMutation({
+    mutationFn: ({ params, exclude }: { params: URLSearchParams; exclude: readonly number[] }) => entertainmentService.pick(params, exclude),
+  });
+}
+
 const entryKey = (user: number | null, id: number) => libraryKey(user, 'entry', id);
 
 /** The item page: entry, snapshot and the latest cycle's records. */

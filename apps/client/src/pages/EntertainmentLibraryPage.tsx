@@ -12,6 +12,7 @@ import { LibraryGrid } from '@/components/entertainment/LibraryGrid';
 import { ListLoading } from '@/components/entertainment/ListLoading';
 import { libraryFilterSections } from '@/components/entertainment/LibraryFilterSections';
 import { LibraryTable } from '@/components/entertainment/LibraryTable';
+import { PickButton } from '@/components/entertainment/pick/PickDialog';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { useLibrary, useLibrarySize } from '@/hooks/useEntertainment';
@@ -112,6 +113,7 @@ export default function EntertainmentLibraryPage() {
           description="Refine a sua lista por tipo, estado, marcas, nota e datas."
           sections={libraryFilterSections({ filters: state.filters, onChange: change => update({ filters: { ...state.filters, ...change } }) })} />
         <SegmentedControl label="Visualização" options={VIEWS} value={state.view} onChange={(view: LibraryView) => update({ view })} />
+        <PickButton />
       </HeaderActions>
       {body}
     </EntertainmentPage>

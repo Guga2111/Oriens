@@ -1,7 +1,7 @@
 import api from './api';
 import type {
   CompletionType, ConsumptionStatus, CyclePatch, EpisodeGuide, EpisodeRef, LibraryEntry, LibraryEntryDetail, LibraryPage,
-  LibrarySummary, MediaDetail, MediaType, SearchItem, SearchResult, SummaryPeriod,
+  LibrarySummary, MediaDetail, MediaType, PickPool, PickResult, SearchItem, SearchResult, SummaryPeriod,
 } from '@/types/entertainment';
 
 const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
@@ -34,6 +34,17 @@ export const entertainmentService = {
   /** Resumo: the month or year so far, or the whole history, on the product's today. */
   summary: async (period: SummaryPeriod, signal?: AbortSignal): Promise<LibrarySummary> =>
     (await api.get<LibrarySummary>('/entertainment/summary', { params: { period }, signal })).data,
+
+  /** Escolher o que consumir: how many entries the filters leave, with the count of each chip option. */
+  pickPool: async (params: URLSearchParams, signal?: AbortSignal): Promise<PickPool> =>
+    (await api.get<PickPool>('/entertainment/pick/pool', { params, signal })).data,
+
+  /** One entry drawn uniformly among the eligible ones, avoiding the ones drawn last (`exclude`). */
+  pick: async (params: URLSearchParams, exclude: readonly number[]): Promise<PickResult> => {
+    const query = new URLSearchParams(params);
+    exclude.forEach(id => query.append('exclude', String(id)));
+    return (await api.get<PickResult>('/entertainment/pick', { params: query })).data;
+  },
 
   entry: async (entryId: number, signal?: AbortSignal): Promise<LibraryEntryDetail> =>
     (await api.get<LibraryEntryDetail>(entryPath(entryId), { signal })).data,

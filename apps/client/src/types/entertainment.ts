@@ -82,3 +82,27 @@ export type LibrarySummary = {
   upcoming: SummaryUpcoming[];
   activity: SummaryActivity[];
 };
+
+/* ---------- Escolher o que consumir ---------- */
+type Count<T> = { value: T; count: number };
+/** What the filters leave in the draw; each count is what that option alone would leave, with the other filters kept. */
+export type PickPool = {
+  eligible: number;
+  preview: LibraryItem[];
+  types: { type: MediaType; count: number }[];
+  statuses: { status: ConsumptionStatus; count: number }[];
+  genres: Count<string>[];
+  platforms: Count<string>[];
+};
+/**
+ * One drawn entry, or none when nothing passes. `minutes` is the movie or the next episode (`episode`); null for games and
+ * books. `repeated`: every eligible entry had been drawn in the session. `reel`: other eligible items for the animation.
+ */
+export type PickResult = {
+  entry: LibraryEntry | null;
+  minutes: number | null;
+  episode: EpisodeRef | null;
+  repeated: boolean;
+  eligible: number;
+  reel: LibraryItem[];
+};
