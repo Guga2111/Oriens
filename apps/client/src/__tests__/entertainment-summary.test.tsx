@@ -150,7 +150,7 @@ describe('EntertainmentSummaryPage', () => {
     const activity = screen.getByRole('region', { name: 'Atividade recente' });
     expect(within(activity).getByText('Ontem')).toBeInTheDocument();
     expect(within(activity).getByText('Episódios 4 e 5')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Escolher o que consumir (em breve)' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Escolher o que consumir' })).toBeEnabled();
   });
 
   it('keeps the period in the URL and asks the API for it', async () => {

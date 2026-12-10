@@ -302,3 +302,45 @@
   .habit-matrix { --habit-cell: 44px; }
   .activity-months { margin-bottom: 8px; }
 }
+
+/* Lazer, Escolher o que consumir: the draw dialog. Idle, a fan of covers; drawing, a reel that slows down with a beam
+   along the stage's border; found, the cover pops, a shine passes once, the title enters letter by letter and the
+   details come out of a blur. The reduced-motion rule above turns every animation off. */
+@property --pick-beam { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.pick-dialog[data-state="open"] { animation: pick-dialog-in 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+.pick-dialog[data-state="closed"] { animation: pick-dialog-out 160ms ease-in forwards; }
+@keyframes pick-dialog-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)) scale(0.96); } }
+@keyframes pick-dialog-out { to { opacity: 0; transform: translate(-50%, calc(-50% + 4px)) scale(0.97); } }
+.pick-stage { background: radial-gradient(120% 90% at 50% 0%, hsl(var(--primary) / 0.07), transparent 60%), hsl(var(--card)); }
+.pick-stage[data-phase="found"] { box-shadow: inset 0 0 0 1px hsl(var(--primary) / 0.35); }
+.pick-stage[data-phase="spin"]::before { content: ""; position: absolute; inset: 0; padding: 1.5px; border-radius: inherit; background: conic-gradient(from var(--pick-beam), transparent 0 70%, hsl(var(--primary) / 0.2) 80%, hsl(var(--primary)) 95%, transparent); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: pick-beam 1.1s linear infinite; pointer-events: none; }
+@keyframes pick-beam { to { --pick-beam: 360deg; } }
+.pick-fan-card { position: absolute; left: 50%; top: 0; width: 5.5rem; margin-left: -2.75rem; transform: translateX(calc(var(--i) * 2.25rem)) rotate(calc(var(--i) * 9deg)); transform-origin: 50% 110%; box-shadow: 0 6px 16px -6px hsl(0 0% 0% / 0.45); border-radius: calc(var(--radius) - 2px); transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1); }
+.pick-stage:hover .pick-fan-card { transform: translateX(calc(var(--i) * 2.75rem)) rotate(calc(var(--i) * 12deg)); }
+.pick-reel-window { -webkit-mask: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+.pick-reel-window::after { content: ""; position: absolute; left: 0; right: 0; top: 4rem; height: 4rem; border-block: 1px solid hsl(var(--primary) / 0.45); background: hsl(var(--primary) / 0.06); pointer-events: none; }
+.pick-reel { animation: pick-reel 2000ms cubic-bezier(0.12, 0.75, 0.18, 1) forwards, pick-reel-blur 2000ms linear forwards; }
+@keyframes pick-reel { from { transform: translateY(0); } to { transform: translateY(var(--to)); } }
+@keyframes pick-reel-blur { 0% { filter: blur(0); } 10% { filter: blur(2px); } 55% { filter: blur(0.6px); } 75%, 100% { filter: blur(0); } }
+.pick-shake { animation: pick-shake 400ms ease-in-out infinite; }
+@keyframes pick-shake { 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
+.pick-found-cover { box-shadow: 0 18px 40px -16px hsl(var(--primary) / 0.55), 0 8px 18px -10px hsl(0 0% 0% / 0.5); }
+.pick-reveal .pick-found-cover { animation: pick-pop 650ms cubic-bezier(0.34, 1.3, 0.64, 1) both; }
+.pick-reveal .pick-found-cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, hsl(0 0% 100% / 0.45) 50%, transparent 65%); transform: translateX(-120%); animation: pick-shine 900ms 350ms ease-out forwards; }
+.pick-reveal .pick-char { display: inline-block; animation: pick-char 420ms calc(250ms + var(--i) * 22ms) cubic-bezier(0.16, 1, 0.3, 1) both; }
+.pick-reveal .pick-found-meta { animation: pick-blur-fade 450ms 650ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes pick-pop { 0% { transform: scale(0.6) rotate(-6deg); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; } }
+@keyframes pick-shine { to { transform: translateX(120%); } }
+@keyframes pick-char { from { opacity: 0; transform: translateY(0.4em); filter: blur(6px); } }
+@keyframes pick-blur-fade { from { opacity: 0; transform: translateY(6px); filter: blur(6px); } }
+@media (max-width: 699px) {
+  .pick-dialog { width: calc(100% - 1rem); max-height: calc(100% - 1rem); }
+  .pick-grid { display: flex; flex-direction: column; overflow-y: auto; }
+  .pick-stage { flex-shrink: 0; min-height: 15rem; margin: 1rem 1rem 0; }
+  .pick-filters { overflow: visible; }
+  .pick-foot > button { flex: 1; }
+  .pick-foot > .pick-spacer { display: none; }
+  .pick-fan { height: 7.5rem; }
+  .pick-fan-card { width: 4.5rem; margin-left: -2.25rem; }
+  .pick-found-cover { width: 6.5rem; }
+}

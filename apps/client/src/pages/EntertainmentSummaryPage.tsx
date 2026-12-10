@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { ChevronRight, Dices, RefreshCw, Search, TriangleAlert } from 'lucide-react';
+import { ChevronRight, RefreshCw, Search, TriangleAlert } from 'lucide-react';
 import { PopcornIcon } from '@phosphor-icons/react/dist/csr/Popcorn';
 import { HeaderActions } from '@/components/common/HeaderActions';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { EntertainmentPage } from '@/components/entertainment/EntertainmentPage';
+import { PickButton } from '@/components/entertainment/pick/PickDialog';
 import { ContinueRow, ContinueRowSkeleton } from '@/components/entertainment/summary/ContinueRow';
 import { CompletedChart, RatingsChart, SummaryCard, TypeChart } from '@/components/entertainment/summary/SummaryCharts';
 import { ActivityList, UpcomingList } from '@/components/entertainment/summary/SummaryFeeds';
@@ -110,10 +111,7 @@ export default function EntertainmentSummaryPage() {
       <HeaderActions>
         <SegmentedControl label="Período" options={SUMMARY_PERIODS} value={period}
           onChange={next => setParams(summaryPeriodToParams(next), { replace: true })} />
-        {/* The draw panel comes with Escolher o que consumir; until then the action only marks its place. */}
-        <Button type="button" size="sm" disabled aria-label="Escolher o que consumir (em breve)">
-          <Dices aria-hidden /><span className="max-md:hidden">Escolher o que consumir</span>
-        </Button>
+        <PickButton />
       </HeaderActions>
       {body}
     </EntertainmentPage>

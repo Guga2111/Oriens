@@ -257,6 +257,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/entertainment/pick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EntertainmentPickController_pick"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entertainment/pick/pool": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EntertainmentPickController_pool"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/entertainment/search": {
         parameters: {
             query?: never;
@@ -2321,6 +2353,42 @@ export interface components {
             /** @enum {string} */
             status?: "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "DROPPED";
         };
+        EntertainmentPick: {
+            /** Format: int32 */
+            eligible?: number;
+            entry?: components["schemas"]["EntertainmentLibraryEntry"];
+            episode?: components["schemas"]["EpisodeRef"];
+            /** Format: int32 */
+            minutes?: number;
+            reel?: components["schemas"]["EntertainmentLibraryItem"][];
+            repeated?: boolean;
+        };
+        EntertainmentPickPool: {
+            /** Format: int32 */
+            eligible?: number;
+            genres?: components["schemas"]["EntertainmentPickValueCount"][];
+            platforms?: components["schemas"]["EntertainmentPickValueCount"][];
+            preview?: components["schemas"]["EntertainmentLibraryItem"][];
+            statuses?: components["schemas"]["EntertainmentPickStatusCount"][];
+            types?: components["schemas"]["EntertainmentPickTypeCount"][];
+        };
+        EntertainmentPickStatusCount: {
+            /** Format: int32 */
+            count?: number;
+            /** @enum {string} */
+            status?: "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "DROPPED";
+        };
+        EntertainmentPickTypeCount: {
+            /** Format: int32 */
+            count?: number;
+            /** @enum {string} */
+            type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
+        };
+        EntertainmentPickValueCount: {
+            /** Format: int32 */
+            count?: number;
+            value?: string;
+        };
         EntertainmentProgress: {
             /** Format: int32 */
             currentPage?: number;
@@ -4381,6 +4449,65 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["EntertainmentLibraryEntry"];
+                };
+            };
+        };
+    };
+    EntertainmentPickController_pick: {
+        parameters: {
+            query?: {
+                type?: ("MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK")[];
+                status?: ("PLANNED" | "IN_PROGRESS" | "COMPLETED" | "DROPPED")[];
+                genre?: string[];
+                maxMinutes?: number;
+                minRating?: number;
+                yearFrom?: number;
+                yearTo?: number;
+                platform?: string[];
+                exclude?: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentPick"];
+                };
+            };
+        };
+    };
+    EntertainmentPickController_pool: {
+        parameters: {
+            query?: {
+                type?: ("MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK")[];
+                status?: ("PLANNED" | "IN_PROGRESS" | "COMPLETED" | "DROPPED")[];
+                genre?: string[];
+                maxMinutes?: number;
+                minRating?: number;
+                yearFrom?: number;
+                yearTo?: number;
+                platform?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentPickPool"];
                 };
             };
         };
