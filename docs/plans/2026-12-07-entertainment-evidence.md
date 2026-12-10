@@ -1106,9 +1106,14 @@ O PR registra o head revisado.
 
 **Decisões e divergências.**
 
-- **Duração de séries e animes** é a do próximo episódio, pela duração média
-  do snapshot. Um item em andamento sem episódio lançado por assistir fica sem
-  duração e sai quando o limite está ligado.
+- **Duração de séries e animes.** A spec pede os minutos do episódio específico.
+  O sorteio identifica o próximo episódio, mas filtra e exibe os minutos
+  representativos do item em `MediaItem.runtimeMinutes`. Um episódio mais
+  longo pode passar pelo limite e um mais curto pode ficar de fora.
+  O snapshot guarda em `SeasonInfo` o número da temporada, as contagens e
+  a próxima data. A minutagem individual, quando a fonte a fornece, só está
+  disponível no guia de episódios, com cache em memória de 24 horas.
+  Usar a duração exata no sorteio exige nova decisão sobre a fonte do dado.
 - **Item sem ano ou sem nota** sai quando o filtro correspondente está ativo.
   O Google Books não tem nota.
 - **Coleção** não entra em “Mais filtros”, porque as coleções são da Fatia 3.
@@ -1177,3 +1182,15 @@ fonte externa.
 
 - Node 26 local exige `NODE_OPTIONS=--no-experimental-webstorage` nos testes;
   o CI usa Node 22.
+
+**Revisão do diálogo no PR #176.** No head `4ac7355`, três testes com
+resposta adiada reproduziram a limpeza de filtros durante o pedido, a ação
+Aceitar disponível durante um novo pedido e a inclusão de um resultado
+antigo no histórico após reabrir. A correção bloqueia os filtros desde o
+pedido até a revelação, remove as ações do resultado anterior ao sortear
+de novo e registra apenas o resultado revelado. Fechar durante a roleta
+descarta o timer. Os callbacks do pedido pertencem à instância do diálogo.
+A alteração afeta estado local do cliente. A suíte de componente passou
+15/15 com `npm test -- src/__tests__/entertainment-pick.test.tsx`, incluindo
+fechamento durante a roleta. Build e checagem dos links passaram. O lint
+terminou com os mesmos 20 avisos.

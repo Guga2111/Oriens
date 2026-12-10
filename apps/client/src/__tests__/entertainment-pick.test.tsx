@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -64,6 +64,14 @@ function mockApi() {
     if (url === '/entertainment/library') return { data: { ...pageOf([]), totalElements: 3 } };
     throw new Error(`unexpected ${url}`);
   });
+}
+
+function delayNextPick() {
+  let finish!: () => void;
+  get.mockImplementationOnce(() => new Promise(resolve => {
+    finish = () => resolve({ data: drawn() });
+  }));
+  return () => act(async () => { finish(); });
 }
 
 const reduceMotion = (reduce: boolean) => {
@@ -136,6 +144,44 @@ describe('Escolher o que consumir', () => {
     expect(pickCalls()[0].getAll('exclude')).toEqual([]);
   });
 
+  it('keeps active filters until the delayed draw is revealed', async () => {
+    const { user, dialog } = await openDialog();
+    const anime = within(dialog).getByRole('button', { name: 'Animes, 1 item' });
+    await user.click(anime);
+    const finish = delayNextPick();
+    await user.click(within(dialog).getByRole('button', { name: 'Sortear' }));
+
+    const clear = within(dialog).getByRole('button', { name: 'Limpar filtros' });
+    expect(clear).toBeDisabled();
+    await user.click(clear);
+    await finish();
+    expect(await within(dialog).findByRole('heading', { name: frieren.item.title })).toBeVisible();
+    expect(anime).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('removes the previous result actions while drawing again', async () => {
+    const { user, dialog } = await openDialog();
+    await user.click(within(dialog).getByRole('button', { name: 'Sortear' }));
+    const again = await within(dialog).findByRole('button', { name: 'Sortear de novo' });
+    const finish = delayNextPick();
+    await user.click(again);
+    expect(within(dialog).queryByRole('button', { name: 'Aceitar' })).toBeNull();
+    expect(within(dialog).queryByRole('link', { name: 'Ver detalhe' })).toBeNull();
+    await finish();
+    expect(await within(dialog).findByRole('button', { name: 'Aceitar' })).toHaveFocus();
+  });
+
+  it('ignores a delayed draw after closing and reopening the dialog', async () => {
+    const { user, dialog } = await openDialog();
+    const finish = delayNextPick();
+    await user.click(within(dialog).getByRole('button', { name: 'Sortear' }));
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Escolher o que consumir' }));
+    await finish();
+    await user.click(screen.getByRole('button', { name: 'Sortear' }));
+    expect(pickCalls()[1].getAll('exclude')).toEqual([]);
+  });
+
   it('sends the drawn entries as exclude and warns when the draw had to repeat', async () => {
     const { user, dialog } = await openDialog();
     await user.click(within(dialog).getByRole('button', { name: 'Sortear' }));
@@ -161,10 +207,24 @@ describe('Escolher o que consumir', () => {
     restore = reduceMotion(false);
     nextPick = drawn({ reel: [longMovie, game], eligible: 3 });
     const { user, dialog } = await openDialog();
+    await user.click(within(dialog).getByRole('button', { name: 'Animes, 1 item' }));
     await user.click(within(dialog).getByRole('button', { name: 'Sortear' }));
     expect(await within(dialog).findByText('Sorteando entre 3 itens…')).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Sorteando…' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Limpar filtros' })).toBeDisabled();
     expect(await within(dialog).findByRole('heading', { name: 'Frieren — 2ª temporada' }, { timeout: 4000 })).toBeInTheDocument();
+  });
+
+  it('keeps a draw closed during the reel out of the session history', async () => {
+    restore();
+    restore = reduceMotion(false);
+    const { user, dialog } = await openDialog();
+    await user.click(within(dialog).getByRole('button', { name: 'Sortear' }));
+    await within(dialog).findByText('Sorteando entre 1 item…');
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Escolher o que consumir' }));
+    await user.click(screen.getByRole('button', { name: 'Sortear' }));
+    expect(pickCalls()[1].getAll('exclude')).toEqual([]);
   });
 
   it('suggests turning the duration limit off when nothing passes', async () => {

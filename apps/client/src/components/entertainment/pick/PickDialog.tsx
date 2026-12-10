@@ -108,28 +108,31 @@ function PickDialogContent({ filters, yearMax, drawn, genresAll, moreOpen, onFil
   // The filters stay visible but out of reach while the reel spins (React's types here lack the inert prop).
   useEffect(() => { filtersRef.current?.toggleAttribute('inert', spinning); }, [spinning]);
   const change = (patch: Partial<PickFilters>) => {
-    window.clearTimeout(timer.current);
+    if (spinning) return;
     setDraw(null);
     onFilters({ ...filters, ...patch });
   };
   const clear = () => change(defaultPickFilters(yearMax));
 
-  const start = async () => {
+  const start = () => {
     if (spinning || !eligible) return;
-    let result: PickResult;
-    try {
-      result = await drawPick.mutateAsync({ params, exclude: drawn });
-    } catch {
-      toast('Não foi possível sortear agora. Tente de novo em instantes.');
-      return;
-    }
-    const entry = result.entry;
-    if (!entry) { void pool.refetch(); return; }
-    onDrawn(remembered(drawn, entry.id));
-    const found = { ...result, entry };
-    if (reducedMotion()) { setDraw({ phase: 'found', result: found, reel: [], reveal: true }); return; }
-    setDraw({ phase: 'spin', result: found, reel: reelOf(entry.item, result.reel), reveal: false });
-    timer.current = window.setTimeout(() => setDraw(d => (d ? { ...d, phase: 'found', reveal: true } : d)), SPIN_MS);
+    setDraw(null);
+    // Per-call mutation callbacks belong to this mounted dialog.
+    drawPick.mutate({ params, exclude: drawn }, {
+      onSuccess: result => {
+        const entry = result.entry;
+        if (!entry) { void pool.refetch(); return; }
+        const found = { ...result, entry };
+        const reveal = () => {
+          setDraw({ phase: 'found', result: found, reel: [], reveal: true });
+          onDrawn(remembered(drawn, entry.id));
+        };
+        if (reducedMotion()) { reveal(); return; }
+        setDraw({ phase: 'spin', result: found, reel: reelOf(entry.item, result.reel), reveal: false });
+        timer.current = window.setTimeout(reveal, SPIN_MS);
+      },
+      onError: () => toast('Não foi possível sortear agora. Tente de novo em instantes.'),
+    });
   };
 
   const acceptPick = (entry: NonNullable<PickResult['entry']>) => {
@@ -140,7 +143,7 @@ function PickDialogContent({ filters, yearMax, drawn, genresAll, moreOpen, onFil
 
   const body = draw
     ? (draw.phase === 'spin' ? <StageSpin reel={draw.reel} eligible={draw.result.eligible} /> : <StageFound draw={draw} onLeave={onClose} />)
-    : <StageIdleOrEmpty filters={filters} loading={!noStatus && pool.isPending} failed={!noStatus && pool.isError && !pool.data}
+    : <StageIdleOrEmpty filters={filters} loading={drawPick.isPending || (!noStatus && pool.isPending)} failed={!noStatus && pool.isError && !pool.data}
         emptyLibrary={size.data === 0} eligible={eligible} preview={pool.data?.preview ?? []} onRetry={() => void pool.refetch()}
         onClose={onClose} onChange={change} onClear={clear} />;
 
@@ -173,7 +176,7 @@ function PickDialogContent({ filters, yearMax, drawn, genresAll, moreOpen, onFil
         </div>
       </div>
       <PickFooter found={draw?.phase === 'found'} spinning={spinning} eligible={eligible} accept={accept}
-        canClear={activePickFilterCount(filters, yearMax) > 0} onDraw={() => void start()} onClear={clear}
+        canClear={activePickFilterCount(filters, yearMax) > 0} onDraw={start} onClear={clear}
         onAccept={() => { if (draw) acceptPick(draw.result.entry); }} />
     </DialogContent>
   );
@@ -194,7 +197,7 @@ function PickFooter({ found, spinning, eligible, accept, canClear, onDraw, onCle
         </>
       ) : (
         <>
-          {canClear && <Button type="button" variant="ghost" size="sm" onClick={onClear}>Limpar filtros</Button>}
+          {canClear && <Button type="button" variant="ghost" size="sm" disabled={spinning} onClick={onClear}>Limpar filtros</Button>}
           <span className="pick-spacer flex-1" />
           <Button type="button" disabled={spinning || !eligible} onClick={onDraw}>
             <Dices aria-hidden className={cn(spinning && 'pick-shake')} />{spinning ? 'Sorteando…' : 'Sortear'}
