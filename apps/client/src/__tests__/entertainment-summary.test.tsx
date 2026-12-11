@@ -145,6 +145,7 @@ describe('EntertainmentSummaryPage', () => {
     expect(screen.getByText('1 item concluído em dezembro de 2026 com nota')).toBeInTheDocument();
 
     const upcoming = screen.getByRole('region', { name: 'Próximos lançamentos da sua lista' });
+    expect(within(upcoming).getByRole('link', { name: 'Ver calendário' })).toHaveAttribute('href', '/entertainment/releases?origem=minha-lista');
     expect(within(upcoming).getByText('Esta semana')).toBeInTheDocument();
     expect(within(upcoming).getByText('em 4 dias')).toBeInTheDocument();
     const activity = screen.getByRole('region', { name: 'Atividade recente' });

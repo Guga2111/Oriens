@@ -4,7 +4,7 @@ import { ExternalLink, Plus, RefreshCw, TriangleAlert } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useCreationAttempt } from '@/hooks/useCreationAttempt';
-import { useAddFromSearch } from '@/hooks/useEntertainment';
+import { useAddFromCatalog } from '@/hooks/useEntertainment';
 import { MEDIA_TYPE_LABEL, entryPath } from '@/lib/entertainment';
 import { decimal, ratingSource } from '@/lib/entertainment-item';
 import type { SearchGroup, SearchItem } from '@/types/entertainment';
@@ -24,7 +24,7 @@ function details(item: SearchItem) {
 /** A tracked item shows its state and opens its page; any other offers Adicionar, which starts it as PLANNED. */
 function ResultRow({ item }: { item: SearchItem }) {
   const navigate = useNavigate();
-  const add = useAddFromSearch(path => void navigate(path));
+  const add = useAddFromCatalog(path => void navigate(path));
   const attempt = useCreationAttempt();
   const [pending, setPending] = useState(false);
   const { entry } = item;

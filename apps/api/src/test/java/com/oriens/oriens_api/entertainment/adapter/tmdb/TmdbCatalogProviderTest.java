@@ -20,6 +20,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.*;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -27,6 +28,7 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
@@ -41,12 +43,14 @@ class TmdbCatalogProviderTest {
 
     private MockRestServiceServer server;
     private TmdbCatalogProvider tmdb;
+    private AnimeSlices slices;
 
     @BeforeEach
     void setup() {
         RestClient.Builder builder = TmdbConfiguration.client(TOKEN);
         server = MockRestServiceServer.bindTo(builder).build();
-        tmdb = new TmdbCatalogProvider(builder.build(), mock(AnimeSlices.class), TODAY);
+        slices = mock(AnimeSlices.class);
+        tmdb = new TmdbCatalogProvider(builder.build(), slices, TODAY);
     }
 
     @Test
@@ -164,6 +168,33 @@ class TmdbCatalogProviderTest {
                 new ImageSet("https://image.tmdb.org/t/p/w342/t1.jpg", "https://image.tmdb.org/t/p/w780/t1.jpg", null),
                 LocalDate.of(2026, 3, 5), null, null));
         assertThat(tmdb.releases(LocalDate.of(2026, 3, 31), LocalDate.of(2026, 3, 1), Set.of(MediaType.MOVIE))).isEmpty();
+    }
+
+    @Test
+    void animePremieresOnItsJapaneseSliceFirstEpisodeAndDoesNotLeakTheRawSeries() {
+        String discover = API + "/discover/tv?language=pt-BR&sort_by=popularity.desc&include_adult=false&";
+        server.expect(requestTo(discover + "first_air_date.gte=2026-03-01&first_air_date.lte=2026-03-31&page=1"))
+            .andRespond(json("discover-tv.json"));
+        server.expect(requestTo(discover + "air_date.gte=2026-03-01&air_date.lte=2026-03-31&page=1"))
+            .andRespond(json("discover-tv.json"));
+        server.expect(requestTo(API + "/tv/2200001?language=pt-BR&append_to_response=season%2F1"))
+            .andRespond(withSuccess("""
+                {"season/1":{"season_number":1,"poster_path":"/season.jpg","episodes":[
+                  {"episode_number":1,"air_date":"2023-09-29"},
+                  {"episode_number":28,"air_date":"2026-02-27"},
+                  {"episode_number":29,"air_date":"2026-03-06"},
+                  {"episode_number":30,"air_date":"2026-03-13"}]}}
+                """, APPLICATION_JSON));
+        when(slices.forSeries(org.mockito.ArgumentMatchers.anyCollection())).thenReturn(Map.of(2200001, List.of(
+            new AnimeSeasonSlice("111", 2200001, 1, 0, 1), new AnimeSeasonSlice("222", 2200001, 1, 28, 2))));
+
+        List<ReleaseInfo> releases = tmdb.releases(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31),
+            Set.of(MediaType.SERIES, MediaType.ANIME));
+
+        server.verify();
+        assertThat(releases).containsExactly(new ReleaseInfo(new ExternalRef("tmdb", "anime:222"), MediaType.ANIME,
+            "Série Nova — 2ª temporada", new ImageSet("https://image.tmdb.org/t/p/w342/season.jpg",
+                "https://image.tmdb.org/t/p/w780/season.jpg", null), LocalDate.of(2026, 3, 6), null, null));
     }
 
     @Test

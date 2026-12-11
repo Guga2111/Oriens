@@ -26,6 +26,14 @@ export type EpisodeGuide = { seasons: GuideSeason[] };
 /** Cycle fields the item page edits; an explicit null clears one. */
 export type CyclePatch = Partial<{ notes: string | null; startedOn: string | null; finishedOn: string | null; totalPages: number | null }>;
 export type MediaType = LibraryItem['type'];
+export type ReleaseSource = 'POPULAR' | 'MY_LIST';
+export type ReleaseInfo = Required<Pick<Schema<'ReleaseInfo'>, 'date' | 'images' | 'title' | 'type'>> & {
+  ref: SearchItem['ref'] | null;
+  season: number | null;
+  episode: number | null;
+};
+export type ReleaseEvent = { release: ReleaseInfo; entry: LibraryEntry | null };
+export type ReleaseCalendar = { events: ReleaseEvent[]; failedTypes: MediaType[] };
 export type ConsumptionStatus = Schema<'EntertainmentLibraryEntry'>['status'];
 export type CompletionType = 'MAIN' | 'FULL';
 /** One unified search result, in its source's order; `entry` is the account's library entry when it already tracks the item. */

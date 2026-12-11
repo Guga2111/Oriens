@@ -3,6 +3,7 @@ package com.oriens.oriens_api.entertainment.application;
 import com.oriens.oriens_api.entertainment.domain.ConsumptionStatus;
 import com.oriens.oriens_api.entertainment.domain.LibraryEntry;
 import com.oriens.oriens_api.entertainment.domain.MediaItem;
+import com.oriens.oriens_api.entertainment.domain.MediaType;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,6 +15,7 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /** Every query carries the owner: an entry of another account is simply absent. */
 public interface LibraryEntryRepository extends JpaRepository<LibraryEntry, Long> {
@@ -60,4 +62,22 @@ public interface LibraryEntryRepository extends JpaRepository<LibraryEntry, Long
                                                     com.oriens.oriens_api.entertainment.domain.MediaType.ANIME))
         """)
     List<Tracked> withReleaseAhead(@Param("ownerId") Long ownerId, @Param("today") LocalDate today);
+
+    record ReleaseCandidate(LibraryEntry entry, MediaItem item) {}
+
+    @Query("""
+        select new com.oriens.oriens_api.entertainment.application.LibraryEntryRepository$ReleaseCandidate(e, m)
+        from LibraryEntry e, MediaItem m
+        where e.userId = :ownerId and m.id = e.mediaItemId and m.type in :types
+          and e.status in (com.oriens.oriens_api.entertainment.domain.ConsumptionStatus.PLANNED,
+                           com.oriens.oriens_api.entertainment.domain.ConsumptionStatus.IN_PROGRESS)
+          and ((m.releaseDate between :from and :to and
+                (m.type <> com.oriens.oriens_api.entertainment.domain.MediaType.BOOK or m.releaseDate > :today))
+               or (e.status = com.oriens.oriens_api.entertainment.domain.ConsumptionStatus.IN_PROGRESS
+                   and m.type in (com.oriens.oriens_api.entertainment.domain.MediaType.SERIES,
+                                  com.oriens.oriens_api.entertainment.domain.MediaType.ANIME)))
+        """)
+    List<ReleaseCandidate> releaseCandidates(@Param("ownerId") Long ownerId, @Param("types") Set<MediaType> types,
+                                             @Param("from") LocalDate from, @Param("to") LocalDate to,
+                                             @Param("today") LocalDate today);
 }
