@@ -3,6 +3,7 @@ package com.oriens.oriens_api.entertainment.application;
 import com.oriens.oriens_api.configuration.ProductClockConfiguration;
 import com.oriens.oriens_api.entertainment.application.ConsumptionRecordRepository.WatchedEpisode;
 import com.oriens.oriens_api.entertainment.application.LibraryEntryView.*;
+import com.oriens.oriens_api.entertainment.application.LibraryEntryRepository.ReleaseCandidate;
 import com.oriens.oriens_api.entertainment.domain.*;
 import com.oriens.oriens_api.entity.dto.PageResponse;
 import com.oriens.oriens_api.exception.WorkDomainException;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.*;
 import java.util.function.Function;
 
@@ -71,6 +73,37 @@ public class LibraryViews {
 
     public LibraryEntryView view(Long owner, LibraryEntry entry) {
         return views(owner, List.of(entry)).getFirst();
+    }
+
+    /** Calendar dates come from the shared snapshot, including publication dates and episode air dates. */
+    public List<ReleaseCalendar.Event> releases(Long owner, YearMonth month, Set<MediaType> types) {
+        LocalDate today = today(clock);
+        var candidates = entries.releaseCandidates(owner, types, month.atDay(1), month.atEndOfMonth(), today);
+        Map<Long, List<ReleaseInfo>> releases = new LinkedHashMap<>();
+        Map<Long, MediaItem> media = new HashMap<>();
+        List<LibraryEntry> shown = new ArrayList<>();
+        for (ReleaseCandidate candidate : candidates) {
+            MediaItem item = candidate.item();
+            LibraryEntry entry = candidate.entry();
+            List<ReleaseInfo> dates = new ArrayList<>(2);
+            LocalDate premiere = item.getReleaseDate();
+            if (inMonth(month, premiere) && (item.getType() != MediaType.BOOK || premiere.isAfter(today)))
+                dates.add(new ReleaseInfo(null, item.getType(), item.getTitle(), item.images(), premiere, null, null));
+            if (entry.getStatus() == ConsumptionStatus.IN_PROGRESS && episodic(item))
+                EpisodeSchedule.of(item, today).upcoming().filter(next -> inMonth(month, next.airDate()))
+                    .ifPresent(next -> dates.add(new ReleaseInfo(null, item.getType(), item.getTitle(), item.images(),
+                        next.airDate(), next.episode().season(), next.episode().episode())));
+            if (dates.isEmpty()) continue;
+            releases.put(entry.getId(), dates);
+            media.put(item.getId(), item);
+            shown.add(entry);
+        }
+        return views(owner, shown, media).stream().flatMap(entry -> releases.get(entry.id()).stream()
+            .map(date -> new ReleaseCalendar.Event(date, entry))).toList();
+    }
+
+    private static boolean inMonth(YearMonth month, LocalDate date) {
+        return date != null && YearMonth.from(date).equals(month);
     }
 
     public List<LibraryEntryView> views(Long owner, List<LibraryEntry> source) {

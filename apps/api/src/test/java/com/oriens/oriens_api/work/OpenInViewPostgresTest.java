@@ -115,9 +115,11 @@ class OpenInViewPostgresTest {
                     case "kind" -> "completed";
                     case "email" -> owner.getEmail();
                     case "client" -> "codex";
+                    case "month" -> today.substring(0, 7);
                     default -> today;
                 });
             }
+            if (path.equals("/entertainment/releases")) request.param("view", "MY_LIST");
             var response = mvc.perform(request).andReturn().getResponse();
             called.add(path + " " + response.getStatus());
             if (response.getStatus() >= 300) notOk.put(route.getKey(), response.getStatus());

@@ -289,6 +289,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/entertainment/releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EntertainmentCatalogController_releases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/entertainment/search": {
         parameters: {
             query?: never;
@@ -2416,6 +2432,14 @@ export interface components {
             /** Format: int32 */
             startPage: number;
         };
+        EntertainmentReleaseCalendar: {
+            events?: components["schemas"]["EntertainmentReleaseEvent"][];
+            failedTypes?: ("MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK")[];
+        };
+        EntertainmentReleaseEvent: {
+            entry?: components["schemas"]["EntertainmentLibraryEntry"];
+            release?: components["schemas"]["ReleaseInfo"];
+        };
         EntertainmentSearchGroup: {
             items?: components["schemas"]["EntertainmentSearchItem"][];
             message?: string;
@@ -3640,6 +3664,19 @@ export interface components {
             password: string;
             phoneNumber?: string;
         };
+        ReleaseInfo: {
+            /** Format: date */
+            date?: string;
+            /** Format: int32 */
+            episode?: number;
+            images?: components["schemas"]["ImageSet"];
+            ref?: components["schemas"]["ExternalRef"];
+            /** Format: int32 */
+            season?: number;
+            title?: string;
+            /** @enum {string} */
+            type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
+        };
         RemoveColumn: {
             /** Format: int64 */
             projectVersion?: number;
@@ -4508,6 +4545,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["EntertainmentPickPool"];
+                };
+            };
+        };
+    };
+    EntertainmentCatalogController_releases: {
+        parameters: {
+            query: {
+                /** @example 2026-03 */
+                month: string;
+                view?: "POPULAR" | "MY_LIST";
+                types?: ("MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK")[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentReleaseCalendar"];
                 };
             };
         };

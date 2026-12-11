@@ -1194,3 +1194,53 @@ A alteração afeta estado local do cliente. A suíte de componente passou
 15/15 com `npm test -- src/__tests__/entertainment-pick.test.tsx`, incluindo
 fechamento durante a roleta. Build e checagem dos links passaram. O lint
 terminou com os mesmos 20 avisos.
+
+## #149 — Lançamentos
+
+A tela reúne Calendário e Agenda para **Em alta** e **Minha lista**. A origem, o mês, o formato e o tipo ficam na URL. O filtro de tipo fica ao lado da navegação do mês, como no protótipo. O cabeçalho usa o breadcrumb do Lazer e os seletores de origem e formato. O atalho de próximos lançamentos no Resumo abre Minha lista.
+
+| Critério | Evidência |
+| --- | --- |
+| Mudar origem, mês e tipo e restaurar ao recarregar | `entertainment-releases.spec.ts` troca o formato, avança dois meses, escolhe Livros pelo teclado, recarrega e verifica fevereiro de 2027, a Agenda, Minha lista e o filtro. Ao voltar a Em alta, o mês permanece e o filtro efetivo volta a Todos os tipos. `entertainment-releases.test.ts` cobre ano bissexto, virada de ano e URL inválida. |
+| Próximo episódio e livros de Minha lista | `EntertainmentReleasesPostgresTest` fixa o relógio em 20/03/2026. Depois de marcar oito episódios, a série aparece com T2E9 em 27/03/2026. O filtro de livros inclui apenas a edição futura persistida e comprova zero chamadas de lançamento, busca ou detalhe ao adapter de livros. |
+| Posse e consultas em lote | A mesma classe prova que as contas veem conjuntos distintos, que a leitura e a remoção da entrada alheia retornam 404 e que Minha lista executa o mesmo número de consultas com 1 e 20 eventos. |
+| Porta por período, cache e falha parcial | A classe PostgreSQL cobre limites mensais, cache por mês/tipo reaproveitado entre contas, vínculo privado calculado a cada leitura, falha isolada, recuperação da fonte e 503 quando todo o recorte falha. O Playwright prova nova tentativa nos estados parcial e total. |
+| Temporadas japonesas sem duplicata | `TmdbCatalogProviderTest` comprova que o episódio TMDB no offset 28 anuncia a segunda temporada japonesa, com ref `anime:222`, data e capa da temporada. A ref `tv:` da mesma série fica fora de Em alta. |
+| Cartão 2:3 e ação de biblioteca | A grade e a agenda usam `MediaCover`. O Playwright comprova capa ausente, título longo, adição com `Idempotency-Key`, remoção confirmada com `If-Match`, navegação por teclado e devolução de foco ao fechar com Esc. |
+
+### Comparações visuais
+
+As imagens mostram o [protótipo Prateleira](prototypes/lazer.html) à esquerda e a implementação à direita. As capturas foram feitas com `playwright-cli` e conta sintética. Desktop é 1440×900, celular é 390×844 e o relógio foi fixado em 07/12/2026. [Estado anterior](evidence/entertainment-149/antes.png).
+
+| Estado | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+| --- | --- | --- | --- | --- |
+| Calendário Em alta | [PNG](evidence/entertainment-149/calendar-desktop-light.png) | [PNG](evidence/entertainment-149/calendar-desktop-dark.png) | [PNG](evidence/entertainment-149/calendar-mobile-light.png) | [PNG](evidence/entertainment-149/calendar-mobile-dark.png) |
+| Agenda Em alta | [PNG](evidence/entertainment-149/agenda-desktop-light.png) | [PNG](evidence/entertainment-149/agenda-desktop-dark.png) | [PNG](evidence/entertainment-149/agenda-mobile-light.png) | [PNG](evidence/entertainment-149/agenda-mobile-dark.png) |
+| Agenda Minha lista | [PNG](evidence/entertainment-149/mine-desktop-light.png) | [PNG](evidence/entertainment-149/mine-desktop-dark.png) | [PNG](evidence/entertainment-149/mine-mobile-light.png) | [PNG](evidence/entertainment-149/mine-mobile-dark.png) |
+| Livro sem capa e título longo | [PNG](evidence/entertainment-149/book-desktop-light.png) | [PNG](evidence/entertainment-149/book-desktop-dark.png) | [PNG](evidence/entertainment-149/book-mobile-light.png) | [PNG](evidence/entertainment-149/book-mobile-dark.png) |
+| Carregando | [PNG](evidence/entertainment-149/loading-desktop-light.png) | [PNG](evidence/entertainment-149/loading-desktop-dark.png) | [PNG](evidence/entertainment-149/loading-mobile-light.png) | [PNG](evidence/entertainment-149/loading-mobile-dark.png) |
+| Vazio | [PNG](evidence/entertainment-149/empty-desktop-light.png) | [PNG](evidence/entertainment-149/empty-desktop-dark.png) | [PNG](evidence/entertainment-149/empty-mobile-light.png) | [PNG](evidence/entertainment-149/empty-mobile-dark.png) |
+| Falha parcial | [PNG](evidence/entertainment-149/partial-desktop-light.png) | [PNG](evidence/entertainment-149/partial-desktop-dark.png) | [PNG](evidence/entertainment-149/partial-mobile-light.png) | [PNG](evidence/entertainment-149/partial-mobile-dark.png) |
+| Falha total | [PNG](evidence/entertainment-149/error-desktop-light.png) | [PNG](evidence/entertainment-149/error-desktop-dark.png) | [PNG](evidence/entertainment-149/error-mobile-light.png) | [PNG](evidence/entertainment-149/error-mobile-dark.png) |
+
+O protótipo contém entradas de navegação de fatias futuras, outros exemplos de episódios e capas e títulos com baixo contraste no tema escuro. A implementação usa os tokens de contraste do app, apresenta só o próximo episódio e pede confirmação antes de remover uma entrada e seus registros. O Popover do calendário oferece as ações do cartão também para itens que ainda estão fora da biblioteca.
+
+### Validação local
+
+| Comando | Resultado |
+| --- | --- |
+| `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` em `apps/api` com JDK 25 | 474 testes, 0 falhas, 0 erros, 5 ignorados. |
+| `scripts/postgres-tests.sh EntertainmentReleasesPostgresTest EntertainmentLibraryPostgresTest EntertainmentCatalogPostgresTest OpenInViewPostgresTest McpP2PostgresTest McpP3PostgresTest McpP4PostgresTest` | 175 testes, 0 falhas, 0 erros, 9 ignorados. A suíte Maven acima já inclui as outras classes PostgreSQL. |
+| `npm ci`, `npm run api:types`, `npm run lint`, `npm run build` em `apps/client` | Instalação, geração de tipos, lint e build concluídos. Lint com 0 erros e 20 avisos já existentes. |
+| `npm test -- --maxWorkers=2` em `apps/client` com Node 22.24.0 | 583 testes verdes em 74 arquivos. Com Node 26.3.0, a execução padrão teve as mesmas 23 falhas de Web Storage na base `0b347ac` e nesta branch. |
+| `npm run test:visual -- --update-snapshots=all entertainment-releases.spec.ts` | 12 cenários verdes e 32 baselines geradas no Playwright oficial linux/amd64. |
+| `npm run test:visual -- --workers=3 --timeout=120000` | 157 cenários verdes, incluindo os 12 de Lançamentos, 14 ignorados e 9 falhas em telas existentes. |
+| `npm run test:visual -- --last-failed --grep-invert "Metas Roadmap full-bleed"` | Os 5 cenários de Buscar, Metas Checklist e Quadro passaram na repetição com um worker. |
+| `npm run test:visual -- entertainment-releases.spec.ts` | Os 12 cenários da #149 passaram novamente com um worker e as baselines já versionadas. |
+| `python3 -B scripts/check-docs-links.py` e `python3 -B -m unittest discover -s scripts/tests -p 'test_check_docs_links.py' -v` | 209 arquivos Markdown conferidos com 0 erros, 8 testes verdes. |
+
+O [OpenAPI](../contracts/openapi.json) ganhou `GET /entertainment/releases` e os tipos da resposta. A V24 continua sendo a última migração. A consulta pessoal usa as datas de episódio já persistidas, com a cadência de renovação dos snapshots do catálogo. As fontes externas foram verificadas com respostas gravadas e sintéticas.
+
+Na base `0b347ac`, `npm run test:visual -- --workers=3 --timeout=120000 --repeat-each=4 --grep "Metas Roadmap full-bleed"` reproduziu o travamento em `scale=quarter` ao voltar para Mês. A repetição foi encerrada após a reprodução em desktop claro. Na mesma imagem, `npm run test:visual -- --workers=3 --timeout=120000 --project=desktop-dark --repeat-each=4 --grep "Buscar com resultados"` reproduziu a diferença de dois pixels em uma de quatro execuções de Buscar.
+
+A descrição da #149 foi recuperada pelo coordenador com `oriens_get_task`. A entrega seguiu os critérios repassados e a [spec aprovada](2026-12-07-entertainment-design.md#lançamentos-149).

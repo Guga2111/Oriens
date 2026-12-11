@@ -18,6 +18,7 @@ public class FakeCatalogProvider implements CatalogProvider {
     public final AtomicInteger searches = new AtomicInteger();
     public final AtomicInteger detailCalls = new AtomicInteger();
     public final AtomicInteger episodeCalls = new AtomicInteger();
+    public final AtomicInteger releaseCalls = new AtomicInteger();
     private final Map<String, List<EpisodeInfo>> episodes = new ConcurrentHashMap<>();
     private volatile RuntimeException failure;
     private volatile long delayMillis;
@@ -41,7 +42,7 @@ public class FakeCatalogProvider implements CatalogProvider {
     public FakeCatalogProvider stalling(long delayMillis) { this.delayMillis = delayMillis; return this; }
 
     public void reset() {
-        items.clear(); byExternalId.clear(); episodes.clear(); searches.set(0); detailCalls.set(0); episodeCalls.set(0);
+        items.clear(); byExternalId.clear(); episodes.clear(); searches.set(0); detailCalls.set(0); episodeCalls.set(0); releaseCalls.set(0);
         failure = null; delayMillis = 0;
     }
 
@@ -65,7 +66,13 @@ public class FakeCatalogProvider implements CatalogProvider {
         return episodes.getOrDefault(ref.externalId() + "#" + season, List.of());
     }
 
-    @Override public List<ReleaseInfo> releases(LocalDate from, LocalDate to, Set<MediaType> types) { return List.of(); }
+    @Override public List<ReleaseInfo> releases(LocalDate from, LocalDate to, Set<MediaType> types) {
+        releaseCalls.incrementAndGet();
+        act();
+        return items.stream().filter(i -> types.contains(i.type()) && i.releaseDate() != null
+                && !i.releaseDate().isBefore(from) && !i.releaseDate().isAfter(to))
+            .map(i -> new ReleaseInfo(i.ref(), i.type(), i.title(), i.images(), i.releaseDate(), null, null)).toList();
+    }
 
     private void act() {
         if (delayMillis > 0) {
