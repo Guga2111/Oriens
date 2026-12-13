@@ -3,6 +3,7 @@ package com.oriens.oriens_api.entertainment.application;
 import com.oriens.oriens_api.entertainment.domain.CatalogItem;
 import com.oriens.oriens_api.entertainment.domain.EpisodeInfo;
 import com.oriens.oriens_api.entertainment.domain.ImageSet;
+import com.oriens.oriens_api.entertainment.domain.ReleaseInfo;
 import com.oriens.oriens_api.entertainment.domain.SeasonInfo;
 import org.springframework.web.util.HtmlUtils;
 
@@ -49,6 +50,11 @@ public final class CatalogSanitizer {
     public static EpisodeInfo episode(EpisodeInfo episode) {
         return new EpisodeInfo(episode.season(), episode.number(), clip(text(episode.title()), NAME_MAX), episode.airDate(),
             nonNegative(episode.runtimeMinutes()));
+    }
+
+    static ReleaseInfo release(ReleaseInfo release) {
+        return new ReleaseInfo(release.ref(), release.type(), clip(text(release.title()), 500),
+            release.images() == null ? ImageSet.NONE : images(release.images()), release.date(), release.season(), release.episode());
     }
 
     public static ImageSet images(ImageSet images) {

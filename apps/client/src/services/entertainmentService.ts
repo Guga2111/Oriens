@@ -1,7 +1,7 @@
 import api from './api';
 import type {
   CompletionType, ConsumptionStatus, CyclePatch, EpisodeGuide, EpisodeRef, LibraryEntry, LibraryEntryDetail, LibraryPage,
-  LibrarySummary, MediaDetail, MediaType, PickPool, PickResult, SearchItem, SearchResult, SummaryPeriod,
+  LibrarySummary, MediaDetail, MediaType, PickPool, PickResult, ReleaseCalendar, ReleaseSource, SearchItem, SearchResult, SummaryPeriod,
 } from '@/types/entertainment';
 
 const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
@@ -17,8 +17,8 @@ export const entertainmentService = {
     return (await api.get<SearchResult>('/entertainment/search', { params, signal })).data;
   },
 
-  /** Adds a search result: the server resolves the reference into the catalog item, then creates the entry as PLANNED. */
-  addFromSearch: async (item: SearchItem, key: string): Promise<LibraryEntry> => {
+  /** Resolves a catalog reference, then creates the entry as PLANNED. */
+  addFromCatalog: async (item: Pick<SearchItem, 'type' | 'ref'>, key: string): Promise<LibraryEntry> => {
     const media = (await api.post<MediaDetail>('/entertainment/items/resolve', { type: item.type, ...item.ref })).data;
     return (await api.post<LibraryEntry>('/entertainment/library', { mediaItemId: media.id }, { headers: { 'Idempotency-Key': key } })).data;
   },
@@ -34,6 +34,9 @@ export const entertainmentService = {
   /** Resumo: the month or year so far, or the whole history, on the product's today. */
   summary: async (period: SummaryPeriod, signal?: AbortSignal): Promise<LibrarySummary> =>
     (await api.get<LibrarySummary>('/entertainment/summary', { params: { period }, signal })).data,
+
+  releases: async (month: string, view: ReleaseSource, type: MediaType | null, signal?: AbortSignal): Promise<ReleaseCalendar> =>
+    (await api.get<ReleaseCalendar>('/entertainment/releases', { params: { month, view, types: type }, signal })).data,
 
   /** Escolher o que consumir: how many entries the filters leave, with the count of each chip option. */
   pickPool: async (params: URLSearchParams, signal?: AbortSignal): Promise<PickPool> =>

@@ -959,6 +959,54 @@
         "tags" : [ "entertainment-pick-controller" ]
       }
     },
+    "/entertainment/releases" : {
+      "get" : {
+        "operationId" : "EntertainmentCatalogController_releases",
+        "parameters" : [ {
+          "example" : "2026-03",
+          "in" : "query",
+          "name" : "month",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "view",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "POPULAR",
+            "enum" : [ "POPULAR", "MY_LIST" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "types",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "MOVIE", "SERIES", "ANIME", "GAME", "BOOK" ]
+            },
+            "uniqueItems" : true
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntertainmentReleaseCalendar"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-catalog-controller" ]
+      }
+    },
     "/entertainment/search" : {
       "get" : {
         "operationId" : "EntertainmentCatalogController_search",
@@ -7737,6 +7785,35 @@
         },
         "required" : [ "endPage", "startPage" ]
       },
+      "EntertainmentReleaseCalendar" : {
+        "type" : "object",
+        "properties" : {
+          "events" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentReleaseEvent"
+            }
+          },
+          "failedTypes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "MOVIE", "SERIES", "ANIME", "GAME", "BOOK" ]
+            }
+          }
+        }
+      },
+      "EntertainmentReleaseEvent" : {
+        "type" : "object",
+        "properties" : {
+          "entry" : {
+            "$ref" : "#/components/schemas/EntertainmentLibraryEntry"
+          },
+          "release" : {
+            "$ref" : "#/components/schemas/ReleaseInfo"
+          }
+        }
+      },
       "EntertainmentSearchGroup" : {
         "type" : "object",
         "properties" : {
@@ -10757,6 +10834,36 @@
           }
         },
         "required" : [ "email", "name", "password" ]
+      },
+      "ReleaseInfo" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "episode" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "images" : {
+            "$ref" : "#/components/schemas/ImageSet"
+          },
+          "ref" : {
+            "$ref" : "#/components/schemas/ExternalRef"
+          },
+          "season" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "MOVIE", "SERIES", "ANIME", "GAME", "BOOK" ]
+          }
+        }
       },
       "RemoveColumn" : {
         "type" : "object",

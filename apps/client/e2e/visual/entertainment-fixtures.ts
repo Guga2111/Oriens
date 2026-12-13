@@ -31,6 +31,13 @@ const covers: Record<string, [number, number]> = {
   "frieren-filme": [200, 240],
   "frieren-livro": [195, 215],
   "duna-messias": [20, 5],
+  "avatar-3": [15, 190],
+  "gta-6": [320, 30],
+  "stranger-5": [355, 240],
+  "kaiju-2": [140, 25],
+  "witcher-4": [220, 0],
+  "metroid-4": [100, 200],
+  "zootopia-2": [90, 40],
 };
 
 // The API sends every field; what the prototype does not show is null.

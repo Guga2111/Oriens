@@ -67,7 +67,7 @@ function SummaryBody({ summary, today }: { summary: LibrarySummary; today: strin
         <SummaryCard title="Concluídas ao longo do tempo" note={period}><CompletedChart summary={summary} /></SummaryCard>
         <SummaryCard title="Por tipo de mídia" note="itens concluídos"><TypeChart summary={summary} /></SummaryCard>
         <SummaryCard title="Suas notas" note="de 1 a 10, por tipo"><RatingsChart summary={summary} /></SummaryCard>
-        <SummaryCard title="Próximos lançamentos da sua lista" action={{ label: 'Ver calendário', to: '/entertainment/releases' }}>
+        <SummaryCard title="Próximos lançamentos da sua lista" action={{ label: 'Ver calendário', to: '/entertainment/releases?origem=minha-lista' }}>
           <UpcomingList upcoming={summary.upcoming} today={today} />
         </SummaryCard>
         <SummaryCard title="Atividade recente"><ActivityList activity={summary.activity} today={today} /></SummaryCard>

@@ -16,6 +16,7 @@ import { useLibraryEntry } from "@/hooks/useEntertainment";
 import { getContextItem } from "@/components/layout/app-contexts";
 import { boardFiltersFromParams } from "@/lib/project-filters";
 import { PROJECT_SECTIONS, projectSectionOf, projectTabFrom } from "@/lib/project-tabs";
+import { cn } from "@/lib/utils";
 import { HeaderActionsSlot } from "./HeaderActions";
 
 const sectionNames: Record<string, string> = {
@@ -126,10 +127,12 @@ export function AppHeader() {
   const projectId = Number(projectMatch?.params.id);
   const validProject = Number.isSafeInteger(projectId) && projectId > 0;
   const sectionName = sectionNames[pathname.replace(/\/$/, "")] ?? "Oriens";
-  const PageIcon = getContextItem(pathname)?.icon;
+  const contextItem = getContextItem(pathname);
+  const PageIcon = contextItem?.icon;
 
   return (
-    <header className="flex h-app-header shrink-0 items-center gap-2 border-b border-sidebar-border bg-card px-5">
+    <header className={cn("flex h-app-header shrink-0 items-center gap-2 border-b border-sidebar-border bg-card px-5",
+      contextItem?.url === "/entertainment/releases" && "max-md:pl-3 max-md:pr-2")}>
       {/* As on plane.so: the sidebar has its own close button, so the header offers the toggle only while
           the sidebar is hidden and otherwise shows the icon of the page being visited. */}
       {!isMobile && !open

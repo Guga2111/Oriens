@@ -9,7 +9,7 @@ import { isWorkVersionConflict, workError } from '@/lib/work-form';
 import { entertainmentService, type EntryPatch } from '@/services/entertainmentService';
 import type {
   ConsumptionStatus, CyclePatch, EpisodeRef, LibraryEntry, LibraryEntryDetail, LibraryPage, MediaType, SearchItem, SearchResult,
-  SummaryPeriod,
+  ReleaseCalendar, ReleaseSource, SummaryPeriod,
 } from '@/types/entertainment';
 
 const LIBRARY = 'entertainment/library';
@@ -62,6 +62,16 @@ export function useLibrarySummary(period: SummaryPeriod) {
     enabled: userId !== null,
     queryFn: ({ signal }) => entertainmentService.summary(period, signal),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useReleaseCalendar(month: string, source: ReleaseSource, type: MediaType | null) {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: libraryKey(userId, 'releases', month, source, type),
+    enabled: userId !== null,
+    queryFn: ({ signal }) => entertainmentService.releases(month, source, type, signal),
+    retry: false,
   });
 }
 
@@ -153,6 +163,7 @@ async function runAction(client: QueryClient, user: number | null, action: Entry
     const after = await action.perform(action.entry);
     if (action.pins) void client.invalidateQueries({ queryKey: libraryKey(user, 'pinned') });
     void client.invalidateQueries({ queryKey: libraryKey(user, 'summary') });
+    void client.invalidateQueries({ queryKey: libraryKey(user, 'releases') });
     if (!action.removes) {
       replaceEntry(client, user, after);
       // The item page lists the cycle's records (episodes, sessions): the action ends once they are fresh.
@@ -168,6 +179,7 @@ async function runAction(client: QueryClient, user: number | null, action: Entry
     // Show what changed elsewhere right away; the retry applies the same change over the current version.
     const current = await entertainmentService.entry(action.entry.id).then(detail => detail.entry, () => null);
     if (current) replaceEntry(client, user, current);
+    void client.invalidateQueries({ queryKey: libraryKey(user, 'releases') });
     if (action.quiet) return { ok: false, error };
     toast.error('Este item mudou em outra sessão.', {
       description: current ? 'A lista mostra a versão atual. Tente de novo para aplicar a sua alteração.' : 'Recarregue a lista para ver a versão atual.',
@@ -307,23 +319,30 @@ export function useCatalogSearch(term: string, types: readonly MediaType[]) {
  * already in the library (another tab, a repeated click), nothing is duplicated and the search is reloaded to show
  * its state. `open` leads to the item page from the confirmation.
  */
-export function useAddFromSearch(open: (path: string) => void) {
+export function useAddFromCatalog(open: (path: string) => void) {
   const client = useQueryClient();
   const { userId } = useAuth();
-  return async (item: SearchItem, key: string): Promise<ActionResult> => {
+  return async (item: Pick<SearchItem, 'ref' | 'title' | 'type'>, key: string): Promise<ActionResult> => {
     try {
-      const entry = await entertainmentService.addFromSearch(item, key);
+      const entry = await entertainmentService.addFromCatalog(item, key);
       client.setQueriesData<SearchResult>({ queryKey: searchKey(userId) }, data => data && {
         groups: data.groups.map(group => ({
           ...group, items: group.items.map(found => (sameRef(found.ref, item.ref) ? { ...found, entry } : found)),
         })),
+      });
+      client.setQueriesData<ReleaseCalendar>({ queryKey: libraryKey(userId, 'releases') }, data => data && {
+        ...data, events: data.events.map(event =>
+          (event.release.ref && sameRef(event.release.ref, item.ref) ? { ...event, entry } : event)),
       });
       void client.invalidateQueries({ queryKey: libraryKey(userId) });
       toast.success(`${entry.item.title} adicionado à sua lista`, { action: { label: 'Abrir', onClick: () => open(entryPath(entry)) } });
       return { ok: true };
     } catch (error) {
       if (apiError(error).code === 'ALREADY_IN_LIBRARY') {
-        await client.invalidateQueries({ queryKey: searchKey(userId) });
+        await Promise.all([
+          client.invalidateQueries({ queryKey: searchKey(userId) }),
+          client.invalidateQueries({ queryKey: libraryKey(userId, 'releases') }),
+        ]);
         toast.info(`${item.title} já está na sua lista`);
         return { ok: true };
       }

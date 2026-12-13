@@ -17,6 +17,9 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.Executors;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -123,11 +126,61 @@ public class TmdbCatalogProvider implements CatalogProvider {
         Map<String, Object> period = Map.of("from", from.toString(), "to", to.toString(), "language", PT);
         if (types.contains(MediaType.MOVIE))
             releases.addAll(releases(MediaType.MOVIE, get("/discover/movie?language={language}&sort_by=popularity.desc"
-                + "&include_adult=false&primary_release_date.gte={from}&primary_release_date.lte={to}&page=1", period, Page.class).orElse(null)));
-        if (types.contains(MediaType.SERIES))
-            releases.addAll(releases(MediaType.SERIES, get("/discover/tv?language={language}&sort_by=popularity.desc"
-                + "&include_adult=false&first_air_date.gte={from}&first_air_date.lte={to}&page=1", period, Page.class).orElse(null)));
+                + "&include_adult=false&primary_release_date.gte={from}&primary_release_date.lte={to}&page=1", period, Page.class).orElse(null), Map.of()));
+        if (types.contains(MediaType.SERIES)) {
+            Page page = get("/discover/tv?language={language}&sort_by=popularity.desc"
+                + "&include_adult=false&first_air_date.gte={from}&first_air_date.lte={to}&page=1", period, Page.class).orElse(null);
+            releases.addAll(releases(MediaType.SERIES, page, releaseSlices(page)));
+        }
+        if (types.contains(MediaType.ANIME)) {
+            // A Japanese season may premiere years after the TMDB series first aired.
+            Page page = get("/discover/tv?language={language}&sort_by=popularity.desc"
+                + "&include_adult=false&air_date.gte={from}&air_date.lte={to}&page=1",
+                period, Page.class).orElse(null);
+            releases.addAll(animeReleases(page, from, to));
+        }
         return releases;
+    }
+
+    private Map<Integer, List<AnimeSeasonSlice>> releaseSlices(Page page) {
+        List<Integer> ids = results(page).stream().map(result -> tvId(result.id())).filter(Objects::nonNull).toList();
+        return ids.isEmpty() ? Map.of() : animeSlices.forSeries(ids);
+    }
+
+    private List<ReleaseInfo> animeReleases(Page page, LocalDate from, LocalDate to) {
+        Map<Integer, List<AnimeSeasonSlice>> bySeries = releaseSlices(page);
+        if (bySeries.isEmpty()) return List.of();
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<CompletableFuture<List<ReleaseInfo>>> pending = results(page).stream()
+                .filter(result -> !blank(result.name()) && tvId(result.id()) != null && bySeries.containsKey(tvId(result.id())))
+                .map(result -> CompletableFuture.supplyAsync(
+                    () -> animePremieres(result, bySeries.get(tvId(result.id())), from, to), executor))
+                .toList();
+            return pending.stream().flatMap(future -> future.join().stream()).toList();
+        } catch (CompletionException e) {
+            if (e.getCause() instanceof CatalogSourceException failure) throw failure;
+            throw e;
+        }
+    }
+
+    private List<ReleaseInfo> animePremieres(Result result, List<AnimeSeasonSlice> slices, LocalDate from, LocalDate to) {
+        List<Integer> numbers = slices.stream().map(AnimeSeasonSlice::tmdbSeason).distinct().toList();
+        Map<Integer, Season> seasons = new HashMap<>();
+        for (int start = 0; start < numbers.size(); start += APPEND_MAX) {
+            seasons.putAll(seasonPayloads(result.id(), numbers.subList(start, Math.min(start + APPEND_MAX, numbers.size()))));
+        }
+        List<ReleaseInfo> premieres = new ArrayList<>();
+        for (AnimeSeasonSlice slice : slices) {
+            Season season = seasons.get(slice.tmdbSeason());
+            if (season == null || season.episodes() == null) continue;
+            LocalDate date = season.episodes().stream().filter(Objects::nonNull)
+                .filter(episode -> Objects.equals(episode.episodeNumber(), slice.episodeOffset() + 1))
+                .map(episode -> date(episode.airDate())).filter(Objects::nonNull).findFirst().orElse(null);
+            if (date == null || date.isBefore(from) || date.isAfter(to)) continue;
+            premieres.add(new ReleaseInfo(animeRef(slice), MediaType.ANIME, slice.title(result.name()),
+                images(seasonPoster(season, result.posterPath()), result.backdropPath()), date, null, null));
+        }
+        return premieres;
     }
 
     private Optional<CatalogItem> movie(ExternalRef ref, long id) {
@@ -173,8 +226,7 @@ public class TmdbCatalogProvider implements CatalogProvider {
             .findFirst().orElse(null);
         OptionalDouble runtime = cut.episodes().stream().map(EpisodeInfo::runtimeMinutes).filter(Objects::nonNull)
             .mapToInt(Integer::intValue).average();
-        String poster = cut.season().posterPath() != null && IMAGE_PATH.matcher(cut.season().posterPath()).matches()
-            ? cut.season().posterPath() : pt.posterPath();
+        String poster = seasonPoster(cut.season(), pt.posterPath());
         Episode next = pt.nextEpisodeToAir();
         boolean airing = cut.last() && Boolean.TRUE.equals(pt.inProduction()) && next != null
             && Objects.equals(next.seasonNumber(), slice.tmdbSeason()) && next.episodeNumber() != null
@@ -229,14 +281,19 @@ public class TmdbCatalogProvider implements CatalogProvider {
     }
 
     private Map<Integer, List<EpisodeInfo>> appendedSeasons(long id, List<Integer> numbers) {
+        return seasonPayloads(id, numbers).entrySet().stream()
+            .collect(Collectors.toMap(Map.Entry::getKey, entry -> episodes(entry.getKey(), entry.getValue())));
+    }
+
+    private Map<Integer, Season> seasonPayloads(long id, List<Integer> numbers) {
         String append = numbers.stream().map(n -> "season/" + n).collect(Collectors.joining(","));
         JsonNode body = get("/tv/{id}?language={language}&append_to_response={append}",
             Map.of("id", id, "language", PT, "append", append), JsonNode.class).orElse(null);
-        Map<Integer, List<EpisodeInfo>> seasons = new HashMap<>();
+        Map<Integer, Season> seasons = new HashMap<>();
         if (body == null) return seasons;
         for (int n : numbers) {
             JsonNode season = body.get("season/" + n);
-            if (season != null && season.isObject()) seasons.put(n, episodes(n, read(season, Season.class)));
+            if (season != null && season.isObject()) seasons.put(n, read(season, Season.class));
         }
         return seasons;
     }
@@ -267,8 +324,8 @@ public class TmdbCatalogProvider implements CatalogProvider {
         return tv.lastEpisodeToAir() == null ? null : positive(tv.lastEpisodeToAir().runtime());
     }
 
-    private static List<ReleaseInfo> releases(MediaType type, Page page) {
-        return results(page).stream().map(r -> {
+    private static List<ReleaseInfo> releases(MediaType type, Page page, Map<Integer, List<AnimeSeasonSlice>> sliced) {
+        return results(page).stream().filter(r -> type != MediaType.SERIES || (tvId(r.id()) != null && !sliced.containsKey(tvId(r.id())))).map(r -> {
             CatalogItem item = summary(r, type);
             return item == null || item.releaseDate() == null ? null
                 : new ReleaseInfo(item.ref(), type, item.title(), item.images(), item.releaseDate(), null, null);
@@ -298,6 +355,11 @@ public class TmdbCatalogProvider implements CatalogProvider {
 
     private static ExternalRef animeRef(AnimeSeasonSlice slice) {
         return new ExternalRef(ID, "anime:" + slice.sourceKey());
+    }
+
+    private static String seasonPoster(Season season, String fallback) {
+        String poster = season.posterPath();
+        return poster != null && IMAGE_PATH.matcher(poster).matches() ? poster : fallback;
     }
 
     private static Integer tvId(Long id) {
