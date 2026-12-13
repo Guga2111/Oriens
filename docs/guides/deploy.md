@@ -47,6 +47,7 @@ registra o comando na tarefa do incidente. Versão nova sempre espera a aprovaç
    reconfere o commit da tag e extrai seu Compose e vhost. O [validador](../../scripts/deploy_release.py) confere o tar.gz da SPA.
 3. O [script](../../scripts/deploy.sh) prepara `.env.next` via SSH com chave de host fixada, confere o SHA-256 da SPA na VPS
    e faz pull anônimo de `ghcr.io/guga2111/oriens-api@sha256:…`. Confere digest, revisão OCI e healthcheck antes da troca.
+   O arquivo recebe os [Secrets opcionais do catálogo do Lazer](../../.env.example) configurados no GitHub.
 4. Com `ORIENS_NGINX_APPLY=true`, o instalador aplica o vhost antes da troca da API. Requer `API_PORT=8080`
    e `WEB_ROOT=/var/www/oriens`. [Instalação e rollback do Nginx](../../ops/nginx/README.md).
 5. Os assets idênticos permanecem intactos e as substituições usam troca atômica. O Compose (`up --wait`) aguarda até
