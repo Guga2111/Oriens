@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1](https://github.com/Guga2111/Oriens/compare/v1.4.0...v1.4.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **deploy:** pass catalog credentials to the API ([#179](https://github.com/Guga2111/Oriens/issues/179)) ([fe07e25](https://github.com/Guga2111/Oriens/commit/fe07e25c70a47ef0b08f334da2214fcee9dbe1e3))
+
 ## [1.4.0](https://github.com/Guga2111/Oriens/compare/v1.3.0...v1.4.0) (2026-12-13)
 
 
