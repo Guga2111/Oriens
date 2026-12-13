@@ -5,7 +5,7 @@ import { ReadCvLogoIcon } from '@phosphor-icons/react/dist/csr/ReadCvLogo';
 import { TipJarIcon } from '@phosphor-icons/react/dist/csr/TipJar';
 import {
   Briefcase, CalendarCheck, CalendarDays, ChartLine, Flag, Headset,
-  House, Library, LifeBuoy, PiggyBank, Landmark, ReceiptText, Repeat, Search, Settings, Shield, Telescope, type LucideIcon,
+  History, House, Library, LifeBuoy, PiggyBank, Landmark, ReceiptText, Repeat, Search, Settings, Shield, Telescope, type LucideIcon,
 } from 'lucide-react';
 
 type ContextNavItem = {
@@ -57,6 +57,7 @@ export const appContexts: AppContext[] = [
       { label: 'Minha lista', icon: Library, url: '/entertainment/library', prefixes: ['/entertainment/library'] },
       { label: 'Buscar', icon: Search, url: '/entertainment/search' },
       { label: 'Lançamentos', icon: CalendarDays, url: '/entertainment/releases' },
+      { label: 'Histórico', icon: History, url: '/entertainment/history' },
     ],
   },
   {

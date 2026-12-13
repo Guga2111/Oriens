@@ -47,6 +47,10 @@ public final class LibraryCommands {
         LocalDate readOn
     ) {}
 
+    /** Histórico: the new day of a progress record (a product date, never in the future). */
+    @Schema(name = "EntertainmentRedateRecord")
+    public record RedateRecord(@NotNull(message = "Informe a data.") LocalDate occurredOn) {}
+
     @Schema(name = "EntertainmentWatchInput")
     public record Watch(LocalDate watchedOn) {}
 }

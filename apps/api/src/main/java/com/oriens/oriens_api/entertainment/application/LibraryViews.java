@@ -37,9 +37,7 @@ public class LibraryViews {
     private final Clock clock;
 
     public PageResponse<LibraryEntryView> page(Long owner, LibraryFilter filter, int page, int size) {
-        if (page < 0 || size < 1 || size > PAGE_MAX || (long) page * size > Integer.MAX_VALUE)
-            throw new WorkDomainException("INVALID_REQUEST", "page", "Paginação inválida (size: 1–" + PAGE_MAX + ").");
-        PageRequest request = PageRequest.of(page, size);
+        PageRequest request = pageRequest(page, size);
         Page<LibraryEntry> found = search.page(owner, filter, request);
         return PageResponse.of(views(owner, found.getContent()), request, found.getTotalElements());
     }
@@ -169,6 +167,13 @@ public class LibraryViews {
 
     static boolean episodic(MediaItem item) {
         return item.getType() == MediaType.SERIES || item.getType() == MediaType.ANIME;
+    }
+
+    /** A page of at most {@value #PAGE_MAX} rows whose offset still fits a query offset. */
+    static PageRequest pageRequest(int page, int size) {
+        if (page < 0 || size < 1 || size > PAGE_MAX || (long) page * size > Integer.MAX_VALUE)
+            throw new WorkDomainException("INVALID_REQUEST", "page", "Paginação inválida (size: 1–" + PAGE_MAX + ").");
+        return PageRequest.of(page, size);
     }
 
     static LocalDate today(Clock clock) {

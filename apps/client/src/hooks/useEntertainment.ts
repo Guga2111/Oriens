@@ -4,11 +4,12 @@ import { toast, undoToast } from '@/components/ui/sonner';
 import { useAuth } from '@/context/AuthContext';
 import { workKey } from '@/hooks/useWork';
 import { SEARCH_MIN_LENGTH, entryPath, formatMinutes, libraryApiParams, statusLabel, type LibraryState } from '@/lib/entertainment';
+import { historyApiParams, type HistoryState } from '@/lib/entertainment-history';
 import { apiError } from '@/lib/api-error';
 import { isWorkVersionConflict, workError } from '@/lib/work-form';
 import { entertainmentService, type EntryPatch } from '@/services/entertainmentService';
 import type {
-  ConsumptionStatus, CyclePatch, EpisodeRef, LibraryEntry, LibraryEntryDetail, LibraryPage, MediaType, SearchItem, SearchResult,
+  ConsumptionStatus, CyclePatch, EpisodeRef, HistoryPage, HistoryRecord, LibraryEntry, LibraryEntryDetail, LibraryPage, MediaType, SearchItem, SearchResult,
   ReleaseCalendar, ReleaseSource, SummaryPeriod,
 } from '@/types/entertainment';
 
@@ -52,6 +53,50 @@ export function usePinnedEntries() {
     queryFn: ({ signal }) => entertainmentService.library(new URLSearchParams({ pinned: 'true' }), 0, PINNED_MAX, signal),
     select: page => page.content,
   });
+}
+
+const HISTORY_PAGE_SIZE = 50;
+
+/** Histórico: the records of the period, type and title, newest first, a page at a time. */
+export function useHistory(state: HistoryState, today: string) {
+  const { userId } = useAuth();
+  const params = historyApiParams(state, today);
+  return useInfiniteQuery({
+    queryKey: libraryKey(userId, 'history', params.toString()),
+    enabled: userId !== null,
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) => entertainmentService.history(params, pageParam, HISTORY_PAGE_SIZE, signal),
+    getNextPageParam: (last: HistoryPage) => (last.last ? undefined : last.number + 1),
+  });
+}
+
+/**
+ * Corrections from the Histórico. The API recalculates the cycle in the same transaction, so everything the Lazer
+ * caches (lists, item page, Resumo, the diary itself) is refreshed. A 409 reloads the diary to show the current record.
+ */
+export function useHistoryActions() {
+  const client = useQueryClient();
+  const { userId } = useAuth();
+  const run = async (perform: () => Promise<unknown>, success: string): Promise<ActionResult> => {
+    try {
+      await perform();
+      await client.invalidateQueries({ queryKey: libraryKey(userId) });
+      toast.success(success);
+      return { ok: true };
+    } catch (error) {
+      if (isWorkVersionConflict(error) || isNotFound(error)) {
+        void client.invalidateQueries({ queryKey: libraryKey(userId) });
+        toast.error('Este registro mudou em outra sessão.', { description: 'O histórico mostra a versão atual. Tente de novo.' });
+      } else toast.error(workError(error));
+      return { ok: false, error };
+    }
+  };
+  return {
+    redate: (row: HistoryRecord, day: string) =>
+      run(() => entertainmentService.redateRecord(row, day), 'Data atualizada e progresso recalculado'),
+    remove: (row: HistoryRecord) =>
+      run(() => entertainmentService.removeRecord(row), 'Registro excluído e progresso recalculado'),
+  };
 }
 
 /** Resumo of the chosen period; any change made from a quick action refreshes it. */

@@ -1,12 +1,12 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Slider } from '@/components/ui/slider';
 import { RATING_RANGE } from '@/lib/entertainment';
 
-/** One option among a few, as a radio list in the filter panel. */
-export function Choice<T extends string>({ label, options, value, onChange }: {
-  label: string; options: readonly (readonly [T, string])[]; value: T; onChange: (value: T) => void;
+/** One option among a few, as a radio list in the filter panel; `icon` draws a mark before an option's text. */
+export function Choice<T extends string>({ label, options, value, onChange, icon }: {
+  label: string; options: readonly (readonly [T, string])[]; value: T; onChange: (value: T) => void; icon?: (value: T) => ReactNode;
 }) {
   const id = useId();
   return (
@@ -16,7 +16,7 @@ export function Choice<T extends string>({ label, options, value, onChange }: {
         {options.map(([key, text]) => (
           <FieldLabel key={key} htmlFor={`${id}-${key}`}
             className="min-h-8 w-full cursor-pointer items-center gap-2.5 rounded-md px-2 font-normal hover:bg-accent focus-within:bg-accent max-lg:min-h-11">
-            <RadioGroupItem id={`${id}-${key}`} value={key} />{text}
+            <RadioGroupItem id={`${id}-${key}`} value={key} />{icon?.(key)}{text}
           </FieldLabel>
         ))}
       </RadioGroup>

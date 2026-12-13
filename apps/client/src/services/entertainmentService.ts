@@ -1,6 +1,6 @@
 import api from './api';
 import type {
-  CompletionType, ConsumptionStatus, CyclePatch, EpisodeGuide, EpisodeRef, LibraryEntry, LibraryEntryDetail, LibraryPage,
+  CompletionType, ConsumptionStatus, CyclePatch, EpisodeGuide, EpisodeRef, HistoryPage, HistoryRecord, LibraryEntry, LibraryEntryDetail, LibraryPage,
   LibrarySummary, MediaDetail, MediaType, PickPool, PickResult, ReleaseCalendar, ReleaseSource, SearchItem, SearchResult, SummaryPeriod,
 } from '@/types/entertainment';
 
@@ -29,6 +29,22 @@ export const entertainmentService = {
     query.set('page', String(page));
     query.set('size', String(size));
     return (await api.get<LibraryPage>('/entertainment/library', { params: query, signal })).data;
+  },
+
+  /** Histórico: the records of the period, type and title, newest first. */
+  history: async (params: URLSearchParams, page: number, size: number, signal?: AbortSignal): Promise<HistoryPage> => {
+    const query = new URLSearchParams(params);
+    query.set('page', String(page));
+    query.set('size', String(size));
+    return (await api.get<HistoryPage>('/entertainment/history', { params: query, signal })).data;
+  },
+
+  /** Moves a progress record to another day; If-Match carries the version of its cycle. */
+  redateRecord: async (row: HistoryRecord, occurredOn: string): Promise<HistoryRecord> =>
+    (await api.patch<HistoryRecord>(`/entertainment/history/${row.record.id}`, { occurredOn }, { headers: ifMatch(row.cycleVersion) })).data,
+
+  removeRecord: async (row: HistoryRecord): Promise<void> => {
+    await api.delete(`/entertainment/history/${row.record.id}`, { headers: ifMatch(row.cycleVersion) });
   },
 
   /** Resumo: the month or year so far, or the whole history, on the product's today. */

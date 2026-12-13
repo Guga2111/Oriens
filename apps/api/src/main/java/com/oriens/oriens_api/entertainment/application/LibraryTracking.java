@@ -3,6 +3,7 @@ package com.oriens.oriens_api.entertainment.application;
 import com.oriens.oriens_api.entertainment.domain.*;
 import com.oriens.oriens_api.exception.WorkDomainException;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -226,6 +227,49 @@ public class LibraryTracking {
         records.delete(record);
         if (t.cycle != null && t.cycle.getId().equals(record.getCycleId())) recalculate(t, today(), clock.instant(), false);
         return saved(owner, t);
+    }
+
+    /**
+     * Histórico: moves a progress record to another day. The cycle starts no later than its earliest record, and the
+     * Resumo reads the new day. {@code expectedVersion} is the version of the record's cycle.
+     */
+    public void redateRecord(Long owner, Long recordId, long expectedVersion, LocalDate on) {
+        Correction c = correct(owner, recordId, expectedVersion);
+        LocalDate day = notFuture(required(on, "occurredOn"), today(), "occurredOn");
+        c.record.redate(day);
+        ConsumptionCycle cycle = c.tracked.cycle;
+        if (cycle.getStartedOn() == null || day.isBefore(cycle.getStartedOn())) cycle.setStartedOn(day);
+        recalculate(c.tracked, today(), clock.instant(), false);
+        em.flush();
+    }
+
+    /**
+     * Histórico: removes a progress record of any cycle and recalculates that cycle; the state is kept, and can be
+     * changed by hand. {@code expectedVersion} is the version of the record's cycle.
+     */
+    public void removeRecord(Long owner, Long recordId, long expectedVersion) {
+        Correction c = correct(owner, recordId, expectedVersion);
+        records.delete(c.record);
+        recalculate(c.tracked, today(), clock.instant(), false);
+        em.flush();
+    }
+
+    private record Correction(Tracked tracked, ConsumptionRecord record) {}
+
+    /**
+     * Locks the record's entry and then its cycle (the usual order), checks the cycle version and bumps it, so a
+     * second correction made from a stale Histórico answers 409 even when the progress did not move.
+     */
+    private Correction correct(Long owner, Long recordId, long expectedVersion) {
+        ConsumptionRecordRepository.Location at = records.locate(recordId, owner).orElseThrow(LibraryHistory::missing);
+        LibraryEntry entry = entries.lockOwned(at.entryId(), owner).orElseThrow(LibraryHistory::missing);
+        ConsumptionCycle cycle = cycles.lockOwned(at.cycleId(), at.entryId(), owner).orElseThrow(LibraryHistory::missing);
+        checkVersion(cycle.getVersion(), expectedVersion);
+        ConsumptionRecord record = records.findOwned(recordId, at.entryId(), owner).orElseThrow(LibraryHistory::missing);
+        if (!record.getType().progress())
+            throw rule("RECORD_NOT_EDITABLE", null, "Registros de estado e de nota não podem ser corrigidos.");
+        em.lock(cycle, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
+        return new Correction(new Tracked(entry, item(entry), cycle), record);
     }
 
     private Tracked open(Long owner, Long entryId) {
