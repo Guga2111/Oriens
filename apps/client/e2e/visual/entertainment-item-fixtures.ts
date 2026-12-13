@@ -170,4 +170,3 @@ export async function routeEntertainmentItem(page: Page, { guide = "ok", detail 
     return found ? route.fulfill({ json: found }) : route.fulfill({ status: 404, json: { code: "NOT_FOUND", message: "Item da biblioteca não encontrado." } });
   });
 }
-

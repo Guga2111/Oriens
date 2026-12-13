@@ -230,6 +230,9 @@ describe('GoalTimeline — Visão Roadmap Editorial (/goals?view=roadmap) (S7)',
     expect(roadmap).toBeInTheDocument();
     // P0-11: full-bleed [data-fill-page] and default month scale when ?scale is absent
     expect(roadmap).toHaveAttribute('data-fill-page');
+    const pageSection = roadmap.closest('section[aria-labelledby="goals-title"]');
+    expect(pageSection).toHaveClass('-mx-page');
+    expect(pageSection).not.toHaveClass('w-full');
     expect(screen.getByRole('radio', { name: 'Mês' })).toHaveAttribute('aria-checked', 'true');
 
     // Does NOT fetch /summary in roadmap view (same data as Checklist: /tree only)

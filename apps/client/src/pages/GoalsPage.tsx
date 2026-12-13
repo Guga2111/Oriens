@@ -392,8 +392,8 @@ export function GoalsPage() {
     <section
       aria-labelledby="goals-title"
       className={cn(
-        'flex min-w-0 w-full flex-col gap-5',
-        fullBleedRoadmap && '-mx-page -mt-4 -mb-4 gap-0 md:-mx-12 md:-mt-9 md:-mb-6',
+        'flex min-w-0 flex-col gap-5',
+        fullBleedRoadmap ? '-mx-page -mt-4 -mb-4 gap-0 md:-mx-12 md:-mt-9 md:-mb-6' : 'w-full',
       )}
     >
       {/* The breadcrumb names the page, as on ProjectsPage and HabitsPage; the h1 stays for screen readers. */}
@@ -414,7 +414,7 @@ export function GoalsPage() {
             className={searchOpen ? 'max-sm:w-28 max-sm:[&_input]:px-7' : undefined}
           />
         )}
-        <ViewSwitcher<GoalViewMode>
+        <ViewSwitcher
           views={VIEW_OPTIONS}
           value={view}
           onChange={handleViewChange}
