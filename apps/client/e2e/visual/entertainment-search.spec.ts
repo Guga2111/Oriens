@@ -39,7 +39,8 @@ test("Buscar com resultados e com uma fonte fora do ar", async ({ page, colorSch
   await page.reload();
   await expect(page.getByRole("region", { name: "Jogos" }).getByRole("alert")).toContainText("Jogos indisponíveis no momento.");
   await waitForRender(page, theme);
-  await expect(page).toHaveScreenshot("entertainment-search-partial.png", { fullPage: true });
+  // Chromium can rasterize two edge pixels of the anime icon differently on linux/amd64.
+  await expect(page).toHaveScreenshot("entertainment-search-partial.png", { fullPage: true, maxDiffPixels: 2 });
   expect(unexpected).toEqual([]);
 });
 
