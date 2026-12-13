@@ -17,7 +17,10 @@ import java.util.*;
     TaskController.class, TaskAttachmentController.class, TaskLabelController.class, StatisticsController.class,
     HabitController.class, FinancialEntryController.class, InvestmentController.class, TagController.class,
     UserController.class, NotificationController.class, SupportController.class,
-    com.oriens.oriens_api.auth.AuthController.class
+    com.oriens.oriens_api.auth.AuthController.class,
+    com.oriens.oriens_api.entertainment.web.EntertainmentCatalogController.class,
+    com.oriens.oriens_api.entertainment.web.EntertainmentLibraryController.class,
+    com.oriens.oriens_api.entertainment.web.EntertainmentPickController.class
 })
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class WorkExceptionHandler {

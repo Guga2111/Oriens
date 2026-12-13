@@ -1,0 +1,28 @@
+{
+  "kind": "books#volume",
+  "id": "zV4mEAAAQBAJ",
+  "volumeInfo": {
+    "title": "Torto arado",
+    "authors": ["Itamar Vieira Junior", null, "Coautora Fictícia"],
+    "publisher": "Todavia",
+    "publishedDate": "2019-08-01",
+    "description": "<p>Nas profundezas do sertão baiano, as irmãs <b>Bibiana</b> e <i>Belonísia</i> encontram uma velha faca.</p><p>Vencedor do Prêmio Jabuti &amp; do Oceanos.</p>",
+    "industryIdentifiers": [
+      {"type": "ISBN_10", "identifier": "6580309318"},
+      {"type": "ISBN_13", "identifier": "9786580309313"}
+    ],
+    "pageCount": 264,
+    "printedPageCount": 266,
+    "printType": "BOOK",
+    "categories": [null, "Fiction / Literary", "Fiction / Cultural Heritage"],
+    "imageLinks": {
+      "smallThumbnail": "http://books.google.com/books/content?id=zV4mEAAAQBAJ&printsec=frontcover&img=1&zoom=5&edge=curl&imgtk=AFLRE7&source=gbs_api",
+      "thumbnail": "http://books.google.com/books/content?id=zV4mEAAAQBAJ&printsec=frontcover&img=1&zoom=1&edge=curl&imgtk=AFLRE7&source=gbs_api",
+      "small": "http://books.google.com/books/content?id=zV4mEAAAQBAJ&printsec=frontcover&img=1&zoom=2&edge=curl&imgtk=AFLRE7&source=gbs_api",
+      "medium": "http://books.google.com/books/content?id=zV4mEAAAQBAJ&printsec=frontcover&img=1&zoom=3&edge=curl&imgtk=AFLRE7&source=gbs_api",
+      "large": "http://books.google.com/books/content?id=zV4mEAAAQBAJ&printsec=frontcover&img=1&zoom=4&edge=curl&imgtk=AFLRE7&source=gbs_api"
+    },
+    "language": "pt-BR",
+    "canonicalVolumeLink": "https://books.google.com/books/about/Torto_arado.html?hl=&id=zV4mEAAAQBAJ"
+  }
+}

@@ -1,0 +1,660 @@
+{
+  "backdrop_path": "/gmECX1DvFgdUPjtio2zaL8BPYPu.jpg",
+  "episode_run_time": [
+    24
+  ],
+  "first_air_date": "2020-10-03",
+  "genres": [
+    {
+      "id": 16,
+      "name": "Animação"
+    },
+    {
+      "id": 10759,
+      "name": "Action & Adventure"
+    }
+  ],
+  "id": 95479,
+  "in_production": true,
+  "last_episode_to_air": {
+    "id": 95479158,
+    "name": "Episódio 58",
+    "air_date": "2026-03-19",
+    "episode_number": 58,
+    "runtime": 24,
+    "season_number": 1,
+    "show_id": 95479
+  },
+  "name": "Jujutsu Kaisen",
+  "next_episode_to_air": {
+    "id": 95479159,
+    "name": "Episódio 59",
+    "air_date": "2026-03-26",
+    "episode_number": 59,
+    "runtime": null,
+    "season_number": 1,
+    "show_id": 95479
+  },
+  "original_name": "呪術廻戦",
+  "overview": "Yuji Itadori engole um dedo amaldiçoado.",
+  "poster_path": "/fHpKWq9ayzSk8nSwqRuaAUemRKh.jpg",
+  "seasons": [
+    {
+      "air_date": "2020-10-03",
+      "episode_count": 59,
+      "id": 1,
+      "name": "Temporada 1",
+      "season_number": 1
+    },
+    {
+      "air_date": "2023-07-06",
+      "episode_count": 23,
+      "id": 2,
+      "name": "Temporada 2",
+      "season_number": 2
+    }
+  ],
+  "status": "Returning Series",
+  "vote_average": 8.5,
+  "vote_count": 3000,
+  "season/1": {
+    "_id": "s1",
+    "air_date": "2020-10-03",
+    "id": 1,
+    "name": "Temporada 1",
+    "poster_path": null,
+    "season_number": 1,
+    "episodes": [
+      {
+        "air_date": "2020-10-03",
+        "episode_number": 1,
+        "id": 95479101,
+        "name": "Episódio 1",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2020-10-10",
+        "episode_number": 2,
+        "id": 95479102,
+        "name": "Episódio 2",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2020-10-17",
+        "episode_number": 3,
+        "id": 95479103,
+        "name": "Episódio 3",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2020-10-24",
+        "episode_number": 4,
+        "id": 95479104,
+        "name": "Episódio 4",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2020-10-31",
+        "episode_number": 5,
+        "id": 95479105,
+        "name": "Episódio 5",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2020-11-07",
+        "episode_number": 6,
+        "id": 95479106,
+        "name": "Episódio 6",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2020-11-14",
+        "episode_number": 7,
+        "id": 95479107,
+        "name": "Episódio 7",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2020-11-21",
+        "episode_number": 8,
+        "id": 95479108,
+        "name": "Episódio 8",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2020-11-28",
+        "episode_number": 9,
+        "id": 95479109,
+        "name": "Episódio 9",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2020-12-05",
+        "episode_number": 10,
+        "id": 95479110,
+        "name": "Episódio 10",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2020-12-12",
+        "episode_number": 11,
+        "id": 95479111,
+        "name": "Episódio 11",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2020-12-19",
+        "episode_number": 12,
+        "id": 95479112,
+        "name": "Episódio 12",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2020-12-26",
+        "episode_number": 13,
+        "id": 95479113,
+        "name": "Episódio 13",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-01-02",
+        "episode_number": 14,
+        "id": 95479114,
+        "name": "Episódio 14",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-01-09",
+        "episode_number": 15,
+        "id": 95479115,
+        "name": "Episódio 15",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-01-16",
+        "episode_number": 16,
+        "id": 95479116,
+        "name": "Episódio 16",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-01-23",
+        "episode_number": 17,
+        "id": 95479117,
+        "name": "Episódio 17",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-01-30",
+        "episode_number": 18,
+        "id": 95479118,
+        "name": "Episódio 18",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-02-06",
+        "episode_number": 19,
+        "id": 95479119,
+        "name": "Episódio 19",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-02-13",
+        "episode_number": 20,
+        "id": 95479120,
+        "name": "Episódio 20",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-02-20",
+        "episode_number": 21,
+        "id": 95479121,
+        "name": "Episódio 21",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-02-27",
+        "episode_number": 22,
+        "id": 95479122,
+        "name": "Episódio 22",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-03-06",
+        "episode_number": 23,
+        "id": 95479123,
+        "name": "Episódio 23",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-03-13",
+        "episode_number": 24,
+        "id": 95479124,
+        "name": "Episódio 24",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-01-09",
+        "episode_number": 25,
+        "id": 95479125,
+        "name": "Episódio 25",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-01-16",
+        "episode_number": 26,
+        "id": 95479126,
+        "name": "Episódio 26",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-01-23",
+        "episode_number": 27,
+        "id": 95479127,
+        "name": "Episódio 27",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-01-30",
+        "episode_number": 28,
+        "id": 95479128,
+        "name": "Episódio 28",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-02-06",
+        "episode_number": 29,
+        "id": 95479129,
+        "name": "Episódio 29",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-02-13",
+        "episode_number": 30,
+        "id": 95479130,
+        "name": "Episódio 30",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-02-20",
+        "episode_number": 31,
+        "id": 95479131,
+        "name": "Episódio 31",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-02-27",
+        "episode_number": 32,
+        "id": 95479132,
+        "name": "Episódio 32",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-03-06",
+        "episode_number": 33,
+        "id": 95479133,
+        "name": "Episódio 33",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-03-13",
+        "episode_number": 34,
+        "id": 95479134,
+        "name": "Episódio 34",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-03-20",
+        "episode_number": 35,
+        "id": 95479135,
+        "name": "Episódio 35",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-03-27",
+        "episode_number": 36,
+        "id": 95479136,
+        "name": "Episódio 36",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-04-03",
+        "episode_number": 37,
+        "id": 95479137,
+        "name": "Episódio 37",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-04-10",
+        "episode_number": 38,
+        "id": 95479138,
+        "name": "Episódio 38",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-04-17",
+        "episode_number": 39,
+        "id": 95479139,
+        "name": "Episódio 39",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-04-24",
+        "episode_number": 40,
+        "id": 95479140,
+        "name": "Episódio 40",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-05-01",
+        "episode_number": 41,
+        "id": 95479141,
+        "name": "Episódio 41",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-05-08",
+        "episode_number": 42,
+        "id": 95479142,
+        "name": "Episódio 42",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-05-15",
+        "episode_number": 43,
+        "id": 95479143,
+        "name": "Episódio 43",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-05-22",
+        "episode_number": 44,
+        "id": 95479144,
+        "name": "Episódio 44",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-05-29",
+        "episode_number": 45,
+        "id": 95479145,
+        "name": "Episódio 45",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-06-05",
+        "episode_number": 46,
+        "id": 95479146,
+        "name": "Episódio 46",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2021-06-12",
+        "episode_number": 47,
+        "id": 95479147,
+        "name": "Episódio 47",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2026-01-08",
+        "episode_number": 48,
+        "id": 95479148,
+        "name": "Episódio 48",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2026-01-15",
+        "episode_number": 49,
+        "id": 95479149,
+        "name": "Episódio 49",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2026-01-22",
+        "episode_number": 50,
+        "id": 95479150,
+        "name": "Episódio 50",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2026-01-29",
+        "episode_number": 51,
+        "id": 95479151,
+        "name": "Episódio 51",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2026-02-05",
+        "episode_number": 52,
+        "id": 95479152,
+        "name": "Episódio 52",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2026-02-12",
+        "episode_number": 53,
+        "id": 95479153,
+        "name": "Episódio 53",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2026-02-19",
+        "episode_number": 54,
+        "id": 95479154,
+        "name": "Episódio 54",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2026-02-26",
+        "episode_number": 55,
+        "id": 95479155,
+        "name": "Episódio 55",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2026-03-05",
+        "episode_number": 56,
+        "id": 95479156,
+        "name": "Episódio 56",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2026-03-12",
+        "episode_number": 57,
+        "id": 95479157,
+        "name": "Episódio 57",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2026-03-19",
+        "episode_number": 58,
+        "id": 95479158,
+        "name": "Episódio 58",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2026-03-26",
+        "episode_number": 59,
+        "id": 95479159,
+        "name": "Episódio 59",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 1,
+        "show_id": 95479
+      }
+    ]
+  }
+}

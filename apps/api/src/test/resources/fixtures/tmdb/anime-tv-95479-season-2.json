@@ -1,0 +1,300 @@
+{
+  "backdrop_path": "/gmECX1DvFgdUPjtio2zaL8BPYPu.jpg",
+  "episode_run_time": [
+    24
+  ],
+  "first_air_date": "2020-10-03",
+  "genres": [
+    {
+      "id": 16,
+      "name": "Animação"
+    },
+    {
+      "id": 10759,
+      "name": "Action & Adventure"
+    }
+  ],
+  "id": 95479,
+  "in_production": true,
+  "last_episode_to_air": {
+    "id": 95479158,
+    "name": "Episódio 58",
+    "air_date": "2026-03-19",
+    "episode_number": 58,
+    "runtime": 24,
+    "season_number": 1,
+    "show_id": 95479
+  },
+  "name": "Jujutsu Kaisen",
+  "next_episode_to_air": {
+    "id": 95479159,
+    "name": "Episódio 59",
+    "air_date": "2026-03-26",
+    "episode_number": 59,
+    "runtime": null,
+    "season_number": 1,
+    "show_id": 95479
+  },
+  "original_name": "呪術廻戦",
+  "overview": "Yuji Itadori engole um dedo amaldiçoado.",
+  "poster_path": "/fHpKWq9ayzSk8nSwqRuaAUemRKh.jpg",
+  "seasons": [
+    {
+      "air_date": "2020-10-03",
+      "episode_count": 59,
+      "id": 1,
+      "name": "Temporada 1",
+      "season_number": 1
+    },
+    {
+      "air_date": "2023-07-06",
+      "episode_count": 23,
+      "id": 2,
+      "name": "Temporada 2",
+      "season_number": 2
+    }
+  ],
+  "status": "Returning Series",
+  "vote_average": 8.5,
+  "vote_count": 3000,
+  "season/2": {
+    "_id": "s2",
+    "air_date": "2023-07-06",
+    "id": 2,
+    "name": "Temporada 2",
+    "poster_path": "/jjkS2poster.jpg",
+    "season_number": 2,
+    "episodes": [
+      {
+        "air_date": "2023-07-06",
+        "episode_number": 1,
+        "id": 95479201,
+        "name": "Episódio 1",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-07-13",
+        "episode_number": 2,
+        "id": 95479202,
+        "name": "Episódio 2",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-07-20",
+        "episode_number": 3,
+        "id": 95479203,
+        "name": "Episódio 3",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-07-27",
+        "episode_number": 4,
+        "id": 95479204,
+        "name": "Episódio 4",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-08-03",
+        "episode_number": 5,
+        "id": 95479205,
+        "name": "Episódio 5",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-08-10",
+        "episode_number": 6,
+        "id": 95479206,
+        "name": "Episódio 6",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-08-17",
+        "episode_number": 7,
+        "id": 95479207,
+        "name": "Episódio 7",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-08-24",
+        "episode_number": 8,
+        "id": 95479208,
+        "name": "Episódio 8",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-08-31",
+        "episode_number": 9,
+        "id": 95479209,
+        "name": "Episódio 9",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-09-07",
+        "episode_number": 10,
+        "id": 95479210,
+        "name": "Episódio 10",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-09-14",
+        "episode_number": 11,
+        "id": 95479211,
+        "name": "Episódio 11",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-09-21",
+        "episode_number": 12,
+        "id": 95479212,
+        "name": "Episódio 12",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-09-28",
+        "episode_number": 13,
+        "id": 95479213,
+        "name": "Episódio 13",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-10-05",
+        "episode_number": 14,
+        "id": 95479214,
+        "name": "Episódio 14",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-10-12",
+        "episode_number": 15,
+        "id": 95479215,
+        "name": "Episódio 15",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-10-19",
+        "episode_number": 16,
+        "id": 95479216,
+        "name": "Episódio 16",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-10-26",
+        "episode_number": 17,
+        "id": 95479217,
+        "name": "Episódio 17",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-11-02",
+        "episode_number": 18,
+        "id": 95479218,
+        "name": "Episódio 18",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-11-09",
+        "episode_number": 19,
+        "id": 95479219,
+        "name": "Episódio 19",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-11-16",
+        "episode_number": 20,
+        "id": 95479220,
+        "name": "Episódio 20",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-11-23",
+        "episode_number": 21,
+        "id": 95479221,
+        "name": "Episódio 21",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-11-30",
+        "episode_number": 22,
+        "id": 95479222,
+        "name": "Episódio 22",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      },
+      {
+        "air_date": "2023-12-07",
+        "episode_number": 23,
+        "id": 95479223,
+        "name": "Episódio 23",
+        "overview": "",
+        "runtime": 24,
+        "season_number": 2,
+        "show_id": 95479
+      }
+    ]
+  }
+}

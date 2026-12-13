@@ -1,0 +1,111 @@
+package com.oriens.oriens_api.entertainment.application;
+
+import com.oriens.oriens_api.entertainment.domain.ConsumptionRecord;
+import com.oriens.oriens_api.entertainment.domain.MediaItem;
+import com.oriens.oriens_api.entertainment.domain.RecordTotals;
+import com.oriens.oriens_api.entertainment.domain.RecordType;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+
+public interface ConsumptionRecordRepository extends JpaRepository<ConsumptionRecord, Long> {
+    /** Progress totals of one cycle, computed in the database from its records. */
+    interface TotalsRow {
+        Number getEpisodes();
+        Number getMinutes();
+        Number getLastPage();
+        Number getPagesRead();
+        Number getWatches();
+
+        default RecordTotals totals() {
+            return new RecordTotals(value(getEpisodes()), value(getMinutes()), value(getLastPage()), value(getPagesRead()),
+                value(getWatches()) > 0);
+        }
+
+        private static int value(Number n) { return n == null ? 0 : Math.toIntExact(n.longValue()); }
+    }
+
+    /** Progress aggregates of one cycle, computed in the database from its records. */
+    @Query("""
+        select sum(case when r.type = com.oriens.oriens_api.entertainment.domain.RecordType.EPISODE and r.season > 0 then 1 else 0 end) as episodes,
+               sum(case when r.type = com.oriens.oriens_api.entertainment.domain.RecordType.GAME_SESSION then r.minutes else 0 end) as minutes,
+               max(case when r.type = com.oriens.oriens_api.entertainment.domain.RecordType.READING_SESSION then r.endPage end) as lastPage,
+               sum(case when r.type = com.oriens.oriens_api.entertainment.domain.RecordType.READING_SESSION then r.endPage - r.startPage else 0 end) as pagesRead,
+               sum(case when r.type = com.oriens.oriens_api.entertainment.domain.RecordType.WATCH then 1 else 0 end) as watches
+        from ConsumptionRecord r where r.cycleId = :cycleId and r.userId = :ownerId
+        """)
+    TotalsRow totals(@Param("cycleId") Long cycleId, @Param("ownerId") Long ownerId);
+
+    record WatchedEpisode(Long cycleId, Integer season, Integer episode) {}
+
+    /** Watched episodes of many cycles at once. */
+    @Query("""
+        select new com.oriens.oriens_api.entertainment.application.ConsumptionRecordRepository$WatchedEpisode(r.cycleId, r.season, r.episode)
+        from ConsumptionRecord r
+        where r.userId = :ownerId and r.cycleId in :cycleIds and r.type = com.oriens.oriens_api.entertainment.domain.RecordType.EPISODE
+        """)
+    List<WatchedEpisode> episodes(@Param("ownerId") Long ownerId, @Param("cycleIds") Collection<Long> cycleIds);
+
+    @Query("""
+        select r from ConsumptionRecord r where r.userId = :ownerId and r.cycleId = :cycleId
+        order by r.occurredOn desc, r.id desc
+        """)
+    List<ConsumptionRecord> ofCycle(@Param("ownerId") Long ownerId, @Param("cycleId") Long cycleId);
+
+    @Query("""
+        select r from ConsumptionRecord r where r.id = :id and r.userId = :ownerId
+          and r.cycleId in (select c.id from ConsumptionCycle c where c.entryId = :entryId and c.userId = :ownerId)
+        """)
+    Optional<ConsumptionRecord> findOwned(@Param("id") Long id, @Param("entryId") Long entryId, @Param("ownerId") Long ownerId);
+
+    Optional<ConsumptionRecord> findByCycleIdAndUserIdAndTypeAndSeasonAndEpisode(
+        Long cycleId, Long userId, RecordType type, Integer season, Integer episode);
+
+    boolean existsByIdAndUserId(Long id, Long userId);
+
+    /** Flow of one day for the Resumo: episodes, watched minutes at the item's runtime, minutes played and pages read. */
+    record FlowDay(LocalDate day, long episodes, long watchedMinutes, long playedMinutes, long pagesRead) {}
+
+    /** The owner's progress records between two product dates, summed per day in the database. */
+    @Query("""
+        select new com.oriens.oriens_api.entertainment.application.ConsumptionRecordRepository$FlowDay(r.occurredOn,
+               sum(case when r.type = com.oriens.oriens_api.entertainment.domain.RecordType.EPISODE then 1 else 0 end),
+               sum(case when m.runtimeMinutes is not null and r.type in (com.oriens.oriens_api.entertainment.domain.RecordType.EPISODE,
+                   com.oriens.oriens_api.entertainment.domain.RecordType.WATCH) then m.runtimeMinutes else 0 end),
+               sum(case when r.type = com.oriens.oriens_api.entertainment.domain.RecordType.GAME_SESSION then r.minutes else 0 end),
+               sum(case when r.type = com.oriens.oriens_api.entertainment.domain.RecordType.READING_SESSION then r.endPage - r.startPage else 0 end))
+        from ConsumptionRecord r, ConsumptionCycle c, LibraryEntry e, MediaItem m
+        where r.userId = :ownerId and c.id = r.cycleId and c.userId = :ownerId and e.id = c.entryId and e.userId = :ownerId
+          and m.id = e.mediaItemId and r.occurredOn between :from and :to
+          and r.type in (com.oriens.oriens_api.entertainment.domain.RecordType.EPISODE, com.oriens.oriens_api.entertainment.domain.RecordType.WATCH,
+                         com.oriens.oriens_api.entertainment.domain.RecordType.GAME_SESSION, com.oriens.oriens_api.entertainment.domain.RecordType.READING_SESSION)
+        group by r.occurredOn
+        """)
+    List<FlowDay> flow(@Param("ownerId") Long ownerId, @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    record Recent(Long entryId, MediaItem item, ConsumptionRecord record) {}
+
+    /** The owner's latest records with their entry and item, newest first. */
+    @Query("""
+        select new com.oriens.oriens_api.entertainment.application.ConsumptionRecordRepository$Recent(e.id, m, r)
+        from ConsumptionRecord r, ConsumptionCycle c, LibraryEntry e, MediaItem m
+        where r.userId = :ownerId and c.id = r.cycleId and c.userId = :ownerId and e.id = c.entryId and e.userId = :ownerId
+          and m.id = e.mediaItemId
+        order by r.occurredOn desc, r.createdAt desc, r.id desc
+        """)
+    List<Recent> recent(@Param("ownerId") Long ownerId, Pageable limit);
+
+    /** Game sessions of many cycles at once, latest first. */
+    @Query("""
+        select r from ConsumptionRecord r
+        where r.userId = :ownerId and r.cycleId in :cycleIds and r.type = com.oriens.oriens_api.entertainment.domain.RecordType.GAME_SESSION
+        order by r.occurredOn desc, r.id desc
+        """)
+    List<ConsumptionRecord> gameSessions(@Param("ownerId") Long ownerId, @Param("cycleIds") Collection<Long> cycleIds);
+}

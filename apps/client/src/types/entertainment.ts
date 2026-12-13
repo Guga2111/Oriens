@@ -1,0 +1,116 @@
+import type { Schema } from '@/api/schema';
+
+export type LibraryItem = Schema<'EntertainmentLibraryItem'>;
+export type LibraryProgress = Schema<'EntertainmentProgress'>;
+export type LibraryCycle = Schema<'EntertainmentConsumptionCycle'>;
+export type EpisodeRef = Schema<'EpisodeRef'>;
+
+/** A library entry with its nested records as the API always sends them; cycle and next episode may be null. */
+export type LibraryEntry = Omit<Schema<'EntertainmentLibraryEntry'>, 'item' | 'cycle' | 'progress' | 'nextEpisode'> & {
+  item: LibraryItem;
+  cycle: LibraryCycle | null;
+  progress: LibraryProgress;
+  nextEpisode: EpisodeRef | null;
+};
+export type LibraryPage = Omit<Schema<'PageResponseEntertainmentLibraryEntry'>, 'content'> & { content: LibraryEntry[] };
+export type SeasonInfo = Schema<'SeasonInfo'>;
+/** The full catalog snapshot of an item, with the season structure for the checklist; text fields may be null. */
+export type MediaDetail = Omit<Schema<'MediaItemView'>, 'seasons'> & { seasons: SeasonInfo[] };
+export type ConsumptionRecord = Schema<'EntertainmentConsumptionRecord'>;
+/** The item page: the entry, the snapshot and the latest cycle's records. */
+export type LibraryEntryDetail = { entry: LibraryEntry; media: MediaDetail; records: ConsumptionRecord[] };
+/** Title, air date and runtime are null when the source does not know them. */
+export type GuideEpisode = Schema<'EntertainmentGuideEpisode'>;
+export type GuideSeason = { number: number; episodes: GuideEpisode[] };
+export type EpisodeGuide = { seasons: GuideSeason[] };
+/** Cycle fields the item page edits; an explicit null clears one. */
+export type CyclePatch = Partial<{ notes: string | null; startedOn: string | null; finishedOn: string | null; totalPages: number | null }>;
+export type MediaType = LibraryItem['type'];
+export type ReleaseSource = 'POPULAR' | 'MY_LIST';
+export type ReleaseInfo = Required<Pick<Schema<'ReleaseInfo'>, 'date' | 'images' | 'title' | 'type'>> & {
+  ref: SearchItem['ref'] | null;
+  season: number | null;
+  episode: number | null;
+};
+export type ReleaseEvent = { release: ReleaseInfo; entry: LibraryEntry | null };
+export type ReleaseCalendar = { events: ReleaseEvent[]; failedTypes: MediaType[] };
+export type ConsumptionStatus = Schema<'EntertainmentLibraryEntry'>['status'];
+export type CompletionType = 'MAIN' | 'FULL';
+/** One unified search result, in its source's order; `entry` is the account's library entry when it already tracks the item. */
+export type SearchItem = {
+  ref: { provider: string; externalId: string };
+  type: MediaType;
+  title: string;
+  originalTitle: string | null;
+  releaseYear: number | null;
+  images: LibraryItem['images'];
+  authors: string[];
+  /** The item's page at its source (Google Books), or null. */
+  sourceUrl: string | null;
+  /** The source's score on a 0–10 scale, or null. */
+  externalRating: number | null;
+  entry: LibraryEntry | null;
+};
+/** FAILED: the source errored or timed out; UNAVAILABLE: the type has no configured source. */
+export type SearchGroup = { type: MediaType; status: 'OK' | 'FAILED' | 'UNAVAILABLE'; message: string | null; items: SearchItem[] };
+export type SearchResult = { groups: SearchGroup[] };
+
+/* ---------- Resumo ---------- */
+export type SummaryPeriod = 'MONTH' | 'YEAR' | 'ALL';
+/** Rating and completion rate are null without closed cycles. */
+export type SummaryIndicators = Omit<Schema<'EntertainmentSummaryIndicators'>, 'averageRating' | 'completionRate'> & {
+  averageRating: number | null;
+  completionRate: number | null;
+};
+/** A day of the month, a month of the year or a year of the history, from `start`. */
+export type SummaryPoint = Schema<'EntertainmentSummaryPoint'>;
+export type ContinueItem = {
+  entry: LibraryEntry;
+  /** The next dated episode of an entry awaiting a release. */
+  upcomingEpisode: EpisodeRef | null;
+  upcomingOn: string | null;
+  lastSession: { minutes: number; platform: string | null; playedOn: string } | null;
+};
+/** A premiere (no episode) or the next episode of a series in progress. */
+export type SummaryUpcoming = { entryId: number; item: LibraryItem; date: string; episode: EpisodeRef | null };
+export type SummaryActivity = { entryId: number; item: LibraryItem; record: ConsumptionRecord };
+export type LibrarySummary = {
+  period: SummaryPeriod;
+  from: string;
+  to: string;
+  inProgress: number;
+  backlog: number;
+  indicators: SummaryIndicators;
+  /** The same days of the previous month or year; null for the whole history. */
+  previous: { from: string; to: string; indicators: SummaryIndicators } | null;
+  timeline: SummaryPoint[];
+  completedByType: { type: MediaType; count: number }[];
+  ratings: { rating: number; type: MediaType; count: number }[];
+  continueItems: ContinueItem[];
+  upcoming: SummaryUpcoming[];
+  activity: SummaryActivity[];
+};
+
+/* ---------- Escolher o que consumir ---------- */
+type Count<T> = { value: T; count: number };
+/** What the filters leave in the draw; each count is what that option alone would leave, with the other filters kept. */
+export type PickPool = {
+  eligible: number;
+  preview: LibraryItem[];
+  types: { type: MediaType; count: number }[];
+  statuses: { status: ConsumptionStatus; count: number }[];
+  genres: Count<string>[];
+  platforms: Count<string>[];
+};
+/**
+ * One drawn entry, or none when nothing passes. `minutes` is the movie or the next episode (`episode`); null for games and
+ * books. `repeated`: every eligible entry had been drawn in the session. `reel`: other eligible items for the animation.
+ */
+export type PickResult = {
+  entry: LibraryEntry | null;
+  minutes: number | null;
+  episode: EpisodeRef | null;
+  repeated: boolean;
+  eligible: number;
+  reel: LibraryItem[];
+};

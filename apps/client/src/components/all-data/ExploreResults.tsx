@@ -77,7 +77,7 @@ export function ExploreResults({ resources, emptyTitle, emptyDescription, search
 
 export function ExploreTable({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className={cn(styles.table, "overflow-hidden rounded-lg border bg-card")}>
+    <div className={cn(styles.table, "rounded-lg border bg-card")}>
       <Table aria-label={label} className="table-fixed [&_th:not(:last-child)]:border-r [&_td:not(:last-child)]:border-r [&_thead]:bg-muted/50 [&_th]:h-11 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:text-xs [&_td]:px-3 [&_td]:py-1 [&_tbody_tr]:h-11">
         {children}
       </Table>

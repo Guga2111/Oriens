@@ -14,6 +14,10 @@ const badgeVariants = cva(
         outline: "text-foreground",
         // plane.so's read-only property chip: quiet border, regular weight, muted icon.
         property: "h-8 gap-1.5 whitespace-nowrap rounded-md border-border bg-card px-2.5 py-0 text-sm font-normal text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
+        // Compact property chip (h-6), as in TaskProperties; as a menu trigger it gains hover, open and focus states.
+        chip: "h-6 gap-1 whitespace-nowrap rounded-md border-border bg-transparent px-2 py-0 text-xs font-normal text-foreground [&_svg]:size-3 [&_svg]:shrink-0",
+        // Over a cover: translucent black pill with an 8px blur and white text, such as the personal rating.
+        overlay: "h-6 gap-1 border-transparent bg-black/55 px-2 py-0 text-xs font-semibold tabular-nums text-white backdrop-blur-[8px] [&_svg]:size-[0.8125rem]",
         streak: "border-streak/20 bg-streak/10 text-streak",
         "label-red": "border-transparent bg-label-red text-label-red-foreground",
         "label-orange": "border-transparent bg-label-orange text-label-orange-foreground",

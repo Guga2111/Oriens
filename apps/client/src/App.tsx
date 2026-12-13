@@ -24,6 +24,11 @@ import FinancialPage from "./pages/FinancialPage";
 import FinancialEntriesPage from "./pages/FinancialEntriesPage";
 import FinancialInvestmentsPage from "./pages/FinancialInvestmentsPage";
 import AllDataPage from "./pages/AllDataPage";
+import EntertainmentLibraryPage from "./pages/EntertainmentLibraryPage";
+import EntertainmentReleasesPage from "./pages/EntertainmentReleasesPage";
+import EntertainmentItemPage from "./pages/EntertainmentItemPage";
+import EntertainmentSearchPage from "./pages/EntertainmentSearchPage";
+import EntertainmentSummaryPage from "./pages/EntertainmentSummaryPage";
 
 import { queryClient } from "@/lib/query-client";
 
@@ -61,6 +66,11 @@ const App = () => {
                   <Route path="/financial/entries" element={<FinancialEntriesPage />} />
                   <Route path="/financial/investments" element={<FinancialInvestmentsPage />} />
                   <Route path="/all-data" element={<AllDataPage />} />
+                  <Route path="/entertainment" element={<EntertainmentSummaryPage />} />
+                  <Route path="/entertainment/library" element={<EntertainmentLibraryPage />} />
+                  <Route path="/entertainment/library/:entryId" element={<EntertainmentItemPage />} />
+                  <Route path="/entertainment/search" element={<EntertainmentSearchPage />} />
+                  <Route path="/entertainment/releases" element={<EntertainmentReleasesPage />} />
                   <Route path="/support" element={<HelpSupportPage />} />
                   <Route path="/admin/support" element={<AdminSupportPage />} />
                   <Route path="/admin/management" element={<AdminManagementPage />} />

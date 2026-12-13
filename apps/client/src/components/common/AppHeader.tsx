@@ -12,9 +12,11 @@ import { ProjectCoverThumbnail } from "@/components/projects/ProjectCoverThumbna
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useProjectBoard, useWorkProject } from "@/hooks/useWork";
+import { useLibraryEntry } from "@/hooks/useEntertainment";
 import { getContextItem } from "@/components/layout/app-contexts";
 import { boardFiltersFromParams } from "@/lib/project-filters";
 import { PROJECT_SECTIONS, projectSectionOf, projectTabFrom } from "@/lib/project-tabs";
+import { cn } from "@/lib/utils";
 import { HeaderActionsSlot } from "./HeaderActions";
 
 const sectionNames: Record<string, string> = {
@@ -29,6 +31,10 @@ const sectionNames: Record<string, string> = {
   "/financial/entries": "Lançamentos",
   "/financial/investments": "Investimentos",
   "/all-data": "Explorar",
+  "/entertainment": "Resumo",
+  "/entertainment/library": "Minha lista",
+  "/entertainment/search": "Buscar",
+  "/entertainment/releases": "Lançamentos",
   "/support": "Ajuda & Suporte",
   "/admin/support": "Dashboard de Suporte",
   "/admin/management": "Gerenciar Admins",
@@ -89,6 +95,25 @@ function ProjectBreadcrumb({ id }: { id: number }) {
   );
 }
 
+/** The item page of a library entry: Minha lista / title, named from the page's own query. */
+function EntryBreadcrumb({ id }: { id: number }) {
+  const { data, isLoading } = useLibraryEntry(id);
+  const title = data?.media.title ?? (isLoading ? "Carregando item…" : "Item");
+  return (
+    <>
+      <BreadcrumbItem className="shrink-0 max-sm:hidden">
+        <BreadcrumbLink asChild>
+          <Link to="/entertainment/library" className={crumbLink}>Minha lista</Link>
+        </BreadcrumbLink>
+      </BreadcrumbItem>
+      <BreadcrumbSeparator className="shrink-0 max-sm:hidden" />
+      <BreadcrumbItem className="min-w-0">
+        <BreadcrumbPage className="truncate" title={title}>{title}</BreadcrumbPage>
+      </BreadcrumbItem>
+    </>
+  );
+}
+
 /**
  * Navegação de contexto do shell. Compartilha a altura com o topo da sidebar;
  * o único h1 e os metadados continuam no PageHeader; a ação principal da rota
@@ -98,13 +123,16 @@ export function AppHeader() {
   const { pathname } = useLocation();
   const { isMobile, open } = useSidebar();
   const projectMatch = useMatch("/tasks/project/:id");
+  const entryMatch = useMatch("/entertainment/library/:entryId");
   const projectId = Number(projectMatch?.params.id);
   const validProject = Number.isSafeInteger(projectId) && projectId > 0;
   const sectionName = sectionNames[pathname.replace(/\/$/, "")] ?? "Oriens";
-  const PageIcon = getContextItem(pathname)?.icon;
+  const contextItem = getContextItem(pathname);
+  const PageIcon = contextItem?.icon;
 
   return (
-    <header className="flex h-app-header shrink-0 items-center gap-2 border-b border-sidebar-border bg-card px-5">
+    <header className={cn("flex h-app-header shrink-0 items-center gap-2 border-b border-sidebar-border bg-card px-5",
+      contextItem?.url === "/entertainment/releases" && "max-md:pl-3 max-md:pr-2")}>
       {/* As on plane.so: the sidebar has its own close button, so the header offers the toggle only while
           the sidebar is hidden and otherwise shows the icon of the page being visited. */}
       {!isMobile && !open
@@ -112,7 +140,7 @@ export function AppHeader() {
         : PageIcon && <PageIcon aria-hidden data-page-icon className="size-4 shrink-0 text-muted-foreground" />}
       <Breadcrumb aria-label="Breadcrumb" className="min-w-0 flex-1">
         <BreadcrumbList className="flex-nowrap">
-          {projectMatch ? <ProjectBreadcrumb id={validProject ? projectId : 0} /> : (
+          {projectMatch ? <ProjectBreadcrumb id={validProject ? projectId : 0} /> : entryMatch ? <EntryBreadcrumb id={Number(entryMatch.params.entryId)} /> : (
             <BreadcrumbItem className="min-w-0">
               <BreadcrumbPage className="truncate" title={sectionName}>{sectionName}</BreadcrumbPage>
             </BreadcrumbItem>

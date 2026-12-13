@@ -41,6 +41,8 @@ class ControllerContractTest {
         "InvestmentController#addMovement", "InvestmentController#replaceMovement",
         "ProjectController#create", "ProjectController#objective", "ProjectController#column",
         "TaskController#create", "TaskLabelController#create", "WorkHomeController#create",
+        "EntertainmentLibraryController#add", "EntertainmentLibraryController#addGameSession",
+        "EntertainmentLibraryController#addReadingSession",
         // Audit rows read with JDBC into maps; no entity involved.
         "McpController#events",
         // OAuth protected-resource metadata and the client setup document are built as JSON maps.

@@ -1,0 +1,1246 @@
+# Lazer: evidência de implementação
+
+Registro de evidência do objetivo #20 do Oriens, “Lazer — MVP”, definido na
+[spec do Lazer](2026-12-07-entertainment-design.md). As tarefas entram por PR na
+branch de integração `Guga2111/entertainment-mvp-main`, que não roda o CI. Por
+isso, cada PR registra aqui a validação local completa.
+
+Cada tarefa tem uma seção com o PR, os SHAs revisados, os comandos executados e
+os resultados, os critérios de aceite com a prova de cada um, as capturas
+(quando houver tela) e as lacunas.
+
+## #223 — Fundação do catálogo
+
+Branch `feat/entertainment-223-catalog-foundation`, base
+`origin/Guga2111/entertainment-mvp-main` em `312a67c`. O PR registra o head
+revisado.
+
+**Entregue.** ADR 019 do pacote `entertainment/`, migração
+`V21__entertainment_catalog.sql` (`media_item`, `media_external_ref` com
+`UNIQUE (provider, external_id)` e `anime_season_slice`), portas
+`CatalogProvider` e `AnimeSliceSource` com tipos só do Oriens, seleção de
+adapter por `oriens.entertainment.providers.<tipo>`, busca unificada
+(`GET /entertainment/search`), resolver item (`POST /entertainment/items/resolve`),
+cache Caffeine (busca 1 h, detalhe 24 h), allowlist de imagens, HTML reduzido a
+texto e as quatro variáveis no `.env.example`. Nenhum adapter real: os testes
+usam `FakeCatalogProvider`.
+
+**Critérios de aceite.**
+
+| Critério | Prova |
+| --- | --- |
+| Uma fonte falhando devolve os outros grupos e indica qual falhou | `EntertainmentCatalogPostgresTest.searchWithOneSourceFailingReturnsTheOtherGroupsAndFlagsTheFailedOne` (HTTP 200, grupo `GAME` com `FAILED` e “Jogos indisponíveis no momento.”); `CatalogSearchTest.aFailingSourceOnlyFailsItsOwnGroups` e `aSlowSourceTimesOutWithoutHoldingTheOthers` |
+| Resolver o mesmo item duas vezes não duplica | `resolvingTheSameItemTwiceDoesNotDuplicate` (mesmo id, uma linha em `media_external_ref` e em `media_item`) e `concurrentFirstResolutionsKeepOneItem` (6 resoluções simultâneas, um item) |
+| URL de imagem fora da allowlist é descartada | `CatalogSanitizerTest.dropsImagesOutsideTheAllowlist`, `CatalogSearchTest.resultsLeaveWithImagesOnAllowedHostsOnly` e, no banco, `resolvingTheSameItemTwiceDoesNotDuplicate` (`cover_large_url` e `banner_url` nulos) |
+| Sem chave, a API sobe e o tipo responde 503 | O contexto de `EntertainmentCatalogPostgresTest` sobe com `BOOK` sem propriedade e `ANIME` apontando para um adapter que não é bean; `typeWithoutKeyAnswers503AndTheRestOfTheSearchStillWorks` (503 `TEMPORARILY_UNAVAILABLE` na busca e no resolver). `OpenInViewPostgresTest` sobe sem nenhuma fonte e recebe 503 da busca |
+| Testes de unidade e PostgreSQL verdes, com validação local completa | Tabela abaixo |
+
+Também cobertos: cache por termo normalizado e expiração em 1 h com relógio
+falso (`repeatedSearchWithinOneHourUsesTheCacheByNormalizedTerm`), falha não
+cacheada, chamadas em paralelo, termo de 2 a 100 caracteres, cliente sem campos
+de catálogo (`theClientOnlyNamesTheReference`, 400 para campo extra e para
+`externalId` fora do padrão), 404 para referência desconhecida ou de outra
+fonte, 503 para falha da fonte e 401 sem conta válida.
+
+**Validação local** (macOS, JDK 25, Docker com Testcontainers e PostgreSQL 17,
+Node 26.3.0).
+
+| Comando | Resultado |
+| --- | --- |
+| `cd apps/api && ./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` | 346 testes, 0 falhas, 5 ignorados (pré-existentes); BUILD SUCCESS |
+| `scripts/postgres-tests.sh` (McpP2, McpP3 e McpP4) | 140 testes, 0 falhas, 9 ignorados |
+| `scripts/postgres-tests.sh CatalogSanitizerTest CatalogSearchTest CatalogProvidersTest EntertainmentCatalogPostgresTest OpenApiContractTest OpenInViewPostgresTest ControllerContractTest` | verde após as correções da revisão |
+| `cd apps/client && npm ci && npm run lint && npm run build` | 0 erros de lint (18 avisos já existentes); build ok |
+| `cd apps/client && NODE_OPTIONS=--no-webstorage npm test` | 68 arquivos, 518 testes verdes, inclusive a conferência do `schema.gen.ts` |
+| `python3 -B scripts/check-docs-links.py` e testes do checker | 0 erros; 8 testes ok |
+
+O `docs/contracts/openapi.json` mudou só de forma aditiva (duas rotas e os
+schemas novos), e o `schema.gen.ts` foi regerado com `npm run api:types`.
+
+**Lacunas.**
+
+- `npm test` sem a flag falha em `auth-session.test.tsx` e `habits-page.test.tsx`
+  (23 testes) com `window.localStorage` indefinido. A falha é do Node 26 da
+  máquina, cujo Web Storage nativo encobre o do jsdom, e se repete na base
+  `312a67c` com o `schema.gen.ts` original. O guia pede Node 22, que não está
+  instalado. Com `NODE_OPTIONS=--no-webstorage`, a suíte inteira passa.
+- Sem capturas: a tarefa não muda telas.
+- Nenhum adapter real nem chamada de rede: os adapters chegam na #225 a #228.
+
+## #224 — Tracking: biblioteca, ciclos e registros
+
+Branch `feat/entertainment-224-tracking`, base
+`origin/Guga2111/entertainment-mvp-main` em `839234d`. O PR registra o head
+revisado.
+
+**Entregue.** Migração `V22__entertainment_tracking.sql` (`library_entry`,
+`consumption_cycle` e `consumption_record`, com `CHECK` por tipo de registro,
+índices únicos parciais por episódio e por filme assistido, FKs compostas com
+`user_id` e `ON DELETE CASCADE` para `users`), as rotas `/entertainment/library`
+(listar, adicionar com `Idempotency-Key`, detalhe, `PATCH` e exclusão com
+`If-Match`, `PATCH` do ciclo, marcar e desmarcar episódios, sessões de jogo e de
+leitura com `Idempotency-Key`, filme assistido e exclusão de registro), o
+recálculo do progresso a partir dos registros na mesma transação, a conclusão
+automática, o próximo episódio e **Aguardando lançamento** pelo `Clock` do
+produto. O `data-inventory.md` registra as três tabelas.
+
+**Critérios de aceite.**
+
+| Critério | Prova |
+| --- | --- |
+| Os exemplos da seção “Tracking” reproduzem os totais | `EntertainmentLibraryPostgresTest`: `frierenSecondSeasonIsFiveOfTenAndTheTenthEpisodeCompletesTheCycle` (5/10 depois de “até aqui” no 4 e “marcar próximo”; o 10º conclui), `airingSeriesCaughtUpIsAwaitingReleaseAndRefusesUnreleasedEpisodes` (8/12 e Aguardando lançamento), `markingTheSameEpisodeAgainDoesNotDuplicateAndAnUnmarkedOneIsNext` (ep. 3 é o próximo), `gameSessionsAddUpToTwoHoursFifteenWithoutAPercentage` (135 min, sem percentual) e `bookPageIsEightyOfThreeThirtySixAndTwentyFourAfterTheCorrection` (80/336, 24%, 80 páginas; 24/336, 7%, 24 páginas). As regras puras estão em `EpisodeScheduleTest` e `LibraryViewsTest` |
+| Entrada, ciclo ou registro de outra conta responde 404 em todas as rotas | `anotherAccountGets404OnEveryRouteAndTheOwnersDataStaysIntact`: dez rotas com a entrada alheia, mais ciclo e registro alheios sob uma entrada própria; versão, favorito, nota e registros do dono intactos |
+| Marcar o mesmo episódio duas vezes não duplica, e uma versão divergente responde 409 | `markingTheSameEpisodeAgain…`, `concurrentMarksOfOneEpisodeKeepOneRecord` (6 chamadas simultâneas, um registro e um ciclo), `watchingAMovieCompletesItOnce` e `stateFavoritePinRatingAndNotesFollowTheVersions` (409 `VERSION_CONFLICT` na entrada e no ciclo, 428 sem `If-Match`) |
+| Listagem e detalhe sem N+1 | `listAndDetailRunAConstantNumberOfQueries`: o mesmo número de consultas com 5 e com 25 entradas dos cinco tipos |
+| Testes de unidade e PostgreSQL verdes, com evidência | Tabela abaixo |
+
+Também cobertos: `Idempotency-Key` com reenvio, chave reutilizada (409) e
+ausente (428); item repetido (422 `ALREADY_IN_LIBRARY`) e inexistente (404);
+exclusão da entrada apagando ciclo e registros; data futura recusada; ação de
+outro tipo de mídia recusada; jogo concluído só com `MAIN` ou `FULL`; fixados
+primeiro na listagem e filtros por tipo e estado.
+
+**Decisões dentro da spec.** Um registro de progresso também retoma um ciclo
+`PLANNED` ou `DROPPED` para `IN_PROGRESS`. Lançado é o episódio dentro do
+`releasedCount` da temporada no snapshot. Há episódio futuro quando a próxima
+data é posterior a hoje ou quando a temporada anuncia mais episódios do que os
+lançados. Mudanças de estado e de nota deixam registros `STATUS` e `RATING`, que
+não podem ser excluídos. Desmarcar ou excluir um registro não muda o estado.
+
+**Validação local** (macOS, JDK 25, Docker com Testcontainers e PostgreSQL 17,
+Node 26.3.0).
+
+| Comando | Resultado |
+| --- | --- |
+| `cd apps/api && ./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` | 365 testes, 0 falhas, 5 ignorados (pré-existentes); BUILD SUCCESS. A primeira rodada acusou `patchCycle` acima do limite de complexidade (24 de 20), corrigido antes da segunda |
+| `scripts/postgres-tests.sh` (McpP2, McpP3 e McpP4) | 140 testes, 0 falhas, 9 ignorados |
+| `scripts/postgres-tests.sh EpisodeScheduleTest LibraryViewsTest EntertainmentLibraryPostgresTest OpenApiContractTest ControllerContractTest OpenInViewPostgresTest CyclomaticComplexityTest` | verdes; `OpenApiContractTest` regravou o contrato |
+| `cd apps/client && npm ci && npm run api:types && npm run lint && npm run build` | 0 erros de lint (18 avisos já existentes); build ok |
+| `cd apps/client && NODE_OPTIONS=--no-webstorage npm test` | 68 arquivos, 518 testes verdes, inclusive a conferência do `schema.gen.ts` |
+| `python3 -B scripts/check-docs-links.py` e testes do checker | 0 erros; 8 testes ok |
+
+O `docs/contracts/openapi.json` mudou só de forma aditiva: nenhuma rota nem
+schema existente mudou, e entraram as rotas de `/entertainment/library` e os
+schemas `Entertainment*` (925 linhas). O `schema.gen.ts` foi regerado.
+
+**Lacunas.**
+
+- `npm test` sem a flag falha nos mesmos 23 testes de `auth-session.test.tsx` e
+  `habits-page.test.tsx` registrados na #223 (Web Storage do Node 26 da máquina).
+- Sem capturas: a tarefa não muda telas.
+- O sorteio, o Resumo e o histórico com filtros ficam para a #232, a #233 e a
+  Fatia 2. A listagem tem só os filtros de tipo e estado e a ordem padrão
+  (fixados, depois a última atividade); os demais filtros e ordenações da Minha
+  lista entram com a tela.
+
+## #225 — Adapter TMDB: filmes e séries
+
+Branch `feat/entertainment-225-tmdb-adapter`, base
+`origin/Guga2111/entertainment-mvp-main` em `e3dc502`. O PR registra o head
+revisado.
+
+**Entregue.** O pacote `entertainment/adapter/tmdb` com o `TmdbCatalogProvider`
+(id `tmdb`, ids externos `movie:<id>` e `tv:<id>`): busca (`/search/multi`, ou
+`/search/movie` e `/search/tv` quando só um tipo é pedido), detalhe em `pt-BR`
+com título e sinopse vazios caindo para `en-US`, episódios por temporada,
+lançamentos do período (`/discover/movie` e `/discover/tv` por popularidade) e
+o `ImageSet` com pôster `w342`/`w780` e backdrop `w1280`, só de
+`image.tmdb.org`. O adapter só vira bean com `TMDB_API_READ_TOKEN`, enviado como
+Bearer, com timeout de conexão de 2 s, de leitura de 3 s e sem seguir
+redirecionamentos. Um `429` vira `CatalogSourceException`, e o resolver responde
+503. As propriedades `oriens.entertainment.providers.movie` e `series` apontam
+para `tmdb`, e o Compose repassa o token para a API.
+
+Os lançados de uma série vêm dos episódios datados dos especiais e das
+temporadas a partir da última exibida, numa só chamada com
+`append_to_response`. As temporadas anteriores já foram exibidas inteiras.
+
+Pelas notas do coordenador na tarefa:
+
+- **Em produção na fonte.** A migração `V23__entertainment_snapshot_renewal.sql`
+  acrescenta `media_item.in_production` (padrão `false`) e um índice em
+  `fetched_at`. O `EpisodeSchedule` considera o sinal: uma série em produção com
+  todos os lançados vistos não conclui e fica **Aguardando lançamento**.
+- **Renovação ao abrir.** `GET /entertainment/library/{id}` renova o snapshot
+  com mais de 7 dias antes de responder, fora de transação e sem o cache de
+  24 h. Se a fonte falha, o snapshot antigo continua legível, e o item espera
+  15 minutos antes de tentar de novo ao abrir.
+
+**Ajuste da revisão do PR #167.** Um episódio que estreia depois da busca
+deixou de ficar “não lançado” até a próxima renovação. No `EpisodeSchedule`,
+uma temporada cuja `nextEpisodeDate` já chegou (até hoje, na data do produto)
+conta esse episódio como lançado (`releasedCount + 1`, sem passar do total
+conhecido da temporada). Marcar, “marcar próximo”, Aguardando lançamento e a
+conclusão usam esse valor. Ao abrir, um snapshot com data vencida também é
+renovado, mesmo com menos de 7 dias, no máximo a cada 6 horas, porque a fonte
+pode ainda listar o mesmo episódio como o próximo. O backoff de 15 minutos e a
+renovação fora de transação continuam.
+
+O **job semanal** `entertainment-tmdb-renewal` (segunda às 04:30 em
+`America/Recife`, `@SchedulerLock`, `ScheduledJobMetrics`) renova até 2.000
+itens do TMDB com mais de 150 dias, um por vez e fora de transação. Uma rodada
+que deixa itens velhos porque a fonte falhou conta como falha na métrica.
+
+**Critérios de aceite.**
+
+| Critério | Prova |
+| --- | --- |
+| Trocar o adapter de filmes por um falso via propriedade não exige mudança fora de `adapter/tmdb` | `TmdbConfigurationTest.aFakeMovieAdapterReplacesTmdbByPropertyWhileSeriesStayOnTmdb` (com o bean TMDB presente, `movie=fake-movies` seleciona o falso e `series=tmdb` continua no TMDB) e `withoutATokenThereIsNoAdapterAndNoRenewal`. `TmdbSnapshotRenewalPostgresTest.moviesAndSeriesComeFromTmdbByDefault` prova a configuração padrão. Os DTOs do TMDB (`TmdbJson`) são package-private: nenhum tipo do TMDB compila fora do pacote |
+| Episódio sem data é tratado como não lançado, e episódio sem duração não soma horas | `TmdbCatalogProviderTest.anEpisodeWithoutDateIsNotReleasedAndOneWithoutRuntimeHasNoDuration` (sem `air_date` → `releasedBy` falso; `runtime` nulo ou 0 → duração nula) e `seriesDetailsReadTheCurrentSeasonsByEpisodeAndKeepTheProductionFlag` (T2 com 12 episódios, 8 lançados e o próximo em 27/03). `EpisodeScheduleTest.seasonFromEpisodesCountsReleasedUpToTheFirstUndatedOrFutureOne` |
+| O job renova só os itens com mais de 150 dias e roda em uma instância por vez | `EntertainmentLibraryPostgresTest.renewalRewritesOnlySnapshotsOlderThanTheCutoffAndKeepsThemWhenTheSourceFails` (151 dias renovado, 149 dias intacto; com a fonte fora, o snapshot fica e a falha é contada). `TmdbSnapshotRenewalPostgresTest.aRunningRenewalBlocksASecondCallerAndASecondInstance` (um só run, corte em agora − 150 dias, segunda instância sem o lock) e `aRunThatLeavesItemsStaleCountsAsAFailure` (métricas D104) |
+| O token nunca aparece em log | O token só entra no cabeçalho `Authorization` (`searchSendsTheBearerTokenOnlyInTheHeader…`). `rateLimitAndErrorsAreSourceFailuresWithoutTheToken` captura a saída com 429, 500, JSON inválido e falha de rede e confere que nem a saída nem a mensagem trazem o token. As mensagens de falha só nomeiam o status ou o tipo da falha |
+
+Também cobertos: `429` e erros como falha da fonte, `404` como item
+desconhecido, referência de outra fonte ou malformada sem chamada à fonte,
+termo com `&` codificado na query, caminho de imagem fora do padrão descartado,
+nota sem votos ausente, timeout de leitura de 3 s contra um servidor local que
+não responde (`aSourceThatDoesNotAnswerWithinTheReadTimeoutFails`) e, no banco,
+`aSeriesStillInProductionWithEveryReleasedEpisodeWatchedDoesNotCompleteAndAwaitsRelease`
+e `openingAnEntryRefreshesASnapshotOlderThanSevenDaysAndKeepsTheOldOneWhenTheSourceFails`
+(6 dias sem chamada; 8 dias renovado; fonte fora mantém o snapshot e não repete
+a chamada a cada abertura). Da revisão:
+`EpisodeScheduleTest.theEpisodeOfAPassedNextAirDateIsReleasedBeforeTheSnapshotIsRefreshed`
+e `aPassedNextAirDateNeverGoesPastTheSeasonsKnownEpisodes` e, no banco,
+`anEpisodeAiredAfterTheSnapshotIsMarkableAndAPassedAirDateRefreshesTheDetail`
+(ep. 9 de 18/03 marcado num snapshot com 8 lançados; sem chamada com menos de
+6 horas; renovado com 1 dia).
+
+**Validação local** (macOS, JDK 25, Docker com Testcontainers e PostgreSQL 17).
+
+| Comando | Resultado |
+| --- | --- |
+| `cd apps/api && ./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` | 385 testes, 0 falhas, 5 ignorados (pré-existentes); BUILD SUCCESS. Depois do ajuste da revisão: 388 testes, 0 falhas, 5 ignorados |
+| `scripts/postgres-tests.sh` (McpP2, McpP3 e McpP4) | 140 testes, 0 falhas, 9 ignorados (antes do ajuste, que não toca o MCP) |
+| `python3 -B scripts/check-docs-links.py` e testes do checker | 0 erros (209 arquivos); 8 testes ok, também depois do ajuste |
+
+O `docs/contracts/openapi.json` não mudou: nenhuma rota nem schema público foi
+alterado. Por isso o cliente não muda e não precisou de `npm run api:types`.
+
+**Lacunas.**
+
+- As respostas gravadas em `apps/api/src/test/resources/fixtures/tmdb` foram
+  montadas a partir dos formatos documentados do TMDB e reduzidas aos campos
+  usados. Não houve captura ao vivo, porque não havia token nesta máquina.
+  Confira uma busca e um detalhe reais quando o token estiver no ambiente.
+- O alerta do job segue a D104 só pela métrica: `oriens_scheduler_failures_total`
+  e `oriens_scheduler_last_success_seconds` com `job="entertainment-tmdb-renewal"`.
+  O alerta no Telegram ainda não existe (#172), e as regras ficam no stack de
+  observabilidade compartilhado, fora deste repositório.
+- Um item que o TMDB deixou de conhecer (404) continua com o snapshot antigo e
+  é contado como `missing` a cada rodada. Apagar ou esconder esses itens é uma
+  decisão de produto fora desta tarefa.
+- Entre as renovações, só o episódio da `nextEpisodeDate` vencida passa a
+  contar como lançado. Se mais de um episódio estrear antes da renovação (que
+  ocorre ao abrir o item, no máximo a cada 6 horas), os seguintes esperam por
+  ela.
+- Sem validação do cliente nem capturas: o contrato e as telas não mudaram.
+
+## #226 — Animes: anime-lists e temporadas japonesas sobre o TMDB
+
+Branch `feat/entertainment-226-anime-slices`, base
+`origin/Guga2111/entertainment-mvp-main` em `c42d9b8`. O PR registra o head
+revisado.
+
+**Entregue.** O pacote `entertainment/adapter/animelists` com o
+`AnimeListsSliceSource`, que implementa a porta `AnimeSliceSource`: baixa o
+`anime-list-mini.json` da URL fixa do anime-lists com GET condicional
+(`If-None-Match`), sem credencial, e devolve a lista com o `ETag` dela. Um `304`
+significa lista inalterada. Uma lista ilegível, maior que 16 MiB ou sem nenhum
+recorte falha inteira, e uma entrada malformada é ignorada. A porta passou a
+receber a versão conhecida e a devolver `Download(version, slices)`, ou vazio
+quando nada mudou.
+
+O **job** `entertainment-anime-lists` (terça às 05:00 em `America/Recife`,
+`@SchedulerLock`, `ScheduledJobMetrics`) troca o conteúdo de
+`anime_season_slice` numa só transação (`AnimeSlices.replace`): quem lê vê a
+última versão boa ou a nova, nunca uma mistura. Se o download ou a gravação
+falham, a versão anterior continua, e a falha conta na métrica. Na subida, um
+ouvinte de `ApplicationReadyEvent` carrega a lista em segundo plano só se a
+tabela estiver vazia, com o mesmo lock (`syncIfEmpty`), sem atrasar a prontidão
+da API. O source e o job só existem com `TMDB_API_READ_TOKEN`, porque os
+recortes cortam séries do TMDB.
+
+O `TmdbCatalogProvider` atende o tipo `ANIME`
+(`oriens.entertainment.providers.anime=tmdb`), com ids externos
+`anime:<AniDB id>`:
+
+- **Busca.** As séries do resultado são classificadas numa só consulta
+  (`AnimeSlices.forSeries`). Uma série com recorte aparece só como as suas
+  temporadas japonesas (`ANIME`), na ordem temporada → offset, e nunca como a
+  série. Uma série sem recorte continua `SERIES`. Um filme de anime continua
+  `MOVIE`.
+- **Detalhe e episódios.** Uma chamada traz a série e a temporada recortada
+  (`append_to_response=season/N`). O tamanho é o offset do próximo recorte da
+  mesma temporada menos o offset, ou o total da temporada menos o offset. O
+  episódio N do item é o episódio offset + N no TMDB, com data e duração reais.
+  O item tem uma temporada só (1). O título é “<série pt-BR> — Nª temporada”, e
+  a capa é o pôster da temporada, ou o da série se a temporada não tiver. O
+  item só fica “em produção” quando é o último recorte da temporada e o próximo
+  episódio do TMDB cai nele.
+
+**Decisões registradas** (aprovadas pelo coordenador em 08/12/2026):
+
+- A chave estável do recorte é o `anidb_id`, presente e único em todas as
+  entradas. Das 7.152 entradas com `themoviedb_id.tv`, 153 não têm `mal_id`.
+- Só entradas com `season.tmdb` ≥ 1 viram recorte. A temporada 0 reúne
+  especiais, OVAs e filmes, e uma entrada sem temporada (One Piece) deixa a
+  série como `SERIES` com as temporadas do TMDB. No arquivo de 08/12/2026 isso
+  dá 5.480 entradas, das quais 36 repetem (série, temporada, offset) de outra.
+  A primeira do arquivo fica.
+- Sem `season.tvdb`, o título usa a temporada do TMDB.
+- O `ETag` fica em memória e se perde num restart. A primeira rodada depois
+  dele baixa a lista inteira e a regrava, o que mantém a tabela correta.
+- O timeout de leitura do download é de 30 s, e o de conexão, de 2 s. O cliente
+  JDK do Spring mede o corpo inteiro no timeout de leitura, e 3 s não bastam
+  para os 6 MB do arquivo. As chamadas ao TMDB continuam com 3 s.
+
+**Crédito para o rodapé (T7, #229).** “Recorte de temporadas de anime:
+[anime-lists](https://github.com/Fribb/anime-lists), de Fribb.”
+
+**Critérios de aceite.**
+
+| Critério | Prova |
+| --- | --- |
+| Frieren: a T1 (MAL 52991) tem os episódios 1–28, e a T2 (MAL 59978) tem 1–10, mapeados para TMDB T1E29–E38 | `TmdbAnimeSlicesTest.frierenFirstSeasonHasEpisodes1To28OfTmdbSeason1` (`SeasonInfo(1, 28, 28)`) e `frierenSecondSeasonHasEpisodes1To10MappedToTmdbSeason1Episodes29To38` (38 − 28 = 10; o ep. 1 é o TMDB E29 de 16/01/2026, e o 10 é o E38 de 20/03/2026). `AnimeSeasonSliceTest.aSliceRunsToTheNextOffsetOfItsSeasonAndTheLastOneToTheSeasonEnd`. `AnimeListsSliceSourceTest` lê as duas entradas reais (AniDB 17617 e 18886) do arquivo gravado |
+| Jujutsu Kaisen T2 (MAL 51009) corresponde à série 95479 do TMDB, T2 | `AnimeListsSliceSourceTest.theRecordedListKeepsOnlyEntriesWithATmdbSeriesSeasonAndTheFirstOfEachPlace` (`AnimeSeasonSlice("17196", 95479, 2, 0, 2)`), `AnimeListsSyncPostgresTest.aRunWritesTheRecordedSlicesAndTheNextRunSendsTheirETagAndKeepsThemWhenUnchanged` (gravado no banco) e `TmdbAnimeSlicesTest.jujutsuKaisenSecondSeasonIsTmdbSeries95479Season2` (episódios 1–23 da T2) |
+| One Piece sem recorte usa as temporadas do TMDB | A entrada real (MAL 21, sem `season`) não vira recorte (`AnimeListsSliceSourceTest`, `forSeries` sem a série 37854 no banco), e a busca devolve `tv:37854` como `SERIES` (`aSlicedSeriesIsSearchedAsItsJapaneseSeasonsAndOnePieceWithoutSlicesStaysASeries`). O detalhe de `tv:` não mudou |
+| Na busca, a série do TMDB que tem recorte aparece como as suas temporadas japonesas, sem duplicar | `aSlicedSeriesIsSearchedAsItsJapaneseSeasonsAndOnePieceWithoutSlicesStaysASeries`: Frieren e Jujutsu aparecem como `anime:*`, nunca como `tv:209867` ou `tv:95479`, com uma consulta de recortes por busca. `anAnimeMovieStaysAMovieInTheMultiSearch` |
+| Testes com um arquivo gravado, sem rede | `fixtures/anime-lists/anime-list-mini.json` tem 13 entradas reais do arquivo de 08/12/2026: Frieren, Jujutsu, One Piece, D.C. (duplicatas), Cardcaptor Sakura (sem `season.tvdb`), um especial, um filme e uma entrada sem TMDB. As respostas do TMDB estão em `fixtures/tmdb/anime-*` e `search-*-anime.json`. Os testes usam `MockRestServiceServer` ou um source simulado |
+
+Também cobertos:
+
+- O job grava, manda o `ETag` na rodada seguinte e não reescreve a lista
+  inalterada.
+- Uma falha da fonte, ou uma gravação que viola a chave única, mantém a última
+  lista boa, conta a falha (`aFailingRunKeepsTheLastGoodListAndCountsAFailure`)
+  e preserva o `ETag` dessa lista.
+- A carga da subida só roda com a tabela vazia
+  (`theStartupLoadOnlyRunsOnAnEmptyTable`).
+- **ShedLock:** `aRunningSyncBlocksASecondCallerAndASecondInstance`. Com o
+  semanal rodando, o `syncIfEmpty` concorrente volta sem executar, e um
+  segundo `JdbcTemplateLockProvider` no mesmo banco não pega o lock.
+- Um recorte que o TMDB ainda não lista, ou que sumiu do anime-lists, não chega
+  à fonte. Uma temporada no ar espera o próximo episódio
+  (`theAiringLastSliceOfASeasonAwaitsItsNextEpisode`: Jujutsu T3, 59 − 47 = 12,
+  11 lançados, próximo em 26/03).
+- Sem o token, não existe nem o source nem o job
+  (`AnimeListsConfigurationTest`).
+
+**Validação local** (macOS, JDK 25, Docker com Testcontainers e PostgreSQL 17).
+
+| Comando | Resultado |
+| --- | --- |
+| `cd apps/api && ./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` | 409 testes, 0 falhas, 5 ignorados (pré-existentes); BUILD SUCCESS. Inclui as classes PostgreSQL novas e afetadas (`AnimeListsSyncPostgresTest`, `TmdbSnapshotRenewalPostgresTest`, `EntertainmentCatalogPostgresTest`, `EntertainmentLibraryPostgresTest`, `SchedulerLockPostgresTest`, `OpenInViewPostgresTest`) |
+| `scripts/postgres-tests.sh` (McpP2, McpP3 e McpP4) | 140 testes, 0 falhas, 9 ignorados (pré-existentes) |
+| `python3 -B scripts/check-docs-links.py` e testes do checker | 0 erros (209 arquivos); 8 testes ok |
+
+O `docs/contracts/openapi.json` não mudou: as rotas e os schemas são os mesmos,
+e `ANIME` já existia em `MediaType`. Por isso o cliente não muda e não precisou
+de `npm run api:types`.
+
+**Lacunas.**
+
+- **Marca `anime` em filmes.** É uma decisão pendente do dono, porque exige a
+  tabela de filmes do anime-lists e a marca no `media_item`. Os filmes de anime
+  continuam `MOVIE`, sem marca. Nenhum filtro do MVP depende dela.
+- **Lançamentos (#149).** O `/discover/tv` ainda devolve uma série recortada
+  como `SERIES`. A visão Em alta de animes e o próximo episódio por recorte
+  ficam com a #149.
+- **Busca.** Os itens recortados da busca não trazem data nem ano, que só vêm
+  com o detalhe. Trazer exigiria uma chamada por série no resultado.
+- **Recortes ambíguos.** Recortes de partes de uma mesma temporada japonesa
+  (mesmo `season.tvdb`) ficam com o mesmo título. As temporadas do TMDB de uma
+  série recortada que nenhum recorte cobre não aparecem. Os dois casos
+  dependem da qualidade do anime-lists, um risco aceito na spec. Por exemplo,
+  o Jujutsu Kaisen T1 tem 47 episódios pela regra, porque o anime-lists põe a
+  T3 no offset 47 da temporada 1 do TMDB.
+- **Detalhe de `tv:`.** Uma referência `tv:<id>` de série recortada, resolvida
+  diretamente, continua `SERIES`. A busca nunca a oferece.
+- **Alerta.** O alerta do job segue a D104 só pela métrica
+  (`oriens_scheduler_failures_total` e
+  `oriens_scheduler_last_success_seconds` com
+  `job="entertainment-anime-lists"`). O alerta no Telegram (#172) e as regras
+  ficam no stack de observabilidade compartilhado, fora deste repositório,
+  como na #225.
+- **Fixtures.** As respostas do TMDB em `fixtures/tmdb/anime-*` foram montadas
+  com os formatos documentados e as contagens da spec, sem token nesta
+  máquina. O excerto do anime-lists é real (baixado em 08/12/2026, `ETag`
+  `76b086bd…`).
+- Sem validação do cliente nem capturas: o contrato e as telas não mudaram.
+
+## #227 — Adapter IGDB: jogos, token Twitch, limite de taxa e lançamentos
+
+Branch `feat/entertainment-227-igdb-adapter`, base
+`origin/Guga2111/entertainment-mvp-main` em `bbf5fa5`. O PR registra o head
+revisado.
+
+**Entregue.** O pacote `entertainment/adapter/igdb` com o `IgdbCatalogProvider`,
+que implementa a porta `CatalogProvider` para `GAME`
+(`oriens.entertainment.providers.game=igdb`). Os ids externos são os ids de jogo
+do IGDB (`ExternalRef("igdb", "1942")`).
+
+- **Credenciais.** O adapter só existe com `IGDB_CLIENT_ID` e
+  `IGDB_CLIENT_SECRET` (app confidencial “Oriens” na Twitch). Sem as duas, a API
+  sobe e jogos ficam indisponíveis. As variáveis já estavam no `.env.example` e
+  agora também vão para a API nos dois compose.
+- **Token.** O `IgdbToken` pede o token de app (client credentials) ao endpoint
+  fixo da Twitch, com o segredo só no corpo do formulário. O token fica só em
+  memória e é reaproveitado até 10 minutos antes de expirar (metade da validade,
+  se ela for curta). Um `401` do IGDB descarta o token, e a chamada seguinte
+  pede outro. A falha da chamada atual não é repetida.
+- **Limite de taxa.** O `IgdbRateLimit` usa um semáforo de 8 vagas (requisições
+  abertas) e uma janela deslizante de 1 s com no máximo 4 inícios. Quem não
+  consegue começar em 3 s, o orçamento da busca, falha como fonte indisponível.
+  Um `429`, um status de erro ou uma falha de rede também falham, sem repetir. A
+  busca unificada mostra o grupo “Jogos indisponíveis no momento”, e o resolve
+  responde `503 TEMPORARILY_UNAVAILABLE`, como já provado com o adapter falso na
+  #223.
+- **Busca e detalhe.** Consultas Apicalypse por `POST /v4/games`: nome, resumo,
+  data do primeiro lançamento (timestamp em UTC), capa, screenshots, artworks,
+  gêneros, plataformas e a nota agregada (críticos, 0–100 → 0–10; sem críticas,
+  sem nota). A busca exclui versões e edições (`version_parent = null`), limite
+  20, na ordem de relevância do IGDB. O termo perde aspas, barras invertidas e
+  caracteres de controle antes de entrar entre aspas na consulta.
+- **Lançamentos (#149).** `POST /v4/release_dates` com as datas do período
+  (até 500), e depois `POST /v4/popularity_primitives` com as visitas
+  (`popularity_type = 1`) dos jogos encontrados. Cada jogo aparece uma vez, na
+  primeira data dele no período, ordenado por visitas. Jogo sem popularidade
+  vai para o fim. Limite de 20.
+- **`ImageSet`.** `t_cover_big` (cards), `t_cover_big_2x` (detalhe) e
+  `t_screenshot_big` (banner, do primeiro screenshot ou, sem ele, do primeiro
+  artwork), só em `https://images.igdb.com`. Um `image_id` fora do padrão vira
+  ausência de imagem.
+
+**Critérios de aceite.**
+
+| Critério | Prova |
+| --- | --- |
+| O token é reaproveitado até expirar e nunca aparece em log | `IgdbCatalogProviderTest.theTokenIsReusedUntilTenMinutesBeforeItExpires`: duas buscas, uma só chamada à Twitch, até 1 s antes da margem de 10 min; 1 s depois, um token novo. `aTokenIgdbRejectsIsDiscardedAndTheNextCallAsksTwitchAgain` cobre o `401`. `searchGetsTheAppTokenFromTwitchAndSendsItWithTheClientIdOnlyInHeaders` confere o segredo no corpo do formulário e o token só no `Authorization`. `rateLimitErrorsAndTokenFailuresAreSourceFailuresWithoutCredentials` passa por 429, 500, JSON inválido, falha de rede, Twitch `400` e resposta de token incompleta, e confere que nem as mensagens nem a saída capturada trazem o token ou o segredo |
+| Rajadas de busca respeitam 4/s, sem erro para o usuário além do 503 controlado | `IgdbCatalogProviderTest.aBurstOfSearchesRespectsFourPerSecondAndEightOpenWithoutFailing`: 10 buscas simultâneas contra um IGDB local (`HttpServer` em `127.0.0.1`, 2 s por resposta). Todas respondem, a 5ª requisição depois de qualquer outra chega mais de 950 ms depois, e o servidor vê no máximo 8 abertas. `IgdbRateLimitTest.noMoreThanFourRequestsStartInAnyOneSecondWindow` (9 chamadas levam duas janelas inteiras), `noMoreThanEightRequestsAreOpenAtOnce` (12 chamadas presas: 8 abertas e 4 esperando) e `aRequestThatCannotStartWithinTheWaitFailsAsASourceFailure` (com espera de 300 ms, 4 começam e 2 falham como `CatalogSourceException`). A tradução dessa falha para o grupo FAILED e para o `503` é o `EntertainmentCatalogPostgresTest` da #223 |
+| Nenhum tipo do IGDB sai do pacote do adapter | `IgdbJson`, `IgdbToken`, `IgdbRateLimit` e `IgdbConfiguration` são package-private, e o construtor do provider também. Os métodos públicos do `IgdbCatalogProvider` só usam tipos do Oriens (`CatalogItem`, `ExternalRef`, `ImageSet`, `EpisodeInfo`, `ReleaseInfo`, `MediaType`). Nenhum tipo do IGDB compila fora de `adapter/igdb` |
+
+Também cobertos: a busca e o detalhe com plataformas, gêneros, nota e data
+(`detailsReadOneGameByIdWithPlatformsGenresRatingAndDate`), o jogo desconhecido
+como vazio, a referência de outra fonte ou malformada (`1942; where id > 0`)
+sem chamada à fonte, um termo que tenta fechar as aspas
+(`aSearchTermCannotCloseItsQuotesOrAddClauses`), os lançamentos com a ordem por
+visitas e a primeira data de cada jogo
+(`releasesAreTheMostVisitedGamesDatedInThePeriodEachOnItsFirstDate`) e a
+configuração (`IgdbConfigurationTest`: sem uma das duas credenciais não há
+adapter; com elas, `GAME` usa o IGDB sem chamar a Twitch na subida).
+
+**Validação local** (macOS, JDK 25, Docker com Testcontainers e PostgreSQL 17).
+
+| Comando | Resultado |
+| --- | --- |
+| `cd apps/api && ./mvnw -B test -Dtest='Igdb*Test' -Dsurefire.failIfNoSpecifiedTests=false` | 14 testes, 0 falhas |
+| `cd apps/api && ./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` | 423 testes, 0 falhas, 5 ignorados (pré-existentes); BUILD SUCCESS. Inclui as classes PostgreSQL do Lazer e o `OpenApiContractTest` |
+| `scripts/postgres-tests.sh` (McpP2, McpP3 e McpP4) | 140 testes, 0 falhas, 9 ignorados (pré-existentes) |
+| `python3 -B scripts/check-docs-links.py` e testes do checker | 0 erros (209 arquivos); 8 testes ok |
+
+O `docs/contracts/openapi.json` não mudou: nenhuma rota nem schema público foi
+alterado. Por isso o cliente não muda e não precisou de `npm run api:types`.
+
+**Divergência entre a tarefa e a spec.** A descrição da #227 pede
+desenvolvedora e publicadora na busca e no detalhe. O snapshot da spec
+(`media_item`) e o `CatalogItem` não têm esses campos, e guardá-los exigiria
+schema e contrato novos. Vale a spec: o adapter não busca esses dados. Se o
+dono quiser exibi-los, a mudança cabe na #240 (time-to-beat, lojas e
+plataformas do IGDB) ou numa tarefa nova, com migração aprovada.
+
+**Lacunas.**
+
+- **Fixtures.** As respostas em `apps/api/src/test/resources/fixtures/igdb`
+  foram montadas a partir dos formatos documentados do IGDB e da Twitch e
+  reduzidas aos campos usados. Não houve captura ao vivo, porque não há
+  credenciais da Twitch nesta máquina. Confira um token, uma busca, um detalhe
+  e os lançamentos reais quando o app “Oriens” existir.
+- **Limite por instância.** O semáforo e a janela valem por processo da API. A
+  produção roda uma instância. Com mais de uma, o limite do IGDB precisaria ser
+  repartido.
+- **Datas.** As datas do IGDB são lidas em UTC, como o IGDB as publica (dia à
+  00:00 UTC). Uma data só de ano ou de trimestre aparece como o primeiro dia
+  dela.
+- **Atribuição.** O crédito ao IGDB no rodapé fica com a UI (#229).
+- Sem validação do cliente nem capturas: o contrato e as telas não mudaram.
+
+## #228 — Adapter Google Books: livros, edições, branding e cota
+
+Branch `feat/entertainment-228-google-books-adapter`, base
+`origin/Guga2111/entertainment-mvp-main` em `00dc30e`. O PR registra o head
+revisado.
+
+**Entregue.** O pacote `entertainment/adapter/googlebooks` com o
+`GoogleBooksCatalogProvider`, que implementa a porta `CatalogProvider` para
+`BOOK` (`oriens.entertainment.providers.book=googlebooks`). Cada volume é uma
+edição, e o id do volume é o id externo (`ExternalRef("googlebooks",
+"zV4mEAAAQBAJ")`).
+
+- **Chave.** O adapter só existe com `GOOGLE_BOOKS_API_KEY`. Sem ela, a API
+  sobe e livros ficam indisponíveis. A chave vai no cabeçalho
+  `X-Goog-Api-Key`, nunca na query string, e agora também vai para a API nos
+  dois compose.
+- **Busca.** `GET /books/v1/volumes` com `maxResults=40`, `printType=books`
+  e `country=BR` (operações com restrição geográfica exigem o país). A ordem
+  do Google é mantida. Só saem os volumes sem título e as repetições do mesmo
+  volume na página, que ficam no primeiro lugar.
+- **Detalhe.** `GET /books/v1/volumes/{id}`. Lê os autores (na ordem do
+  Google), `pageCount`, o ISBN-13 (ou, sem ele, o ISBN-10) de
+  `industryIdentifiers`, a editora como edição, `publishedDate` e as
+  categorias. A descrição HTML passa pelo
+  `CatalogSanitizer` e vira texto. A data só é gravada quando é completa. Com
+  ano e mês, ou só com o ano, fica só o ano.
+- **`ImageSet`.** A capa é a `thumbnail` (ou, sem ela, a `small`), e a capa
+  grande é a `medium` (ou, sem ela, a capa). Não há banner. O Google manda as
+  URLs em HTTP: só as dos hosts dele passam para HTTPS, sem o efeito de página
+  dobrada (`edge=curl`). Qualquer outro host vira ausência de imagem.
+- **Autores e link (opção B do dono).** A migração aditiva
+  `V24__entertainment_book_authors_source_url.sql` cria em `media_item` as
+  colunas `authors jsonb NOT NULL DEFAULT '[]'` e `source_url varchar(2048)`.
+  O snapshot grava as duas a cada resolução e a cada renovação (ao abrir depois
+  de 7 dias e no job). O item da busca e o `MediaItemView` (resolve e detalhe
+  da biblioteca) ganham os campos aditivos `authors` e `sourceUrl`. O link é
+  `https://books.google.com/books?id=<id>`. O sanitizador só aceita links
+  HTTPS em `books.google.com` e reduz os autores a texto, sem vazios nem
+  repetições, com até 20 nomes de até 200 caracteres. TMDB e IGDB deixam a
+  lista vazia e o link nulo. O selo “powered by Google” fica com a UI (#231),
+  que o mostra no grupo `BOOK`.
+- **Lançamentos.** O Google Books não tem lançamentos nem populares, e
+  `releases` responde vazio. Na #149, os livros entram pela data de publicação
+  futura do snapshot.
+
+**Critérios de aceite.**
+
+| Critério | Prova |
+| --- | --- |
+| A busca não reordena os resultados da fonte | `GoogleBooksCatalogProviderTest.searchKeepsGooglesOrderAndSendsTheKeyOnlyInItsHeader`: a ordem da resposta gravada se mantém (`zV4mEAAAQBAJ`, `Ab3xDwAAQBAJ`, `Qq9aBQAAQBAJ`), e só saem a repetição e o volume sem título. `theUnifiedSearchKeepsGooglesOrderAndLinksEachBookToItsPage` passa pela `CatalogSearch` real: a mesma ordem, com o link de cada livro |
+| Livro sem capa ou sem `pageCount` é aceito, com placeholder e total editável no ciclo | `aBookWithoutCoverOrPageCountIsAccepted`: o volume gravado sem `imageLinks` e sem `pageCount` (e o `pageCount: 0` da busca) vira `ImageSet.NONE` e páginas nulas. `EntertainmentLibraryPostgresTest.aBookWithoutCoverOrPageCountIsTrackedAndItsTotalIsTypedIn`: a entrada sai com capa e páginas nulas, a sessão 0→24 é aceita sem total e sem percentual, e o `PATCH` do ciclo com `totalPages: 240` dá 24/240, 10% |
+| A chave nunca aparece em log | `quotaErrorsAndNetworkFailuresAreSourceFailuresAndTheKeyNeverReachesALog`: com o log do `RestClient` em `TRACE`, passa por 429 de cota, 500, JSON inválido e falha de rede no detalhe, e por um 429 na busca unificada (grupo `FAILED`, “Livros indisponíveis no momento.”). Nem as mensagens nem a saída capturada trazem a chave. `searchKeepsGooglesOrderAndSendsTheKeyOnlyInItsHeader` confere a chave só no cabeçalho e nenhuma `key=` na URL |
+
+**Persistência dos autores e do link.**
+`EntertainmentLibraryPostgresTest.aBooksAuthorsAndSourcePageArePersistedAndRewrittenByEachRefresh`
+grava autores e link na resolução (sem o nome vazio e o repetido, com o nome
+longo cortado em 200), reescreve os dois ao abrir o item depois de 7 dias (o
+link HTTP vira nulo) e de novo na renovação (`CatalogRenewal`). O
+`listAndDetailRunAConstantNumberOfQueries` agora usa livros com autores e link,
+e a lista e o detalhe continuam com o mesmo número de consultas para 5 e para
+25 entradas. `CatalogSanitizerTest.keepsAuthorsAsTrimmedBoundedPlainTextInTheSourceOrder`
+cobre os autores vazios, longos e em excesso. `EntertainmentCatalogPostgresTest`
+confere `authors` vazio no JSON da busca de um filme.
+
+Também cobertos: o detalhe com autores (um `null` do Google descartado),
+páginas, ISBN, editora, data, categorias e texto
+simples (`detailsReadTheEditionWithPagesIsbnPublisherDateCategoriesAndPlainText`),
+o volume desconhecido (`404`) como vazio, a referência de outra fonte ou
+malformada (`../volumes?q=x`) sem chamada ao Google, o link fora de
+`books.google.com` ou sem HTTPS descartado
+(`CatalogSanitizerTest.keepsSourcePagesOnlyOnTheirHosts`) e a configuração
+(`GoogleBooksConfigurationTest`: sem chave, ou com chave em branco, não há
+adapter; com ela, `BOOK` usa o Google Books).
+
+**Achado da revisão, corrigido.** Uma categoria `null` na resposta do Google
+fazia o `List.copyOf` do `CatalogItem` lançar `NullPointerException` fora da
+`CatalogSourceException`. As categorias nulas agora são descartadas. O fixture
+do detalhe tem uma categoria `null`, e o teste falhava antes da correção.
+
+**Validação local** (macOS, JDK 25, Docker com Testcontainers e PostgreSQL 17,
+Node 26.3.0).
+
+| Comando | Resultado |
+| --- | --- |
+| `cd apps/api && ./mvnw -B test -Dtest='GoogleBooks*Test,CatalogSanitizerTest,CatalogSearchTest,EntertainmentLibraryPostgresTest,EntertainmentCatalogPostgresTest,Tmdb*Test,Igdb*Test,OpenApiContractTest' -Dsurefire.failIfNoSpecifiedTests=false` | verde |
+| `cd apps/api && ./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` | 435 testes, 0 falhas, 5 ignorados (pré-existentes); BUILD SUCCESS, depois da V24. Inclui as classes PostgreSQL do Lazer e o `OpenApiContractTest` |
+| `scripts/postgres-tests.sh` (McpP2, McpP3 e McpP4) | 140 testes, 0 falhas, 9 ignorados (pré-existentes) |
+| `cd apps/client && npm ci && npm run api:types && npm run lint && npm run build` | 0 erros de lint (18 avisos já existentes); build ok |
+| `cd apps/client && NODE_OPTIONS=--no-webstorage npm test` | 68 arquivos, 518 testes verdes, inclusive a conferência do `schema.gen.ts` |
+| `python3 -B scripts/check-docs-links.py` e testes do checker | 0 erros (209 arquivos); 8 testes ok |
+
+O `docs/contracts/openapi.json` mudou só de forma aditiva: o
+`EntertainmentSearchItem` ganhou `authors` e `sourceUrl`, e o `MediaItemView`
+também. O `schema.gen.ts` foi regerado
+com `npm run api:types`.
+
+**Divergências entre a tarefa e a spec.** Na primeira versão do PR, sem
+resposta do coordenador, os autores ficaram de fora e o link só ia na busca. Na
+revisão do PR #171, o dono escolheu a opção B (migração V24), para cobrir o chip
+“Autoria” e o “Ver no Google Books” do protótipo na busca e no detalhe. A spec
+foi atualizada (snapshot e migrações).
+
+- **Chave no cabeçalho.** A tarefa e a spec diziam que a chave ia na query
+  string e que o adapter não registraria a URL completa. A chave vai no
+  cabeçalho `X-Goog-Api-Key`, que a API do Google aceita (conferido em
+  08/12/2026 com uma chave inválida: `400 API key not valid`). Assim, nenhuma
+  URL a carrega, nem nos logs de depuração do Spring. A seção “Segredos” da
+  spec foi atualizada.
+- **Editora.** A editora fica no campo `edition`, porque o Google Books não
+  informa o número da edição. A UI (#230) deve rotular o campo como editora.
+
+**Lacunas.**
+
+- **Cota diária (fechada na #231).** O dono conferiu no Google Cloud Console
+  o limite de **1.000 consultas por dia** do projeto da chave. Protegem a cota
+  o cache de 1 h por termo, o `429` tratado como 503 e, na UI (#231), o
+  debounce de 400 ms com o mínimo de 2 caracteres, provados em
+  `entertainment-search.test.tsx` (nenhuma chamada abaixo de 2 caracteres e
+  uma só por pausa de digitação). Nenhum limite por usuário protege a cota de
+  um usuário que faça muitas buscas distintas, como nas outras fontes.
+- **Fixtures.** As respostas em `apps/api/src/test/resources/fixtures/googlebooks`
+  foram montadas com os formatos documentados do Google Books e reduzidas aos
+  campos usados. Não houve captura ao vivo, porque não havia chave nesta
+  máquina. Confira uma busca e um detalhe reais quando a chave existir.
+- **Categorias.** As categorias do Google (“Fiction / Literary”) são gravadas
+  como vêm. A normalização entre fontes fica com a #236.
+- **Atribuição.** O selo “powered by Google” e o link por resultado são da UI
+  de Buscar (#231).
+- Sem capturas: nenhuma tela mudou.
+
+## #229 — Shell do Lazer, design system e Minha lista
+
+Branch `feat/entertainment-229-shell-my-list`, base
+`origin/Guga2111/entertainment-mvp-main` em `1edd61e`. O PR registra o head
+revisado.
+
+**Entregue.**
+
+- **API.** `GET /entertainment/library` filtra e ordena no Postgres: tipos e
+  estados múltiplos, favoritos, fixados, faixa de nota, datas de início e de
+  conclusão, atividade recente e busca por título ou título original. Os
+  fixados vêm sempre primeiro, do mais recente ao mais antigo. Todo filtro e
+  toda ordem são fragmentos fixos com valores só em parâmetros, sob
+  `e.userId = :owner`, em uma consulta mais a contagem. O OpenAPI mudou só de
+  forma aditiva (novos parâmetros de query) e o `schema.gen.ts` foi regerado.
+- **Shell.** O contexto Lazer entra no trilho, com barra lateral (Resumo,
+  Minha lista, Buscar, Lançamentos), grupo “Fixados” com capas e o rodapé de
+  atribuição das fontes. Resumo, Buscar, Lançamentos e o detalhe do item são
+  páginas “em breve” até as tarefas delas.
+- **Minha lista.** Tabela e capas, com filtros, ordem, busca e visualização
+  na URL (sobrevivem a recarregar). Carregando, vazio, sem resultado e erro
+  com “Tentar de novo”. Ações rápidas no menu do estado (marcar próximo
+  episódio, registrar sessão, atualizar página, marcar como assistido, mudar
+  estado e concluir jogo com tipo de conclusão), nota no popover, favoritar e
+  fixar. Cada ação troca só o item no cache, sem buscar a lista de novo.
+  Mudanças reversíveis oferecem Desfazer e ⌘Z. Um 409 busca a versão atual,
+  mostra o conflito e oferece “Tentar de novo”. Sessões de jogo e de leitura
+  enviam `Idempotency-Key`.
+- **Design system.** Botão ghost sem preenchimento ao passar o mouse
+  (sublinha o texto; ícone sozinho fica apagado), variante `overlay` para
+  sobre capas, chip editável `DropdownMenuChipTrigger quiet`, aviso com
+  Desfazer e `Kbd`, cantos e largura mínima do cabeçalho da tabela, slider de
+  faixa, `Progress overImage`, `Badge overlay`, ícone de anime e logos dos
+  serviços de streaming (usados nas telas de onde assistir, Fatia 4). O
+  `HeaderFilterPanel` ganhou o modo `expanded` do protótipo, opcional, sem
+  efeito nas outras telas.
+
+**Paridade visual.** Capturas lado a lado (protótipo à esquerda,
+implementação à direita) em 1440×900 e 390×844, claro e escuro:
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+|---|---|---|---|---|
+| Tabela | [captura](evidence/entertainment-229/tabela-desktop-light.png) | [captura](evidence/entertainment-229/tabela-desktop-dark.png) | [captura](evidence/entertainment-229/tabela-mobile-light.png) | [captura](evidence/entertainment-229/tabela-mobile-dark.png) |
+| Capas | [captura](evidence/entertainment-229/capas-desktop-light.png) | [captura](evidence/entertainment-229/capas-desktop-dark.png) | [captura](evidence/entertainment-229/capas-mobile-light.png) | [captura](evidence/entertainment-229/capas-mobile-dark.png) |
+| Filtros | [captura](evidence/entertainment-229/filtros-desktop-light.png) | [captura](evidence/entertainment-229/filtros-desktop-dark.png) | [captura](evidence/entertainment-229/filtros-mobile-light.png) | [captura](evidence/entertainment-229/filtros-mobile-dark.png) |
+| Vazio | [captura](evidence/entertainment-229/vazio-desktop-light.png) | [captura](evidence/entertainment-229/vazio-desktop-dark.png) | [captura](evidence/entertainment-229/vazio-mobile-light.png) | [captura](evidence/entertainment-229/vazio-mobile-dark.png) |
+| Erro | [captura](evidence/entertainment-229/erro-desktop-light.png) | [captura](evidence/entertainment-229/erro-desktop-dark.png) | [captura](evidence/entertainment-229/erro-mobile-light.png) | [captura](evidence/entertainment-229/erro-mobile-dark.png) |
+| Carregando | [captura](evidence/entertainment-229/carregando-desktop-light.png) | [captura](evidence/entertainment-229/carregando-desktop-dark.png) | [captura](evidence/entertainment-229/carregando-mobile-light.png) | [captura](evidence/entertainment-229/carregando-mobile-dark.png) |
+
+As diferenças que sobram são de escopo, não de estilo:
+
+- **Fora desta tarefa.** “Escolher o que consumir” (#233), Coleções (Fatia 3),
+  Histórico (Fatia 2) e “Onde assistir: JustWatch” (Fatia 4) não aparecem.
+- **Textos de exemplo.** O protótipo abrevia títulos na barra lateral
+  (“Frieren — 2ª temporada”). A implementação mostra o título real do item,
+  truncado.
+- **Avatar.** As iniciais vêm da conta da fixture visual.
+- **Linhas das opções no celular.** As opções dos filtros têm 44 px de
+  altura, contra 40 px no protótipo. É a altura de toque das opções
+  compartilhadas com os outros painéis (`TaskFilterOptions`), mantida para
+  não mudar essas telas.
+
+O app é capturado na mesma moldura do protótipo abaixo da barra dele
+(390×799 no celular), para que o que fica preso ao pé da tela, como o
+rodapé da folha de filtros, apareça na mesma posição.
+
+**Divergências com a spec.**
+
+- **Filtros aplicam na hora**, como no protótipo, em vez de um botão “Aplicar
+  filtros”. Num celular o painel lista todas as seções numa rolagem e fecha
+  com “Concluir”. “Limpar filtros” fica sempre no rodapé, também sem filtro.
+- **Busca na lista** aplica ao enviar, como as outras buscas do cabeçalho.
+- **Ações rápidas.** O protótipo mostra o estado como texto. Ele virou um chip
+  discreto, igual ao texto em repouso, que abre o menu com a ação rápida e a
+  troca de estado. Assim a tela fica igual ao protótipo e as ações da tarefa
+  continuam a um clique.
+
+**Regressão visual.** A suíte ganhou `entertainment-library.spec.ts`
+(tabela, capas, vazio, erro e aviso com Desfazer) com baselines geradas na
+imagem Docker oficial linux/amd64. As baselines existentes mudaram só pelo
+item “Lazer” no trilho e pelo ghost novo (botão de filtro aberto sem fundo e
+ícones apagados). Cada mudança foi conferida contra a baseline anterior.
+Duas execuções independentes na imagem oficial: `npm run test:visual --
+--update-snapshots=changed` (106 passaram) e depois `npm run test:visual`
+sem atualizar (106 passaram, nenhuma baseline mudou).
+
+**Revisão do PR #172.** Dois ajustes pedidos pelo coordenador:
+
+- **Folha de filtros no celular.** Medida no `lazer.html` em 390×844: a folha
+  tem no máximo 85% da altura, recuo lateral de 24 px, título (16/28) e X de
+  40 px na mesma linha, 52 px do título à primeira seção, 20 px entre seções
+  com títulos de 14 px, e rodapé com “Limpar filtros” (40 px, cor do texto) e
+  “Concluir”. O modo `expanded` do `HeaderFilterPanel` reproduz essas medidas
+  com diferença de até 1 px (arredondamento dos 85%), só no celular. A folha
+  das outras telas não muda. As 24 capturas lado a lado foram refeitas.
+  Nenhuma baseline mudou, porque a suíte visual não captura essa folha.
+- **`LibrarySort.EXTERNAL_RATING`.** O caso que dobrava a nota de livros era
+  código morto: o adapter do Google Books (#228) não grava `externalRating` e
+  o sanitizer só aceita 0–10. A ordem agora é `m.externalRating`. O teste
+  `externalRatingOrdersEveryTypeOnTheSameZeroToTenScale` falhava com o caso
+  antigo (o livro com 4,5 vinha antes do filme com 7,0) e passa com o novo.
+
+Revalidação: API 437 testes e 0 falhas; `scripts/postgres-tests.sh` 140
+testes, 0 falhas e 9 ignorados; cliente com lint sem erros, 536 testes e
+build ok; docs sem erros. Na suíte visual em Docker, 105 de 106 passaram com
+`--update-snapshots=changed` e nenhuma baseline mudou. A falha foi um passo
+de interação de `goals-roadmap.spec.ts` (voltar para “Mês” não limpa
+`?scale` em 10 s), depois da captura, que bateu. O mesmo passo falhou em 2
+dos 4 projetos ao rodar o head anterior (`086604e`, que passara 106/106) nas
+mesmas condições. Por isso é instabilidade do ambiente (emulação amd64 com a
+máquina carregada), não desta mudança.
+
+**Validação.**
+
+- API: `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest'`
+  → 436 testes, 0 falhas. `scripts/postgres-tests.sh` → 140 testes, 0 falhas,
+  9 ignorados.
+- Cliente: `npm ci`, `npm run lint` (0 erros, 20 avisos, todos já
+  existentes na base), `npm test` → 536 testes, `npm run build` → ok.
+- Docs: `python3 -B scripts/check-docs-links.py` e os testes do checker.
+
+**Lacunas.**
+
+- **Node 26.** Nesta máquina o Node 26 quebra o `localStorage` do jsdom: 28
+  testes de auth e hábitos, que esta tarefa não altera, falham com o
+  `localStorage` experimental do Node. Com
+  `NODE_OPTIONS=--no-experimental-webstorage` todos passam. O CI usa Node 22.
+- **Logo do TMDB.** O rodapé usa a marca em texto do protótipo. O arquivo
+  oficial do TMDB entra quando a tela de detalhe (#230) o usar.
+- **Suíte visual instável nesta máquina.** Os passos de interação de
+  `goals-roadmap.spec.ts` e do painel de filtros de `project-board.spec.ts`
+  estouram o tempo de forma intermitente sob emulação amd64, também no head
+  anterior. As capturas desses testes bateram. Confira no CI.
+
+## #230 — Detalhe do item: episódios, sessões e ações
+
+Branch `feat/entertainment-230-item-detail`, base
+`origin/Guga2111/entertainment-mvp-main` em `0b94bc5`. O PR registra o head
+revisado.
+
+**Entregue.**
+
+- **API.** `GET /entertainment/library/{entryId}/episodes` devolve o guia de
+  episódios de uma série ou anime da biblioteca: cada temporada da cópia salva
+  com título, data, duração e `released`, pela mesma regra do tracking. A
+  posse vem de `findByIdAndUserId` (entrada alheia responde 404), outro tipo
+  responde 422 `WRONG_MEDIA_TYPE` e a fonte fora do ar responde 503 sem
+  cachear a falha. Cada temporada fica 24 h no Caffeine. As temporadas que
+  faltam no cache são buscadas em paralelo (threads virtuais, como em
+  `CatalogSearch`) sob um prazo de 5 s para o guia todo. Uma temporada que
+  falha ou estoura o prazo dá 503 e não entra no cache; as que responderam
+  ficam, e a nova tentativa só pede as que faltam. Títulos passam pelo
+  `CatalogSanitizer` como texto puro. A mudança no OpenAPI é aditiva e o
+  `schema.gen.ts` foi regerado.
+- **Rota.** `/entertainment/library/:entryId`, no lugar de
+  `/entertainment/item/:id` do protótipo, porque a página é da entrada da
+  biblioteca. A migalha mostra “Minha lista / título”, e no celular só o título.
+- **Cabeçalho.** Capa 2:3 (versão grande da fonte), título, chips de tipo,
+  estado editável, ano, autoria (livros) e a nota da fonte em chip próprio
+  (“Nota média no TMDB, não a sua”). Na barra: Avaliar 1–10 (popover, folha
+  no celular), favoritar, fixar e “Remover da lista” com confirmação.
+- **Séries e animes.** Progresso geral com lançados e tempo restante,
+  “Aguardando lançamento” com a data do próximo episódio, seletor de
+  temporada com especiais à parte (não contam no progresso), contagem da
+  temporada, “Marcar ep. N”, “Temporada inteira” e a lista em que a linha
+  inteira marca ou desmarca e “Até aqui” marca o que falta até ali. Um
+  episódio não lançado continua focável, com `aria-disabled` e o motivo no
+  nome e na dica (“Lança em 12 dez” ou “Ainda sem data de lançamento”). Se a
+  fonte não responde, a lista vem da cópia salva, com o alerta “Dados da fonte
+  desatualizados” e “Tentar de novo”.
+- **Jogos.** Horas do ciclo e sessões, histórico, “Registrar sessão” (minutos
+  e plataforma) e “Concluir jogo” com história principal ou 100%. Nunca
+  percentual.
+- **Livros.** Barra, página atual, percentual, “Atualizar página”, histórico
+  de leitura e total de páginas editável. A ficha traz Autoria, Páginas,
+  Editora (o campo `edition`), ISBN e “Ver no Google Books”.
+- **Filmes.** “Marcar como assistido” ou “Assistido em” com a data.
+- **Todos.** Ciclos de consumo com estado, início e conclusão editáveis pelo
+  calendário e nota. Anotações que se salvam sozinhas (e com ⌘S/Ctrl+S),
+  com o estado do salvamento e “Tentar de novo”. Carregando, não encontrado e
+  erro total com “Tentar de novo”.
+
+**Decisões.**
+
+- A contagem por temporada ao lado do seletor e o “faltam N h” no progresso
+  são acréscimos ao protótipo, pedidos pelo escopo.
+- Sem ciclo (item planejado), as anotações ficam desativadas e explicam que o
+  ciclo começa no primeiro registro de progresso.
+- A tabela de ciclos mostra o ciclo atual: a API do MVP não lista ciclos
+  anteriores.
+- Ficam para as próximas fatias: revisitar, onde assistir, franquia, trailers,
+  coleções e o selo “powered by Google” (#231).
+
+**Paridade visual.** Capturas lado a lado (protótipo à esquerda,
+implementação à direita) em 1440×900 e 390×844, claro e escuro. As diferenças
+restantes são do shell (itens “Fatia” da barra lateral e a barra de controle do
+protótipo), a nota do Google Books (a fonte não a fornece) e os acréscimos
+acima:
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+|---|---|---|---|---|
+| Série (Ruptura) | [captura](evidence/entertainment-230/ruptura-desktop-light.png) | [captura](evidence/entertainment-230/ruptura-desktop-dark.png) | [captura](evidence/entertainment-230/ruptura-mobile-light.png) | [captura](evidence/entertainment-230/ruptura-mobile-dark.png) |
+| Anime em exibição (Chainsaw Man) | [captura](evidence/entertainment-230/chainsaw-desktop-light.png) | [captura](evidence/entertainment-230/chainsaw-desktop-dark.png) | [captura](evidence/entertainment-230/chainsaw-mobile-light.png) | [captura](evidence/entertainment-230/chainsaw-mobile-dark.png) |
+| Jogo (Hades II) | [captura](evidence/entertainment-230/hades-desktop-light.png) | [captura](evidence/entertainment-230/hades-desktop-dark.png) | [captura](evidence/entertainment-230/hades-mobile-light.png) | [captura](evidence/entertainment-230/hades-mobile-dark.png) |
+| Livro (Torto Arado) | [captura](evidence/entertainment-230/torto-arado-desktop-light.png) | [captura](evidence/entertainment-230/torto-arado-desktop-dark.png) | [captura](evidence/entertainment-230/torto-arado-mobile-light.png) | [captura](evidence/entertainment-230/torto-arado-mobile-dark.png) |
+| Filme (Duna: Parte Dois) | [captura](evidence/entertainment-230/duna-desktop-light.png) | [captura](evidence/entertainment-230/duna-desktop-dark.png) | [captura](evidence/entertainment-230/duna-mobile-light.png) | [captura](evidence/entertainment-230/duna-mobile-dark.png) |
+| Fonte fora do ar | [captura](evidence/entertainment-230/fonte-fora-do-ar-desktop-light.png) | — | — | [captura](evidence/entertainment-230/fonte-fora-do-ar-mobile-dark.png) |
+
+A suíte visual ganhou
+[`entertainment-item.spec.ts`](../../apps/client/e2e/visual/entertainment-item.spec.ts):
+as cinco páginas, a fonte fora do ar, não encontrado e carregando, nos quatro
+projetos, com baselines geradas na imagem oficial (linux/amd64).
+
+**Critérios de aceite.**
+
+- Marcar e desmarcar fora de ordem mantém o progresso coerente:
+  `entertainment-item.test.tsx` (“fora de ordem”, “até aqui e depois o
+  próximo deixam 5/10”) e os testes de tracking da API.
+- Episódio não lançado não marca e explica o motivo: teste “marca e desmarca
+  só com o teclado” (`aria-disabled`, nome com “Lança em 12 dez”, nenhuma
+  chamada à API).
+- Checklist só com o teclado: o mesmo teste marca com Espaço, desmarca, anda
+  com Tab até “Até aqui” e o aciona com Enter.
+- Guia de episódios: `EntertainmentLibraryPostgresTest` cobre títulos em texto
+  puro, `released`, cache, 422, 503 com a entrada ainda legível e 404 entre
+  contas.
+
+**Revisão do coordenador.** O guia buscava as temporadas uma depois da outra:
+com o cache frio, uma série de 20+ temporadas podia passar de um minuto. A
+busca agora é paralela com prazo total, como descrito acima.
+
+**Revisão.** `code-review` encontrou dois problemas, corrigidos com teste:
+anotações só com espaços eram trocadas pelo vazio depois de salvar, e a
+migalha de um id inválido esperava para sempre por uma consulta desligada.
+`security-review` não encontrou achados. O GET novo filtra pelo dono, o cache
+guarda só dados públicos do catálogo, títulos viram texto puro e `sourceUrl`
+e imagens passam pela lista de hosts do `CatalogSanitizer`.
+
+**Validação.**
+
+- API: `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest'`
+  → 442 testes, 0 falhas, 5 ignorados, com `EpisodeGuideTest` (seis
+  temporadas buscadas ao mesmo tempo; temporada lenta e temporada com falha dão
+  503 dentro do prazo, sem cachear a que falhou). `scripts/postgres-tests.sh`
+  → 140 testes, 0 falhas, 9 ignorados.
+  `scripts/postgres-tests.sh EntertainmentLibraryPostgresTest` → 21 testes,
+  0 falhas.
+- Cliente: `npm ci`, `npm run lint` (0 erros, 20 avisos, todos já existentes
+  na base), `npm test` → 545 testes, `npm run build` → ok.
+- Docs: `python3 -B scripts/check-docs-links.py` e os testes do checker.
+- Visual em Docker (`npm run test:visual`): 129 de 130. A falha é o passo de
+  interação de `goals-roadmap.spec.ts` já registrado como instável em #229; a
+  captura dele bateu. Todas as baselines do Lazer bateram.
+
+**Lacunas.**
+
+- O Google Books não fornece nota, então livros não mostram o chip “4,6/5” do
+  protótipo.
+- A tabela de ciclos mostra só o ciclo atual (a API do MVP não lista os
+  anteriores).
+- Node 26 local exige `NODE_OPTIONS=--no-experimental-webstorage` nos testes;
+  o CI usa Node 22.
+
+## #231 — Buscar: busca unificada e resultados parciais
+
+Branch `feat/entertainment-231-search`, base
+`origin/Guga2111/entertainment-mvp-main` em `1ab7824`. O PR registra o head
+revisado.
+
+**Entregue.**
+
+- **API.** Cada item de `GET /entertainment/search` traz `externalRating` (nota
+  da fonte, 0–10) e `entry`, a entrada da biblioteca **da própria conta** quando
+  ela já acompanha o item. A busca e o cache de 1 h continuam compartilhados e
+  só com dados públicos; as entradas são anexadas depois, por requisição, numa
+  consulta por `(provider, external_id)` filtrada pelo dono, mais as consultas
+  em lote de `LibraryViews`. Mudança aditiva no OpenAPI, com o
+  `schema.gen.ts` regerado.
+- **Tela.** `/entertainment/search`: campo com debounce de 400 ms e mínimo de 2
+  caracteres; o termo e os tipos ficam na URL, então voltar do detalhe mantém
+  os resultados. Filtro de tipo em `HeaderActions`. Grupos por tipo na ordem
+  da fonte, com capa 2:3, título, ano, autoria (livros) e nota da fonte.
+  Fonte que caiu (`FAILED`) ou sem chave (`UNAVAILABLE`) vira aviso no grupo
+  com “Tentar de novo”, e os outros grupos continuam. Livros levam “powered by
+  Google” e “Ver no Google Books” (`sourceUrl`, nova aba). Item já na lista
+  mostra o estado (“Na biblioteca: Assistindo” para leitores de tela) e abre o
+  detalhe; os outros têm “Adicionar”, que resolve o item e cria a entrada
+  `PLANNED` com `Idempotency-Key`, com o aviso “Abrir”. Estados sem termo,
+  carregando (skeleton), sem resultado e erro total com nova tentativa.
+
+**Decisões e divergências.**
+
+- **Filtro de tipo.** A tarefa o pede em `HeaderActions`; o protótipo não tem
+  ação no cabeçalho do Buscar. Usa o `HeaderFilterPanel` de Minha lista, com a
+  seção Tipo.
+- **Descobrir** (botão ao lado do campo) é da Fatia 3 (#238) e não aparece.
+- **Detalhe de item fora da lista.** A página de item do MVP é a da entrada
+  (#230). Um resultado ainda não adicionado não tem detalhe: “Adicionar” leva
+  ao aviso com “Abrir”, e o título passa a ser o link.
+- **“Na biblioteca”.** Visualmente o resultado mostra o estado, como no
+  protótipo; o texto “Na biblioteca” vai para leitores de tela.
+- **Nota de livros.** O Google Books não fornece nota (#228), então livros não
+  mostram “nota 4,7 de 5”.
+
+**Paridade visual.** Capturas lado a lado (protótipo à esquerda,
+implementação à direita, na moldura abaixo da barra do protótipo) em
+1440×900 e 390×844, claro e escuro:
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+|---|---|---|---|---|
+| Resultados | [captura](evidence/entertainment-231/resultados-desktop-light.png) | [captura](evidence/entertainment-231/resultados-desktop-dark.png) | [captura](evidence/entertainment-231/resultados-mobile-light.png) | [captura](evidence/entertainment-231/resultados-mobile-dark.png) |
+| Fonte fora do ar | [captura](evidence/entertainment-231/fonte-fora-do-ar-desktop-light.png) | [captura](evidence/entertainment-231/fonte-fora-do-ar-desktop-dark.png) | [captura](evidence/entertainment-231/fonte-fora-do-ar-mobile-light.png) | [captura](evidence/entertainment-231/fonte-fora-do-ar-mobile-dark.png) |
+| Carregando | [captura](evidence/entertainment-231/carregando-desktop-light.png) | [captura](evidence/entertainment-231/carregando-desktop-dark.png) | [captura](evidence/entertainment-231/carregando-mobile-light.png) | [captura](evidence/entertainment-231/carregando-mobile-dark.png) |
+| Sem resultado | [captura](evidence/entertainment-231/vazio-desktop-light.png) | [captura](evidence/entertainment-231/vazio-desktop-dark.png) | [captura](evidence/entertainment-231/vazio-mobile-light.png) | [captura](evidence/entertainment-231/vazio-mobile-dark.png) |
+| Erro total | [captura](evidence/entertainment-231/erro-desktop-light.png) | [captura](evidence/entertainment-231/erro-desktop-dark.png) | [captura](evidence/entertainment-231/erro-mobile-light.png) | [captura](evidence/entertainment-231/erro-mobile-dark.png) |
+
+As diferenças que sobram são o Descobrir (Fatia 3), o filtro de tipo no
+cabeçalho, os itens “Fatia” da barra lateral do protótipo e a nota de livros.
+A suíte visual ganhou
+[`entertainment-search.spec.ts`](../../apps/client/e2e/visual/entertainment-search.spec.ts):
+resultados, fonte fora do ar, sem termo, carregando, sem resultado e erro, nos
+quatro projetos, com baselines geradas na imagem oficial (linux/amd64).
+
+**Critérios de aceite.**
+
+- Paridade com o protótipo: capturas acima e baselines visuais.
+- Fonte fora do ar: `entertainment-search.test.tsx` (“agrupa por tipo e mostra o
+  aviso da fonte que caiu”, com a nova tentativa) e
+  `EntertainmentCatalogPostgresTest` (grupo `FAILED` com os outros completos).
+- Item adicionado aparece como “Na biblioteca” e não duplica: testes “mostra o
+  item já adicionado como Na biblioteca”, “adiciona como Quero assistir com
+  Idempotency-Key” e “não duplica um item que já estava na lista” (422
+  `ALREADY_IN_LIBRARY` recarrega a busca); na API,
+  `searchShowsOnlyTheCallersOwnEntriesWithTheExternalRatingInConstantQueries`
+  (entrada só da própria conta, nota da fonte e número constante de consultas).
+- Cota do Google Books: “não chama a API abaixo de 2 caracteres e faz uma só
+  chamada por pausa de 400 ms”.
+
+**Revisão.** `code-review` encontrou um problema, corrigido com teste que
+falhava antes: a busca guardava 1 min de cache no cliente, e remover um item
+na página dele e voltar ao Buscar ainda o mostrava na lista, com link para uma
+página 404. `security-review` não encontrou achados: as entradas são filtradas
+pelo dono depois do cache compartilhado, o link do livro vem da lista de hosts
+do servidor e abre com `noopener noreferrer`, e o cliente só envia a
+referência e a `Idempotency-Key`.
+
+**Validação.**
+
+- API: `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest'`
+  → 443 testes, 0 falhas, 5 ignorados (inclui `EntertainmentLibraryPostgresTest`
+  com 22 e `OpenApiContractTest`). `scripts/postgres-tests.sh` → 140 testes,
+  0 falhas, 9 ignorados.
+- Cliente: `npm ci`, `npm run lint` (0 erros, 20 avisos já existentes),
+  `npm test` → 555 testes, `npm run build` → ok.
+- Docs: `python3 -B scripts/check-docs-links.py` e os testes do checker.
+- Visual em Docker (`npm run test:visual`): 135 de 138, com as oito capturas
+  do Buscar batendo. As três falhas são o passo de interação de
+  `goals-roadmap.spec.ts` (URL ainda com `scale=`), já registrado como
+  instável em #229 e #230: sozinho, o mesmo spec passa na base (6 de 6) e
+  nesta branch (9 de 9).
+
+**Lacunas.**
+
+- Livros sem nota da fonte (o Google Books não a fornece).
+- Node 26 local exige `NODE_OPTIONS=--no-experimental-webstorage` nos testes;
+  o CI usa Node 22.
+
+## #232 — Resumo
+
+Branch `feat/entertainment-232-summary`, base
+`origin/Guga2111/entertainment-mvp-main` em `7d4e582`. O PR registra o head
+revisado.
+
+**Entregue.**
+
+- **API.** `GET /entertainment/summary?period=MONTH|YEAR|ALL` (padrão `MONTH`,
+  valor inválido responde 400) devolve o record `EntertainmentSummary`: estoque
+  (em andamento, Quero consumir), indicadores do período e dos mesmos dias do
+  período anterior, linha do tempo, concluídas por tipo, notas por tipo,
+  Continue de onde parou (até 8), próximos lançamentos (até 4) e atividade
+  recente (até 12 registros). As somas saem de dois `GROUP BY` por dia
+  (registros e ciclos encerrados), da janela anterior até hoje, dobrados em
+  Java na janela, na comparação e nos pontos. Toda consulta filtra o dono em
+  cada tabela da junção. O número de consultas é constante. As datas são as
+  do produto (America/Recife). Mudança aditiva no OpenAPI, com o
+  `schema.gen.ts` regerado. Sem migração.
+- **Tela.** `/entertainment` deixa de ser “em breve” e vira a home do Lazer.
+  O cabeçalho tem o período (Mês/Ano/Tudo, guardado na URL como `periodo`) e
+  “Escolher o que consumir”. Continue de onde parou tem cards 16:9 com tipo,
+  última atividade, fixado, progresso, o próximo passo e a ação rápida do
+  tipo (Marcar ep., Registrar sessão, Atualizar página, Marcar como
+  assistido). Um item aguardando lançamento mostra a data do próximo episódio
+  no lugar da ação. Os indicadores aparecem em grupos Ritmo, Qualidade e
+  Tempo, com odômetro, variação e minigráfico. Os gráficos do MVP são
+  Concluídas ao longo do tempo, Por tipo de mídia, Suas notas, Próximos
+  lançamentos e Atividade recente. Cada gráfico tem resumo em texto
+  (`role="img"` com `aria-label`) e estado vazio próprio. A tela tem estados
+  carregando, vazio e erro com nova tentativa. As ações rápidas atualizam o
+  resumo.
+
+**Decisões e divergências.**
+
+- **Comparação.** O protótipo compara todos os indicadores com o período
+  anterior. Os de fluxo comparam com os mesmos dias do mês ou do ano anterior.
+  Em andamento e Quero consumir são estoque atual (a spec guarda a série
+  histórica para a Fatia 2), então mostram “Agora”, sem variação.
+- **Concluídas ao longo do tempo** é uma linha por dia, mês ou ano, como no
+  protótipo. O texto da spec fala em barras por semana ou mês.
+- **Escolher o que consumir** fica desabilitado até o painel do sorteio (T11).
+- **Fora do MVP:** os cards da Fatia 2 (Evolução do backlog, Gêneros, Mais
+  revisitadas), “Ver histórico” em Atividade recente (o Histórico é da Fatia
+  2) e o “Erro parcial” de Próximos lançamentos, que usa o snapshot local e
+  não chama fonte externa.
+- **Textos que o catálogo não tem:** título curto (“Frieren — 2ª
+  temporada”), título do episódio no Continue, estimativa de duração do jogo
+  e “Estreia nos cinemas”, que aparece só como “Estreia”.
+
+**Paridade visual.** Capturas lado a lado (protótipo à esquerda,
+implementação à direita, na moldura abaixo da barra do protótipo) em
+1440×900 e 390×844, claro e escuro. Os dados do protótipo estão na fixture
+visual, com o relógio em 7 de dezembro de 2026:
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+|---|---|---|---|---|
+| Com dados (mês) | [captura](evidence/entertainment-232/dados-desktop-light.png) | [captura](evidence/entertainment-232/dados-desktop-dark.png) | [captura](evidence/entertainment-232/dados-mobile-light.png) | [captura](evidence/entertainment-232/dados-mobile-dark.png) |
+| Gráficos (ano) | [captura](evidence/entertainment-232/graficos-ano-desktop-light.png) | [captura](evidence/entertainment-232/graficos-ano-desktop-dark.png) | [captura](evidence/entertainment-232/graficos-ano-mobile-light.png) | [captura](evidence/entertainment-232/graficos-ano-mobile-dark.png) |
+| Carregando | [captura](evidence/entertainment-232/carregando-desktop-light.png) | [captura](evidence/entertainment-232/carregando-desktop-dark.png) | [captura](evidence/entertainment-232/carregando-mobile-light.png) | [captura](evidence/entertainment-232/carregando-mobile-dark.png) |
+| Vazio | [captura](evidence/entertainment-232/vazio-desktop-light.png) | [captura](evidence/entertainment-232/vazio-desktop-dark.png) | [captura](evidence/entertainment-232/vazio-mobile-light.png) | [captura](evidence/entertainment-232/vazio-mobile-dark.png) |
+| Erro | [captura](evidence/entertainment-232/erro-desktop-light.png) | [captura](evidence/entertainment-232/erro-desktop-dark.png) | [captura](evidence/entertainment-232/erro-mobile-light.png) | [captura](evidence/entertainment-232/erro-mobile-dark.png) |
+
+As diferenças que sobram estão em “Decisões e divergências” e nos itens
+“Fatia” da barra lateral do protótipo. A suíte visual ganhou
+[`entertainment-summary.spec.ts`](../../apps/client/e2e/visual/entertainment-summary.spec.ts),
+com mês e ano em página inteira, carregando, vazio e erro, nos quatro
+projetos. As baselines foram geradas na imagem oficial (linux/amd64).
+
+**Critérios de aceite.**
+
+- Exemplo de dezembro da spec (4 h 24 min assistidas, 2 h 15 min jogadas, 24
+  páginas, 6 episódios, nota média 8 e 50% de conclusão): os testes
+  `LibrarySummaryTest` (dobra em Java) e `EntertainmentSummaryPostgresTest`
+  (fim a fim pela API, com a janela anterior de 1 a 20 de novembro). Na tela,
+  o teste “shows the December example…” de `entertainment-summary.test.tsx`.
+- Dados de outra conta não entram: `EntertainmentSummaryPostgresTest` com duas
+  contas. A segunda conta vê só os próprios totais, e uma conta vazia vê zeros.
+- Sem N+1: o mesmo teste afere um número constante de consultas com
+  `Statistics` do Hibernate.
+- Paridade e acessibilidade: capturas acima, baselines visuais e os resumos
+  em texto dos gráficos, conferidos nos testes da tela.
+
+**Revisão.** `code-review` sobre `7d4e582...HEAD` não encontrou achado
+bloqueante. Uma observação ficou registrada: `withReleaseAhead` carrega todas
+as séries e animes planejados ou em andamento da conta para achar o próximo
+episódio, limitado ao tamanho da biblioteca de uma conta.
+`security-review` não encontrou achados. O endpoint só lê dados, resolve o
+dono por `WorkOwner` e filtra o dono em registro, ciclo e entrada em toda
+consulta. O período é um enum, e o catálogo compartilhado só entra pela
+entrada da própria conta.
+
+**Validação.**
+
+- API: `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest'`
+  → 455 testes, 0 falhas, 5 ignorados (inclui `EntertainmentSummaryPostgresTest`
+  com 4, `LibrarySummaryTest` com 7 e `OpenApiContractTest`).
+  `scripts/postgres-tests.sh` → 140 testes, 0 falhas, 9 ignorados.
+- Cliente: `npm ci`, `npm run lint` (0 erros, 20 avisos já existentes),
+  `npm test` → 565 testes, `npm run build` → ok.
+- Docs: `python3 -B scripts/check-docs-links.py` (0 erros) e os 8 testes do checker.
+- Visual em Docker (`npm run test:visual`): 144 passaram, 14 ignorados por
+  projeto e 2 falharam: o Buscar no tema escuro, com 2 pixels no ícone de
+  anime, numa tela que esta branch não altera. Repetido em seguida, o mesmo
+  comando com `entertainment-search` e `entertainment-summary` passou 16 de 16.
+  As 20 baselines do Resumo foram geradas na imagem oficial com
+  `--update-snapshots=all`.
+
+**Lacunas.**
+
+- “Escolher o que consumir” sem painel até a T11.
+- Node 26 local exige `NODE_OPTIONS=--no-experimental-webstorage` nos testes;
+  o CI usa Node 22.
+
+## #233 — Escolher o que consumir
+
+Branch `feat/entertainment-233-pick`, base
+`origin/Guga2111/entertainment-mvp-main` em `0c3a24a` (também o merge-base).
+O PR registra o head revisado.
+
+**Entregue.**
+
+- **API.** `GET /entertainment/pick/pool` devolve quantos itens passam nos
+  filtros, até 3 capas de prévia e a contagem de cada opção dos chips (tipo,
+  estado, gêneros e plataformas), calculada trocando só aquele campo do filtro.
+  `GET /entertainment/pick` sorteia um item de forma uniforme entre os que
+  passam, fora os ids de `exclude` (até 20, os últimos sorteados na sessão).
+  Quando a exclusão esvazia o sorteio, ele repete um item e avisa com
+  `repeated`. Os filtros são tipo, estado (padrão Quero consumir e Em
+  andamento), gênero, duração máxima, nota externa mínima, faixa de ano e
+  plataforma. Tudo sai da biblioteca da conta em consultas fixas, sem chamar
+  TMDB, IGDB ou Google Books. O histórico de concluídos só é lido quando o
+  estado é pedido. Mudança aditiva no OpenAPI, com o `schema.gen.ts`
+  regerado. Sem migração.
+- **Tela.** O botão do Resumo passa a abrir o diálogo, e Minha lista ganha o
+  mesmo botão. O diálogo tem palco com leque de capas, roleta e revelação, e
+  os filtros do protótipo com a contagem em cada chip. Sortear de novo evita
+  os últimos sorteados. Aceitar leva ao detalhe do item. O painel funciona
+  pelo teclado, e os filtros ficam inertes durante a roleta. O sorteio é
+  anunciado por `role="status"`. Com movimento reduzido, o resultado aparece
+  sem roleta. A tela tem estados carregando, erro com nova tentativa,
+  biblioteca vazia e nenhum item nos filtros, com a ação que destrava.
+
+**Decisões e divergências.**
+
+- **Duração de séries e animes.** A spec pede os minutos do episódio específico.
+  O sorteio identifica o próximo episódio, mas filtra e exibe os minutos
+  representativos do item em `MediaItem.runtimeMinutes`. Um episódio mais
+  longo pode passar pelo limite e um mais curto pode ficar de fora.
+  O snapshot guarda em `SeasonInfo` o número da temporada, as contagens e
+  a próxima data. A minutagem individual, quando a fonte a fornece, só está
+  disponível no guia de episódios, com cache em memória de 24 horas.
+  Usar a duração exata no sorteio exige nova decisão sobre a fonte do dado.
+- **Item sem ano ou sem nota** sai quando o filtro correspondente está ativo.
+  O Google Books não tem nota.
+- **Coleção** não entra em “Mais filtros”, porque as coleções são da Fatia 3.
+- **Estado sem nenhum chip** mostra 0 itens sem consultar a API.
+- **Aceitar** abre o detalhe do item, sem ação rápida.
+- **Switch** ganhou o tamanho `sm` para o limite de duração do protótipo.
+- **Dados de exemplo:** a faixa de anos vai de 1950 ao ano seguinte. No
+  protótipo vai de 1990 a 2026, por isso o selo de “Mais filtros” difere.
+
+**Paridade visual.** Capturas lado a lado (protótipo à esquerda,
+implementação à direita) em 1440×900 e 390×844, claro e escuro, com o exemplo
+da spec (Filmes e Animes, Fantasia e no máximo 1 h). Carregando e erro não
+existem no protótipo e aparecem sozinhos:
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+|---|---|---|---|---|
+| Filtros | [captura](evidence/entertainment-233/filtros-desktop-light.png) | [captura](evidence/entertainment-233/filtros-desktop-dark.png) | [captura](evidence/entertainment-233/filtros-mobile-light.png) | [captura](evidence/entertainment-233/filtros-mobile-dark.png) |
+| Sorteado | [captura](evidence/entertainment-233/sorteado-desktop-light.png) | [captura](evidence/entertainment-233/sorteado-desktop-dark.png) | [captura](evidence/entertainment-233/sorteado-mobile-light.png) | [captura](evidence/entertainment-233/sorteado-mobile-dark.png) |
+| Sem itens | [captura](evidence/entertainment-233/sem-itens-desktop-light.png) | [captura](evidence/entertainment-233/sem-itens-desktop-dark.png) | [captura](evidence/entertainment-233/sem-itens-mobile-light.png) | [captura](evidence/entertainment-233/sem-itens-mobile-dark.png) |
+| Carregando | [captura](evidence/entertainment-233/carregando-desktop-light.png) | [captura](evidence/entertainment-233/carregando-desktop-dark.png) | [captura](evidence/entertainment-233/carregando-mobile-light.png) | [captura](evidence/entertainment-233/carregando-mobile-dark.png) |
+| Erro | [captura](evidence/entertainment-233/erro-desktop-light.png) | [captura](evidence/entertainment-233/erro-desktop-dark.png) | [captura](evidence/entertainment-233/erro-mobile-light.png) | [captura](evidence/entertainment-233/erro-mobile-dark.png) |
+
+A suíte visual ganhou
+[`entertainment-pick.spec.ts`](../../apps/client/e2e/visual/entertainment-pick.spec.ts),
+com filtros, sorteado, carregando, sem itens e erro nos quatro projetos. As
+baselines do Resumo e de Minha lista foram regeradas por causa do botão. Tudo
+foi gerado na imagem oficial (linux/amd64).
+
+**Critérios de aceite.**
+
+- Exemplo da spec (filme de 140 min fora, Frieren T2 dentro, jogo fora):
+  `LibraryPickTest` e `EntertainmentPickPostgresTest`, que também confirma que
+  nenhuma fonte externa é chamada. Na tela, o teste do exemplo em
+  `entertainment-pick.test.tsx`.
+- A mesma sugestão não se repete logo em seguida quando há outras: 300 rodadas
+  em `LibraryPickTest` e o mesmo pela API no teste Postgres. Uniformidade com
+  8000 sorteios.
+- Dados de outra conta não entram e ids alheios em `exclude` não têm efeito:
+  `EntertainmentPickPostgresTest` com duas contas. Número fixo de consultas
+  aferido com `Statistics` do Hibernate.
+- Painel operável pelo teclado (Tab, Esc, foco em Aceitar após o sorteio) nos
+  testes da tela. Paridade nas capturas acima.
+
+**Revisão.** `code-review` sobre `0c3a24a...HEAD` achou e corrigiu três
+pontos: o pool lia também o histórico de concluídos sem precisar (agora só
+lê os estados em jogo), `exclude=` vazio respondia 500 (agora é ignorado,
+com teste) e `Candidate.passes` passava do limite de complexidade (dividido).
+`security-review` não encontrou achados. Os dois endpoints só leem, resolvem
+o dono por `WorkOwner` e filtram o dono na consulta da biblioteca e dos
+registros. As listas da query têm limite de tamanho, e o sorteio não chama
+fonte externa.
+
+**Validação.**
+
+- API: `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest'`
+  → 469 testes, 0 falhas, 5 ignorados. `scripts/postgres-tests.sh '*PostgresTest'`
+  → 337 testes, 0 falhas, 14 ignorados (inclui `McpP2/P3/P4PostgresTest`).
+- Cliente: `npm ci`, `npm run lint` (0 erros, 20 avisos já existentes),
+  `npm test` → 576 testes, `npm run build` → ok.
+- Docs: `python3 -B scripts/check-docs-links.py` (0 erros) e os 8 testes do checker.
+- Visual em Docker (`npm run test:visual`): 154 passaram, 14 ignorados por
+  projeto. Depois do último ajuste do palco, `entertainment-pick` foi regerado
+  com `--update-snapshots=all` e passou 8 de 8 em duas execuções seguidas.
+
+**Lacunas.**
+
+- Node 26 local exige `NODE_OPTIONS=--no-experimental-webstorage` nos testes;
+  o CI usa Node 22.
+
+**Revisão do diálogo no PR #176.** No head `4ac7355`, três testes com
+resposta adiada reproduziram a limpeza de filtros durante o pedido, a ação
+Aceitar disponível durante um novo pedido e a inclusão de um resultado
+antigo no histórico após reabrir. A correção bloqueia os filtros desde o
+pedido até a revelação, remove as ações do resultado anterior ao sortear
+de novo e registra apenas o resultado revelado. Fechar durante a roleta
+descarta o timer. Os callbacks do pedido pertencem à instância do diálogo.
+A alteração afeta estado local do cliente. A suíte de componente passou
+15/15 com `npm test -- src/__tests__/entertainment-pick.test.tsx`, incluindo
+fechamento durante a roleta. Build e checagem dos links passaram. O lint
+terminou com os mesmos 20 avisos.
+
+## #149 — Lançamentos
+
+A tela reúne Calendário e Agenda para **Em alta** e **Minha lista**. A origem, o mês, o formato e o tipo ficam na URL. O filtro de tipo fica ao lado da navegação do mês, como no protótipo. O cabeçalho usa o breadcrumb do Lazer e os seletores de origem e formato. O atalho de próximos lançamentos no Resumo abre Minha lista.
+
+| Critério | Evidência |
+| --- | --- |
+| Mudar origem, mês e tipo e restaurar ao recarregar | `entertainment-releases.spec.ts` troca o formato, avança dois meses, escolhe Livros pelo teclado, recarrega e verifica fevereiro de 2027, a Agenda, Minha lista e o filtro. Ao voltar a Em alta, o mês permanece e o filtro efetivo volta a Todos os tipos. `entertainment-releases.test.ts` cobre ano bissexto, virada de ano e URL inválida. |
+| Próximo episódio e livros de Minha lista | `EntertainmentReleasesPostgresTest` fixa o relógio em 20/03/2026. Depois de marcar oito episódios, a série aparece com T2E9 em 27/03/2026. O filtro de livros inclui apenas a edição futura persistida e comprova zero chamadas de lançamento, busca ou detalhe ao adapter de livros. |
+| Posse e consultas em lote | A mesma classe prova que as contas veem conjuntos distintos, que a leitura e a remoção da entrada alheia retornam 404 e que Minha lista executa o mesmo número de consultas com 1 e 20 eventos. |
+| Porta por período, cache e falha parcial | A classe PostgreSQL cobre limites mensais, cache por mês/tipo reaproveitado entre contas, vínculo privado calculado a cada leitura, falha isolada, recuperação da fonte e 503 quando todo o recorte falha. O Playwright prova nova tentativa nos estados parcial e total. |
+| Temporadas japonesas sem duplicata | `TmdbCatalogProviderTest` comprova que o episódio TMDB no offset 28 anuncia a segunda temporada japonesa, com ref `anime:222`, data e capa da temporada. A ref `tv:` da mesma série fica fora de Em alta. |
+| Cartão 2:3 e ação de biblioteca | A grade e a agenda usam `MediaCover`. O Playwright comprova capa ausente, título longo, adição com `Idempotency-Key`, remoção confirmada com `If-Match`, navegação por teclado e devolução de foco ao fechar com Esc. |
+
+### Comparações visuais
+
+As imagens mostram o [protótipo Prateleira](prototypes/lazer.html) à esquerda e a implementação à direita. As capturas foram feitas com `playwright-cli` e conta sintética. Desktop é 1440×900, celular é 390×844 e o relógio foi fixado em 07/12/2026. [Estado anterior](evidence/entertainment-149/antes.png).
+
+| Estado | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+| --- | --- | --- | --- | --- |
+| Calendário Em alta | [PNG](evidence/entertainment-149/calendar-desktop-light.png) | [PNG](evidence/entertainment-149/calendar-desktop-dark.png) | [PNG](evidence/entertainment-149/calendar-mobile-light.png) | [PNG](evidence/entertainment-149/calendar-mobile-dark.png) |
+| Agenda Em alta | [PNG](evidence/entertainment-149/agenda-desktop-light.png) | [PNG](evidence/entertainment-149/agenda-desktop-dark.png) | [PNG](evidence/entertainment-149/agenda-mobile-light.png) | [PNG](evidence/entertainment-149/agenda-mobile-dark.png) |
+| Agenda Minha lista | [PNG](evidence/entertainment-149/mine-desktop-light.png) | [PNG](evidence/entertainment-149/mine-desktop-dark.png) | [PNG](evidence/entertainment-149/mine-mobile-light.png) | [PNG](evidence/entertainment-149/mine-mobile-dark.png) |
+| Livro sem capa e título longo | [PNG](evidence/entertainment-149/book-desktop-light.png) | [PNG](evidence/entertainment-149/book-desktop-dark.png) | [PNG](evidence/entertainment-149/book-mobile-light.png) | [PNG](evidence/entertainment-149/book-mobile-dark.png) |
+| Carregando | [PNG](evidence/entertainment-149/loading-desktop-light.png) | [PNG](evidence/entertainment-149/loading-desktop-dark.png) | [PNG](evidence/entertainment-149/loading-mobile-light.png) | [PNG](evidence/entertainment-149/loading-mobile-dark.png) |
+| Vazio | [PNG](evidence/entertainment-149/empty-desktop-light.png) | [PNG](evidence/entertainment-149/empty-desktop-dark.png) | [PNG](evidence/entertainment-149/empty-mobile-light.png) | [PNG](evidence/entertainment-149/empty-mobile-dark.png) |
+| Falha parcial | [PNG](evidence/entertainment-149/partial-desktop-light.png) | [PNG](evidence/entertainment-149/partial-desktop-dark.png) | [PNG](evidence/entertainment-149/partial-mobile-light.png) | [PNG](evidence/entertainment-149/partial-mobile-dark.png) |
+| Falha total | [PNG](evidence/entertainment-149/error-desktop-light.png) | [PNG](evidence/entertainment-149/error-desktop-dark.png) | [PNG](evidence/entertainment-149/error-mobile-light.png) | [PNG](evidence/entertainment-149/error-mobile-dark.png) |
+
+O protótipo contém entradas de navegação de fatias futuras, outros exemplos de episódios e capas e títulos com baixo contraste no tema escuro. A implementação usa os tokens de contraste do app, apresenta só o próximo episódio e pede confirmação antes de remover uma entrada e seus registros. O Popover do calendário oferece as ações do cartão também para itens que ainda estão fora da biblioteca.
+
+### Validação local
+
+| Comando | Resultado |
+| --- | --- |
+| `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` em `apps/api` com JDK 25 | 474 testes, 0 falhas, 0 erros, 5 ignorados. |
+| `scripts/postgres-tests.sh EntertainmentReleasesPostgresTest EntertainmentLibraryPostgresTest EntertainmentCatalogPostgresTest OpenInViewPostgresTest McpP2PostgresTest McpP3PostgresTest McpP4PostgresTest` | 175 testes, 0 falhas, 0 erros, 9 ignorados. A suíte Maven acima já inclui as outras classes PostgreSQL. |
+| `npm ci`, `npm run api:types`, `npm run lint`, `npm run build` em `apps/client` | Instalação, geração de tipos, lint e build concluídos. Lint com 0 erros e 20 avisos já existentes. |
+| `npm test -- --maxWorkers=2` em `apps/client` com Node 22.24.0 | 583 testes verdes em 74 arquivos. Com Node 26.3.0, a execução padrão teve as mesmas 23 falhas de Web Storage na base `0b347ac` e nesta branch. |
+| `npm run test:visual -- --update-snapshots=all entertainment-releases.spec.ts` | 12 cenários verdes e 32 baselines geradas no Playwright oficial linux/amd64. |
+| `npm run test:visual -- --workers=3 --timeout=120000` | 157 cenários verdes, incluindo os 12 de Lançamentos, 14 ignorados e 9 falhas em telas existentes. |
+| `npm run test:visual -- --last-failed --grep-invert "Metas Roadmap full-bleed"` | Os 5 cenários de Buscar, Metas Checklist e Quadro passaram na repetição com um worker. |
+| `npm run test:visual -- entertainment-releases.spec.ts` | Os 12 cenários da #149 passaram novamente com um worker e as baselines já versionadas. |
+| `python3 -B scripts/check-docs-links.py` e `python3 -B -m unittest discover -s scripts/tests -p 'test_check_docs_links.py' -v` | 209 arquivos Markdown conferidos com 0 erros, 8 testes verdes. |
+
+O [OpenAPI](../contracts/openapi.json) ganhou `GET /entertainment/releases` e os tipos da resposta. A V24 continua sendo a última migração. A consulta pessoal usa as datas de episódio já persistidas, com a cadência de renovação dos snapshots do catálogo. As fontes externas foram verificadas com respostas gravadas e sintéticas.
+
+Na base `0b347ac`, `npm run test:visual -- --workers=3 --timeout=120000 --repeat-each=4 --grep "Metas Roadmap full-bleed"` reproduziu o travamento em `scale=quarter` ao voltar para Mês. A repetição foi encerrada após a reprodução em desktop claro. Na mesma imagem, `npm run test:visual -- --workers=3 --timeout=120000 --project=desktop-dark --repeat-each=4 --grep "Buscar com resultados"` reproduziu a diferença de dois pixels em uma de quatro execuções de Buscar.
+
+A descrição da #149 foi recuperada pelo coordenador com `oriens_get_task`. A entrega seguiu os critérios repassados e a [spec aprovada](2026-12-07-entertainment-design.md#lançamentos-149).

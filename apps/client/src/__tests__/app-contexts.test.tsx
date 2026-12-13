@@ -13,7 +13,8 @@ describe('contextos do shell', () => {
     ['/financial/', 'financial'], ['/stats', 'statistics'], ['/config', 'settings'],
     ['/support', 'settings'], ['/admin/support', 'settings'], ['/admin/management', 'settings'],
     ['/admin/new-section', 'settings'], ['/financial-other', 'work'], ['/stats-other', 'work'],
-    ['/administrator', 'work'],
+    ['/administrator', 'work'], ['/entertainment', 'entertainment'], ['/entertainment/library/7', 'entertainment'],
+    ['/entertainment-other', 'work'],
   ])('resolve %s para %s sem confundir prefixos parciais', (path, id) => {
     expect(getAppContext(path).id).toBe(id);
   });
@@ -21,14 +22,15 @@ describe('contextos do shell', () => {
   it.each([
     ['/tasks/project/9', 'Trabalho'], ['/financial', 'Financeiro'],
     ['/stats', 'Estatísticas'], ['/support', 'Configurações'], ['/admin/support', 'Configurações'],
+    ['/entertainment/library', 'Lazer'],
   ])('marca somente o contexto de %s e mantém Configurações no fim', (path, label) => {
     renderWork(<AppContextRail />, path);
     const rail = screen.getByRole('navigation', { name: 'Contextos' });
     const links = within(rail).getAllByRole('link');
-    expect(links.map(link => link.textContent)).toEqual(['Trabalho', 'Finanças', 'Métricas', '']);
+    expect(links.map(link => link.textContent)).toEqual(['Trabalho', 'Finanças', 'Métricas', 'Lazer', '']);
     expect(within(rail).getByRole('link', { current: 'page' })).toHaveAccessibleName(label);
-    expect(links[3]).toHaveAccessibleName('Configurações');
-    expect(links[3]).toHaveAttribute('href', '/config');
+    expect(links[4]).toHaveAccessibleName('Configurações');
+    expect(links[4]).toHaveAttribute('href', '/config');
   });
 
   it('preenche os ícones Phosphor e mantém o traço do ícone lucide de Ajustes', () => {

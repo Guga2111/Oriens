@@ -1,10 +1,11 @@
 import type { Icon } from '@phosphor-icons/react';
 import { ChartDonutIcon } from '@phosphor-icons/react/dist/csr/ChartDonut';
+import { PopcornIcon } from '@phosphor-icons/react/dist/csr/Popcorn';
 import { ReadCvLogoIcon } from '@phosphor-icons/react/dist/csr/ReadCvLogo';
 import { TipJarIcon } from '@phosphor-icons/react/dist/csr/TipJar';
 import {
-  Briefcase, CalendarCheck, ChartLine, Flag, Headset,
-  House, LifeBuoy, PiggyBank, Landmark, ReceiptText, Repeat, Settings, Shield, Telescope, type LucideIcon,
+  Briefcase, CalendarCheck, CalendarDays, ChartLine, Flag, Headset,
+  House, Library, LifeBuoy, PiggyBank, Landmark, ReceiptText, Repeat, Search, Settings, Shield, Telescope, type LucideIcon,
 } from 'lucide-react';
 
 type ContextNavItem = {
@@ -15,7 +16,7 @@ type ContextNavItem = {
 };
 
 type AppContext = {
-  id: 'work' | 'financial' | 'statistics' | 'settings';
+  id: 'work' | 'financial' | 'statistics' | 'entertainment' | 'settings';
   label: string;
   railLabel: string;
   icon: Icon | LucideIcon;
@@ -48,6 +49,15 @@ export const appContexts: AppContext[] = [
   {
     id: 'statistics', label: 'Estatísticas', railLabel: 'Métricas', icon: ChartDonutIcon, prefixes: ['/stats'],
     items: [{ label: 'Visão geral', icon: ChartLine, url: '/stats' }],
+  },
+  {
+    id: 'entertainment', label: 'Lazer', railLabel: 'Lazer', icon: PopcornIcon, prefixes: ['/entertainment'],
+    items: [
+      { label: 'Resumo', icon: House, url: '/entertainment' },
+      { label: 'Minha lista', icon: Library, url: '/entertainment/library', prefixes: ['/entertainment/library'] },
+      { label: 'Buscar', icon: Search, url: '/entertainment/search' },
+      { label: 'Lançamentos', icon: CalendarDays, url: '/entertainment/releases' },
+    ],
   },
   {
     id: 'settings', label: 'Configurações', railLabel: 'Ajustes', icon: Settings,

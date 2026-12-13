@@ -15,7 +15,7 @@ interativo, de formulário, de sobreposição ou de dados vem de `@/components/u
 
 | ❌ Não use | ✅ Use |
 |---|---|
-| `<button>` | `Button` (`variant`: default, secondary, outline, ghost, link, destructive; `size`: default, sm, lg, icon) |
+| `<button>` | `Button` (`variant`: default, secondary, outline, ghost, overlay, link, destructive; `size`: default, sm, lg, icon). O `ghost` não pinta fundo no hover: com texto, sublinha 1 px a 4 px do rótulo; só com ícone, o ícone passa de `muted-foreground` para `foreground`. O `overlay` é o botão de 32 px sobre capa ou banner |
 | `<button>` como gatilho de Popover/Tooltip/Dropdown | `<PopoverTrigger asChild><Button variant="ghost">…` |
 | `<input>` | `Input`; `Checkbox`, `Switch`, `RadioGroup`, `Slider`, `InputOTP` conforme o tipo |
 | `<input type="date">` | `WorkDatePicker` (Popover + `Calendar`) |
@@ -29,7 +29,7 @@ interativo, de formulário, de sobreposição ou de dados vem de `@/components/u
 | `<dialog>`, modal feito à mão | `Dialog` / `AlertDialog` / `Sheet` / `Drawer` — no produto, `ResponsiveDialog` e `ConfirmDialog` |
 | `window.confirm` / `alert` | `ConfirmDialog` / `AlertDialog` |
 | tooltip com `title=""` | `Tooltip` |
-| menu feito com `div` + estado | `DropdownMenu`, `ContextMenu`, `Menubar` |
+| menu feito com `div` + estado | `DropdownMenu`, `ContextMenu`, `Menubar`. Propriedade editável: `DropdownMenuChipTrigger` (`quiet` lê como texto até o hover) |
 | abas feitas à mão | `Tabs` ou `ToggleGroup` |
 | `<hr>` | `Separator` |
 | `<progress>` | `Progress` |
@@ -38,7 +38,7 @@ interativo, de formulário, de sobreposição ou de dados vem de `@/components/u
 | spinner/“Carregando…” à mão | `Spinner`, `Skeleton` |
 | estado vazio à mão | `Empty` |
 | caixa de aviso à mão | `Alert` (no produto, `WorkFeedback` para erros de API) |
-| toast próprio | `toast` do `sonner` |
+| toast próprio | `toast` de `@/components/ui/sonner`; ação reversível com `undoToast` (Desfazer, `Kbd` ⌘Z / Ctrl Z, 10 s com pausa por ponteiro e foco) |
 | `<a href="/rota">` | `Link` do react-router; com aparência de botão: `<Button asChild><Link to="…">` |
 | `<a href="https://…">` | `<Button asChild variant="link"><a href rel="noopener noreferrer" target="_blank">` |
 

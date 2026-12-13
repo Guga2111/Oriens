@@ -23,6 +23,7 @@ parent do Spring Boot, que gerencia parte das versões. Em `apps/api/`, rode
 | `postgresql` | Driver JDBC de execução para o datasource em [dev](../../../apps/api/src/main/resources/application-dev.properties) e [prod](../../../apps/api/src/main/resources/application-prod.properties). |
 | `spring-boot-starter-flyway` | Executa as migrações na inicialização, com os caminhos por SGBD definidos em [`application.properties`](../../../apps/api/src/main/resources/application.properties). |
 | `flyway-database-postgresql` | Fornece ao Flyway suporte ao PostgreSQL para rodar as [migrações desse banco](../../../apps/api/src/main/resources/db/migration/postgresql/). |
+| `caffeine` | Cache em memória da busca (1 h) e do detalhe (24 h) do catálogo do Lazer, em [`CatalogSearch`](../../../apps/api/src/main/java/com/oriens/oriens_api/entertainment/application/CatalogSearch.java) e [`CatalogResolver`](../../../apps/api/src/main/java/com/oriens/oriens_api/entertainment/application/CatalogResolver.java). Versão gerenciada pelo Spring Boot. |
 
 ## Descrição de tarefas
 

@@ -29,3 +29,4 @@ não é editado: um novo ADR o substitui.
 | [015](015-registros-datados-fora-do-limite.md) | Specs e planos datados fora do limite de linhas (desvio da D82) |
 | [016](016-release-por-tag.md) | Release por tag e deploy pelo digest (proposto) |
 | [018](018-sessao-cookie-idp-proprio.md) | Sessão em cookie com IdP próprio (desvio da D13 e D15; substitui o 013) |
+| [019](019-pacote-entertainment-por-funcionalidade.md) | Pacote `entertainment/` por funcionalidade, em ports e adapters (desvio do guia de estrutura) |

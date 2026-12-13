@@ -6,6 +6,7 @@ import {
 import { OverviewIcon } from '@/components/icons/OverviewIcon';
 import { ProjectCoverThumbnail } from '@/components/projects/ProjectCoverThumbnail';
 import { SidebarGoals } from '@/components/goals/SidebarGoals';
+import { SidebarPinnedEntries } from '@/components/entertainment/SidebarPinnedEntries';
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupAction, SidebarGroupContent, SidebarGroupLabel,
   SidebarHeader, SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem,
@@ -170,6 +171,7 @@ export function AppSidebar({ projectsVersion = 0, onNewTask, onNewProject, onNew
           <SidebarGroup><SidebarGroupContent>{renderItems(context.items)}</SidebarGroupContent></SidebarGroup>
           {context.id === 'work' && <SidebarProjects projectsVersion={projectsVersion} onNewProject={onNewProject} />}
           {context.id === 'work' && <SidebarGoals onNewGoal={onNewGoal} />}
+          {context.id === 'entertainment' && <SidebarPinnedEntries />}
           {role === 'ADMIN' && context.adminItems && (
             <SidebarGroup>
               <SidebarGroupLabel>Administração</SidebarGroupLabel>

@@ -1,0 +1,94 @@
+import api from './api';
+import type {
+  CompletionType, ConsumptionStatus, CyclePatch, EpisodeGuide, EpisodeRef, LibraryEntry, LibraryEntryDetail, LibraryPage,
+  LibrarySummary, MediaDetail, MediaType, PickPool, PickResult, ReleaseCalendar, ReleaseSource, SearchItem, SearchResult, SummaryPeriod,
+} from '@/types/entertainment';
+
+const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
+const entryPath = (entryId: number) => `/entertainment/library/${entryId}`;
+
+export interface EntryPatch { favorite?: boolean; pinned?: boolean; status?: ConsumptionStatus; completionType?: CompletionType }
+
+export const entertainmentService = {
+  /** Unified search over the chosen types (all of them when none); a failing source only flags its own group. */
+  search: async (term: string, types: readonly MediaType[], signal?: AbortSignal): Promise<SearchResult> => {
+    const params = new URLSearchParams({ q: term });
+    types.forEach(type => params.append('types', type));
+    return (await api.get<SearchResult>('/entertainment/search', { params, signal })).data;
+  },
+
+  /** Resolves a catalog reference, then creates the entry as PLANNED. */
+  addFromCatalog: async (item: Pick<SearchItem, 'type' | 'ref'>, key: string): Promise<LibraryEntry> => {
+    const media = (await api.post<MediaDetail>('/entertainment/items/resolve', { type: item.type, ...item.ref })).data;
+    return (await api.post<LibraryEntry>('/entertainment/library', { mediaItemId: media.id }, { headers: { 'Idempotency-Key': key } })).data;
+  },
+
+  /** Minha lista; `params` repeats `type` and `status` for several values. */
+  library: async (params: URLSearchParams, page: number, size: number, signal?: AbortSignal): Promise<LibraryPage> => {
+    const query = new URLSearchParams(params);
+    query.set('page', String(page));
+    query.set('size', String(size));
+    return (await api.get<LibraryPage>('/entertainment/library', { params: query, signal })).data;
+  },
+
+  /** Resumo: the month or year so far, or the whole history, on the product's today. */
+  summary: async (period: SummaryPeriod, signal?: AbortSignal): Promise<LibrarySummary> =>
+    (await api.get<LibrarySummary>('/entertainment/summary', { params: { period }, signal })).data,
+
+  releases: async (month: string, view: ReleaseSource, type: MediaType | null, signal?: AbortSignal): Promise<ReleaseCalendar> =>
+    (await api.get<ReleaseCalendar>('/entertainment/releases', { params: { month, view, types: type }, signal })).data,
+
+  /** Escolher o que consumir: how many entries the filters leave, with the count of each chip option. */
+  pickPool: async (params: URLSearchParams, signal?: AbortSignal): Promise<PickPool> =>
+    (await api.get<PickPool>('/entertainment/pick/pool', { params, signal })).data,
+
+  /** One entry drawn uniformly among the eligible ones, avoiding the ones drawn last (`exclude`). */
+  pick: async (params: URLSearchParams, exclude: readonly number[]): Promise<PickResult> => {
+    const query = new URLSearchParams(params);
+    exclude.forEach(id => query.append('exclude', String(id)));
+    return (await api.get<PickResult>('/entertainment/pick', { params: query })).data;
+  },
+
+  entry: async (entryId: number, signal?: AbortSignal): Promise<LibraryEntryDetail> =>
+    (await api.get<LibraryEntryDetail>(entryPath(entryId), { signal })).data,
+
+  patchEntry: async (entry: LibraryEntry, body: EntryPatch): Promise<LibraryEntry> =>
+    (await api.patch<LibraryEntry>(entryPath(entry.id), body, { headers: ifMatch(entry.version) })).data,
+
+  /** Rates the latest cycle; If-Match carries the cycle version and an explicit null clears the rating. */
+  rate: async (entry: LibraryEntry, rating: number | null): Promise<LibraryEntry> => entertainmentService.patchCycle(entry, { rating }),
+
+  /** Edits the latest cycle (rating, notes, dates, edition pages); If-Match carries the cycle version. */
+  patchCycle: async (entry: LibraryEntry, body: CyclePatch & { rating?: number | null }): Promise<LibraryEntry> => {
+    const { cycle } = entry;
+    if (!cycle) throw new Error('Este dado pertence a um ciclo iniciado.');
+    return (await api.patch<LibraryEntry>(`${entryPath(entry.id)}/cycles/${cycle.id}`, body, { headers: ifMatch(cycle.version) })).data;
+  },
+
+  removeEntry: async (entry: LibraryEntry): Promise<void> => {
+    await api.delete(entryPath(entry.id), { headers: ifMatch(entry.version) });
+  },
+
+  /** Every season of a series or anime with its episodes from the source; 503 while the source is down. */
+  episodes: async (entryId: number, signal?: AbortSignal): Promise<EpisodeGuide> =>
+    (await api.get<EpisodeGuide>(`${entryPath(entryId)}/episodes`, { signal })).data,
+
+  markEpisode: async (entryId: number, season: number, episode: number): Promise<LibraryEntry> =>
+    entertainmentService.markEpisodes(entryId, [{ season, episode }]),
+
+  /** The exact episodes: one, “até aqui” or a whole season. */
+  markEpisodes: async (entryId: number, episodes: EpisodeRef[]): Promise<LibraryEntry> =>
+    (await api.post<LibraryEntry>(`${entryPath(entryId)}/episodes`, { episodes })).data,
+
+  unmarkEpisode: async (entryId: number, season: number, episode: number): Promise<LibraryEntry> =>
+    (await api.delete<LibraryEntry>(`${entryPath(entryId)}/episodes/${season}/${episode}`)).data,
+
+  gameSession: async (entryId: number, body: { minutes: number; platform?: string }, key: string): Promise<LibraryEntry> =>
+    (await api.post<LibraryEntry>(`${entryPath(entryId)}/game-sessions`, body, { headers: { 'Idempotency-Key': key } })).data,
+
+  readingSession: async (entryId: number, body: { startPage: number; endPage: number }, key: string): Promise<LibraryEntry> =>
+    (await api.post<LibraryEntry>(`${entryPath(entryId)}/reading-sessions`, body, { headers: { 'Idempotency-Key': key } })).data,
+
+  watch: async (entryId: number): Promise<LibraryEntry> =>
+    (await api.post<LibraryEntry>(`${entryPath(entryId)}/watch`, {})).data,
+};

@@ -11,7 +11,11 @@ RUN ./mvnw -B -ntp clean package -DskipTests
 
 # Estágio de Produção
 FROM eclipse-temurin:25-jre-jammy@sha256:1c6798886da1ae157e6c751cedb80eacf15d883e651ffe9acdcc534c19f482de
-RUN groupadd --gid 10001 oriens \
+# Apply Ubuntu's glibc security updates while the pinned Temurin image catches up (USN-9730-1).
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends --only-upgrade libc6 libc-bin locales \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 10001 oriens \
     && useradd --uid 10001 --gid 10001 --no-create-home oriens \
     && install -d -m 0750 -o 10001 -g 10001 /opt/oriens-uploads
 WORKDIR /app

@@ -4,15 +4,19 @@ import { cn } from "@/lib/utils";
 
 const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
+    // Narrow screens scroll the table sideways instead of squeezing its columns below 32rem.
     <div className="relative w-full overflow-auto">
-      <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props} />
+      <table ref={ref} className={cn("w-full min-w-[32rem] caption-bottom text-sm", className)} {...props} />
     </div>
   ),
 );
 Table.displayName = "Table";
 
 const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
-  ({ className, ...props }, ref) => <thead ref={ref} className={cn("[&_tr]:border-b", className)} {...props} />,
+  // Rounded header corners fit a bordered container, so it needs no overflow clipping that would cut menus off.
+  ({ className, ...props }, ref) => (
+    <thead ref={ref} className={cn("[&_tr]:border-b [&_tr:first-child>th:first-child]:rounded-tl-[calc(var(--radius)-1px)] [&_tr:first-child>th:last-child]:rounded-tr-[calc(var(--radius)-1px)]", className)} {...props} />
+  ),
 );
 TableHeader.displayName = "TableHeader";
 
