@@ -1244,3 +1244,51 @@ O [OpenAPI](../contracts/openapi.json) ganhou `GET /entertainment/releases` e os
 Na base `0b347ac`, `npm run test:visual -- --workers=3 --timeout=120000 --repeat-each=4 --grep "Metas Roadmap full-bleed"` reproduziu o travamento em `scale=quarter` ao voltar para Mês. A repetição foi encerrada após a reprodução em desktop claro. Na mesma imagem, `npm run test:visual -- --workers=3 --timeout=120000 --project=desktop-dark --repeat-each=4 --grep "Buscar com resultados"` reproduziu a diferença de dois pixels em uma de quatro execuções de Buscar.
 
 A descrição da #149 foi recuperada pelo coordenador com `oriens_get_task`. A entrega seguiu os critérios repassados e a [spec aprovada](2026-12-07-entertainment-design.md#lançamentos-149).
+
+## #234 — Histórico
+
+Primeira tarefa do objetivo #29, “Lazer — Fatia 2: Histórico e reconsumo”, integrada na branch `Guga2111/entertainment-history-main`. O item **Histórico** (`/entertainment/history`) entrou na sidebar do Lazer depois de Lançamentos. Ele mostra o diário de consumo por dia, do mais recente para o mais antigo, com hora, capa, título e o texto do registro. O período, o tipo e a busca por título ficam na URL.
+
+- **API.** `GET /entertainment/history` é paginada (`page`, `size` até 100) e aceita `from` e `to` (datas do produto, inclusivas), `type` repetível e `q` (título ou título original, com `ILIKE` escapado). Uma consulta traz registro, ciclo, entrada e item de cada página, sempre filtrando pelo dono em todos os vínculos.
+- **Correções.** `PATCH /entertainment/history/{recordId}` (`occurredOn`) e `DELETE /entertainment/history/{recordId}` exigem `If-Match` com a versão do ciclo do registro. Eles travam a entrada e depois o ciclo (`PESSIMISTIC_WRITE`, na ordem da spec), conferem a versão e a incrementam (`PESSIMISTIC_FORCE_INCREMENT`). Depois recalculam o progresso daquele ciclo na mesma transação. Assim, uma segunda correção feita a partir de um histórico desatualizado responde 409 mesmo quando o progresso não mudou. Uma data anterior ao início do ciclo puxa o início para trás, e uma data futura responde 422.
+- **Registros corrigíveis.** Episódios, sessões de jogo e de leitura e o filme assistido podem ser corrigidos. Os registros de estado e de nota são o rastro do ciclo, como já valia na #224, e respondem `RECORD_NOT_EDITABLE`. Por isso, as linhas deles não mostram os botões de editar e excluir. É o único desvio visual em relação ao protótipo, que mostra os botões em todas as linhas.
+- **Sem migração.** O contrato usa o `@Version` que `consumption_cycle` já tem, e a V24 continua sendo a última migração.
+
+| Critério | Evidência |
+| --- | --- |
+| Excluir a sessão 24→80 leva o livro a 24/336, e o Resumo reflete isso | `EntertainmentHistoryPostgresTest.removingTheSession24To80LeavesTheBookOnPage24Of336AndTheSummaryFollows`: livro de 320 páginas com a edição de 336, sessões 0→24 e 24→80 (80/336, 24%). A exclusão pela rota do Histórico deixa o detalhe em página 24/336, 7%, 24 páginas lidas. O Resumo do mês passa de 80 para 24 páginas, e o Continue mostra a página 24. |
+| Registros de outro usuário respondem 404 | `recordsOfAnotherAccountAnswer404AndStayUntouched`: o `PATCH` e o `DELETE` sobre o registro de outra conta (e sobre um id inexistente) respondem 404. A listagem da conta não traz o registro, que continua com a data e o progresso intactos. `theDiaryListsNewestFirstAndFiltersByPeriodTypeAndTitle` prova que a lista só traz registros do dono. |
+| Concorrência e versão | `aStaleCycleVersionAnswers409AndIfMatchIsRequired`: sem `If-Match`, a resposta é 428. Depois de uma correção no mesmo ciclo, a versão antiga responde 409. `concurrentRemovalsWithTheSameVersionLetOnlyOneThrough`: quatro exclusões paralelas com a mesma versão resultam em um 204 e três 409, e o progresso bate com a soma das sessões restantes. |
+| Editar a data | `aNewDateMovesTheRecordAcrossTheSummaryAndPullsTheCycleStartBack`: o episódio movido para 28/11 sai do Resumo de dezembro, puxa o início do ciclo, mantém o progresso e devolve a versão nova no `ETag`. Data futura: 422. Corpo sem data: 400. |
+| Filtros, ordem e lote | `theDiaryListsNewestFirstAndFiltersByPeriodTypeAndTitle` cobre período, tipo, título, `%`/`_` escapados, paginação, `size` acima de 100 e período invertido (400). `aPageReadsInAFixedNumberOfQueries` prova o mesmo número de consultas com 1 e com 4 entradas. |
+| Estados de tela, teclado e ARIA | `entertainment-history.test.tsx` (10 testes): helpers de URL e período, agrupamento por dia, textos, ações só nos registros de progresso, exclusão confirmada com `If-Match`, data futura recusada no diálogo, 409 recarregando o histórico, vazio, erro com nova tentativa e carregamento anunciado. `entertainment-history.spec.ts` executa editar e excluir só pelo teclado. |
+| Paridade pixel perfect com o protótipo | Capturas lado a lado abaixo e 28 baselines em `apps/client/e2e/visual/entertainment-history.spec.ts-snapshots/`, que incluem o filtro aplicado e os diálogos de excluir e de editar data. |
+
+### Comparações visuais
+
+As imagens mostram o [protótipo Prateleira](prototypes/lazer.html) à esquerda e a baseline do Playwright oficial linux/amd64 à direita. Desktop é 1440×900, celular é 390×844 e o relógio foi fixado em 07/12/2026. Os registros são os do protótipo. Os nomes de episódio do protótipo não são guardados nos registros. A entrada “Adicionado como Quero assistir” não existe na API, porque uma entrada nova não tem ciclo. Os itens Coleções e os selos de fatia da sidebar pertencem a outras tarefas.
+
+| Estado | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+| --- | --- | --- | --- | --- |
+| Diário | [PNG](evidence/entertainment-234/diary-desktop-light.png) | [PNG](evidence/entertainment-234/diary-desktop-dark.png) | [PNG](evidence/entertainment-234/diary-mobile-light.png) | [PNG](evidence/entertainment-234/diary-mobile-dark.png) |
+| Carregando | [PNG](evidence/entertainment-234/loading-desktop-light.png) | [PNG](evidence/entertainment-234/loading-desktop-dark.png) | [PNG](evidence/entertainment-234/loading-mobile-light.png) | [PNG](evidence/entertainment-234/loading-mobile-dark.png) |
+| Vazio | [PNG](evidence/entertainment-234/empty-desktop-light.png) | [PNG](evidence/entertainment-234/empty-desktop-dark.png) | [PNG](evidence/entertainment-234/empty-mobile-light.png) | [PNG](evidence/entertainment-234/empty-mobile-dark.png) |
+| Falha total | [PNG](evidence/entertainment-234/error-desktop-light.png) | [PNG](evidence/entertainment-234/error-desktop-dark.png) | [PNG](evidence/entertainment-234/error-mobile-light.png) | [PNG](evidence/entertainment-234/error-mobile-dark.png) |
+
+O protótipo não tem estado de falha parcial próprio do Histórico, porque a lista não chama fonte externa. Uma capa que falha cai no placeholder do `MediaCover`.
+
+### Validação local
+
+| Comando | Resultado |
+| --- | --- |
+| `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` em `apps/api` com JDK 25 | 482 testes, 0 falhas, 0 erros, 5 ignorados. A primeira execução regerou o `openapi.json`, como previsto pelo `OpenApiContractTest`. A segunda passou com o contrato atualizado. |
+| `scripts/postgres-tests.sh EntertainmentHistoryPostgresTest` | 8 testes verdes: exemplo 24→80, 404 entre contas, 409/428, data futura, rastro não corrigível, concorrência e número fixo de consultas. |
+| `npm ci`, `npm run api:types`, `npm run lint`, `npm run build` em `apps/client` | Tipos regerados. Lint com 0 erros e os 20 avisos já existentes. Build concluído. |
+| `NODE_OPTIONS=--no-experimental-webstorage npm test` em `apps/client` com Node 26.3.0 | 593 testes verdes em 75 arquivos. Sem a opção, o Node 26 falha nos mesmos 23 testes de Web Storage já registrados na #149. Node 22 não estava instalado nesta máquina. |
+| `npm run test:visual -- --update-snapshots=all entertainment-history.spec.ts` (Playwright oficial linux/amd64) | 12 cenários verdes e 28 baselines novas. |
+| `npm run test:visual -- --workers=3 --timeout=120000 --update-snapshots=changed entertainment-` | 84 cenários do Lazer verdes. As baselines desktop das outras telas do Lazer mudaram só pelo item Histórico na sidebar. No celular a sidebar fica fechada e não houve mudança. |
+| `python3 -B scripts/check-docs-links.py` e `python3 -B -m unittest discover -s scripts/tests -p 'test_check_docs_links.py'` | 0 erros e testes do checker verdes. |
+
+A suíte visual completa, com as telas fora do Lazer, não foi executada. O diff só muda componentes do Lazer, o `AppHeader` (um nome de rota) e o `Choice` dos filtros do Lazer, que ganhou um ícone opcional.
+
+O [OpenAPI](../contracts/openapi.json) ganhou `GET`, `PATCH` e `DELETE` em `/entertainment/history` e os tipos `EntertainmentHistoryRecord` e `EntertainmentRedateRecord`.

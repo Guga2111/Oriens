@@ -26,6 +26,7 @@ import FinancialInvestmentsPage from "./pages/FinancialInvestmentsPage";
 import AllDataPage from "./pages/AllDataPage";
 import EntertainmentLibraryPage from "./pages/EntertainmentLibraryPage";
 import EntertainmentReleasesPage from "./pages/EntertainmentReleasesPage";
+import EntertainmentHistoryPage from "./pages/EntertainmentHistoryPage";
 import EntertainmentItemPage from "./pages/EntertainmentItemPage";
 import EntertainmentSearchPage from "./pages/EntertainmentSearchPage";
 import EntertainmentSummaryPage from "./pages/EntertainmentSummaryPage";
@@ -71,6 +72,7 @@ const App = () => {
                   <Route path="/entertainment/library/:entryId" element={<EntertainmentItemPage />} />
                   <Route path="/entertainment/search" element={<EntertainmentSearchPage />} />
                   <Route path="/entertainment/releases" element={<EntertainmentReleasesPage />} />
+                  <Route path="/entertainment/history" element={<EntertainmentHistoryPage />} />
                   <Route path="/support" element={<HelpSupportPage />} />
                   <Route path="/admin/support" element={<AdminSupportPage />} />
                   <Route path="/admin/management" element={<AdminManagementPage />} />

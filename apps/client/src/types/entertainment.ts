@@ -74,6 +74,11 @@ export type ContinueItem = {
 /** A premiere (no episode) or the next episode of a series in progress. */
 export type SummaryUpcoming = { entryId: number; item: LibraryItem; date: string; episode: EpisodeRef | null };
 export type SummaryActivity = { entryId: number; item: LibraryItem; record: ConsumptionRecord };
+
+/* ---------- Histórico ---------- */
+/** A record with its entry, item and cycle; `cycleVersion` goes to the If-Match of a date edit or a removal. */
+export type HistoryRecord = SummaryActivity & { cycleId: number; cycleNumber: number; cycleVersion: number };
+export type HistoryPage = Omit<LibraryPage, 'content'> & { content: HistoryRecord[] };
 export type LibrarySummary = {
   period: SummaryPeriod;
   from: string;

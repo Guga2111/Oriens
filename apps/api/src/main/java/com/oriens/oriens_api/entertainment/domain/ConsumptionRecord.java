@@ -38,6 +38,11 @@ public class ConsumptionRecord {
         this.createdAt = now;
     }
 
+    /** A correction from the Histórico: the record now happened on {@code on}. */
+    public void redate(LocalDate on) {
+        this.occurredOn = on;
+    }
+
     public static ConsumptionRecord episode(ConsumptionCycle cycle, EpisodeRef ref, LocalDate on, Instant now) {
         ConsumptionRecord r = new ConsumptionRecord(cycle, RecordType.EPISODE, on, now);
         r.season = ref.season();

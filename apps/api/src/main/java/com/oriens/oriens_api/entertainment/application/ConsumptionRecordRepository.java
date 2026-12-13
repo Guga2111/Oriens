@@ -69,6 +69,16 @@ public interface ConsumptionRecordRepository extends JpaRepository<ConsumptionRe
 
     boolean existsByIdAndUserId(Long id, Long userId);
 
+    record Location(Long entryId, Long cycleId) {}
+
+    /** Where one of the owner's records belongs, read before locking its entry and cycle. */
+    @Query("""
+        select new com.oriens.oriens_api.entertainment.application.ConsumptionRecordRepository$Location(c.entryId, c.id)
+        from ConsumptionRecord r, ConsumptionCycle c
+        where r.id = :id and r.userId = :ownerId and c.id = r.cycleId and c.userId = :ownerId
+        """)
+    Optional<Location> locate(@Param("id") Long id, @Param("ownerId") Long ownerId);
+
     /** Flow of one day for the Resumo: episodes, watched minutes at the item's runtime, minutes played and pages read. */
     record FlowDay(LocalDate day, long episodes, long watchedMinutes, long playedMinutes, long pagesRead) {}
 

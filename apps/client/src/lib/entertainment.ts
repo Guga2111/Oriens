@@ -152,9 +152,9 @@ export const NO_LIBRARY_FILTERS: LibraryFilters = {
   types: [], statuses: [], favorite: false, pinned: false, rating: [...RATING_RANGE], activity: 'any', started: 'any', finished: 'any',
 };
 
-const oneOf = <T extends string>(values: readonly T[], value: string | null, fallback: T): T =>
+export const oneOf = <T extends string>(values: readonly T[], value: string | null, fallback: T): T =>
   values.find(item => item === value) ?? fallback;
-const unique = <T extends string>(values: readonly T[], raw: string[]) => values.filter(value => raw.includes(value));
+export const unique = <T extends string>(values: readonly T[], raw: string[]) => values.filter(value => raw.includes(value));
 
 export const SEARCH_MIN_LENGTH = 2;
 export const SEARCH_MAX_LENGTH = 100;

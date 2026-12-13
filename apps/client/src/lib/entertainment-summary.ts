@@ -206,7 +206,7 @@ export interface ActivityEvent {
   count: number;
 }
 
-function recordText(record: ConsumptionRecord, type: MediaType) {
+export function recordText(record: ConsumptionRecord, type: MediaType) {
   switch (record.type) {
     case 'EPISODE':
       if (record.season === 0) return `Especial ${record.episode}`;
