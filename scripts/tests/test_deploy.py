@@ -434,6 +434,22 @@ class DeployTest(unittest.TestCase):
         self.assertEqual((self.remote / "previous").read_text(encoding="utf-8"), "original image")
         self.assertFalse(any(command.startswith(("sudo ", "nginx ")) for command in commands))
 
+    def test_publish_tag_transfers_optional_catalog_secrets_without_logging_them(self):
+        credentials = {
+            "TMDB_API_READ_TOKEN": "synthetic-tmdb-token",
+            "IGDB_CLIENT_ID": "synthetic-igdb-id",
+            "IGDB_CLIENT_SECRET": "synthetic-igdb-secret",
+            "GOOGLE_BOOKS_API_KEY": "synthetic-books-key",
+        }
+        result, commands = self.deploy(**self.release_inputs(), **credentials)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        env_file = self.remote / "projects/oriens/.env"
+        self.assertEqual(stat.S_IMODE(env_file.stat().st_mode), 0o600)
+        for name, value in credentials.items():
+            with self.subTest(name=name):
+                self.assertIn(f"{name}='{value}'\n", env_file.read_text(encoding="utf-8"))
+                self.assertNotIn(value, result.stdout + result.stderr + "\n".join(commands))
+
     def test_only_publish_tag_is_accepted(self):
         inputs = self.release_inputs()
         for phase in ("build", "publish"):

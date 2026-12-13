@@ -24,6 +24,11 @@ write_environment() {
             names+=(ORIENS_MCP_OPENBOT_ENABLED)
         fi
     fi
+    for name in TMDB_API_READ_TOKEN IGDB_CLIENT_ID IGDB_CLIENT_SECRET GOOGLE_BOOKS_API_KEY; do
+        if [[ -n "${!name:-}" ]]; then
+            names+=("$name")
+        fi
+    done
     # Validate all values before opening the remote file.
     for name in "${names[@]}"; do
         value="${!name:-}"
@@ -44,6 +49,7 @@ set -euo pipefail
 cd ~/"${REMOTE_DIR}"
 # Compose gives inherited variables precedence over --env-file.
 unset ORIENS_ATTACHMENT_SIGNING_SECRET JWT_SECRET
+unset TMDB_API_READ_TOKEN IGDB_CLIENT_ID IGDB_CLIENT_SECRET GOOGLE_BOOKS_API_KEY
 # Tags whose Compose still requires JWT_SECRET (Oriens #196 PR6). Close the list; remove it in Oriens #208.
 legacy_jwt_tags=(v1.0.0)
 spa_stage=''
