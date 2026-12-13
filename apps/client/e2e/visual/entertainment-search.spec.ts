@@ -21,6 +21,9 @@ async function waitForRender(page: Page, theme: "light" | "dark") {
 
 const themeOf = (colorScheme: string | null | undefined) => (colorScheme === "dark" ? "dark" : "light");
 
+// Chromium can rasterize two edge pixels of the anime icon differently on linux/amd64.
+const searchResultsScreenshot = { fullPage: true, maxDiffPixels: 2 };
+
 test("Buscar com resultados e com uma fonte fora do ar", async ({ page, colorScheme }) => {
   const theme = themeOf(colorScheme);
   const unexpected = await prepareVisualPage(page, theme, true);
@@ -30,7 +33,7 @@ test("Buscar com resultados e com uma fonte fora do ar", async ({ page, colorSch
   await page.goto("/entertainment/search?q=frieren");
   await expect(page.getByRole("region", { name: "Livros" }).getByText("powered by Google")).toBeVisible();
   await waitForRender(page, theme);
-  await expect(page).toHaveScreenshot("entertainment-search-results.png", { fullPage: true });
+  await expect(page).toHaveScreenshot("entertainment-search-results.png", searchResultsScreenshot);
 
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await prepareVisualPage(page, theme, true);
@@ -39,8 +42,7 @@ test("Buscar com resultados e com uma fonte fora do ar", async ({ page, colorSch
   await page.reload();
   await expect(page.getByRole("region", { name: "Jogos" }).getByRole("alert")).toContainText("Jogos indisponíveis no momento.");
   await waitForRender(page, theme);
-  // Chromium can rasterize two edge pixels of the anime icon differently on linux/amd64.
-  await expect(page).toHaveScreenshot("entertainment-search-partial.png", { fullPage: true, maxDiffPixels: 2 });
+  await expect(page).toHaveScreenshot("entertainment-search-partial.png", searchResultsScreenshot);
   expect(unexpected).toEqual([]);
 });
 
