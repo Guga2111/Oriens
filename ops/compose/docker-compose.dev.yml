@@ -30,7 +30,7 @@ services:
       - oriens-postgres-dev
 
   oriens-postgres-dev:
-    image: postgres:15-alpine@sha256:71280c83ff4f237f613c69f706729310e1ab65f70f6c06824bc53ba6b7480875
+    image: postgres:15-alpine@sha256:d8b7ec839863b06e7767043b78fe457abac4a467d515669f33db72fa6a232f0d
     container_name: oriens_postgres_dev
     ports:
       - "5432:5432" # Expõe a porta para o DBeaver, etc.
