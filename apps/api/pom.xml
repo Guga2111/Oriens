@@ -81,7 +81,7 @@
 		<dependency>
 			<groupId>io.modelcontextprotocol.sdk</groupId>
 			<artifactId>mcp</artifactId>
-			<version>2.2.0</version>
+			<version>2.2.1</version>
 		</dependency>
 		<!-- Entertainment catalog: search and detail caches (version managed by Spring Boot). -->
 		<dependency>
