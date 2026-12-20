@@ -75,7 +75,9 @@ const entries = [
 export const visualLibrary: LibraryEntry[] = entries.map((entry) => ({
   ...entry,
   item: { ...ITEM, ...entry.item, platforms: [...entry.item.platforms], images: "cover" in entry.item.images ? { cover: `${COVER_ORIGIN}${entry.item.images.cover}` } : {} },
-  cycle: entry.cycle && { ...CYCLE, ...entry.cycle },
+  cycle: entry.cycle && { ...CYCLE, minutesPlayed: 0, ...entry.cycle },
+  // The card's rating is the latest one given; in these fixtures it is always the latest cycle's.
+  rating: entry.cycle?.rating ?? null,
   progress: { ...PROGRESS, ...entry.progress },
 }));
 

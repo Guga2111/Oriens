@@ -17,7 +17,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Minha lista in Postgres: the owner's entries joined to their item and latest cycle, filtered and ordered by fixed
+ * Minha lista in Postgres: the owner's entries joined to their item, latest cycle and latest rated cycle (the card's
+ * rating, so filtering and ordering by rating read what the card shows), filtered and ordered by fixed
  * fragments. Pinned entries always lead, most recently pinned first. Values travel only as parameters.
  */
 @Component
@@ -27,6 +28,8 @@ class LibraryEntrySearch {
          from LibraryEntry e join MediaItem m on m.id = e.mediaItemId
          left join ConsumptionCycle c on c.entryId = e.id and c.userId = e.userId
            and c.number = (select max(o.number) from ConsumptionCycle o where o.entryId = e.id)
+         left join ConsumptionCycle rc on rc.entryId = e.id and rc.userId = e.userId
+           and rc.number = (select max(o.number) from ConsumptionCycle o where o.entryId = e.id and o.rating is not null)
         """;
 
     private final EntityManager em;
@@ -48,8 +51,8 @@ class LibraryEntrySearch {
         if (!f.statuses().isEmpty()) { where.append(" and e.status in :statuses"); params.put("statuses", f.statuses()); }
         if (f.favorite()) where.append(" and e.favorite = true");
         if (f.pinned()) where.append(" and e.pinnedAt is not null");
-        if (f.ratingMin() != null) { where.append(" and c.rating >= :ratingMin"); params.put("ratingMin", f.ratingMin()); }
-        if (f.ratingMax() != null) { where.append(" and c.rating <= :ratingMax"); params.put("ratingMax", f.ratingMax()); }
+        if (f.ratingMin() != null) { where.append(" and rc.rating >= :ratingMin"); params.put("ratingMin", f.ratingMin()); }
+        if (f.ratingMax() != null) { where.append(" and rc.rating <= :ratingMax"); params.put("ratingMax", f.ratingMax()); }
         if (f.startedFrom() != null) { where.append(" and c.startedOn >= :startedFrom"); params.put("startedFrom", f.startedFrom()); }
         if (f.startedTo() != null) { where.append(" and c.startedOn <= :startedTo"); params.put("startedTo", f.startedTo()); }
         if (f.finishedFrom() != null) { where.append(" and c.finishedOn >= :finishedFrom"); params.put("finishedFrom", f.finishedFrom()); }

@@ -587,7 +587,81 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
+    "/entertainment/library/{entryId}/cycles" : {
+      "post" : {
+        "operationId" : "EntertainmentLibraryController_startCycle",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "entryId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntertainmentLibraryEntry"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-library-controller" ]
+      }
+    },
     "/entertainment/library/{entryId}/cycles/{cycleId}" : {
+      "delete" : {
+        "operationId" : "EntertainmentLibraryController_discardCycle",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "entryId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "cycleId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntertainmentLibraryEntry"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-library-controller" ]
+      },
       "patch" : {
         "operationId" : "EntertainmentLibraryController_patchCycle",
         "parameters" : [ {
@@ -7372,6 +7446,10 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "minutesPlayed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "notes" : {
             "type" : "string"
           },
@@ -7646,6 +7724,10 @@
           "progress" : {
             "$ref" : "#/components/schemas/EntertainmentProgress"
           },
+          "rating" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "status" : {
             "type" : "string",
             "enum" : [ "PLANNED", "IN_PROGRESS", "COMPLETED", "DROPPED" ]
@@ -7659,6 +7741,12 @@
       "EntertainmentLibraryEntryDetail" : {
         "type" : "object",
         "properties" : {
+          "cycles" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentConsumptionCycle"
+            }
+          },
           "entry" : {
             "$ref" : "#/components/schemas/EntertainmentLibraryEntry"
           },

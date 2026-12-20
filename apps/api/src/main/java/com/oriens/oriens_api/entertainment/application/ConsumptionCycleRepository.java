@@ -22,6 +22,19 @@ public interface ConsumptionCycleRepository extends JpaRepository<ConsumptionCyc
         """)
     List<ConsumptionCycle> latest(@Param("ownerId") Long ownerId, @Param("entryIds") Collection<Long> entryIds);
 
+    /** Every cycle of one of the owner's entries, oldest first. */
+    List<ConsumptionCycle> findByEntryIdAndUserIdOrderByNumberAsc(Long entryId, Long userId);
+
+    record EntryRating(Long entryId, Integer rating) {}
+
+    /** The rating of the most recent rated cycle of each entry, in one query; entries never rated are absent. */
+    @Query("""
+        select new com.oriens.oriens_api.entertainment.application.ConsumptionCycleRepository$EntryRating(c.entryId, c.rating)
+        from ConsumptionCycle c where c.userId = :ownerId and c.entryId in :entryIds
+          and c.number = (select max(o.number) from ConsumptionCycle o where o.entryId = c.entryId and o.rating is not null)
+        """)
+    List<EntryRating> latestRatings(@Param("ownerId") Long ownerId, @Param("entryIds") Collection<Long> entryIds);
+
     /** Locks the latest cycle of an entry; the caller already holds the entry lock (order user → entry → cycle). */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""

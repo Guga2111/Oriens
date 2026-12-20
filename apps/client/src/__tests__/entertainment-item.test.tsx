@@ -113,7 +113,7 @@ const notFound = () => new AxiosError('not found', '404', undefined, undefined, 
 
 beforeEach(() => {
   vi.clearAllMocks();
-  detail = { entry: ENTRY, media: MEDIA, records: episodeRecords(1, [1, 2, 3, 4]) };
+  detail = { entry: ENTRY, media: MEDIA, records: episodeRecords(1, [1, 2, 3, 4]), cycles: ENTRY.cycle ? [ENTRY.cycle] : [] };
   guide = async () => ({ data: GUIDE });
   get.mockImplementation(async url => {
     if (url === '/entertainment/library/2') return { data: detail };

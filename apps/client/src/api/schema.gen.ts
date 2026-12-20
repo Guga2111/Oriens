@@ -177,6 +177,22 @@ export interface paths {
         patch: operations["EntertainmentLibraryController_patch"];
         trace?: never;
     };
+    "/entertainment/library/{entryId}/cycles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EntertainmentLibraryController_startCycle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/entertainment/library/{entryId}/cycles/{cycleId}": {
         parameters: {
             query?: never;
@@ -187,7 +203,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["EntertainmentLibraryController_discardCycle"];
         options?: never;
         head?: never;
         patch: operations["EntertainmentLibraryController_patchCycle"];
@@ -2244,6 +2260,8 @@ export interface components {
             finishedOn?: string;
             /** Format: int64 */
             id?: number;
+            /** Format: int32 */
+            minutesPlayed?: number;
             notes?: string;
             /** Format: int32 */
             number?: number;
@@ -2358,12 +2376,15 @@ export interface components {
             /** Format: date-time */
             pinnedAt?: string;
             progress?: components["schemas"]["EntertainmentProgress"];
+            /** Format: int32 */
+            rating?: number;
             /** @enum {string} */
             status?: "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "DROPPED";
             /** Format: int64 */
             version?: number;
         };
         EntertainmentLibraryEntryDetail: {
+            cycles?: components["schemas"]["EntertainmentConsumptionCycle"][];
             entry?: components["schemas"]["EntertainmentLibraryEntry"];
             media?: components["schemas"]["MediaItemView"];
             records?: components["schemas"]["EntertainmentConsumptionRecord"][];
@@ -4415,6 +4436,55 @@ export interface operations {
                 "application/json": components["schemas"]["EntertainmentPatchLibraryEntry"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentLibraryEntry"];
+                };
+            };
+        };
+    };
+    EntertainmentLibraryController_startCycle: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                entryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentLibraryEntry"];
+                };
+            };
+        };
+    };
+    EntertainmentLibraryController_discardCycle: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                entryId: number;
+                cycleId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

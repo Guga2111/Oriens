@@ -88,6 +88,47 @@ public class LibraryTracking {
         return saved(owner, t);
     }
 
+    /**
+     * Reassistir, Rejogar or Reler: opens cycle N+1 from zero (no episodes, sessions or pages) once the latest cycle is
+     * completed or dropped, and the entry follows it. The entry lock and its version make a repeated call answer 409
+     * instead of opening a second cycle. A book keeps the edition's page count of the previous cycle.
+     */
+    public LibraryEntryView startCycle(Long owner, Long entryId, long expectedVersion) {
+        Tracked t = open(owner, entryId);
+        checkVersion(t.entry.getVersion(), expectedVersion);
+        if (t.cycle == null)
+            throw rule("CYCLE_NOT_STARTED", null, "O primeiro ciclo começa no primeiro registro de progresso.");
+        if (!t.cycle.getStatus().ended())
+            throw rule("CYCLE_IN_PROGRESS", null, "Conclua ou abandone o ciclo atual antes de abrir outro.");
+        LocalDate today = today();
+        Instant now = clock.instant();
+        t.cycle = startCycle(t, today, now);
+        move(t, ConsumptionStatus.IN_PROGRESS, null, today, now);
+        return saved(owner, t);
+    }
+
+    /**
+     * Discards the latest cycle opened by Reassistir, with its records, and the entry goes back to the previous cycle
+     * as it was. Cycle 1 is never discarded here: removing the entry is the way to start over.
+     */
+    public LibraryEntryView discardCycle(Long owner, Long entryId, Long cycleId, long expectedVersion) {
+        Tracked t = open(owner, entryId);
+        if (t.cycle == null || !t.cycle.getId().equals(cycleId)) {
+            cycles.lockOwned(cycleId, entryId, owner).orElseThrow(LibraryViews::missing);
+            checkVersion(t.entry.getVersion(), expectedVersion);
+            throw rule("CYCLE_NOT_LATEST", null, "Só o ciclo mais recente pode ser descartado.");
+        }
+        checkVersion(t.entry.getVersion(), expectedVersion);
+        if (t.cycle.getNumber() == 1)
+            throw rule("CYCLE_NOT_DISCARDABLE", null, "O 1º ciclo não pode ser descartado.");
+        cycles.delete(t.cycle);
+        em.flush();
+        t.cycle = cycles.lockLatest(owner, entryId).orElseThrow(LibraryViews::missing);
+        em.lock(t.entry, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
+        t.entry.follow(t.cycle.getStatus(), clock.instant());
+        return saved(owner, t);
+    }
+
     public void deleteEntry(Long owner, Long entryId, long expectedVersion) {
         LibraryEntry entry = entries.lockOwned(entryId, owner).orElseThrow(LibraryViews::missing);
         checkVersion(entry.getVersion(), expectedVersion);
@@ -290,9 +331,13 @@ public class LibraryTracking {
         return t.cycle;
     }
 
+    /** The next cycle of the entry: cycle 1 takes the book's page count, a later one the previous cycle's edition. */
     private ConsumptionCycle startCycle(Tracked t, LocalDate on, Instant now) {
-        Integer pages = t.item.getType() == MediaType.BOOK ? t.item.getPageCount() : null;
-        return cycles.saveAndFlush(new ConsumptionCycle(t.entry, 1, on, pages, now));
+        ConsumptionCycle previous = t.cycle;
+        Integer pages = t.item.getType() != MediaType.BOOK ? null
+            : previous == null ? t.item.getPageCount() : previous.getTotalPages();
+        int number = previous == null ? 1 : previous.getNumber() + 1;
+        return cycles.saveAndFlush(new ConsumptionCycle(t.entry, number, on, pages, now));
     }
 
     /** Changes the cycle state, leaves a STATUS record and moves the entry along. */

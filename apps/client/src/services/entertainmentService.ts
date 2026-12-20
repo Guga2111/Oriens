@@ -74,12 +74,22 @@ export const entertainmentService = {
   /** Rates the latest cycle; If-Match carries the cycle version and an explicit null clears the rating. */
   rate: async (entry: LibraryEntry, rating: number | null): Promise<LibraryEntry> => entertainmentService.patchCycle(entry, { rating }),
 
-  /** Edits the latest cycle (rating, notes, dates, edition pages); If-Match carries the cycle version. */
-  patchCycle: async (entry: LibraryEntry, body: CyclePatch & { rating?: number | null }): Promise<LibraryEntry> => {
-    const { cycle } = entry;
+  /**
+   * Edits a cycle, the latest unless another one is given (rating, notes, dates, edition pages); If-Match carries the
+   * cycle version.
+   */
+  patchCycle: async (entry: LibraryEntry, body: CyclePatch & { rating?: number | null }, cycle = entry.cycle): Promise<LibraryEntry> => {
     if (!cycle) throw new Error('Este dado pertence a um ciclo iniciado.');
     return (await api.patch<LibraryEntry>(`${entryPath(entry.id)}/cycles/${cycle.id}`, body, { headers: ifMatch(cycle.version) })).data;
   },
+
+  /** Reassistir, Rejogar or Reler: opens the next cycle from zero; If-Match carries the entry version. */
+  startCycle: async (entry: LibraryEntry): Promise<LibraryEntry> =>
+    (await api.post<LibraryEntry>(`${entryPath(entry.id)}/cycles`, null, { headers: ifMatch(entry.version) })).data,
+
+  /** Discards the latest cycle (never the first) and its records; If-Match carries the entry version. */
+  discardCycle: async (entry: LibraryEntry, cycleId: number): Promise<LibraryEntry> =>
+    (await api.delete<LibraryEntry>(`${entryPath(entry.id)}/cycles/${cycleId}`, { headers: ifMatch(entry.version) })).data,
 
   removeEntry: async (entry: LibraryEntry): Promise<void> => {
     await api.delete(entryPath(entry.id), { headers: ifMatch(entry.version) });

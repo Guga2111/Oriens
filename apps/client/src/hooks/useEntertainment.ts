@@ -9,7 +9,7 @@ import { apiError } from '@/lib/api-error';
 import { isWorkVersionConflict, workError } from '@/lib/work-form';
 import { entertainmentService, type EntryPatch } from '@/services/entertainmentService';
 import type {
-  ConsumptionStatus, CyclePatch, EpisodeRef, HistoryPage, HistoryRecord, LibraryEntry, LibraryEntryDetail, LibraryPage, MediaType, SearchItem, SearchResult,
+  ConsumptionStatus, CyclePatch, EpisodeRef, HistoryPage, HistoryRecord, LibraryCycle, LibraryEntry, LibraryEntryDetail, LibraryPage, MediaType, SearchItem, SearchResult,
   ReleaseCalendar, ReleaseSource, SummaryPeriod,
 } from '@/types/entertainment';
 
@@ -187,6 +187,11 @@ function cachedEntry(client: QueryClient, user: number | null, id: number) {
   return null;
 }
 
+/** An earlier cycle as the item page knows it now, so a retry sends its current version. */
+function cachedCycle(client: QueryClient, user: number | null, entryId: number, cycleId: number) {
+  return client.getQueryData<LibraryEntryDetail>(entryKey(user, entryId))?.cycles.find(cycle => cycle.id === cycleId) ?? null;
+}
+
 type EntryAction = {
   entry: LibraryEntry;
   perform: (entry: LibraryEntry) => Promise<LibraryEntry>;
@@ -224,6 +229,7 @@ async function runAction(client: QueryClient, user: number | null, action: Entry
     // Show what changed elsewhere right away; the retry applies the same change over the current version.
     const current = await entertainmentService.entry(action.entry.id).then(detail => detail.entry, () => null);
     if (current) replaceEntry(client, user, current);
+    void client.invalidateQueries({ queryKey: entryKey(user, action.entry.id) });
     void client.invalidateQueries({ queryKey: libraryKey(user, 'releases') });
     if (action.quiet) return { ok: false, error };
     toast.error('Este item mudou em outra sessão.', {
@@ -291,9 +297,30 @@ export function useLibraryActions() {
     unmarkEpisode: (entry: LibraryEntry, episode: EpisodeRef) => run({
       entry, perform: current => entertainmentService.unmarkEpisode(current.id, episode.season, episode.episode),
     }),
-    /** Dates and edition pages of the latest cycle. */
-    editCycle: (entry: LibraryEntry, patch: CyclePatch) => run({
-      entry, perform: current => entertainmentService.patchCycle(current, patch),
+    /** Dates and edition pages of a cycle, the latest unless another one is given. */
+    editCycle: (entry: LibraryEntry, patch: CyclePatch, cycle?: LibraryCycle) => run({
+      entry, perform: current => entertainmentService.patchCycle(current, patch,
+        cycle && cycle.id !== current.cycle?.id ? cachedCycle(client, userId, current.id, cycle.id) ?? cycle : current.cycle),
+    }),
+    /** Reassistir, Rejogar or Reler; Desfazer discards the cycle it opened. */
+    startCycle: (entry: LibraryEntry) => run({
+      entry, perform: current => entertainmentService.startCycle(current),
+      done: after => undoToast(`${after.cycle?.number ?? ''}º ciclo de ${title(after)} iniciado do zero`, () => {
+        const opened = after.cycle;
+        if (opened) void run({ entry: latest(after), perform: current => entertainmentService.discardCycle(current, opened.id) });
+      }),
+    }),
+    /**
+     * Discards the cycle opened by Reassistir: the entry goes back to the previous cycle as it was. The cycle is the
+     * one shown when asked, so a retry after a conflict never discards another one.
+     */
+    discardCycle: (entry: LibraryEntry) => run({
+      entry, perform: current => {
+        if (!entry.cycle) throw new Error('Este item não tem ciclo para descartar.');
+        return entertainmentService.discardCycle(current, entry.cycle.id);
+      },
+      done: (after, before) => toast.success(
+        `${before.cycle?.number ?? ''}º ciclo descartado. ${title(after)} voltou para ${statusLabel(after.status, after.item.type)}`),
     }),
     remove: (entry: LibraryEntry) => run({
       entry, pins: true, removes: true,

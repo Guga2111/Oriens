@@ -44,7 +44,7 @@ código → status e devolve o envelope `{code, message, fieldErrors, requestId}
 | `UNAUTHENTICATED` | 401 | Sem sessão válida |
 | `FORBIDDEN` | 403 | Autenticado, mas sem papel/escopo (nunca para posse — posse é 404) |
 | `NOT_FOUND` | 404 | Não existe **ou não é do dono** |
-| `VERSION_CONFLICT`, `IDEMPOTENCY_CONFLICT` | 409 | Concorrência |
+| `VERSION_CONFLICT`, `IDEMPOTENCY_CONFLICT`, `CYCLE_IN_PROGRESS` | 409 | Concorrência; no Lazer, abrir um ciclo com outro em andamento |
 | `CLIENT_UPGRADE_REQUIRED`, `RESOURCE_GONE` | 410 | Rota/recurso aposentado |
 | `PRECONDITION_REQUIRED` | 428 | Faltou `If-Match` |
 | `RATE_LIMITED` | 429 | MCP / limites |

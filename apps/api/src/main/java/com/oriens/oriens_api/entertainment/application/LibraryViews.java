@@ -50,7 +50,9 @@ public class LibraryViews {
             .map(r -> new ExternalRef(r.getProvider(), r.getExternalId())).orElse(null);
         List<LibraryEntryView.Event> trail = view.cycle() == null ? List.of()
             : records.ofCycle(owner, view.cycle().id()).stream().map(LibraryEntryView.Event::of).toList();
-        return new Detail(view, MediaItemView.of(item, ref), trail);
+        List<Cycle> all = view.cycle() == null ? List.of()
+            : cycles.findByEntryIdAndUserIdOrderByNumberAsc(entryId, owner).stream().map(LibraryViews::cycle).toList();
+        return new Detail(view, MediaItemView.of(item, ref), trail, all);
     }
 
     /** The owner's entries of the items behind these references, keyed by reference; absent when not in the library. */
@@ -124,15 +126,33 @@ public class LibraryViews {
             .map(e -> latest.get(e.getId()).getId()).toList();
         Map<Long, Set<EpisodeRef>> watched = episodic.isEmpty() ? Map.of() : records.episodes(owner, episodic).stream()
             .collect(groupingBy(WatchedEpisode::cycleId, mapping(w -> new EpisodeRef(w.season(), w.episode()), toSet())));
+        Map<Long, Integer> ratings = ratings(owner, latest.values());
         LocalDate today = today(clock);
         return source.stream().map(e -> {
             ConsumptionCycle cycle = latest.get(e.getId());
             return of(e, media.get(e.getMediaItemId()), cycle,
-                cycle == null ? Set.of() : watched.getOrDefault(cycle.getId(), Set.of()), today);
+                cycle == null ? Set.of() : watched.getOrDefault(cycle.getId(), Set.of()), ratings.get(e.getId()), today);
         }).toList();
     }
 
-    static LibraryEntryView of(LibraryEntry entry, MediaItem item, ConsumptionCycle cycle, Set<EpisodeRef> watched, LocalDate today) {
+    /**
+     * The card's rating per entry: the latest cycle's own when it has one. Only a later cycle not rated yet needs the
+     * earlier cycles, and those entries are looked up together in one query.
+     */
+    private Map<Long, Integer> ratings(Long owner, Collection<ConsumptionCycle> latest) {
+        Map<Long, Integer> ratings = new HashMap<>();
+        List<Long> earlier = new ArrayList<>();
+        for (ConsumptionCycle c : latest) {
+            if (c.getRating() != null) ratings.put(c.getEntryId(), c.getRating());
+            else if (c.getNumber() > 1) earlier.add(c.getEntryId());
+        }
+        if (!earlier.isEmpty())
+            cycles.latestRatings(owner, earlier).forEach(r -> ratings.put(r.entryId(), r.rating()));
+        return ratings;
+    }
+
+    static LibraryEntryView of(LibraryEntry entry, MediaItem item, ConsumptionCycle cycle, Set<EpisodeRef> watched,
+                               Integer rating, LocalDate today) {
         EpisodeRef next = null;
         boolean awaiting = false;
         Progress progress;
@@ -156,7 +176,7 @@ public class LibraryViews {
         }
         return new LibraryEntryView(entry.getId(), entry.getVersion(), summary(item), entry.getStatus(), entry.isFavorite(),
             entry.getPinnedAt(), entry.getLastActivityAt(), entry.getCreatedAt(), cycle == null ? null : cycle(cycle),
-            progress, next, awaiting);
+            progress, next, awaiting, rating);
     }
 
     /** Rounded to the nearest whole percent and capped at 100: page 80 of 336 is 24%. */
@@ -187,7 +207,7 @@ public class LibraryViews {
 
     private static Cycle cycle(ConsumptionCycle c) {
         return new Cycle(c.getId(), c.getVersion(), c.getNumber(), c.getStatus(), c.getStartedOn(), c.getFinishedOn(),
-            c.getRating(), c.getNotes(), c.getPlatform(), c.getCompletionType(), c.getTotalPages());
+            c.getRating(), c.getNotes(), c.getPlatform(), c.getCompletionType(), c.getTotalPages(), c.getMinutesPlayed());
     }
 
     static WorkDomainException missing() {

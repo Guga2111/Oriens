@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { routeEntertainment } from "./entertainment-fixtures";
-import { routeEntertainmentItem } from "./entertainment-item-fixtures";
+import { dunaRewatched, routeEntertainmentItem } from "./entertainment-item-fixtures";
 import { prepareVisualPage } from "./fixtures";
 
 async function waitForRender(page: Page, theme: "light" | "dark") {
@@ -68,5 +68,39 @@ test("página do item com a fonte fora do ar, carregando e não encontrada", asy
   await expect(page.getByRole("status").filter({ hasText: "Carregando o item…" })).toBeAttached();
   await waitForRender(page, theme);
   await expect(page.getByRole("main")).toHaveScreenshot("entertainment-item-loading.png");
+  expect(unexpected).toEqual([]);
+});
+
+test("ciclos de consumo: comparação, Reassistir e o ciclo novo do zero", async ({ page, colorScheme }) => {
+  const theme = themeOf(colorScheme);
+  const unexpected = await prepareVisualPage(page, theme, true);
+  await routeEntertainment(page);
+  await routeEntertainmentItem(page);
+
+  await page.goto("/entertainment/library/7");
+  const cycles = page.getByRole("heading", { level: 2, name: "Ciclos de consumo" });
+  await expect(page.getByRole("table", { name: "Ciclos de consumo" }).getByRole("row")).toHaveCount(3);
+  // The shell scrolls inside main: the section starts at the top of the capture.
+  await cycles.evaluate((heading) => heading.scrollIntoView({ block: "start" }));
+  await waitForRender(page, theme);
+  await expect(page).toHaveScreenshot("entertainment-item-cycles.png");
+
+  // Reassistir answers the 3rd cycle; from then on the detail is the rewatched one.
+  await page.route("**/visual-api/entertainment/library/7/cycles", (route) => {
+    expect(route.request().method()).toBe("POST");
+    expect(route.request().headers()["if-match"]).toBe('"1"');
+    return route.fulfill({ json: dunaRewatched.entry });
+  });
+  await page.route("**/visual-api/entertainment/library/7", (route) => route.fulfill({ json: dunaRewatched }));
+  await page.getByRole("button", { name: "Reassistir" }).first().press("Enter");
+  await expect(page.getByText("3º ciclo começou do zero")).toBeVisible();
+  await expect(page.getByRole("table", { name: "Ciclos de consumo" }).getByRole("row")).toHaveCount(4);
+  await page.getByRole("heading", { level: 2, name: "Duna: Parte Dois" }).evaluate((title) => title.scrollIntoView({ block: "end" }));
+  await waitForRender(page, theme);
+  await expect(page).toHaveScreenshot("entertainment-item-rewatch.png");
+
+  await cycles.evaluate((heading) => heading.scrollIntoView({ block: "start" }));
+  await waitForRender(page, theme);
+  await expect(page).toHaveScreenshot("entertainment-item-rewatch-cycles.png");
   expect(unexpected).toEqual([]);
 });
