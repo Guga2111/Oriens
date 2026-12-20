@@ -68,6 +68,7 @@ const ruptura: LibraryEntryDetail = {
     ],
   },
   records: [...episodes(1, [1, 2, 3, 4, 5, 6, 7, 8, 9], "2026-11-10"), ...episodes(2, [1, 2, 3, 4], "2026-12-04")],
+  cycles: [],
 };
 
 const rupturaGuide: EpisodeGuide = {
@@ -91,6 +92,7 @@ const chainsaw: LibraryEntryDetail = {
     seasons: [{ number: 1, episodeCount: 12, releasedCount: 8, nextEpisodeDate: "2026-12-12" }],
   },
   records: episodes(1, [1, 2, 3, 4, 5, 6, 7, 8], "2026-12-05"),
+  cycles: [],
 };
 
 const chainsawGuide: EpisodeGuide = { seasons: [{ number: 1, episodes: weekly(12, "2026-10-17", 24, 8) }] };
@@ -106,6 +108,7 @@ const hades: LibraryEntryDetail = {
     description: "Melinoë, princesa do Submundo, enfrenta Cronos, o Titã do Tempo, com a ajuda da bruxaria e dos deuses do Olimpo.",
   },
   records: [session("2026-12-06", 90, "PC"), session("2026-12-03", 45, "PC"), session("2026-11-29", 120, "Nintendo Switch 2"), session("2026-11-22", 75, "PC")],
+  cycles: [],
 };
 
 const reading = (occurredOn: string, startPage: number, endPage: number): ConsumptionRecord =>
@@ -120,6 +123,7 @@ const torto: LibraryEntryDetail = {
     description: "No sertão da Chapada Diamantina, as irmãs Bibiana e Belonísia carregam uma ferida de infância que mudará a vida das duas e da fazenda Água Negra.",
   },
   records: [reading("2026-12-05", 80, 112), reading("2026-11-28", 24, 80), reading("2026-11-20", 0, 24)],
+  cycles: [],
 };
 
 const duna: LibraryEntryDetail = {
@@ -133,7 +137,29 @@ const duna: LibraryEntryDetail = {
     description: "Paul Atreides se une a Chani e aos Fremen numa guerra de vingança contra os conspiradores que destruíram a família dele.",
   },
   records: [{ ...RECORD, id: recordId++, type: "WATCH", occurredOn: "2026-12-02" }],
+  cycles: [],
 };
+// Every other item is on its first cycle; Hades II played 5 h 30 min in it.
+hades.entry.cycle = { ...hades.entry.cycle!, minutesPlayed: 330 };
+for (const detail of [ruptura, chainsaw, hades, torto]) detail.cycles = [detail.entry.cycle!];
+
+// Duna was watched twice in the prototype: in the cinema with an 8 and again with a 9.
+duna.cycles = [
+  { ...duna.entry.cycle!, id: 517, number: 1, startedOn: "2024-03-09", finishedOn: "2024-03-09", rating: 8, notes: "Vi no cinema, em IMAX." },
+  duna.entry.cycle!,
+];
+
+/** Duna right after Reassistir: the 3rd cycle opened from zero today, the earlier two kept with their ratings. */
+export const dunaRewatched: LibraryEntryDetail = {
+  entry: {
+    ...duna.entry, version: 2, status: "IN_PROGRESS", lastActivityAt: "2026-12-07T15:00:00Z", progress: { ...duna.entry.progress, watched: false },
+    cycle: { ...duna.entry.cycle!, id: 527, number: 3, status: "IN_PROGRESS", startedOn: "2026-12-07", finishedOn: null, rating: null },
+  },
+  media: duna.media,
+  records: [{ ...RECORD, id: recordId++, type: "STATUS", fromStatus: "PLANNED", toStatus: "IN_PROGRESS", occurredOn: "2026-12-07" }],
+  cycles: [],
+};
+dunaRewatched.cycles = [...duna.cycles, dunaRewatched.entry.cycle!];
 
 export const visualItems: Record<number, LibraryEntryDetail> = { 3: ruptura, 4: hades, 5: chainsaw, 6: torto, 7: duna };
 const guides: Record<number, EpisodeGuide> = { 3: rupturaGuide, 5: chainsawGuide };

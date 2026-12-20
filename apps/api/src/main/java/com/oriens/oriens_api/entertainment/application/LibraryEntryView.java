@@ -9,22 +9,25 @@ import java.util.List;
 
 /**
  * A library entry with its item summary, latest cycle and derived progress. {@code version} goes to the next
- * If-Match on the entry; {@code cycle.version} to the next If-Match on the cycle.
+ * If-Match on the entry; {@code cycle.version} to the next If-Match on the cycle. {@code rating} is the card's rating:
+ * the one of the most recent cycle that has a rating, so a rewatch not rated yet keeps showing the previous one.
  */
 @Schema(name = "EntertainmentLibraryEntry")
 public record LibraryEntryView(
     Long id, long version, Item item, ConsumptionStatus status, boolean favorite, Instant pinnedAt,
-    Instant lastActivityAt, Instant createdAt, Cycle cycle, Progress progress, EpisodeRef nextEpisode, boolean awaitingRelease
+    Instant lastActivityAt, Instant createdAt, Cycle cycle, Progress progress, EpisodeRef nextEpisode, boolean awaitingRelease,
+    Integer rating
 ) {
     @Schema(name = "EntertainmentLibraryItem")
     public record Item(Long id, MediaType type, String title, String originalTitle, Integer releaseYear,
                        LocalDate releaseDate, ImageSet images, Integer runtimeMinutes, Integer pageCount,
                        List<String> platforms) {}
 
+    /** One cycle; {@code minutesPlayed} is the game time of this cycle alone (zero for other types). */
     @Schema(name = "EntertainmentConsumptionCycle")
     public record Cycle(Long id, long version, int number, ConsumptionStatus status, LocalDate startedOn,
                         LocalDate finishedOn, Integer rating, String notes, String platform,
-                        CompletionType completionType, Integer totalPages) {}
+                        CompletionType completionType, Integer totalPages, int minutesPlayed) {}
 
     /**
      * Only the fields of the item's type are set. Series and anime: episodes watched, released and known, specials
@@ -45,7 +48,10 @@ public record LibraryEntryView(
         }
     }
 
-    /** The entry, the full catalog snapshot (with the season structure for the checklist) and the latest cycle's records. */
+    /**
+     * The entry, the full catalog snapshot (with the season structure for the checklist), the latest cycle's records
+     * and every cycle of the entry, oldest first, for the Ciclos de consumo comparison.
+     */
     @Schema(name = "EntertainmentLibraryEntryDetail")
-    public record Detail(LibraryEntryView entry, MediaItemView media, List<Event> records) {}
+    public record Detail(LibraryEntryView entry, MediaItemView media, List<Event> records, List<Cycle> cycles) {}
 }

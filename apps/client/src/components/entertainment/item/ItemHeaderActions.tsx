@@ -1,22 +1,30 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Ellipsis, Trash2 } from 'lucide-react';
+import { Ellipsis, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
   AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useLibraryActions, usePendingEntryIds } from '@/hooks/useEntertainment';
-import type { LibraryEntry } from '@/types/entertainment';
+import { useLibraryActions } from '@/hooks/useEntertainment';
+import { canDiscardCycle, canStartCycle, rewatchVerb } from '@/lib/entertainment-item';
+import type { ConsumptionRecord, LibraryCycle, LibraryEntry } from '@/types/entertainment';
 import { EntryMarks } from '../EntryMarks';
 import { RatingPopover } from '../RatingPopover';
+import { useCycleDiscard } from './useCycleDiscard';
 
-/** The item page's header: Avaliar once a cycle started, Favoritar, Fixar no topo and Mais ações. */
-export function ItemHeaderActions({ entry }: { entry: LibraryEntry }) {
+/**
+ * The item page's header: Avaliar once a cycle started, Favoritar, Fixar no topo and Mais ações, which also opens a
+ * new cycle (Reassistir, Rejogar, Reler) or discards the one just opened.
+ */
+export function ItemHeaderActions({ entry, cycles, records }: { entry: LibraryEntry; cycles: LibraryCycle[]; records: ConsumptionRecord[] }) {
   const actions = useLibraryActions();
-  const busy = usePendingEntryIds().includes(entry.id);
+  const discard = useCycleDiscard(entry, records);
+  const busy = discard.busy;
   const navigate = useNavigate();
   const [confirm, setConfirm] = useState(false);
 
@@ -28,7 +36,7 @@ export function ItemHeaderActions({ entry }: { entry: LibraryEntry }) {
 
   return (
     <>
-      <RatingPopover entry={entry} variant="button" />
+      <RatingPopover entry={entry} cycles={cycles} variant="button" />
       <EntryMarks entry={entry} />
       <DropdownMenu>
         <Tooltip>
@@ -40,6 +48,17 @@ export function ItemHeaderActions({ entry }: { entry: LibraryEntry }) {
           <TooltipContent>Mais ações</TooltipContent>
         </Tooltip>
         <DropdownMenuContent align="end">
+          {canStartCycle(entry) && (
+            <DropdownMenuItem className="gap-2" disabled={busy} onSelect={() => void actions.startCycle(entry)}>
+              <RotateCcw aria-hidden className="size-4" />{rewatchVerb(entry.item.type)}
+            </DropdownMenuItem>
+          )}
+          {canDiscardCycle(entry) && (
+            <DropdownMenuItem className="gap-2" disabled={busy} onSelect={discard.request}>
+              <Undo2 aria-hidden className="size-4" />Descartar {discard.number}º ciclo
+            </DropdownMenuItem>
+          )}
+          {(canStartCycle(entry) || canDiscardCycle(entry)) && <DropdownMenuSeparator />}
           <DropdownMenuItem className="gap-2 text-destructive focus:text-destructive" onSelect={() => setConfirm(true)}>
             <Trash2 aria-hidden className="size-4" />Remover da lista
           </DropdownMenuItem>
@@ -58,6 +77,7 @@ export function ItemHeaderActions({ entry }: { entry: LibraryEntry }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {discard.dialog}
     </>
   );
 }

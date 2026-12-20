@@ -85,7 +85,7 @@ export function LibraryTable({ entries, sorting }: { entries: LibraryEntry[]; so
       <ExploreList label="Minha lista" ordering={null}>
         {entries.map(entry => {
           const progress = entryProgress(entry);
-          const rating = entry.cycle?.rating;
+          const rating = entry.rating;
           return (
             <li key={entry.id} className="relative flex flex-col gap-2 p-3 transition-colors duration-[120ms] first:rounded-t-lg last:rounded-b-lg hover:bg-muted/50">
               <div className="flex items-center gap-3">

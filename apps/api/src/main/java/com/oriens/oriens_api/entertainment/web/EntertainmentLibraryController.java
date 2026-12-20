@@ -109,6 +109,25 @@ public class EntertainmentLibraryController {
         return ResponseEntity.noContent().build();
     }
 
+    /**
+     * Reassistir, Rejogar or Reler: opens the next cycle from zero. If-Match carries the entry version, so repeating the
+     * call answers 409 instead of opening another cycle; 409 also when the latest cycle is still under way.
+     */
+    @PostMapping("/{entryId}/cycles")
+    public ResponseEntity<LibraryEntryView> startCycle(Authentication auth, @PathVariable Long entryId,
+                                                       @RequestHeader(value = "If-Match", required = false) String match) {
+        LibraryEntryView entry = tracking.startCycle(owner.id(auth), entryId, WorkHttp.version(match));
+        return WorkHttp.ok(entry, entry.version());
+    }
+
+    /** Discards the latest cycle (never cycle 1) and its records. If-Match carries the entry version. */
+    @DeleteMapping("/{entryId}/cycles/{cycleId}")
+    public ResponseEntity<LibraryEntryView> discardCycle(Authentication auth, @PathVariable Long entryId, @PathVariable Long cycleId,
+                                                         @RequestHeader(value = "If-Match", required = false) String match) {
+        LibraryEntryView entry = tracking.discardCycle(owner.id(auth), entryId, cycleId, WorkHttp.version(match));
+        return WorkHttp.ok(entry, entry.version());
+    }
+
     /** If-Match carries the cycle version. */
     @PatchMapping("/{entryId}/cycles/{cycleId}")
     public ResponseEntity<LibraryEntryView> patchCycle(Authentication auth, @PathVariable Long entryId, @PathVariable Long cycleId,

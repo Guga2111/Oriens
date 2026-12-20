@@ -26,7 +26,7 @@ function sideFigure(entry: LibraryEntry) {
 function PosterCard({ entry }: { entry: LibraryEntry }) {
   const progress = entryProgress(entry);
   const TypeIcon = MEDIA_TYPE_ICON[entry.item.type];
-  const rating = entry.cycle?.rating;
+  const rating = entry.rating;
   const side = sideFigure(entry);
   const bar = entry.status === 'IN_PROGRESS' && (isEpisodic(entry.item.type) || entry.item.type === 'BOOK') && progress.percent != null;
 

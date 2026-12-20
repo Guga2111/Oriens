@@ -158,14 +158,14 @@ class LibraryPickTest {
     private static LibraryEntryView view(long id, MediaType type, ConsumptionStatus status, Integer year, List<String> platforms) {
         Item item = new Item(id * 10, type, "Obra " + id, null, year, null, NO_IMAGES, null, null, platforms);
         return new LibraryEntryView(id, 0, item, status, false, null, Instant.EPOCH, Instant.EPOCH, null,
-            new Progress(null, null, null, null, null, null, null, null, null), null, false);
+            new Progress(null, null, null, null, null, null, null, null, null), null, false, null);
     }
 
     private static LibraryEntryView view(long id, MediaItem m, ConsumptionStatus status, int watched, EpisodeRef next) {
         boolean episodic = m.getType() == MediaType.SERIES || m.getType() == MediaType.ANIME;
         Progress progress = new Progress(episodic ? watched : null, null, null, null, null, null, null, null, null);
         return new LibraryEntryView(id, 0, LibraryViews.summary(m), status, false, null, Instant.EPOCH, Instant.EPOCH, null,
-            progress, next, false);
+            progress, next, false, null);
     }
 
     private static MediaItem item(MediaType type, Integer runtime, List<SeasonInfo> seasons) {

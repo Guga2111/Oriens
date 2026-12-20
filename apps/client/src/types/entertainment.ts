@@ -17,8 +17,8 @@ export type SeasonInfo = Schema<'SeasonInfo'>;
 /** The full catalog snapshot of an item, with the season structure for the checklist; text fields may be null. */
 export type MediaDetail = Omit<Schema<'MediaItemView'>, 'seasons'> & { seasons: SeasonInfo[] };
 export type ConsumptionRecord = Schema<'EntertainmentConsumptionRecord'>;
-/** The item page: the entry, the snapshot and the latest cycle's records. */
-export type LibraryEntryDetail = { entry: LibraryEntry; media: MediaDetail; records: ConsumptionRecord[] };
+/** The item page: the entry, the snapshot, the latest cycle's records and every cycle, oldest first. */
+export type LibraryEntryDetail = { entry: LibraryEntry; media: MediaDetail; records: ConsumptionRecord[]; cycles: LibraryCycle[] };
 /** Title, air date and runtime are null when the source does not know them. */
 export type GuideEpisode = Schema<'EntertainmentGuideEpisode'>;
 export type GuideSeason = { number: number; episodes: GuideEpisode[] };

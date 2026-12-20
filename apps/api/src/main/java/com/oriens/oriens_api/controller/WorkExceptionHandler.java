@@ -39,7 +39,7 @@ public class WorkExceptionHandler {
             case "REAUTHORIZATION_REQUIRED" -> 409;
             case "UNAUTHENTICATED" -> 401;
             case "PRECONDITION_REQUIRED" -> 428;
-            case "VERSION_CONFLICT", "IDEMPOTENCY_CONFLICT" -> 409;
+            case "VERSION_CONFLICT", "IDEMPOTENCY_CONFLICT", "CYCLE_IN_PROGRESS" -> 409;
             case "CLIENT_UPGRADE_REQUIRED", "RESOURCE_GONE" -> 410;
             case "INVALID_REQUEST" -> 400;
             default -> 422;
