@@ -1347,3 +1347,53 @@ Desvios em relação ao protótipo:
 A suíte visual completa, com as telas fora do Lazer, não foi executada. O diff só muda componentes do Lazer.
 
 O [OpenAPI](../contracts/openapi.json) ganhou `POST /entertainment/library/{entryId}/cycles` e `DELETE /entertainment/library/{entryId}/cycles/{cycleId}`, além dos campos aditivos `rating` (entrada), `minutesPlayed` (ciclo) e `cycles` (detalhe). O [guia de contratos HTTP](../conventions/backend/http.md#erros) registra `CYCLE_IN_PROGRESS` como 409.
+
+## #236 — Resumo avançado
+
+Terceira tarefa do objetivo #29, integrada na branch `Guga2111/entertainment-history-main`. O Resumo ganha os três gráficos que dependem de histórico e de normalização: **Evolução do backlog**, **Gêneros mais consumidos** e **Mais revisitadas**. Eles seguem a ordem do protótipo, entre os gráficos do MVP, e usam o mesmo filtro de período (Mês, Ano, Tudo).
+
+- **Gêneros normalizados.** O enum de domínio `MediaGenre` é a tabela de correspondência em código, sem tabela no banco. Cada gênero tem o rótulo em pt-BR e os nomes que TMDB (pt-BR e en-US), IGDB e Google Books dão a ele, comparados sem diferenciar maiúsculas. Os gêneros compostos de séries do TMDB (“Sci-Fi & Fantasy”, “Action & Adventure”) contam nos dois gêneros. Um caminho do Google Books (“Fiction / Science Fiction / General”) usa a parte mais específica que tem correspondência. Um nome sem correspondência entra como “Outros”. Um item sem nenhum gênero na fonte não entra no gráfico. Um nome repetido em dois gêneros impede a classe de carregar.
+- **Consulta de gêneros.** `LibraryEntryRepository.consumedGenres` conta no banco as entradas consumidas no período, com `count(distinct e.id)` agrupado pela lista de gêneros do snapshot (`group by m.genres`). Uma entrada é consumida quando tem um registro de progresso ou um ciclo concluído num dia do período. O Java junta as listas nos gêneros compartilhados. Cada entrada pertence a uma única lista, então conta uma vez por gênero, mesmo quando dois nomes da fonte caem no mesmo gênero. A API devolve todos os gêneros, do maior para o menor, e a tela mostra os seis primeiros, como o protótipo.
+- **Evolução do backlog.** `ConsumptionRecordRepository.backlogChanges` é SQL nativo com `lead()` sobre os registros `STATUS` da conta. Uma entrada está em Quero consumir num dia quando já tinha sido adicionada (data do produto) e o último `STATUS` até aquele dia a levou para `PLANNED`, ou ainda não houve `STATUS`. Cada intervalo planejado vira +1 no primeiro dia e −1 no dia em que termina, somados por dia com `GROUP BY`. O Java acumula as variações até o fim de cada ponto: cada dia do mês, cada mês do ano ou cada ano do histórico, a partir da primeira variação. O ponto atual vale para hoje.
+- **Mais revisitadas.** `ConsumptionCycleRepository.revisited` conta os ciclos por entrada (`group by e.id, m`) e devolve até 4 entradas com mais de um ciclo e com algum reconsumo (ciclo 2 em diante) iniciado no período, da que tem mais ciclos para a que tem menos e, no empate, a do reconsumo mais recente. O selo mostra o total de ciclos da entrada, incluindo os abertos pelo Reassistir da #235.
+- **Contrato.** Campos aditivos em `EntertainmentSummary`: `genres`, `backlogTimeline` e `revisited`. Tipos novos: `EntertainmentSummaryGenreCount`, `EntertainmentSummaryBacklogPoint` e `EntertainmentSummaryRevisited`. O `schema.gen.ts` foi regerado.
+- **Tela.** Evolução do backlog reaproveita o gráfico de linha de Concluídas, extraído para um componente comum, com a legenda “Quero consumir N agora”. Gêneros usa barras horizontais de tokens, com a largura proporcional ao maior valor (`style` só para o dado de runtime). Mais revisitadas é a prateleira de capas com posição, selo de ciclos e a dica do protótipo. Cada gráfico tem título, resumo para leitor de tela (`role="img"` com `aria-label`, lista rotulada ou nome do link com posição e ciclos) e estado vazio próprio.
+- **Sem migração.** Os gêneros já estão no snapshot (`media_item.genres`, V21). A V24 continua sendo a última migração.
+
+| Critério | Evidência |
+| --- | --- |
+| “Science Fiction” (TMDB) e “Science fiction” (IGDB) somam no mesmo gênero | Unidade: `MediaGenreTest.scienceFictionFromTmdbAndIgdbIsOneGenre` (também “Ficção científica” do TMDB em pt-BR) e `LibrarySummaryTest.genresSumTheSourcesAndCountAnEntryOncePerGenre`. PostgreSQL: `EntertainmentAdvancedSummaryPostgresTest.scienceFictionFromTmdbAndIgdbAddsUpAndAnotherAccountNeverEntersTheGenres`, com fontes falsas `fake-tmdb`, `fake-igdb` e `fake-books`: filme “Science Fiction”, jogo “Science fiction” e livro “Fiction / Science Fiction / General” dão `SCIENCE_FICTION` = 3. Uma entrada só planejada e outra consumida em novembro ficam fora de dezembro. |
+| A evolução do backlog bate com a contagem de entradas `PLANNED` em datas de corte | `theBacklogEvolutionMatchesThePlannedEntriesCountedOnEachCutDay`: o relógio do produto anda por 01, 05, 08, 10, 12, 16 e 20/12. Em cada dia, depois da ação (adicionar, iniciar, abandonar, voltar para Quero assistir), o teste guarda o indicador Backlog daquele dia (entradas `PLANNED` agora): 3, 2, 3, 2, 3, 3, 3. Em 20/12, cada ponto da evolução bate com o valor guardado, e o ponto de hoje bate com o indicador. Um filme adicionado em 16/12 e assistido com data de 02/12 nunca entra. Unidade: `theBacklogOfEachDayIsEveryChangeUpToItsEnd` e `theYearEndsEachMonthAndTheHistoryStartsAtTheFirstChange`. |
+| Mais revisitadas conta ciclos, incluindo o reconsumo da #235 | `mostRevisitedCountsTheCyclesOfTheReconsumptionInThePeriod`: filmes reabertos pela rota `POST /entertainment/library/{id}/cycles` com 3 e 2 ciclos aparecem nessa ordem, com `cycles` 3 e 2. O filme com um ciclo fica fora. O reconsumo de novembro fica fora de dezembro e entra no ano. |
+| Posse | Os três testes acima repetem as mesmas ações numa segunda conta nos mesmos dias. Nada dela entra nos gêneros, no backlog nem nas revisitadas do dono, e a outra conta vê só os próprios números. As três consultas filtram o dono em todas as tabelas com dono. |
+| Sem N+1 | `genresBacklogAndRevisitsReadInAFixedNumberOfQueries`: o Resumo com 1 e com 5 entradas revisitadas, e com gêneros diferentes, usa o mesmo número de consultas. `theSummaryReadsInAFixedNumberOfQueries` da #232 continua verde. |
+| Estados de tela, teclado e ARIA | `entertainment-summary.test.tsx` (11 testes): os três gráficos com dados (resumo falado da linha, seis gêneros sem “Outros”, links “1º, Duna: Parte 2, 3 ciclos” para a entrada) e o vazio de cada um. Carregamento e erro continuam cobertos pela página. |
+| Paridade pixel perfect com o protótipo | Capturas lado a lado abaixo e as 8 baselines de mês e ano atualizadas em `apps/client/e2e/visual/entertainment-summary.spec.ts-snapshots/`, com os valores do protótipo (`GENRES_TOP`, `BACKLOG_EVOLUTION` e `REVISITED`). |
+
+### Comparações visuais
+
+As imagens mostram o [protótipo Prateleira](prototypes/lazer.html) à esquerda e o app no Playwright oficial linux/amd64 à direita, no período Ano, com o card centralizado. Desktop é 1440×900, celular é 390×844 e o relógio está fixado em 07/12/2026.
+
+| Card | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+| --- | --- | --- | --- | --- |
+| Evolução do backlog | [PNG](evidence/entertainment-236/backlog-desktop-light.png) | [PNG](evidence/entertainment-236/backlog-desktop-dark.png) | [PNG](evidence/entertainment-236/backlog-mobile-light.png) | [PNG](evidence/entertainment-236/backlog-mobile-dark.png) |
+| Gêneros mais consumidos | [PNG](evidence/entertainment-236/generos-desktop-light.png) | [PNG](evidence/entertainment-236/generos-desktop-dark.png) | [PNG](evidence/entertainment-236/generos-mobile-light.png) | [PNG](evidence/entertainment-236/generos-mobile-dark.png) |
+| Mais revisitadas | [PNG](evidence/entertainment-236/revisitadas-desktop-light.png) | [PNG](evidence/entertainment-236/revisitadas-desktop-dark.png) | [PNG](evidence/entertainment-236/revisitadas-mobile-light.png) | [PNG](evidence/entertainment-236/revisitadas-mobile-dark.png) |
+
+Desvios em relação ao protótipo:
+
+- **Pontos da evolução do backlog.** O protótipo mostra sempre seis meses (jul a dez). No app, o gráfico segue o filtro de período, como os outros gráficos do Resumo: um ponto por dia no Mês, por mês no Ano e por ano em Tudo. No Ano, os seis últimos meses têm os valores do protótipo.
+- **“Ver lista” em Mais revisitadas.** O protótipo leva para Minha lista filtrada pelas revisitadas. Esse filtro não existe na Minha lista do app, e filtros novos estão fora do escopo da tarefa. Por isso o card não tem a ação.
+- **Selos de fatia** (“Fatia 2”) são anotações do protótipo e não aparecem no app, como nas entregas anteriores. Os nomes curtos do protótipo (“Frieren — 1ª temporada”) aparecem com o título do snapshot.
+
+### Validação local
+
+| Comando | Resultado |
+| --- | --- |
+| `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` em `apps/api` com JDK 25 | 505 testes, 0 falhas, 0 erros, 5 ignorados. Uma execução anterior do `OpenApiContractTest` regerou o `openapi.json`, como previsto, e a seguinte passou com o contrato atualizado. |
+| `scripts/postgres-tests.sh MediaGenreTest LibrarySummaryTest EntertainmentAdvancedSummaryPostgresTest EntertainmentSummaryPostgresTest EntertainmentCyclesPostgresTest` | 34 testes verdes, com os 5 novos de PostgreSQL e os 5 do `MediaGenreTest`. A execução veio depois do ajuste que recusa nomes de gênero repetidos. |
+| `npm ci`, `npm run api:types`, `npm run lint`, `npm test`, `npm run build` em `apps/client` com Node 22.24.0 | Tipos regerados, sem diferença na segunda geração. Lint com 0 erros e os 20 avisos já existentes. 603 testes verdes em 76 arquivos. Build concluído. Com o Node 26.3.0 da máquina, os mesmos 23 testes de Web Storage já registrados na #149 falham sem `--no-experimental-webstorage`. |
+| `npm run test:visual -- --update-snapshots=changed entertainment-summary.spec.ts` (Playwright oficial linux/amd64) | 8 cenários verdes. Só as 8 baselines de mês e ano mudaram. Carregando, vazio e erro ficaram iguais. |
+| `python3 -B scripts/check-docs-links.py` e `python3 -B -m unittest discover -s scripts/tests -p 'test_check_docs_links.py'` | 0 erros em 209 arquivos e testes do checker verdes. |
+
+A suíte visual completa, com as outras telas, não foi executada. O diff só muda o Resumo do Lazer.

@@ -79,7 +79,9 @@ public enum MediaGenre {
 
     private static Map<String, List<MediaGenre>> byName() {
         Map<String, List<MediaGenre>> map = new HashMap<>(COMPOUND);
-        for (MediaGenre genre : values()) for (String name : genre.names) map.put(name, List.of(genre));
+        for (MediaGenre genre : values())
+            for (String name : genre.names)
+                if (map.put(name, List.of(genre)) != null) throw new IllegalStateException("Genre name listed twice: " + name);
         return Map.copyOf(map);
     }
 }
