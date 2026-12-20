@@ -49,6 +49,30 @@ public interface LibraryEntryRepository extends JpaRepository<LibraryEntry, Long
         """)
     List<StatusCount> countByStatus(@Param("ownerId") Long ownerId);
 
+    /** How many of the owner's entries share one list of source genre names. */
+    record GenreSet(List<String> genres, long entries) {}
+
+    /**
+     * The entries consumed between two product dates (a progress record, or a cycle completed, on one of those days),
+     * counted in the database per list of source genre names; the Resumo folds the lists into shared genres.
+     */
+    @Query("""
+        select new com.oriens.oriens_api.entertainment.application.LibraryEntryRepository$GenreSet(m.genres, count(distinct e.id))
+        from LibraryEntry e, MediaItem m
+        where e.userId = :ownerId and m.id = e.mediaItemId
+          and exists (select 1 from ConsumptionRecord r, ConsumptionCycle c
+                      where r.userId = :ownerId and c.id = r.cycleId and c.userId = :ownerId and c.entryId = e.id
+                        and r.occurredOn between :from and :to
+                        and (r.type in (com.oriens.oriens_api.entertainment.domain.RecordType.EPISODE,
+                                        com.oriens.oriens_api.entertainment.domain.RecordType.WATCH,
+                                        com.oriens.oriens_api.entertainment.domain.RecordType.GAME_SESSION,
+                                        com.oriens.oriens_api.entertainment.domain.RecordType.READING_SESSION)
+                             or (r.type = com.oriens.oriens_api.entertainment.domain.RecordType.STATUS
+                                 and r.toStatus = com.oriens.oriens_api.entertainment.domain.ConsumptionStatus.COMPLETED)))
+        group by m.genres
+        """)
+    List<GenreSet> consumedGenres(@Param("ownerId") Long ownerId, @Param("from") LocalDate from, @Param("to") LocalDate to);
+
     record Tracked(Long entryId, ConsumptionStatus status, MediaItem item) {}
 
     /** The owner's planned and in-progress entries that may have a release ahead: a later date, or a series. */

@@ -127,6 +127,8 @@ const indicators = (values: Omit<SummaryIndicators, "rated" | "dropped"> & { clo
   return { ...rest, dropped: closed - values.completed, rated: values.completed };
 };
 
+const backlog = (starts: string[], planned: number[]) => starts.map((start, i) => ({ start, planned: planned[i] }));
+
 const series = (starts: string[], values: Record<"completed" | "watchedMinutes" | "playedMinutes" | "pagesRead" | "episodes", number[]>) =>
   starts.map((start, i) => ({
     start, completed: values.completed[i], watchedMinutes: values.watchedMinutes[i], playedMinutes: values.playedMinutes[i],
@@ -139,10 +141,16 @@ const YEAR_RATINGS: Record<LibraryItem["type"], number[]> = {
   GAME: [0, 0, 0, 0, 0, 0, 1, 1, 2, 1], BOOK: [0, 0, 0, 0, 0, 1, 1, 2, 1, 0],
 };
 
-/** What every period shares: the stock, Continue de onde parou, the releases ahead and the recent records. */
+/** What every period shares: the stock, Continue de onde parou, the releases ahead, the recent records and, as in the
+ * prototype, the genres (GENRES_TOP) and the most revisited entries (REVISITED). */
 const shared = {
   inProgress: 5,
   backlog: 11,
+  genres: ([
+    ["FANTASY", "Fantasia", 18], ["DRAMA", "Drama", 15], ["ACTION", "Ação", 12], ["SCIENCE_FICTION", "Ficção científica", 9],
+    ["ADVENTURE", "Aventura", 8], ["ROMANCE", "Romance", 5], ["COMEDY", "Comédia", 3],
+  ] as const).map(([genre, label, entries]) => ({ genre, label, entries })),
+  revisited: [{ entryId: 14, item: entryById(14).item, cycles: 2 }, { entryId: 7, item: entryById(7).item, cycles: 2 }],
   continueItems: [
     { entry: entryById(2), upcomingEpisode: null, upcomingOn: null, lastSession: null },
     { entry: entryById(3), upcomingEpisode: null, upcomingOn: null, lastSession: null },
@@ -189,6 +197,7 @@ export const visualSummary: Record<SummaryPeriod, LibrarySummary> = {
       completed: [0, 1, 0, 0, 1, 0, 0], watchedMinutes: [62, 0, 95, 48, 110, 41, 98], playedMinutes: [0, 0, 45, 0, 0, 90, 0],
       pagesRead: [0, 12, 0, 24, 32, 0, 20], episodes: [2, 1, 3, 2, 3, 1, 2],
     }),
+    backlogTimeline: backlog(december, [12, 12, 13, 12, 12, 11, 11]),
     completedByType: [{ type: "MOVIE", count: 1 }, { type: "SERIES", count: 1 }],
     ratings: [{ rating: 9, type: "MOVIE", count: 1 }, { rating: 9, type: "SERIES", count: 1 }],
   },
@@ -207,6 +216,8 @@ export const visualSummary: Record<SummaryPeriod, LibrarySummary> = {
       pagesRead: [218, 194, 242, 170, 218, 267, 194, 242, 218, 170, 195, 88],
       episodes: [15, 13, 17, 19, 23, 17, 21, 19, 15, 17, 22, 14],
     }),
+    // BACKLOG_EVOLUTION of the prototype from July on.
+    backlogTimeline: backlog(months, [4, 5, 5, 6, 6, 8, 7, 9, 10, 13, 12, 11]),
     completedByType: [{ type: "MOVIE", count: 9 }, { type: "SERIES", count: 4 }, { type: "ANIME", count: 8 }, { type: "GAME", count: 5 }, { type: "BOOK", count: 5 }],
     ratings: Object.entries(YEAR_RATINGS).flatMap(([type, counts]) =>
       counts.flatMap((count, i) => (count ? [{ rating: i + 1, type: type as LibraryItem["type"], count }] : []))),
@@ -220,6 +231,7 @@ export const visualSummary: Record<SummaryPeriod, LibrarySummary> = {
       completed: [9, 16, 18, 31], watchedMinutes: [4100, 5150, 6100, 8770], playedMinutes: [5200, 4300, 4100, 5080],
       pagesRead: [1100, 1504, 1800, 2416], episodes: [140, 166, 170, 212],
     }),
+    backlogTimeline: backlog(["2023-01-01", "2024-01-01", "2025-01-01", "2026-01-01"], [3, 6, 8, 11]),
     completedByType: [{ type: "MOVIE", count: 23 }, { type: "SERIES", count: 11 }, { type: "ANIME", count: 18 }, { type: "GAME", count: 11 }, { type: "BOOK", count: 11 }],
     ratings: Object.entries(YEAR_RATINGS).flatMap(([type, counts]) =>
       counts.flatMap((count, i) => (count ? [{ rating: i + 1, type: type as LibraryItem["type"], count: count * 2 }] : []))),
@@ -230,6 +242,7 @@ export const visualSummary: Record<SummaryPeriod, LibrarySummary> = {
 export const blankSummary: LibrarySummary = {
   ...visualSummary.MONTH,
   inProgress: 0, backlog: 0, continueItems: [], upcoming: [], activity: [], completedByType: [], ratings: [], previous: null,
+  genres: [], revisited: [], backlogTimeline: visualSummary.MONTH.backlogTimeline.map((point) => ({ ...point, planned: 0 })),
   indicators: { completed: 0, dropped: 0, rated: 0, watchedMinutes: 0, playedMinutes: 0, pagesRead: 0, episodes: 0, averageRating: null, completionRate: null },
   timeline: visualSummary.MONTH.timeline.map((point) => ({ ...point, completed: 0, watchedMinutes: 0, playedMinutes: 0, pagesRead: 0, episodes: 0 })),
 };

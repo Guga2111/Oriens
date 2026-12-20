@@ -7,7 +7,10 @@ import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { EntertainmentPage } from '@/components/entertainment/EntertainmentPage';
 import { PickButton } from '@/components/entertainment/pick/PickDialog';
 import { ContinueRow, ContinueRowSkeleton } from '@/components/entertainment/summary/ContinueRow';
-import { CompletedChart, RatingsChart, SummaryCard, TypeChart } from '@/components/entertainment/summary/SummaryCharts';
+import { RevisitedShelf } from '@/components/entertainment/summary/RevisitedShelf';
+import {
+  BacklogChart, CompletedChart, GenresChart, RatingsChart, SummaryCard, TypeChart,
+} from '@/components/entertainment/summary/SummaryCharts';
 import { ActivityList, UpcomingList } from '@/components/entertainment/summary/SummaryFeeds';
 import { SummaryIndicators, SummaryIndicatorsSkeleton } from '@/components/entertainment/summary/SummaryIndicators';
 import { Button } from '@/components/ui/button';
@@ -65,8 +68,11 @@ function SummaryBody({ summary, today }: { summary: LibrarySummary; today: strin
       </Section>
       <section aria-label="Gráficos" className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-2">
         <SummaryCard title="Concluídas ao longo do tempo" note={period}><CompletedChart summary={summary} /></SummaryCard>
+        <SummaryCard title="Evolução do backlog" note="itens planejados"><BacklogChart summary={summary} /></SummaryCard>
         <SummaryCard title="Por tipo de mídia" note="itens concluídos"><TypeChart summary={summary} /></SummaryCard>
+        <SummaryCard title="Gêneros mais consumidos"><GenresChart summary={summary} /></SummaryCard>
         <SummaryCard title="Suas notas" note="de 1 a 10, por tipo"><RatingsChart summary={summary} /></SummaryCard>
+        <SummaryCard title="Mais revisitadas"><RevisitedShelf summary={summary} /></SummaryCard>
         <SummaryCard title="Próximos lançamentos da sua lista" action={{ label: 'Ver calendário', to: '/entertainment/releases?origem=minha-lista' }}>
           <UpcomingList upcoming={summary.upcoming} today={today} />
         </SummaryCard>
@@ -78,7 +84,7 @@ function SummaryBody({ summary, today }: { summary: LibrarySummary; today: strin
 
 /**
  * Resumo, the home of the Lazer: Continue de onde parou, the indicators of the month, the year or the whole history (kept
- * in the URL) and the MVP charts.
+ * in the URL) and the charts, the backlog, genres and revisits included.
  */
 export default function EntertainmentSummaryPage() {
   const [params, setParams] = useSearchParams();

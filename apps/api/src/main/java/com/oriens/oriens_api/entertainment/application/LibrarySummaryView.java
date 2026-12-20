@@ -1,6 +1,7 @@
 package com.oriens.oriens_api.entertainment.application;
 
 import com.oriens.oriens_api.entertainment.domain.EpisodeRef;
+import com.oriens.oriens_api.entertainment.domain.MediaGenre;
 import com.oriens.oriens_api.entertainment.domain.MediaType;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -16,7 +17,8 @@ import java.util.List;
 public record LibrarySummaryView(
     SummaryPeriod period, LocalDate from, LocalDate to, int inProgress, int backlog, Indicators indicators,
     Comparison previous, List<Point> timeline, List<TypeCount> completedByType, List<RatingCount> ratings,
-    List<ContinueItem> continueItems, List<Upcoming> upcoming, List<Activity> activity
+    List<ContinueItem> continueItems, List<Upcoming> upcoming, List<Activity> activity, List<GenreCount> genres,
+    List<BacklogPoint> backlogTimeline, List<Revisited> revisited
 ) {
     /**
      * Watched minutes add each movie watch and each episode at the item's runtime, when the source knows it. The
@@ -59,4 +61,22 @@ public record LibrarySummaryView(
     /** One of the latest records of the account, with the entry and item it belongs to. */
     @Schema(name = "EntertainmentActivity")
     public record Activity(Long entryId, LibraryEntryView.Item item, LibraryEntryView.Event record) {}
+
+    /**
+     * Entries consumed in the window (a progress record, or a cycle completed) with this genre, shared by the sources
+     * and labelled in pt-BR; most entries first. An entry counts once in each of its genres.
+     */
+    @Schema(name = "EntertainmentSummaryGenreCount")
+    public record GenreCount(MediaGenre genre, String label, int entries) {}
+
+    /**
+     * Entries planned at the end of one point of the timeline (a day, a month or a year starting on {@code start}),
+     * or today for the current point, read from the STATUS records.
+     */
+    @Schema(name = "EntertainmentSummaryBacklogPoint")
+    public record BacklogPoint(LocalDate start, int planned) {}
+
+    /** An entry with a revisit (cycle 2 on) started in the window, with how many cycles it has in all. */
+    @Schema(name = "EntertainmentSummaryRevisited")
+    public record Revisited(Long entryId, LibraryEntryView.Item item, int cycles) {}
 }
