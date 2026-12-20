@@ -2538,10 +2538,12 @@ export interface components {
             activity?: components["schemas"]["EntertainmentActivity"][];
             /** Format: int32 */
             backlog?: number;
+            backlogTimeline?: components["schemas"]["EntertainmentSummaryBacklogPoint"][];
             completedByType?: components["schemas"]["EntertainmentSummaryTypeCount"][];
             continueItems?: components["schemas"]["EntertainmentContinueItem"][];
             /** Format: date */
             from?: string;
+            genres?: components["schemas"]["EntertainmentSummaryGenreCount"][];
             /** Format: int32 */
             inProgress?: number;
             indicators?: components["schemas"]["EntertainmentSummaryIndicators"];
@@ -2549,10 +2551,17 @@ export interface components {
             period?: "MONTH" | "YEAR" | "ALL";
             previous?: components["schemas"]["EntertainmentSummaryComparison"];
             ratings?: components["schemas"]["EntertainmentSummaryRatingCount"][];
+            revisited?: components["schemas"]["EntertainmentSummaryRevisited"][];
             timeline?: components["schemas"]["EntertainmentSummaryPoint"][];
             /** Format: date */
             to?: string;
             upcoming?: components["schemas"]["EntertainmentUpcoming"][];
+        };
+        EntertainmentSummaryBacklogPoint: {
+            /** Format: int32 */
+            planned?: number;
+            /** Format: date */
+            start?: string;
         };
         EntertainmentSummaryComparison: {
             /** Format: date */
@@ -2560,6 +2569,13 @@ export interface components {
             indicators?: components["schemas"]["EntertainmentSummaryIndicators"];
             /** Format: date */
             to?: string;
+        };
+        EntertainmentSummaryGenreCount: {
+            /** Format: int32 */
+            entries?: number;
+            /** @enum {string} */
+            genre?: "ACTION" | "ADVENTURE" | "ANIMATION" | "BIOGRAPHY" | "COMEDY" | "COMICS" | "CRIME" | "DOCUMENTARY" | "DRAMA" | "FAMILY" | "FANTASY" | "FICTION" | "FIGHTING" | "HISTORY" | "HORROR" | "INDIE" | "MUSIC" | "MYSTERY" | "PLATFORM" | "POETRY" | "PUZZLE" | "RACING" | "ROMANCE" | "RPG" | "SCIENCE_FICTION" | "SHOOTER" | "SIMULATION" | "SPORTS" | "STRATEGY" | "THRILLER" | "WAR" | "WESTERN" | "OTHER";
+            label?: string;
         };
         EntertainmentSummaryIndicators: {
             averageRating?: number;
@@ -2601,6 +2617,13 @@ export interface components {
             rating?: number;
             /** @enum {string} */
             type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
+        };
+        EntertainmentSummaryRevisited: {
+            /** Format: int32 */
+            cycles?: number;
+            /** Format: int64 */
+            entryId?: number;
+            item?: components["schemas"]["EntertainmentLibraryItem"];
         };
         EntertainmentSummaryTypeCount: {
             /** Format: int32 */

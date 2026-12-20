@@ -5,7 +5,7 @@ import { useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Toaster } from '@/components/ui/sonner';
 import {
-  activityEvents, countdownLabel, dayHeading, formatDelta, formatKpi, periodLabel, previousLabel, upcomingGroup,
+  activityEvents, countdownLabel, dayHeading, formatDelta, formatKpi, inPeriod, periodLabel, previousLabel, upcomingGroup,
 } from '@/lib/entertainment-summary';
 import EntertainmentSummaryPage from '@/pages/EntertainmentSummaryPage';
 import api from '@/services/api';
@@ -62,13 +62,25 @@ function december(): LibrarySummary {
       { entryId: 1, item: anime.item, record: record(11, 'EPISODE', '2026-12-19', { season: 1, episode: 5 }) },
       { entryId: 1, item: anime.item, record: record(10, 'EPISODE', '2026-12-19', { season: 1, episode: 4 }) },
     ],
+    genres: [
+      { genre: 'SCIENCE_FICTION', label: 'Ficção científica', entries: 3 }, { genre: 'DRAMA', label: 'Drama', entries: 2 },
+      { genre: 'FANTASY', label: 'Fantasia', entries: 2 }, { genre: 'RPG', label: 'RPG', entries: 1 },
+      { genre: 'ACTION', label: 'Ação', entries: 1 }, { genre: 'ANIMATION', label: 'Animação', entries: 1 },
+      { genre: 'OTHER', label: 'Outros', entries: 1 },
+    ],
+    backlogTimeline: Array.from({ length: 20 }, (_, i) => ({ start: `2026-12-${String(i + 1).padStart(2, '0')}`, planned: i < 4 ? 2 : 3 })),
+    revisited: [
+      { entryId: 4, item: item(104, 'MOVIE', 'Duna: Parte 2'), cycles: 3 },
+      { entryId: 5, item: item(105, 'ANIME', 'Frieren — 1ª temporada'), cycles: 2 },
+    ],
   };
 }
 
 const blank: LibrarySummary = {
   ...december(), inProgress: 0, backlog: 0, indicators: none, previous: null, completedByType: [], ratings: [],
-  continueItems: [], upcoming: [], activity: [],
+  continueItems: [], upcoming: [], activity: [], genres: [], revisited: [],
   timeline: december().timeline.map(point => ({ ...point, completed: 0 })),
+  backlogTimeline: december().backlogTimeline.map(point => ({ ...point, planned: 0 })),
 };
 
 const summaryCalls = () => get.mock.calls.filter(([url]) => url === '/entertainment/summary');
@@ -97,6 +109,8 @@ describe('Resumo helpers', () => {
     expect(formatDelta('time', -105)).toBe('−1 h 45 min');
     expect(formatDelta('percent', 17)).toBe('+17 p.p.');
     expect(periodLabel({ period: 'MONTH', to: '2026-12-20' })).toBe('dezembro de 2026');
+    expect(inPeriod({ period: 'YEAR', to: '2026-12-20' })).toBe('em 2026');
+    expect(inPeriod({ period: 'ALL', to: '2026-12-20' })).toBe('no histórico');
     expect(previousLabel({ from: '2026-11-01', to: '2026-11-07' }, 'MONTH')).toBe('1 a 7 de novembro');
     expect(previousLabel({ from: '2025-01-01', to: '2025-12-07' }, 'YEAR')).toBe('2025 até 7 dez');
   });
@@ -154,6 +168,26 @@ describe('EntertainmentSummaryPage', () => {
     expect(screen.getByRole('button', { name: 'Escolher o que consumir' })).toBeEnabled();
   });
 
+  it('shows the backlog evolution, the six most consumed genres and the most revisited entries', async () => {
+    renderSummary();
+    const backlog = await screen.findByRole('region', { name: 'Evolução do backlog' });
+    expect(within(backlog).getByRole('img', { name: /^Itens em Quero consumir em dezembro de 2026: 3 agora; 1 de dezembro: 2, / }))
+      .toBeInTheDocument();
+    expect(within(backlog).getByText('3 agora')).toBeInTheDocument();
+    expect(within(backlog).getByText('itens planejados')).toBeInTheDocument();
+
+    const genres = within(screen.getByRole('region', { name: 'Gêneros mais consumidos' }))
+      .getByRole('list', { name: 'Gêneros mais consumidos em dezembro de 2026, em obras' });
+    expect(within(genres).getAllByRole('listitem').map(li => li.textContent))
+      .toEqual(['Ficção científica3 obras', 'Drama2 obras', 'Fantasia2 obras', 'RPG1 obra', 'Ação1 obra', 'Animação1 obra']);
+    expect(within(genres).queryByText('Outros')).not.toBeInTheDocument();
+
+    const revisited = screen.getByRole('region', { name: 'Mais revisitadas' });
+    expect(within(revisited).getByRole('link', { name: '1º, Duna: Parte 2, 3 ciclos' })).toHaveAttribute('href', '/entertainment/library/4');
+    expect(within(revisited).getByRole('link', { name: '2º, Frieren — 1ª temporada, 2 ciclos' })).toHaveAttribute('href', '/entertainment/library/5');
+    expect(within(revisited).getByText('Revisitar é abrir um novo ciclo de algo que você já concluiu.')).toBeInTheDocument();
+  });
+
   it('keeps the period in the URL and asks the API for it', async () => {
     const user = userEvent.setup();
     renderSummary();
@@ -194,6 +228,9 @@ describe('EntertainmentSummaryPage', () => {
     expect(screen.getByText('Nenhuma nota dada às obras concluídas em dezembro de 2026.')).toBeInTheDocument();
     expect(screen.getByText('Nada com data marcada na sua lista por enquanto.')).toBeInTheDocument();
     expect(screen.getByText('Nenhum registro ainda.')).toBeInTheDocument();
+    expect(screen.getByText('Nenhum item em Quero consumir em dezembro de 2026.')).toBeInTheDocument();
+    expect(screen.getByText('Nenhuma obra consumida em dezembro de 2026.')).toBeInTheDocument();
+    expect(screen.getByText('Nenhuma obra revisitada em dezembro de 2026.')).toBeInTheDocument();
   });
 
   it('offers a retry when the summary fails', async () => {

@@ -8,7 +8,7 @@ import { ChevronRight, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
 import { MEDIA_TYPES } from '@/lib/entertainment';
-import { TYPE_COLOR, capitalize, periodLabel, pointLabels, typePlural } from '@/lib/entertainment-summary';
+import { TYPE_COLOR, capitalize, inPeriod, pointLabels, typePlural } from '@/lib/entertainment-summary';
 import { cn } from '@/lib/utils';
 import type { LibrarySummary, MediaType } from '@/types/entertainment';
 
@@ -37,7 +37,6 @@ function EmptyChart({ children, className }: { children: ReactNode; className?: 
 }
 
 const tooltipBox = 'grid min-w-36 gap-1.5 whitespace-nowrap rounded-lg border bg-popover px-2.5 py-2 text-xs text-popover-foreground shadow-lg';
-const inPeriod = (summary: LibrarySummary) => (summary.period === 'ALL' ? 'no histórico' : `em ${periodLabel(summary)}`);
 
 /** Whole ticks from 0 with at most five lines: 2 → 0, 1, 2. */
 function integerTicks(max: number) {
@@ -46,31 +45,34 @@ function integerTicks(max: number) {
   return Array.from({ length: count + 1 }, (_, k) => k * step);
 }
 
-/** Concluídas ao longo do tempo: one point per day, month or year of the period, with the total in the legend. */
-export function CompletedChart({ summary }: { summary: LibrarySummary }) {
-  const data = summary.timeline.map(point => ({ ...pointLabels(summary.period, point.start), value: point.completed }));
-  const total = data.reduce((sum, point) => sum + point.value, 0);
-  if (total === 0) return <EmptyChart>Nenhuma obra concluída {inPeriod(summary)}.</EmptyChart>;
+type TimelineDatum = { short: string; full: string; value: number };
+
+/**
+ * One series over the points of the period (line with halo on the active dot, dashed grid, whole ticks and a tooltip
+ * with the point's name), with the series and its figure in the legend.
+ */
+function TimelineChart({ data, series, legend, label }: {
+  data: TimelineDatum[]; series: string; legend: string | number; label: string;
+}) {
   const ticks = integerTicks(Math.max(...data.map(point => point.value)));
   const every = data.length > 7 ? 3 : 1;
   const shown = data.filter((_, i) => i % every === 0 || i === data.length - 1).map(point => point.short);
-  const spoken = data.filter(point => point.value > 0).map(point => `${point.value} em ${point.full}`).join(', ');
   return (
     <figure className="m-0">
-      <div role="img" aria-label={`Concluídas ${inPeriod(summary)}: ${total} no total; ${spoken}.`} className="mt-3">
-        <ChartContainer config={{ value: { label: 'Concluídas', color: 'hsl(var(--chart-1))' } }} className="aspect-auto h-[13.75rem] w-full">
+      <div role="img" aria-label={label} className="mt-3">
+        <ChartContainer config={{ value: { label: series, color: 'hsl(var(--chart-1))' } }} className="aspect-auto h-[13.75rem] w-full">
           <LineChart data={data} margin={{ top: 6, right: 12, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 4" stroke="hsl(var(--border))" />
             <YAxis ticks={ticks} domain={[0, ticks[ticks.length - 1]]} allowDecimals={false} tickLine={false} axisLine={false} width={32} tickMargin={8} />
             <XAxis dataKey="short" ticks={shown} interval={0} tickLine={false} axisLine={false} tickMargin={8} height={28} />
             <ChartTooltip cursor={{ stroke: 'hsl(var(--muted-foreground) / 0.6)', strokeWidth: 1 }} isAnimationActive={false}
               content={({ active, payload }) => {
-                const point = active ? payload?.[0]?.payload as (typeof data)[number] | undefined : undefined;
+                const point = active ? payload?.[0]?.payload as TimelineDatum | undefined : undefined;
                 return point ? (
                   <div className={tooltipBox}>
                     <strong className="font-medium">{capitalize(point.full)}</strong>
                     <span className="flex items-center gap-2 text-muted-foreground">
-                      <i aria-hidden className="size-2 rounded-full bg-chart-1" />Concluídas
+                      <i aria-hidden className="size-2 rounded-full bg-chart-1" />{series}
                       <b className="ml-auto pl-4 font-medium tabular-nums text-foreground">{point.value}</b>
                     </span>
                   </div>
@@ -82,10 +84,52 @@ export function CompletedChart({ summary }: { summary: LibrarySummary }) {
         </ChartContainer>
       </div>
       <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        <li className="flex items-center gap-2"><i aria-hidden className="size-2 rounded-full bg-chart-1" />Concluídas
-          <span className="tabular-nums text-muted-foreground">{total}</span></li>
+        <li className="flex items-center gap-2"><i aria-hidden className="size-2 rounded-full bg-chart-1" />{series}
+          <span className="tabular-nums text-muted-foreground">{legend}</span></li>
       </ul>
     </figure>
+  );
+}
+
+/** Concluídas ao longo do tempo: one point per day, month or year of the period, with the total in the legend. */
+export function CompletedChart({ summary }: { summary: LibrarySummary }) {
+  const data = summary.timeline.map(point => ({ ...pointLabels(summary.period, point.start), value: point.completed }));
+  const total = data.reduce((sum, point) => sum + point.value, 0);
+  if (total === 0) return <EmptyChart>Nenhuma obra concluída {inPeriod(summary)}.</EmptyChart>;
+  const spoken = data.filter(point => point.value > 0).map(point => `${point.value} em ${point.full}`).join(', ');
+  return <TimelineChart data={data} series="Concluídas" legend={total} label={`Concluídas ${inPeriod(summary)}: ${total} no total; ${spoken}.`} />;
+}
+
+/** Evolução do backlog: the entries in Quero consumir at the end of each point of the period, with today's in the legend. */
+export function BacklogChart({ summary }: { summary: LibrarySummary }) {
+  const data = summary.backlogTimeline.map(point => ({ ...pointLabels(summary.period, point.start), value: point.planned }));
+  if (data.every(point => point.value === 0)) return <EmptyChart>Nenhum item em Quero consumir {inPeriod(summary)}.</EmptyChart>;
+  const now = data[data.length - 1].value;
+  const spoken = data.map(point => `${point.full}: ${point.value}`).join(', ');
+  return <TimelineChart data={data} series="Quero consumir" legend={`${now} agora`} label={`Itens em Quero consumir ${inPeriod(summary)}: ${now} agora; ${spoken}.`} />;
+}
+
+const GENRES_SHOWN = 6;
+
+/** Gêneros mais consumidos: the six genres with most entries consumed in the period, as bars against the largest. */
+export function GenresChart({ summary }: { summary: LibrarySummary }) {
+  const rows = summary.genres.slice(0, GENRES_SHOWN);
+  if (!rows.length) return <EmptyChart>Nenhuma obra consumida {inPeriod(summary)}.</EmptyChart>;
+  const top = Math.max(...rows.map(row => row.entries));
+  return (
+    <ul aria-label={`Gêneros mais consumidos ${inPeriod(summary)}, em obras`} className="flex flex-col gap-2.5">
+      {rows.map(row => (
+        <li key={row.genre} className="grid grid-cols-[7.5rem_minmax(0,1fr)_2.5rem] items-center gap-2.5 text-sm">
+          <span className="truncate">{row.label}</span>
+          <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-muted">
+            <span className="block h-full bg-chart-1" style={{ width: `${(row.entries / top) * 100}%` }} />
+          </span>
+          <span className="text-right tabular-nums text-muted-foreground">
+            {row.entries}<span className="sr-only"> {row.entries === 1 ? 'obra' : 'obras'}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -8165,6 +8165,12 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "backlogTimeline" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentSummaryBacklogPoint"
+            }
+          },
           "completedByType" : {
             "type" : "array",
             "items" : {
@@ -8180,6 +8186,12 @@
           "from" : {
             "type" : "string",
             "format" : "date"
+          },
+          "genres" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentSummaryGenreCount"
+            }
           },
           "inProgress" : {
             "type" : "integer",
@@ -8201,6 +8213,12 @@
               "$ref" : "#/components/schemas/EntertainmentSummaryRatingCount"
             }
           },
+          "revisited" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentSummaryRevisited"
+            }
+          },
           "timeline" : {
             "type" : "array",
             "items" : {
@@ -8219,6 +8237,19 @@
           }
         }
       },
+      "EntertainmentSummaryBacklogPoint" : {
+        "type" : "object",
+        "properties" : {
+          "planned" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "start" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
       "EntertainmentSummaryComparison" : {
         "type" : "object",
         "properties" : {
@@ -8232,6 +8263,22 @@
           "to" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "EntertainmentSummaryGenreCount" : {
+        "type" : "object",
+        "properties" : {
+          "entries" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "genre" : {
+            "type" : "string",
+            "enum" : [ "ACTION", "ADVENTURE", "ANIMATION", "BIOGRAPHY", "COMEDY", "COMICS", "CRIME", "DOCUMENTARY", "DRAMA", "FAMILY", "FANTASY", "FICTION", "FIGHTING", "HISTORY", "HORROR", "INDIE", "MUSIC", "MYSTERY", "PLATFORM", "POETRY", "PUZZLE", "RACING", "ROMANCE", "RPG", "SCIENCE_FICTION", "SHOOTER", "SIMULATION", "SPORTS", "STRATEGY", "THRILLER", "WAR", "WESTERN", "OTHER" ]
+          },
+          "label" : {
+            "type" : "string"
           }
         }
       },
@@ -8318,6 +8365,22 @@
           "type" : {
             "type" : "string",
             "enum" : [ "MOVIE", "SERIES", "ANIME", "GAME", "BOOK" ]
+          }
+        }
+      },
+      "EntertainmentSummaryRevisited" : {
+        "type" : "object",
+        "properties" : {
+          "cycles" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "entryId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "item" : {
+            "$ref" : "#/components/schemas/EntertainmentLibraryItem"
           }
         }
       },
