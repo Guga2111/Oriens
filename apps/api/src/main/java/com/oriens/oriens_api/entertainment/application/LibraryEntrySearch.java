@@ -61,6 +61,10 @@ class LibraryEntrySearch {
             where.append(" and e.lastActivityAt >= :activeSince");
             params.put("activeSince", f.activeSince().atStartOfDay(ProductClockConfiguration.ZONE).toInstant());
         }
+        if (f.collectionId() != null) {
+            where.append(" and exists (select 1 from CollectionItem i where i.collectionId = :collection and i.userId = e.userId and i.entryId = e.id)");
+            params.put("collection", f.collectionId());
+        }
         if (f.query() != null) {
             where.append(" and (lower(m.title) like :query escape '\\' or lower(coalesce(m.originalTitle, '')) like :query escape '\\')");
             params.put("query", "%" + escapeLike(f.query().toLowerCase(Locale.ROOT)) + "%");
