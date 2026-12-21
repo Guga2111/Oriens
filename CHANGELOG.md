@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.5.0](https://github.com/Guga2111/Oriens/compare/v1.4.0...v1.5.0) (2026-12-21)
+
+
+### Features
+
+* **entertainment:** Lazer slice 2 — history diary, rewatch cycles and advanced summary ([#189](https://github.com/Guga2111/Oriens/issues/189)) ([1afb0fe](https://github.com/Guga2111/Oriens/commit/1afb0fe7efab1aef4bfcd5e279f8a997e4570588))
+
+
+### Bug Fixes
+
+* **deploy:** pass catalog credentials to the API ([#179](https://github.com/Guga2111/Oriens/issues/179)) ([fe07e25](https://github.com/Guga2111/Oriens/commit/fe07e25c70a47ef0b08f334da2214fcee9dbe1e3))
+
 ## [1.4.0](https://github.com/Guga2111/Oriens/compare/v1.3.0...v1.4.0) (2026-12-13)
 
 
