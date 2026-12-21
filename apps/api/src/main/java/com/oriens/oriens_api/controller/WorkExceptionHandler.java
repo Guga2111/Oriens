@@ -19,6 +19,7 @@ import java.util.*;
     UserController.class, NotificationController.class, SupportController.class,
     com.oriens.oriens_api.auth.AuthController.class,
     com.oriens.oriens_api.entertainment.web.EntertainmentCatalogController.class,
+    com.oriens.oriens_api.entertainment.web.EntertainmentHistoryController.class,
     com.oriens.oriens_api.entertainment.web.EntertainmentLibraryController.class,
     com.oriens.oriens_api.entertainment.web.EntertainmentPickController.class
 })
@@ -38,7 +39,7 @@ public class WorkExceptionHandler {
             case "REAUTHORIZATION_REQUIRED" -> 409;
             case "UNAUTHENTICATED" -> 401;
             case "PRECONDITION_REQUIRED" -> 428;
-            case "VERSION_CONFLICT", "IDEMPOTENCY_CONFLICT" -> 409;
+            case "VERSION_CONFLICT", "IDEMPOTENCY_CONFLICT", "CYCLE_IN_PROGRESS" -> 409;
             case "CLIENT_UPGRADE_REQUIRED", "RESOURCE_GONE" -> 410;
             case "INVALID_REQUEST" -> 400;
             default -> 422;

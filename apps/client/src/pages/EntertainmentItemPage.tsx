@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { BookOpen, Calendar, ImageOff, RefreshCw, Search, TriangleAlert } from 'lucide-react';
 import { HeaderActions } from '@/components/common/HeaderActions';
 import { EntertainmentPage } from '@/components/entertainment/EntertainmentPage';
+import { FreshCycleAlert } from '@/components/entertainment/item/FreshCycleAlert';
 import { CycleSection } from '@/components/entertainment/item/CycleSection';
 import { EpisodeChecklist } from '@/components/entertainment/item/EpisodeChecklist';
 import { ItemFacts, NotesCard } from '@/components/entertainment/item/ItemCards';
@@ -62,7 +63,7 @@ function ItemLoading() {
 }
 
 function ItemDetail({ detail }: { detail: LibraryEntryDetail }) {
-  const { entry, media, records } = detail;
+  const { entry, media, records, cycles } = detail;
   const today = useProductToday();
   const episodic = isEpisodic(media.type);
   const guide = useEpisodeGuide(entry.id, episodic);
@@ -79,7 +80,7 @@ function ItemDetail({ detail }: { detail: LibraryEntryDetail }) {
 
   return (
     <>
-      <HeaderActions><ItemHeaderActions entry={entry} /></HeaderActions>
+      <HeaderActions><ItemHeaderActions entry={entry} cycles={cycles} records={records} /></HeaderActions>
       <div className="grid grid-cols-[10rem_minmax(0,1fr)] grid-rows-[auto_1fr] gap-x-6 max-md:grid-cols-[6.5rem_minmax(0,1fr)] max-md:gap-x-4">
         <MediaCover item={media} large className="row-span-2 self-start max-md:row-span-1" />
         <div className="min-w-0">
@@ -126,8 +127,8 @@ function ItemDetail({ detail }: { detail: LibraryEntryDetail }) {
       )}
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-6 max-md:grid-cols-1">
         <div className="min-w-0">
-          <Section title={PROGRESS_TITLE[media.type]}>{progress}</Section>
-          <Section title="Ciclos de consumo"><CycleSection entry={entry} /></Section>
+          <Section title={PROGRESS_TITLE[media.type]}><FreshCycleAlert entry={entry} records={records} />{progress}</Section>
+          <Section title="Ciclos de consumo"><CycleSection entry={entry} cycles={cycles} records={records} /></Section>
         </div>
         <aside aria-label="Sobre o item" className="flex min-w-0 flex-col gap-3">
           {banner && (

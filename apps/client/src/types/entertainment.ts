@@ -17,8 +17,8 @@ export type SeasonInfo = Schema<'SeasonInfo'>;
 /** The full catalog snapshot of an item, with the season structure for the checklist; text fields may be null. */
 export type MediaDetail = Omit<Schema<'MediaItemView'>, 'seasons'> & { seasons: SeasonInfo[] };
 export type ConsumptionRecord = Schema<'EntertainmentConsumptionRecord'>;
-/** The item page: the entry, the snapshot and the latest cycle's records. */
-export type LibraryEntryDetail = { entry: LibraryEntry; media: MediaDetail; records: ConsumptionRecord[] };
+/** The item page: the entry, the snapshot, the latest cycle's records and every cycle, oldest first. */
+export type LibraryEntryDetail = { entry: LibraryEntry; media: MediaDetail; records: ConsumptionRecord[]; cycles: LibraryCycle[] };
 /** Title, air date and runtime are null when the source does not know them. */
 export type GuideEpisode = Schema<'EntertainmentGuideEpisode'>;
 export type GuideSeason = { number: number; episodes: GuideEpisode[] };
@@ -74,6 +74,17 @@ export type ContinueItem = {
 /** A premiere (no episode) or the next episode of a series in progress. */
 export type SummaryUpcoming = { entryId: number; item: LibraryItem; date: string; episode: EpisodeRef | null };
 export type SummaryActivity = { entryId: number; item: LibraryItem; record: ConsumptionRecord };
+/** Entries consumed in the period with a genre shared by the sources, labelled in pt-BR (“Outros” when unknown). */
+export type SummaryGenre = Schema<'EntertainmentSummaryGenreCount'>;
+/** Entries planned at the end of a day, month or year of the period (today for the current one). */
+export type SummaryBacklogPoint = Schema<'EntertainmentSummaryBacklogPoint'>;
+/** An entry revisited in the period, with all its cycles. */
+export type SummaryRevisited = { entryId: number; item: LibraryItem; cycles: number };
+
+/* ---------- Histórico ---------- */
+/** A record with its entry, item and cycle; `cycleVersion` goes to the If-Match of a date edit or a removal. */
+export type HistoryRecord = SummaryActivity & { cycleId: number; cycleNumber: number; cycleVersion: number };
+export type HistoryPage = Omit<LibraryPage, 'content'> & { content: HistoryRecord[] };
 export type LibrarySummary = {
   period: SummaryPeriod;
   from: string;
@@ -89,6 +100,9 @@ export type LibrarySummary = {
   continueItems: ContinueItem[];
   upcoming: SummaryUpcoming[];
   activity: SummaryActivity[];
+  genres: SummaryGenre[];
+  backlogTimeline: SummaryBacklogPoint[];
+  revisited: SummaryRevisited[];
 };
 
 /* ---------- Escolher o que consumir ---------- */

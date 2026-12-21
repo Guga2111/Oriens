@@ -1,9 +1,12 @@
 package com.oriens.oriens_api.entertainment.application;
 
 import com.oriens.oriens_api.entertainment.application.ConsumptionCycleRepository.ClosedDay;
+import com.oriens.oriens_api.entertainment.application.ConsumptionRecordRepository.BacklogChange;
 import com.oriens.oriens_api.entertainment.application.ConsumptionRecordRepository.FlowDay;
+import com.oriens.oriens_api.entertainment.application.LibraryEntryRepository.GenreSet;
 import com.oriens.oriens_api.entertainment.application.LibrarySummaryView.*;
 import com.oriens.oriens_api.entertainment.application.SummaryPeriod.Window;
+import com.oriens.oriens_api.configuration.ProductClockConfiguration;
 import com.oriens.oriens_api.entertainment.domain.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -21,8 +24,9 @@ import java.util.stream.Stream;
 import static java.util.stream.Collectors.*;
 
 /**
- * The Resumo of one account, read in a fixed number of queries filtered by the owner: per-day sums of the records and
- * per-day counts of the closed cycles (SQL GROUP BY), folded here into the window, the previous window and the timeline.
+ * The Resumo of one account, read in a fixed number of queries filtered by the owner: per-day sums of the records,
+ * per-day counts of the closed cycles, per-day changes of the backlog, entries per list of genres and cycles per
+ * revisited entry (SQL GROUP BY), folded here into the window, the previous window and the timelines.
  */
 @Service
 @Transactional(readOnly = true)
@@ -31,6 +35,7 @@ public class LibrarySummary {
     static final int CONTINUE_MAX = 8;
     static final int UPCOMING_MAX = 4;
     static final int ACTIVITY_MAX = 12;
+    static final int REVISITED_MAX = 4;
 
     private final LibraryViews views;
     private final LibraryEntryRepository entries;
@@ -56,7 +61,45 @@ public class LibrarySummary {
             indicators(flow, closed, window),
             before == null ? null : new Comparison(before.from(), before.to(), indicators(flow, closed, before)),
             timeline(period, window, flow, closedNow), completedByType(closedNow), ratings(closedNow),
-            continueItems(owner, today), upcoming(owner, today), activity(owner));
+            continueItems(owner, today), upcoming(owner, today), activity(owner),
+            genres(entries.consumedGenres(owner, window.from(), window.to())),
+            backlogTimeline(period, window, records.backlogChanges(owner, ProductClockConfiguration.ZONE.getId())),
+            revisited(owner, window));
+    }
+
+    /** Shared genres of the entries consumed in the window, most entries first; an entry counts once per genre. */
+    static List<GenreCount> genres(List<GenreSet> sets) {
+        Map<MediaGenre, Long> byGenre = new EnumMap<>(MediaGenre.class);
+        for (GenreSet set : sets)
+            for (MediaGenre genre : MediaGenre.of(set.genres())) byGenre.merge(genre, set.entries(), Long::sum);
+        return byGenre.entrySet().stream()
+            .sorted(Map.Entry.<MediaGenre, Long>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
+            .map(e -> new GenreCount(e.getKey(), e.getKey().label(), Math.toIntExact(e.getValue()))).toList();
+    }
+
+    /**
+     * Entries planned at the end of each day of the month or month of the year up to today; for the whole history, of
+     * each year from the first change of the backlog. {@code changes} come oldest first.
+     */
+    static List<BacklogPoint> backlogTimeline(SummaryPeriod period, Window window, List<BacklogChange> changes) {
+        LocalDate first = window.from();
+        if (period == SummaryPeriod.ALL)
+            first = changes.isEmpty() || changes.get(0).getDay().isAfter(window.to()) ? window.to() : changes.get(0).getDay();
+        List<BacklogPoint> points = new ArrayList<>();
+        long planned = 0;
+        int next = 0;
+        for (LocalDate start = period.bucket(first); !start.isAfter(window.to()); start = start.plus(1, period.step)) {
+            LocalDate end = start.plus(1, period.step).minusDays(1);
+            LocalDate cut = end.isAfter(window.to()) ? window.to() : end;
+            for (; next < changes.size() && !changes.get(next).getDay().isAfter(cut); next++) planned += changes.get(next).getDelta();
+            points.add(new BacklogPoint(start, Math.toIntExact(planned)));
+        }
+        return points;
+    }
+
+    private List<Revisited> revisited(Long owner, Window window) {
+        return cycles.revisited(owner, window.from(), window.to(), PageRequest.of(0, REVISITED_MAX)).stream()
+            .map(r -> new Revisited(r.entryId(), LibraryViews.summary(r.item()), Math.toIntExact(r.cycles()))).toList();
     }
 
     /** The indicators of the records and closed cycles dated inside the window. */

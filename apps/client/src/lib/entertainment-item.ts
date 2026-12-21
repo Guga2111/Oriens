@@ -1,5 +1,7 @@
 import { formatMinutes, isEpisodic } from '@/lib/entertainment';
-import type { ConsumptionRecord, EpisodeGuide, EpisodeRef, MediaDetail, MediaType, SeasonInfo } from '@/types/entertainment';
+import type {
+  ConsumptionRecord, EpisodeGuide, EpisodeRef, LibraryCycle, LibraryEntry, MediaDetail, MediaType, SeasonInfo,
+} from '@/types/entertainment';
 
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
@@ -137,4 +139,45 @@ export function initialSeason(seasons: ChecklistSeason[], next: EpisodeRef | nul
   if (next && seasons.some(season => season.number === next.season)) return next.season;
   const regular = seasons.filter(season => season.number > 0);
   return (regular[regular.length - 1] ?? seasons[seasons.length - 1])?.number ?? null;
+}
+
+/** The new-cycle action in the words of the type: Reassistir, Rejogar or Reler. */
+export function rewatchVerb(type: MediaType) {
+  if (type === 'GAME') return 'Rejogar';
+  if (type === 'BOOK') return 'Reler';
+  return 'Reassistir';
+}
+
+/** A new cycle opens only once the latest one is completed or dropped, as the API requires. */
+export const canStartCycle = (entry: LibraryEntry) => entry.cycle?.status === 'COMPLETED' || entry.cycle?.status === 'DROPPED';
+
+/** A cycle opened by Reassistir can be discarded while it is under way; cycle 1 never is. */
+export const canDiscardCycle = (entry: LibraryEntry) => entry.cycle != null && entry.cycle.number > 1 && entry.cycle.status === 'IN_PROGRESS';
+
+/**
+ * How long a cycle took, for the comparison: the hours played for a game, otherwise the calendar days from start to
+ * finish (a movie seen on one day took 1 day). A cycle under way or without dates has no duration.
+ */
+export function cycleDuration(cycle: LibraryCycle, type: MediaType) {
+  if (type === 'GAME') return cycle.minutesPlayed ? formatMinutes(cycle.minutesPlayed) : '—';
+  if (!cycle.startedOn || !cycle.finishedOn || (cycle.status !== 'COMPLETED' && cycle.status !== 'DROPPED')) return '—';
+  const day = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+  const days = Math.round((day(cycle.finishedOn) - day(cycle.startedOn)) / 86_400_000) + 1;
+  return days === 1 ? '1 dia' : `${days} dias`;
+}
+
+/** The progress of the latest cycle that discarding it would erase, in words; empty when there is none. */
+export function cycleProgress(entry: LibraryEntry, records: ConsumptionRecord[]) {
+  if (isEpisodic(entry.item.type)) {
+    const watched = entry.progress.watchedEpisodes ?? 0;
+    if (!watched) return '';
+    return watched === 1 ? '1 episódio marcado' : `${watched} episódios marcados`;
+  }
+  if (entry.item.type === 'BOOK') return entry.progress.currentPage ? `até a página ${entry.progress.currentPage}` : '';
+  if (entry.item.type === 'GAME') {
+    const sessions = records.filter(record => record.type === 'GAME_SESSION').length;
+    if (!sessions) return '';
+    return sessions === 1 ? '1 sessão' : `${sessions} sessões`;
+  }
+  return entry.progress.watched ? 'filme assistido' : '';
 }

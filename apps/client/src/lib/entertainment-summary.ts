@@ -31,6 +31,10 @@ export function periodLabel(summary: Pick<LibrarySummary, 'period' | 'to'>) {
   return summary.period === 'YEAR' ? String(year) : 'todo o histórico';
 }
 
+/** “em dezembro de 2026”, “em 2026” or “no histórico”: the period inside an empty state or a chart label. */
+export const inPeriod = (summary: Pick<LibrarySummary, 'period' | 'to'>) =>
+  (summary.period === 'ALL' ? 'no histórico' : `em ${periodLabel(summary)}`);
+
 /** The previous window as the comparison names it: “1 a 7 de novembro” or “2025 até 8 dez”. */
 export function previousLabel(previous: { from: string; to: string }, period: SummaryPeriod) {
   const [year, month, day] = parts(previous.to);
@@ -206,7 +210,7 @@ export interface ActivityEvent {
   count: number;
 }
 
-function recordText(record: ConsumptionRecord, type: MediaType) {
+export function recordText(record: ConsumptionRecord, type: MediaType) {
   switch (record.type) {
     case 'EPISODE':
       if (record.season === 0) return `Especial ${record.episode}`;

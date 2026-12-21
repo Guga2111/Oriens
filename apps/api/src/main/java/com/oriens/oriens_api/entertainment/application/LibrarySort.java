@@ -1,15 +1,15 @@
 package com.oriens.oriens_api.entertainment.application;
 
 /**
- * Orderings of Minha lista. Each one maps to a fixed JPQL expression over the entry {@code e}, its item {@code m} and
- * its latest cycle {@code c}; nothing the client sends reaches the query text.
+ * Orderings of Minha lista. Each one maps to a fixed JPQL expression over the entry {@code e}, its item {@code m}, its
+ * latest cycle {@code c} and its latest rated cycle {@code rc}; nothing the client sends reaches the query text.
  */
 public enum LibrarySort {
     ACTIVITY("e.lastActivityAt"),
     ADDED("e.createdAt"),
     TITLE("lower(m.title)"),
     RELEASE("m.releaseDate"),
-    RATING("c.rating"),
+    RATING("rc.rating"),
     /** The source's rating, kept on the 0–10 scale by the catalog sanitizer. */
     EXTERNAL_RATING("m.externalRating"),
     /**

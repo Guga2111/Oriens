@@ -69,6 +69,16 @@ public interface ConsumptionRecordRepository extends JpaRepository<ConsumptionRe
 
     boolean existsByIdAndUserId(Long id, Long userId);
 
+    record Location(Long entryId, Long cycleId) {}
+
+    /** Where one of the owner's records belongs, read before locking its entry and cycle. */
+    @Query("""
+        select new com.oriens.oriens_api.entertainment.application.ConsumptionRecordRepository$Location(c.entryId, c.id)
+        from ConsumptionRecord r, ConsumptionCycle c
+        where r.id = :id and r.userId = :ownerId and c.id = r.cycleId and c.userId = :ownerId
+        """)
+    Optional<Location> locate(@Param("id") Long id, @Param("ownerId") Long ownerId);
+
     /** Flow of one day for the Resumo: episodes, watched minutes at the item's runtime, minutes played and pages read. */
     record FlowDay(LocalDate day, long episodes, long watchedMinutes, long playedMinutes, long pagesRead) {}
 
@@ -88,6 +98,48 @@ public interface ConsumptionRecordRepository extends JpaRepository<ConsumptionRe
         group by r.occurredOn
         """)
     List<FlowDay> flow(@Param("ownerId") Long ownerId, @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    /** How many of the owner's entries became planned (positive) or stopped being planned (negative) on one day. */
+    interface BacklogChange {
+        LocalDate getDay();
+        long getDelta();
+    }
+
+    /**
+     * The days the owner's backlog changed, oldest first. An entry is planned on a day when it was added by then
+     * (product date) and its latest STATUS record up to that day, if any, moved it to PLANNED; each span of days
+     * planned adds one on its first day and takes it back on the day it ends. Summing the changes up to a day gives
+     * the number of entries planned on that day.
+     */
+    @Query(nativeQuery = true, value = """
+        with status as (
+            select c.entry_id, r.occurred_on, r.to_status,
+                   lead(r.occurred_on) over (partition by c.entry_id order by r.occurred_on, r.created_at, r.id) as next_on
+            from consumption_record r
+            join consumption_cycle c on c.id = r.cycle_id and c.user_id = :ownerId
+            where r.user_id = :ownerId and r.type = 'STATUS'
+        ), entry as (
+            select e.id, cast(timezone(:zone, e.created_at) as date) as added_on,
+                   (select min(s.occurred_on) from status s where s.entry_id = e.id) as first_on
+            from library_entry e
+            where e.user_id = :ownerId
+        ), planned as (
+            select n.added_on as from_on, n.first_on as until_on from entry n
+            union all
+            select greatest(s.occurred_on, n.added_on), s.next_on
+            from status s join entry n on n.id = s.entry_id
+            where s.to_status = 'PLANNED'
+        ), spans as (
+            select from_on, until_on from planned where until_on is null or until_on > from_on
+        )
+        select d.day as day, sum(d.delta) as delta
+        from (select from_on as day, 1 as delta from spans
+              union all
+              select until_on, -1 from spans where until_on is not null) d
+        group by d.day
+        order by d.day
+        """)
+    List<BacklogChange> backlogChanges(@Param("ownerId") Long ownerId, @Param("zone") String zone);
 
     record Recent(Long entryId, MediaItem item, ConsumptionRecord record) {}
 

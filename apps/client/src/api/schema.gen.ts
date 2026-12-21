@@ -97,6 +97,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/entertainment/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EntertainmentHistoryController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entertainment/history/{recordId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["EntertainmentHistoryController_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["EntertainmentHistoryController_redate"];
+        trace?: never;
+    };
     "/entertainment/items/resolve": {
         parameters: {
             query?: never;
@@ -145,6 +177,22 @@ export interface paths {
         patch: operations["EntertainmentLibraryController_patch"];
         trace?: never;
     };
+    "/entertainment/library/{entryId}/cycles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EntertainmentLibraryController_startCycle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/entertainment/library/{entryId}/cycles/{cycleId}": {
         parameters: {
             query?: never;
@@ -155,7 +203,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["EntertainmentLibraryController_discardCycle"];
         options?: never;
         head?: never;
         patch: operations["EntertainmentLibraryController_patchCycle"];
@@ -2212,6 +2260,8 @@ export interface components {
             finishedOn?: string;
             /** Format: int64 */
             id?: number;
+            /** Format: int32 */
+            minutesPlayed?: number;
             notes?: string;
             /** Format: int32 */
             number?: number;
@@ -2292,6 +2342,18 @@ export interface components {
             /** Format: int32 */
             number?: number;
         };
+        EntertainmentHistoryRecord: {
+            /** Format: int64 */
+            cycleId?: number;
+            /** Format: int32 */
+            cycleNumber?: number;
+            /** Format: int64 */
+            cycleVersion?: number;
+            /** Format: int64 */
+            entryId?: number;
+            item?: components["schemas"]["EntertainmentLibraryItem"];
+            record?: components["schemas"]["EntertainmentConsumptionRecord"];
+        };
         EntertainmentLastSession: {
             /** Format: int32 */
             minutes?: number;
@@ -2314,12 +2376,15 @@ export interface components {
             /** Format: date-time */
             pinnedAt?: string;
             progress?: components["schemas"]["EntertainmentProgress"];
+            /** Format: int32 */
+            rating?: number;
             /** @enum {string} */
             status?: "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "DROPPED";
             /** Format: int64 */
             version?: number;
         };
         EntertainmentLibraryEntryDetail: {
+            cycles?: components["schemas"]["EntertainmentConsumptionCycle"][];
             entry?: components["schemas"]["EntertainmentLibraryEntry"];
             media?: components["schemas"]["MediaItemView"];
             records?: components["schemas"]["EntertainmentConsumptionRecord"][];
@@ -2432,6 +2497,10 @@ export interface components {
             /** Format: int32 */
             startPage: number;
         };
+        EntertainmentRedateRecord: {
+            /** Format: date */
+            occurredOn: string;
+        };
         EntertainmentReleaseCalendar: {
             events?: components["schemas"]["EntertainmentReleaseEvent"][];
             failedTypes?: ("MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK")[];
@@ -2469,10 +2538,12 @@ export interface components {
             activity?: components["schemas"]["EntertainmentActivity"][];
             /** Format: int32 */
             backlog?: number;
+            backlogTimeline?: components["schemas"]["EntertainmentSummaryBacklogPoint"][];
             completedByType?: components["schemas"]["EntertainmentSummaryTypeCount"][];
             continueItems?: components["schemas"]["EntertainmentContinueItem"][];
             /** Format: date */
             from?: string;
+            genres?: components["schemas"]["EntertainmentSummaryGenreCount"][];
             /** Format: int32 */
             inProgress?: number;
             indicators?: components["schemas"]["EntertainmentSummaryIndicators"];
@@ -2480,10 +2551,17 @@ export interface components {
             period?: "MONTH" | "YEAR" | "ALL";
             previous?: components["schemas"]["EntertainmentSummaryComparison"];
             ratings?: components["schemas"]["EntertainmentSummaryRatingCount"][];
+            revisited?: components["schemas"]["EntertainmentSummaryRevisited"][];
             timeline?: components["schemas"]["EntertainmentSummaryPoint"][];
             /** Format: date */
             to?: string;
             upcoming?: components["schemas"]["EntertainmentUpcoming"][];
+        };
+        EntertainmentSummaryBacklogPoint: {
+            /** Format: int32 */
+            planned?: number;
+            /** Format: date */
+            start?: string;
         };
         EntertainmentSummaryComparison: {
             /** Format: date */
@@ -2491,6 +2569,13 @@ export interface components {
             indicators?: components["schemas"]["EntertainmentSummaryIndicators"];
             /** Format: date */
             to?: string;
+        };
+        EntertainmentSummaryGenreCount: {
+            /** Format: int32 */
+            entries?: number;
+            /** @enum {string} */
+            genre?: "ACTION" | "ADVENTURE" | "ANIMATION" | "BIOGRAPHY" | "COMEDY" | "COMICS" | "CRIME" | "DOCUMENTARY" | "DRAMA" | "FAMILY" | "FANTASY" | "FICTION" | "FIGHTING" | "HISTORY" | "HORROR" | "INDIE" | "MUSIC" | "MYSTERY" | "PLATFORM" | "POETRY" | "PUZZLE" | "RACING" | "ROMANCE" | "RPG" | "SCIENCE_FICTION" | "SHOOTER" | "SIMULATION" | "SPORTS" | "STRATEGY" | "THRILLER" | "WAR" | "WESTERN" | "OTHER";
+            label?: string;
         };
         EntertainmentSummaryIndicators: {
             averageRating?: number;
@@ -2532,6 +2617,13 @@ export interface components {
             rating?: number;
             /** @enum {string} */
             type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
+        };
+        EntertainmentSummaryRevisited: {
+            /** Format: int32 */
+            cycles?: number;
+            /** Format: int64 */
+            entryId?: number;
+            item?: components["schemas"]["EntertainmentLibraryItem"];
         };
         EntertainmentSummaryTypeCount: {
             /** Format: int32 */
@@ -3239,6 +3331,24 @@ export interface components {
             pageSize?: number;
             /** Format: int64 */
             totalElements?: number;
+        };
+        PageResponseEntertainmentHistoryRecord: {
+            content?: components["schemas"]["EntertainmentHistoryRecord"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
         };
         PageResponseEntertainmentLibraryEntry: {
             content?: components["schemas"]["EntertainmentLibraryEntry"][];
@@ -4125,6 +4235,83 @@ export interface operations {
             };
         };
     };
+    EntertainmentHistoryController_list: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                type?: ("MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK")[];
+                q?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseEntertainmentHistoryRecord"];
+                };
+            };
+        };
+    };
+    EntertainmentHistoryController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                recordId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EntertainmentHistoryController_redate: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                recordId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntertainmentRedateRecord"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentHistoryRecord"];
+                };
+            };
+        };
+    };
     EntertainmentCatalogController_resolve: {
         parameters: {
             query?: never;
@@ -4272,6 +4459,55 @@ export interface operations {
                 "application/json": components["schemas"]["EntertainmentPatchLibraryEntry"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentLibraryEntry"];
+                };
+            };
+        };
+    };
+    EntertainmentLibraryController_startCycle: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                entryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentLibraryEntry"];
+                };
+            };
+        };
+    };
+    EntertainmentLibraryController_discardCycle: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                entryId: number;
+                cycleId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

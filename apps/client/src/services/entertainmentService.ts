@@ -1,6 +1,6 @@
 import api from './api';
 import type {
-  CompletionType, ConsumptionStatus, CyclePatch, EpisodeGuide, EpisodeRef, LibraryEntry, LibraryEntryDetail, LibraryPage,
+  CompletionType, ConsumptionStatus, CyclePatch, EpisodeGuide, EpisodeRef, HistoryPage, HistoryRecord, LibraryEntry, LibraryEntryDetail, LibraryPage,
   LibrarySummary, MediaDetail, MediaType, PickPool, PickResult, ReleaseCalendar, ReleaseSource, SearchItem, SearchResult, SummaryPeriod,
 } from '@/types/entertainment';
 
@@ -31,6 +31,22 @@ export const entertainmentService = {
     return (await api.get<LibraryPage>('/entertainment/library', { params: query, signal })).data;
   },
 
+  /** Histórico: the records of the period, type and title, newest first. */
+  history: async (params: URLSearchParams, page: number, size: number, signal?: AbortSignal): Promise<HistoryPage> => {
+    const query = new URLSearchParams(params);
+    query.set('page', String(page));
+    query.set('size', String(size));
+    return (await api.get<HistoryPage>('/entertainment/history', { params: query, signal })).data;
+  },
+
+  /** Moves a progress record to another day; If-Match carries the version of its cycle. */
+  redateRecord: async (row: HistoryRecord, occurredOn: string): Promise<HistoryRecord> =>
+    (await api.patch<HistoryRecord>(`/entertainment/history/${row.record.id}`, { occurredOn }, { headers: ifMatch(row.cycleVersion) })).data,
+
+  removeRecord: async (row: HistoryRecord): Promise<void> => {
+    await api.delete(`/entertainment/history/${row.record.id}`, { headers: ifMatch(row.cycleVersion) });
+  },
+
   /** Resumo: the month or year so far, or the whole history, on the product's today. */
   summary: async (period: SummaryPeriod, signal?: AbortSignal): Promise<LibrarySummary> =>
     (await api.get<LibrarySummary>('/entertainment/summary', { params: { period }, signal })).data,
@@ -58,12 +74,22 @@ export const entertainmentService = {
   /** Rates the latest cycle; If-Match carries the cycle version and an explicit null clears the rating. */
   rate: async (entry: LibraryEntry, rating: number | null): Promise<LibraryEntry> => entertainmentService.patchCycle(entry, { rating }),
 
-  /** Edits the latest cycle (rating, notes, dates, edition pages); If-Match carries the cycle version. */
-  patchCycle: async (entry: LibraryEntry, body: CyclePatch & { rating?: number | null }): Promise<LibraryEntry> => {
-    const { cycle } = entry;
+  /**
+   * Edits a cycle, the latest unless another one is given (rating, notes, dates, edition pages); If-Match carries the
+   * cycle version.
+   */
+  patchCycle: async (entry: LibraryEntry, body: CyclePatch & { rating?: number | null }, cycle = entry.cycle): Promise<LibraryEntry> => {
     if (!cycle) throw new Error('Este dado pertence a um ciclo iniciado.');
     return (await api.patch<LibraryEntry>(`${entryPath(entry.id)}/cycles/${cycle.id}`, body, { headers: ifMatch(cycle.version) })).data;
   },
+
+  /** Reassistir, Rejogar or Reler: opens the next cycle from zero; If-Match carries the entry version. */
+  startCycle: async (entry: LibraryEntry): Promise<LibraryEntry> =>
+    (await api.post<LibraryEntry>(`${entryPath(entry.id)}/cycles`, null, { headers: ifMatch(entry.version) })).data,
+
+  /** Discards the latest cycle (never the first) and its records; If-Match carries the entry version. */
+  discardCycle: async (entry: LibraryEntry, cycleId: number): Promise<LibraryEntry> =>
+    (await api.delete<LibraryEntry>(`${entryPath(entry.id)}/cycles/${cycleId}`, { headers: ifMatch(entry.version) })).data,
 
   removeEntry: async (entry: LibraryEntry): Promise<void> => {
     await api.delete(entryPath(entry.id), { headers: ifMatch(entry.version) });

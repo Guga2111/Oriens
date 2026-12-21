@@ -1244,3 +1244,158 @@ O [OpenAPI](../contracts/openapi.json) ganhou `GET /entertainment/releases` e os
 Na base `0b347ac`, `npm run test:visual -- --workers=3 --timeout=120000 --repeat-each=4 --grep "Metas Roadmap full-bleed"` reproduziu o travamento em `scale=quarter` ao voltar para Mês. A repetição foi encerrada após a reprodução em desktop claro. Na mesma imagem, `npm run test:visual -- --workers=3 --timeout=120000 --project=desktop-dark --repeat-each=4 --grep "Buscar com resultados"` reproduziu a diferença de dois pixels em uma de quatro execuções de Buscar.
 
 A descrição da #149 foi recuperada pelo coordenador com `oriens_get_task`. A entrega seguiu os critérios repassados e a [spec aprovada](2026-12-07-entertainment-design.md#lançamentos-149).
+
+## #234 — Histórico
+
+Primeira tarefa do objetivo #29, “Lazer — Fatia 2: Histórico e reconsumo”, integrada na branch `Guga2111/entertainment-history-main`. O item **Histórico** (`/entertainment/history`) entrou na sidebar do Lazer depois de Lançamentos. Ele mostra o diário de consumo por dia, do mais recente para o mais antigo, com hora, capa, título e o texto do registro. O período, o tipo e a busca por título ficam na URL.
+
+- **API.** `GET /entertainment/history` é paginada (`page`, `size` até 100) e aceita `from` e `to` (datas do produto, inclusivas), `type` repetível e `q` (título ou título original, com `ILIKE` escapado). Uma consulta traz registro, ciclo, entrada e item de cada página, sempre filtrando pelo dono em todos os vínculos.
+- **Correções.** `PATCH /entertainment/history/{recordId}` (`occurredOn`) e `DELETE /entertainment/history/{recordId}` exigem `If-Match` com a versão do ciclo do registro. Eles travam a entrada e depois o ciclo (`PESSIMISTIC_WRITE`, na ordem da spec), conferem a versão e a incrementam (`PESSIMISTIC_FORCE_INCREMENT`). Depois recalculam o progresso daquele ciclo na mesma transação. Assim, uma segunda correção feita a partir de um histórico desatualizado responde 409 mesmo quando o progresso não mudou. Uma data anterior ao início do ciclo puxa o início para trás, e uma data futura responde 422.
+- **Registros corrigíveis.** Episódios, sessões de jogo e de leitura e o filme assistido podem ser corrigidos. Os registros de estado e de nota são o rastro do ciclo, como já valia na #224, e respondem `RECORD_NOT_EDITABLE`. Por isso, as linhas deles não mostram os botões de editar e excluir. É o único desvio visual em relação ao protótipo, que mostra os botões em todas as linhas.
+- **Sem migração.** O contrato usa o `@Version` que `consumption_cycle` já tem, e a V24 continua sendo a última migração.
+
+| Critério | Evidência |
+| --- | --- |
+| Excluir a sessão 24→80 leva o livro a 24/336, e o Resumo reflete isso | `EntertainmentHistoryPostgresTest.removingTheSession24To80LeavesTheBookOnPage24Of336AndTheSummaryFollows`: livro de 320 páginas com a edição de 336, sessões 0→24 e 24→80 (80/336, 24%). A exclusão pela rota do Histórico deixa o detalhe em página 24/336, 7%, 24 páginas lidas. O Resumo do mês passa de 80 para 24 páginas, e o Continue mostra a página 24. |
+| Registros de outro usuário respondem 404 | `recordsOfAnotherAccountAnswer404AndStayUntouched`: o `PATCH` e o `DELETE` sobre o registro de outra conta (e sobre um id inexistente) respondem 404. A listagem da conta não traz o registro, que continua com a data e o progresso intactos. `theDiaryListsNewestFirstAndFiltersByPeriodTypeAndTitle` prova que a lista só traz registros do dono. |
+| Concorrência e versão | `aStaleCycleVersionAnswers409AndIfMatchIsRequired`: sem `If-Match`, a resposta é 428. Depois de uma correção no mesmo ciclo, a versão antiga responde 409. `concurrentRemovalsWithTheSameVersionLetOnlyOneThrough`: quatro exclusões paralelas com a mesma versão resultam em um 204 e três 409, e o progresso bate com a soma das sessões restantes. |
+| Editar a data | `aNewDateMovesTheRecordAcrossTheSummaryAndPullsTheCycleStartBack`: o episódio movido para 28/11 sai do Resumo de dezembro, puxa o início do ciclo, mantém o progresso e devolve a versão nova no `ETag`. Data futura: 422. Corpo sem data: 400. |
+| Filtros, ordem e lote | `theDiaryListsNewestFirstAndFiltersByPeriodTypeAndTitle` cobre período, tipo, título, `%`/`_` escapados, paginação, `size` acima de 100 e período invertido (400). `aPageReadsInAFixedNumberOfQueries` prova o mesmo número de consultas com 1 e com 4 entradas. |
+| Estados de tela, teclado e ARIA | `entertainment-history.test.tsx` (10 testes): helpers de URL e período, agrupamento por dia, textos, ações só nos registros de progresso, exclusão confirmada com `If-Match`, data futura recusada no diálogo, 409 recarregando o histórico, vazio, erro com nova tentativa e carregamento anunciado. `entertainment-history.spec.ts` executa editar e excluir só pelo teclado. |
+| Paridade pixel perfect com o protótipo | Capturas lado a lado abaixo e 28 baselines em `apps/client/e2e/visual/entertainment-history.spec.ts-snapshots/`, que incluem o filtro aplicado e os diálogos de excluir e de editar data. |
+
+### Comparações visuais
+
+As imagens mostram o [protótipo Prateleira](prototypes/lazer.html) à esquerda e a baseline do Playwright oficial linux/amd64 à direita. Desktop é 1440×900, celular é 390×844 e o relógio foi fixado em 07/12/2026. Os registros são os do protótipo. Os nomes de episódio do protótipo não são guardados nos registros. A entrada “Adicionado como Quero assistir” não existe na API, porque uma entrada nova não tem ciclo. Os itens Coleções e os selos de fatia da sidebar pertencem a outras tarefas.
+
+| Estado | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+| --- | --- | --- | --- | --- |
+| Diário | [PNG](evidence/entertainment-234/diary-desktop-light.png) | [PNG](evidence/entertainment-234/diary-desktop-dark.png) | [PNG](evidence/entertainment-234/diary-mobile-light.png) | [PNG](evidence/entertainment-234/diary-mobile-dark.png) |
+| Carregando | [PNG](evidence/entertainment-234/loading-desktop-light.png) | [PNG](evidence/entertainment-234/loading-desktop-dark.png) | [PNG](evidence/entertainment-234/loading-mobile-light.png) | [PNG](evidence/entertainment-234/loading-mobile-dark.png) |
+| Vazio | [PNG](evidence/entertainment-234/empty-desktop-light.png) | [PNG](evidence/entertainment-234/empty-desktop-dark.png) | [PNG](evidence/entertainment-234/empty-mobile-light.png) | [PNG](evidence/entertainment-234/empty-mobile-dark.png) |
+| Falha total | [PNG](evidence/entertainment-234/error-desktop-light.png) | [PNG](evidence/entertainment-234/error-desktop-dark.png) | [PNG](evidence/entertainment-234/error-mobile-light.png) | [PNG](evidence/entertainment-234/error-mobile-dark.png) |
+
+O protótipo não tem estado de falha parcial próprio do Histórico, porque a lista não chama fonte externa. Uma capa que falha cai no placeholder do `MediaCover`.
+
+### Validação local
+
+| Comando | Resultado |
+| --- | --- |
+| `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` em `apps/api` com JDK 25 | 482 testes, 0 falhas, 0 erros, 5 ignorados. A primeira execução regerou o `openapi.json`, como previsto pelo `OpenApiContractTest`. A segunda passou com o contrato atualizado. |
+| `scripts/postgres-tests.sh EntertainmentHistoryPostgresTest` | 8 testes verdes: exemplo 24→80, 404 entre contas, 409/428, data futura, rastro não corrigível, concorrência e número fixo de consultas. |
+| `npm ci`, `npm run api:types`, `npm run lint`, `npm run build` em `apps/client` | Tipos regerados. Lint com 0 erros e os 20 avisos já existentes. Build concluído. |
+| `NODE_OPTIONS=--no-experimental-webstorage npm test` em `apps/client` com Node 26.3.0 | 593 testes verdes em 75 arquivos. Sem a opção, o Node 26 falha nos mesmos 23 testes de Web Storage já registrados na #149. Node 22 não estava instalado nesta máquina. |
+| `npm run test:visual -- --update-snapshots=all entertainment-history.spec.ts` (Playwright oficial linux/amd64) | 12 cenários verdes e 28 baselines novas. |
+| `npm run test:visual -- --workers=3 --timeout=120000 --update-snapshots=changed entertainment-` | 84 cenários do Lazer verdes. As baselines desktop das outras telas do Lazer mudaram só pelo item Histórico na sidebar. No celular a sidebar fica fechada e não houve mudança. |
+| `python3 -B scripts/check-docs-links.py` e `python3 -B -m unittest discover -s scripts/tests -p 'test_check_docs_links.py'` | 0 erros e testes do checker verdes. |
+
+A suíte visual completa, com as telas fora do Lazer, não foi executada. O diff só muda componentes do Lazer, o `AppHeader` (um nome de rota) e o `Choice` dos filtros do Lazer, que ganhou um ícone opcional.
+
+O [OpenAPI](../contracts/openapi.json) ganhou `GET`, `PATCH` e `DELETE` em `/entertainment/history` e os tipos `EntertainmentHistoryRecord` e `EntertainmentRedateRecord`.
+
+## #235 — Reconsumo
+
+Segunda tarefa do objetivo #29, integrada na branch `Guga2111/entertainment-history-main`. Uma obra pode ser consumida várias vezes sem duplicar o item. O detalhe ganha **Reassistir**, **Rejogar** ou **Reler** (o rótulo segue o tipo) quando o último ciclo está concluído ou abandonado. A ação abre o ciclo N+1 do zero, e a entrada passa a seguir o ciclo novo. A seção **Ciclos de consumo** lista todos os ciclos lado a lado.
+
+- **Abrir um ciclo.** `POST /entertainment/library/{entryId}/cycles` exige `If-Match` com a versão da entrada. A rota trava a entrada e depois o último ciclo (`PESSIMISTIC_WRITE`, ordem usuário → entrada → ciclo, como nas demais escritas de registro) e confere a versão. Com o último ciclo em andamento, responde `409 CYCLE_IN_PROGRESS`, e sem nenhum ciclo responde `422 CYCLE_NOT_STARTED`. O ciclo novo nasce em andamento na data do produto, com um registro de estado. O livro herda o total de páginas da edição do ciclo anterior. Checklist, sessões e página são por ciclo, então começam do zero. Repetir a chamada com a mesma versão responde 409 e não abre outro ciclo.
+- **Descartar o ciclo aberto** (aprovado pelo coordenador em 20/12/2026, porque o protótipo promete que nenhum engano fica sem volta). `DELETE /entertainment/library/{entryId}/cycles/{cycleId}` exige `If-Match` com a versão da entrada. Ele vale só para o último ciclo e só a partir do 2º (`422 CYCLE_NOT_LATEST` e `422 CYCLE_NOT_DISCARDABLE`). Ciclo e registros saem na mesma transação, pela FK com `ON DELETE CASCADE`, e a entrada volta ao estado do ciclo anterior com a versão incrementada (`PESSIMISTIC_FORCE_INCREMENT`). O Desfazer do aviso de Reassistir chama essa rota com a versão devolvida. A tela oferece o descarte no Alert “Nº ciclo começou do zero”, em Ciclos de consumo e em Mais ações. Ele é direto quando o ciclo está vazio e pede confirmação quando já tem progresso.
+- **Nota do card.** `EntertainmentLibraryEntry.rating` é a nota do ciclo mais recente que tem nota. Um reconsumo ainda sem nota continua mostrando a anterior. Só as entradas cujo último ciclo (a partir do 2º) não tem nota passam por uma consulta em lote (`latestRatings`). O filtro e a ordenação por nota de Minha lista leem a mesma nota, por um `left join` no ciclo mais recente com nota. O painel de nota diz qual ciclo está sendo avaliado (“2º ciclo”) e lembra a nota anterior (“Antes: 8 no 1º ciclo”).
+- **Detalhe.** `EntertainmentLibraryEntryDetail.cycles` traz todos os ciclos, do mais antigo para o mais novo, numa consulta. `EntertainmentConsumptionCycle.minutesPlayed` dá as horas jogadas de cada ciclo.
+- **Resumo e Histórico.** Já contavam todos os ciclos: as agregações e o diário filtram pelo dono, não pelo último ciclo. Nenhum código mudou, e o teste abaixo prova isso.
+- **Sem migração.** Os índices `uq_consumption_cycle_entry_number (entry_id, number)` e `idx_consumption_cycle_user` da V22 atendem às consultas novas. A V24 continua sendo a última migração.
+
+| Critério | Evidência |
+| --- | --- |
+| Filme assistido com nota 8 e reassistido com nota 10 mostra os dois ciclos, cada um com a sua nota, e o card mostra 10 | `EntertainmentCyclesPostgresTest.aMovieWatchedWithAnEightAndRewatchedWithATenKeepsBothRatingsAndTheCardShowsTen`: o ciclo 2 nasce em 20/12, sem nota e sem o filme assistido. O card continua com 8 até a nota nova, e depois o detalhe traz os ciclos 1 e 2 com 8 e 10, a lista mostra 10 e os filtros `ratingMin=10`/`ratingMax=9` seguem a mesma nota. UI: `entertainment-cycles.test.tsx` mostra as duas linhas (`1º · Assistido · 02/12/2026 · 8 · 1 dia` e `2º, atual · … · 10 · 2 dias`), o botão “Sua nota 10” e o card de Minha lista com a nota do ciclo mais recente que tem nota. |
+| Não é possível abrir um ciclo novo com outro em andamento | `aNewCycleIsRefusedWhileTheLatestIsUnderWayAndARepeatedCallOpensNoSecondOne`: o jogo em andamento responde 409 `CYCLE_IN_PROGRESS`, sem `If-Match` responde 428, e sem ciclo responde 422. Depois de zerar, Rejogar abre o ciclo 2 do zero. A mesma chamada repetida responde 409, o ciclo 2 em andamento recusa um 3º e a contagem no banco fica em 2. |
+| Concorrência e idempotência | `concurrentRewatchesWithTheSameVersionOpenExactlyOneCycle`: 8 chamadas paralelas com a mesma versão resultam em um 200 e sete 409, com exatamente um ciclo novo. `concurrentDiscardsWithTheSameVersionLetOnlyOneThrough`: 6 descartes paralelos deixam passar um, os demais respondem 404/409, e o ciclo 2 sobrevive. |
+| Posse | `anotherAccountGets404OnTheCycleRoutesAndTheOwnersCyclesStayIntact`: `POST` e `DELETE` sobre entrada e ciclo de outra conta, o ciclo alheio sob a entrada do dono e ids inexistentes respondem 404. Os ciclos e a versão das duas contas ficam intactos. |
+| Descarte | `discardingTheRewatchRestoresThePreviousCycleAndDropsItsRecordsFromTheHistoryAndSummary`: 428 sem `If-Match` e 409 com a versão anterior ao Rejogar. O descarte devolve o ciclo 1 zerado (`FULL`), 90 min e a nota 7 no card, apaga os registros do ciclo 2 e tira a sessão dele do Resumo e do Histórico. `onlyTheLatestCycleAboveTheFirstCanBeDiscarded` cobre os dois 422. UI: o descarte com progresso pede confirmação, e o Desfazer de Reassistir envia `DELETE` com a versão devolvida. “Tentar de novo” depois de um 409 descarta o mesmo ciclo, nunca o anterior. Esse achado da `code-review` foi corrigido nesta entrega. |
+| Checklist e sessões por ciclo | `aRewatchedSeriesStartsTheChecklistFromZeroAndABookFromPageZeroOfTheSameEdition`: a série concluída volta a 0 episódios com o próximo no ep. 1, e o detalhe traz só o registro de estado do ciclo novo. O livro abandonado volta à página 0 de 336, a edição do ciclo anterior. |
+| Resumo e Histórico contam todos os ciclos | `theSummaryAndTheHistoryCountEveryCycle`: dois ciclos assistidos em dezembro somam 2 concluídas e 200 min no Resumo, e o Histórico traz o `WATCH` dos ciclos 1 e 2. |
+| Sem N+1 | `theListRatingAndTheDetailCyclesReadInAFixedNumberOfQueries`: a lista com 1 e com 5 entradas reconsumidas sem nota usa o mesmo número de consultas, e o detalhe com 2 e com 3 ciclos também. O `listAndDetailRunAConstantNumberOfQueries` da #224 continua verde. |
+| Paridade pixel perfect com o protótipo | Capturas lado a lado abaixo e 12 baselines novas em `apps/client/e2e/visual/entertainment-item.spec.ts-snapshots/` (`entertainment-item-cycles`, `-rewatch` e `-rewatch-cycles`). |
+
+### Comparações visuais
+
+As imagens mostram o [protótipo Prateleira](prototypes/lazer.html) à esquerda e a baseline do Playwright oficial linux/amd64 à direita, com Duna: Parte Dois, que tem dois ciclos no protótipo (notas 8 e 9). Desktop é 1440×900, celular é 390×844 e o relógio está fixado em 07/12/2026. “Depois de Reassistir” é o estado logo após o clique, com o aviso de Desfazer.
+
+| Estado | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+| --- | --- | --- | --- | --- |
+| Ciclos de consumo | [PNG](evidence/entertainment-235/cycles-desktop-light.png) | [PNG](evidence/entertainment-235/cycles-desktop-dark.png) | [PNG](evidence/entertainment-235/cycles-mobile-light.png) | [PNG](evidence/entertainment-235/cycles-mobile-dark.png) |
+| Depois de Reassistir, topo | [PNG](evidence/entertainment-235/rewatch-desktop-light.png) | [PNG](evidence/entertainment-235/rewatch-desktop-dark.png) | [PNG](evidence/entertainment-235/rewatch-mobile-light.png) | [PNG](evidence/entertainment-235/rewatch-mobile-dark.png) |
+| Depois de Reassistir, ciclos | [PNG](evidence/entertainment-235/rewatch-cycles-desktop-light.png) | [PNG](evidence/entertainment-235/rewatch-cycles-desktop-dark.png) | [PNG](evidence/entertainment-235/rewatch-cycles-mobile-light.png) | [PNG](evidence/entertainment-235/rewatch-cycles-mobile-dark.png) |
+
+Desvios em relação ao protótipo:
+
+- **Coluna Duração e anotações dos ciclos anteriores.** A tarefa pede comparar também duração e anotações, e o coordenador aprovou o acréscimo. A duração conta os dias do início à conclusão, ou as horas jogadas no jogo. Um ciclo em andamento mostra traço. As anotações dos ciclos anteriores aparecem só para leitura abaixo da tabela, e as do ciclo atual continuam no card Anotações. No celular, a tabela de seis colunas rola na horizontal, como as outras tabelas em cards.
+- **Datas editáveis em todos os ciclos.** O app já deixava corrigir as datas do ciclo (#230). Agora cada linha tem o seletor de data, e a dica abaixo da tabela mantém “Clique numa data para corrigi-la”.
+- **Aviso do descarte sem Desfazer.** O protótipo oferece Desfazer depois de descartar. Na API, o descarte apaga os registros do ciclo, então não há como restaurá-lo. O app mostra só o aviso de sucesso, e a confirmação antes de descartar um ciclo com progresso avisa que ele será apagado.
+- **Selos de fatia, Onde assistir e Franquia** pertencem a outras tarefas e não aparecem no app, como nas entregas anteriores. Por isso a página do app é mais curta, e a captura de Ciclos não rola até o mesmo ponto do protótipo.
+
+### Validação local
+
+| Comando | Resultado |
+| --- | --- |
+| `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` em `apps/api` com JDK 25 | 492 testes, 0 falhas, 0 erros, 5 ignorados. A primeira execução regerou o `openapi.json`, como previsto pelo `OpenApiContractTest`, e a segunda passou com o contrato atualizado. |
+| `scripts/postgres-tests.sh EntertainmentCyclesPostgresTest` | 10 testes verdes: exemplo 8 → 10, recusa com ciclo em andamento, 428/409/422, concorrência na abertura e no descarte, posse com 404, ciclo novo do zero, Resumo e Histórico com todos os ciclos e número fixo de consultas. |
+| `npm ci`, `npm run api:types`, `npm run lint`, `npm run build` em `apps/client` | Tipos regerados. Lint com 0 erros e os avisos já existentes. Build concluído. |
+| `NODE_OPTIONS=--no-experimental-webstorage npm test` em `apps/client` com Node 26.3.0 | 602 testes verdes em 76 arquivos, com os 9 de `entertainment-cycles.test.tsx`. Sem a opção, o Node 26 falha nos mesmos 23 testes de Web Storage já registrados na #149. Node 22 não estava instalado nesta máquina. |
+| `npm run test:visual -- --workers=3 --timeout=120000 --update-snapshots=changed entertainment-` (Playwright oficial linux/amd64) | 88 cenários do Lazer verdes. São 12 baselines novas de ciclos, e as baselines de Hades II, Torto Arado e Duna mudaram pela coluna Duração e pelas anotações do 1º ciclo de Duna. Na segunda execução, sem atualizar, 86 passaram e 2 falharam no desktop escuro: Buscar e Lançamentos, telas que este diff não toca, com `Execution context was destroyed` durante a navigação sob emulação amd64. As duas specs, executadas de novo com 2 workers, passaram nos 20 cenários. |
+| `python3 -B scripts/check-docs-links.py` e `python3 -B -m unittest discover -s scripts/tests -p 'test_check_docs_links.py'` | 0 erros e testes do checker verdes. |
+
+A suíte visual completa, com as telas fora do Lazer, não foi executada. O diff só muda componentes do Lazer.
+
+O [OpenAPI](../contracts/openapi.json) ganhou `POST /entertainment/library/{entryId}/cycles` e `DELETE /entertainment/library/{entryId}/cycles/{cycleId}`, além dos campos aditivos `rating` (entrada), `minutesPlayed` (ciclo) e `cycles` (detalhe). O [guia de contratos HTTP](../conventions/backend/http.md#erros) registra `CYCLE_IN_PROGRESS` como 409.
+
+## #236 — Resumo avançado
+
+Terceira tarefa do objetivo #29, integrada na branch `Guga2111/entertainment-history-main`. O Resumo ganha os três gráficos que dependem de histórico e de normalização: **Evolução do backlog**, **Gêneros mais consumidos** e **Mais revisitadas**. Eles seguem a ordem do protótipo, entre os gráficos do MVP, e usam o mesmo filtro de período (Mês, Ano, Tudo).
+
+- **Gêneros normalizados.** O enum de domínio `MediaGenre` é a tabela de correspondência em código, sem tabela no banco. Cada gênero tem o rótulo em pt-BR e os nomes que TMDB (pt-BR e en-US), IGDB e Google Books dão a ele, comparados sem diferenciar maiúsculas. Os gêneros compostos de séries do TMDB (“Sci-Fi & Fantasy”, “Action & Adventure”) contam nos dois gêneros. Um caminho do Google Books (“Fiction / Science Fiction / General”) usa a parte mais específica que tem correspondência. Um nome sem correspondência entra como “Outros”. Um item sem nenhum gênero na fonte não entra no gráfico. Um nome repetido em dois gêneros impede a classe de carregar.
+- **Consulta de gêneros.** `LibraryEntryRepository.consumedGenres` conta no banco as entradas consumidas no período, com `count(distinct e.id)` agrupado pela lista de gêneros do snapshot (`group by m.genres`). Uma entrada é consumida quando tem um registro de progresso ou um ciclo concluído num dia do período. O Java junta as listas nos gêneros compartilhados. Cada entrada pertence a uma única lista, então conta uma vez por gênero, mesmo quando dois nomes da fonte caem no mesmo gênero. A API devolve todos os gêneros, do maior para o menor, e a tela mostra os seis primeiros, como o protótipo.
+- **Evolução do backlog.** `ConsumptionRecordRepository.backlogChanges` é SQL nativo com `lead()` sobre os registros `STATUS` da conta. Uma entrada está em Quero consumir num dia quando já tinha sido adicionada (data do produto) e o último `STATUS` até aquele dia a levou para `PLANNED`, ou ainda não houve `STATUS`. Cada intervalo planejado vira +1 no primeiro dia e −1 no dia em que termina, somados por dia com `GROUP BY`. O Java acumula as variações até o fim de cada ponto: cada dia do mês, cada mês do ano ou cada ano do histórico, a partir da primeira variação. O ponto atual vale para hoje.
+- **Mais revisitadas.** `ConsumptionCycleRepository.revisited` conta os ciclos por entrada (`group by e.id, m`) e devolve até 4 entradas com mais de um ciclo e com algum reconsumo (ciclo 2 em diante) iniciado no período, da que tem mais ciclos para a que tem menos e, no empate, a do reconsumo mais recente. O selo mostra o total de ciclos da entrada, incluindo os abertos pelo Reassistir da #235.
+- **Contrato.** Campos aditivos em `EntertainmentSummary`: `genres`, `backlogTimeline` e `revisited`. Tipos novos: `EntertainmentSummaryGenreCount`, `EntertainmentSummaryBacklogPoint` e `EntertainmentSummaryRevisited`. O `schema.gen.ts` foi regerado.
+- **Tela.** Evolução do backlog reaproveita o gráfico de linha de Concluídas, extraído para um componente comum, com a legenda “Quero consumir N agora”. Gêneros usa barras horizontais de tokens, com a largura proporcional ao maior valor (`style` só para o dado de runtime). Mais revisitadas é a prateleira de capas com posição, selo de ciclos e a dica do protótipo. Cada gráfico tem título, resumo para leitor de tela (`role="img"` com `aria-label`, lista rotulada ou nome do link com posição e ciclos) e estado vazio próprio.
+- **Sem migração.** Os gêneros já estão no snapshot (`media_item.genres`, V21). A V24 continua sendo a última migração.
+
+| Critério | Evidência |
+| --- | --- |
+| “Science Fiction” (TMDB) e “Science fiction” (IGDB) somam no mesmo gênero | Unidade: `MediaGenreTest.scienceFictionFromTmdbAndIgdbIsOneGenre` (também “Ficção científica” do TMDB em pt-BR) e `LibrarySummaryTest.genresSumTheSourcesAndCountAnEntryOncePerGenre`. PostgreSQL: `EntertainmentAdvancedSummaryPostgresTest.scienceFictionFromTmdbAndIgdbAddsUpAndAnotherAccountNeverEntersTheGenres`, com fontes falsas `fake-tmdb`, `fake-igdb` e `fake-books`: filme “Science Fiction”, jogo “Science fiction” e livro “Fiction / Science Fiction / General” dão `SCIENCE_FICTION` = 3. Uma entrada só planejada e outra consumida em novembro ficam fora de dezembro. |
+| A evolução do backlog bate com a contagem de entradas `PLANNED` em datas de corte | `theBacklogEvolutionMatchesThePlannedEntriesCountedOnEachCutDay`: o relógio do produto anda por 01, 05, 08, 10, 12, 16 e 20/12. Em cada dia, depois da ação (adicionar, iniciar, abandonar, voltar para Quero assistir), o teste guarda o indicador Backlog daquele dia (entradas `PLANNED` agora): 3, 2, 3, 2, 3, 3, 3. Em 20/12, cada ponto da evolução bate com o valor guardado, e o ponto de hoje bate com o indicador. Um filme adicionado em 16/12 e assistido com data de 02/12 nunca entra. Unidade: `theBacklogOfEachDayIsEveryChangeUpToItsEnd` e `theYearEndsEachMonthAndTheHistoryStartsAtTheFirstChange`. |
+| Mais revisitadas conta ciclos, incluindo o reconsumo da #235 | `mostRevisitedCountsTheCyclesOfTheReconsumptionInThePeriod`: filmes reabertos pela rota `POST /entertainment/library/{id}/cycles` com 3 e 2 ciclos aparecem nessa ordem, com `cycles` 3 e 2. O filme com um ciclo fica fora. O reconsumo de novembro fica fora de dezembro e entra no ano. |
+| Posse | Os três testes acima repetem as mesmas ações numa segunda conta nos mesmos dias. Nada dela entra nos gêneros, no backlog nem nas revisitadas do dono, e a outra conta vê só os próprios números. As três consultas filtram o dono em todas as tabelas com dono. |
+| Sem N+1 | `genresBacklogAndRevisitsReadInAFixedNumberOfQueries`: o Resumo com 1 e com 5 entradas revisitadas, e com gêneros diferentes, usa o mesmo número de consultas. `theSummaryReadsInAFixedNumberOfQueries` da #232 continua verde. |
+| Estados de tela, teclado e ARIA | `entertainment-summary.test.tsx` (11 testes): os três gráficos com dados (resumo falado da linha, seis gêneros sem “Outros”, links “1º, Duna: Parte 2, 3 ciclos” para a entrada) e o vazio de cada um. Carregamento e erro continuam cobertos pela página. |
+| Paridade pixel perfect com o protótipo | Capturas lado a lado abaixo e as 8 baselines de mês e ano atualizadas em `apps/client/e2e/visual/entertainment-summary.spec.ts-snapshots/`, com os valores do protótipo (`GENRES_TOP`, `BACKLOG_EVOLUTION` e `REVISITED`). |
+
+### Comparações visuais
+
+As imagens mostram o [protótipo Prateleira](prototypes/lazer.html) à esquerda e o app no Playwright oficial linux/amd64 à direita, no período Ano, com o card centralizado. Desktop é 1440×900, celular é 390×844 e o relógio está fixado em 07/12/2026.
+
+| Card | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+| --- | --- | --- | --- | --- |
+| Evolução do backlog | [PNG](evidence/entertainment-236/backlog-desktop-light.png) | [PNG](evidence/entertainment-236/backlog-desktop-dark.png) | [PNG](evidence/entertainment-236/backlog-mobile-light.png) | [PNG](evidence/entertainment-236/backlog-mobile-dark.png) |
+| Gêneros mais consumidos | [PNG](evidence/entertainment-236/generos-desktop-light.png) | [PNG](evidence/entertainment-236/generos-desktop-dark.png) | [PNG](evidence/entertainment-236/generos-mobile-light.png) | [PNG](evidence/entertainment-236/generos-mobile-dark.png) |
+| Mais revisitadas | [PNG](evidence/entertainment-236/revisitadas-desktop-light.png) | [PNG](evidence/entertainment-236/revisitadas-desktop-dark.png) | [PNG](evidence/entertainment-236/revisitadas-mobile-light.png) | [PNG](evidence/entertainment-236/revisitadas-mobile-dark.png) |
+
+Desvios em relação ao protótipo:
+
+- **Pontos da evolução do backlog.** O protótipo mostra sempre seis meses (jul a dez). No app, o gráfico segue o filtro de período, como os outros gráficos do Resumo: um ponto por dia no Mês, por mês no Ano e por ano em Tudo. No Ano, os seis últimos meses têm os valores do protótipo.
+- **“Ver lista” em Mais revisitadas.** O protótipo leva para Minha lista filtrada pelas revisitadas. Esse filtro não existe na Minha lista do app, e filtros novos estão fora do escopo da tarefa. Por isso o card não tem a ação.
+- **Selos de fatia** (“Fatia 2”) são anotações do protótipo e não aparecem no app, como nas entregas anteriores. Os nomes curtos do protótipo (“Frieren — 1ª temporada”) aparecem com o título do snapshot.
+
+### Validação local
+
+| Comando | Resultado |
+| --- | --- |
+| `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` em `apps/api` com JDK 25 | 505 testes, 0 falhas, 0 erros, 5 ignorados. Uma execução anterior do `OpenApiContractTest` regerou o `openapi.json`, como previsto, e a seguinte passou com o contrato atualizado. |
+| `scripts/postgres-tests.sh MediaGenreTest LibrarySummaryTest EntertainmentAdvancedSummaryPostgresTest EntertainmentSummaryPostgresTest EntertainmentCyclesPostgresTest` | 34 testes verdes, com os 5 novos de PostgreSQL e os 5 do `MediaGenreTest`. A execução veio depois do ajuste que recusa nomes de gênero repetidos. |
+| `npm ci`, `npm run api:types`, `npm run lint`, `npm test`, `npm run build` em `apps/client` com Node 22.24.0 | Tipos regerados, sem diferença na segunda geração. Lint com 0 erros e os 20 avisos já existentes. 603 testes verdes em 76 arquivos. Build concluído. Com o Node 26.3.0 da máquina, os mesmos 23 testes de Web Storage já registrados na #149 falham sem `--no-experimental-webstorage`. |
+| `npm run test:visual -- --update-snapshots=changed entertainment-summary.spec.ts` (Playwright oficial linux/amd64) | 8 cenários verdes. Só as 8 baselines de mês e ano mudaram. Carregando, vazio e erro ficaram iguais. |
+| `python3 -B scripts/check-docs-links.py` e `python3 -B -m unittest discover -s scripts/tests -p 'test_check_docs_links.py'` | 0 erros em 209 arquivos e testes do checker verdes. |
+
+A suíte visual completa, com as outras telas, não foi executada. O diff só muda o Resumo do Lazer.
+
+**Regressão do `test-visual` no PR #189.** O CI (run 50697114800) falhou em `entertainment-pick-idle.png` e `entertainment-pick-loading.png` em desktop claro e escuro, com 40 pixels acima do limiar. O componente do Escolher não mudou. A spec abre o diálogo sobre o Resumo, e o novo Resumo altera a rasterização do diálogo. A comparação pixel a pixel mostra o fundo fora do diálogo idêntico e diferenças de até 45/255 só dentro dele: no pontilhado do gradiente do palco e no antialiasing das bordas dos cartões, ícones e sombras ([idle](evidence/entertainment-236/pick-idle-ci-desktop-light.png) e [carregando](evidence/entertainment-236/pick-loading-ci-desktop-light.png), com esperado, atual e diff). As 10 baselines desktop de `entertainment-pick.spec.ts` foram regeradas com `--update-snapshots=changed` no Playwright oficial linux/amd64. Idle e carregando ficaram iguais às capturas atuais do CI. Encontrado, sem itens e erro tinham o mesmo ruído no limite do limiar e falharam localmente com as baselines antigas.

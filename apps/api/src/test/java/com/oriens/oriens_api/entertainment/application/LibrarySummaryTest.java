@@ -1,10 +1,13 @@
 package com.oriens.oriens_api.entertainment.application;
 
 import com.oriens.oriens_api.entertainment.application.ConsumptionCycleRepository.ClosedDay;
+import com.oriens.oriens_api.entertainment.application.ConsumptionRecordRepository.BacklogChange;
 import com.oriens.oriens_api.entertainment.application.ConsumptionRecordRepository.FlowDay;
+import com.oriens.oriens_api.entertainment.application.LibraryEntryRepository.GenreSet;
 import com.oriens.oriens_api.entertainment.application.LibrarySummaryView.*;
 import com.oriens.oriens_api.entertainment.application.SummaryPeriod.Window;
 import com.oriens.oriens_api.entertainment.domain.ConsumptionStatus;
+import com.oriens.oriens_api.entertainment.domain.MediaGenre;
 import com.oriens.oriens_api.entertainment.domain.MediaType;
 import org.junit.jupiter.api.Test;
 
@@ -12,6 +15,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 /** The Resumo's folding of the per-day sums, with the spec's December 2026 example. */
 class LibrarySummaryTest {
@@ -120,5 +124,57 @@ class LibrarySummaryTest {
 
         assertThat(LibrarySummary.completedByType(december)).containsExactly(new TypeCount(MediaType.MOVIE, 1));
         assertThat(LibrarySummary.ratings(december)).containsExactly(new RatingCount(8, MediaType.MOVIE, 1));
+    }
+
+    @Test
+    void genresSumTheSourcesAndCountAnEntryOncePerGenre() {
+        List<GenreCount> genres = LibrarySummary.genres(List.of(
+            new GenreSet(List.of("Science Fiction", "Drama"), 2),
+            new GenreSet(List.of("Science fiction"), 1),
+            new GenreSet(List.of("Sci-Fi & Fantasy", "Ficção científica"), 1),
+            new GenreSet(List.of("Card & Board Game"), 1),
+            new GenreSet(List.of(), 3)));
+
+        assertThat(genres).extracting(GenreCount::genre, GenreCount::label, GenreCount::entries).containsExactly(
+            tuple(MediaGenre.SCIENCE_FICTION, "Ficção científica", 4),
+            tuple(MediaGenre.DRAMA, "Drama", 2),
+            tuple(MediaGenre.FANTASY, "Fantasia", 1),
+            tuple(MediaGenre.OTHER, "Outros", 1));
+    }
+
+    private record Change(LocalDate getDay, long getDelta) implements BacklogChange {}
+
+    /** Two entries planned on 03/12, one more on 10/12, one started on 15/12; one added back to the list on 18/12. */
+    private static final List<BacklogChange> BACKLOG = List.of(
+        new Change(LocalDate.of(2026, 11, 28), 1),
+        new Change(LocalDate.of(2026, 12, 3), 1),
+        new Change(LocalDate.of(2026, 12, 10), 1),
+        new Change(LocalDate.of(2026, 12, 15), -1),
+        new Change(LocalDate.of(2026, 12, 18), 1));
+
+    @Test
+    void theBacklogOfEachDayIsEveryChangeUpToItsEnd() {
+        List<BacklogPoint> month = LibrarySummary.backlogTimeline(SummaryPeriod.MONTH, DECEMBER, BACKLOG);
+
+        assertThat(month).hasSize(20);
+        assertThat(month.get(0)).isEqualTo(new BacklogPoint(LocalDate.of(2026, 12, 1), 1));
+        assertThat(month.get(2).planned()).as("03/12").isEqualTo(2);
+        assertThat(month.get(9).planned()).as("10/12").isEqualTo(3);
+        assertThat(month.get(14).planned()).as("15/12").isEqualTo(2);
+        assertThat(month.get(19).planned()).as("today").isEqualTo(3);
+    }
+
+    @Test
+    void theYearEndsEachMonthAndTheHistoryStartsAtTheFirstChange() {
+        List<BacklogPoint> year = LibrarySummary.backlogTimeline(SummaryPeriod.YEAR, SummaryPeriod.YEAR.window(TODAY), BACKLOG);
+        assertThat(year).hasSize(12);
+        assertThat(year.get(9).planned()).as("October").isZero();
+        assertThat(year.get(10).planned()).as("end of November").isEqualTo(1);
+        assertThat(year.get(11).planned()).as("December up to today").isEqualTo(3);
+
+        List<BacklogPoint> all = LibrarySummary.backlogTimeline(SummaryPeriod.ALL, SummaryPeriod.ALL.window(TODAY), BACKLOG);
+        assertThat(all).containsExactly(new BacklogPoint(LocalDate.of(2026, 1, 1), 3));
+        assertThat(LibrarySummary.backlogTimeline(SummaryPeriod.ALL, SummaryPeriod.ALL.window(TODAY), List.of()))
+            .containsExactly(new BacklogPoint(LocalDate.of(2026, 1, 1), 0));
     }
 }
