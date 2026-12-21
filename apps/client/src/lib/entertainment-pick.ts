@@ -20,17 +20,20 @@ export interface PickFilters {
   minRating: number;
   years: [number, number];
   platforms: string[];
+  /** One of the account's collections, or any; it combines with every other filter. */
+  collection: number | null;
 }
 
-/** Every type, planned and in progress, no duration limit, any rating and every year up to next year. */
+/** Every type, planned and in progress, no duration limit, any rating, every year up to next year and every collection. */
 export function defaultPickFilters(yearMax: number): PickFilters {
   return { types: [], statuses: [...PICK_STATUSES], genres: [], durationOn: false, maxMinutes: 60, minRating: 0,
-    years: [PICK_YEAR_MIN, yearMax], platforms: [] };
+    years: [PICK_YEAR_MIN, yearMax], platforms: [], collection: null };
 }
 
-/** The filters under “Mais filtros” that differ from the default: rating, years and platform. */
+/** The filters under “Mais filtros” that differ from the default: rating, years, platform and collection. */
 export function morePickFilterCount(f: PickFilters, yearMax: number) {
-  return (f.minRating > 0 ? 1 : 0) + (f.years[0] > PICK_YEAR_MIN || f.years[1] < yearMax ? 1 : 0) + (f.platforms.length ? 1 : 0);
+  return (f.minRating > 0 ? 1 : 0) + (f.years[0] > PICK_YEAR_MIN || f.years[1] < yearMax ? 1 : 0) + (f.platforms.length ? 1 : 0)
+    + (f.collection != null ? 1 : 0);
 }
 
 export function activePickFilterCount(f: PickFilters, yearMax: number) {
@@ -49,6 +52,7 @@ export function pickApiParams(f: PickFilters, yearMax: number) {
   if (f.years[0] > PICK_YEAR_MIN) params.set('yearFrom', String(f.years[0]));
   if (f.years[1] < yearMax) params.set('yearTo', String(f.years[1]));
   if (f.types.includes('GAME')) f.platforms.forEach(platform => params.append('platform', platform));
+  if (f.collection != null) params.set('collection', String(f.collection));
   return params;
 }
 

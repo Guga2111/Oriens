@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Ellipsis, RotateCcw, Trash2, Undo2 } from 'lucide-react';
+import { Ellipsis, Layers2, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
   AlertDialogHeader, AlertDialogTitle,
@@ -13,13 +13,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useLibraryActions } from '@/hooks/useEntertainment';
 import { canDiscardCycle, canStartCycle, rewatchVerb } from '@/lib/entertainment-item';
 import type { ConsumptionRecord, LibraryCycle, LibraryEntry } from '@/types/entertainment';
+import { AddToCollectionDialog } from '../collections/CollectionDialogs';
 import { EntryMarks } from '../EntryMarks';
 import { RatingPopover } from '../RatingPopover';
 import { useCycleDiscard } from './useCycleDiscard';
 
 /**
- * The item page's header: Avaliar once a cycle started, Favoritar, Fixar no topo and Mais ações, which also opens a
- * new cycle (Reassistir, Rejogar, Reler) or discards the one just opened.
+ * The item page's header: Avaliar once a cycle started, Favoritar, Fixar no topo and Mais ações, which adds the entry
+ * to a collection and also opens a new cycle (Reassistir, Rejogar, Reler) or discards the one just opened.
  */
 export function ItemHeaderActions({ entry, cycles, records }: { entry: LibraryEntry; cycles: LibraryCycle[]; records: ConsumptionRecord[] }) {
   const actions = useLibraryActions();
@@ -27,6 +28,7 @@ export function ItemHeaderActions({ entry, cycles, records }: { entry: LibraryEn
   const busy = discard.busy;
   const navigate = useNavigate();
   const [confirm, setConfirm] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   async function remove() {
     const result = await actions.remove(entry);
@@ -48,6 +50,9 @@ export function ItemHeaderActions({ entry, cycles, records }: { entry: LibraryEn
           <TooltipContent>Mais ações</TooltipContent>
         </Tooltip>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem className="gap-2" onSelect={() => setAdding(true)}>
+            <Layers2 aria-hidden className="size-4" />Adicionar à coleção
+          </DropdownMenuItem>
           {canStartCycle(entry) && (
             <DropdownMenuItem className="gap-2" disabled={busy} onSelect={() => void actions.startCycle(entry)}>
               <RotateCcw aria-hidden className="size-4" />{rewatchVerb(entry.item.type)}
@@ -58,7 +63,7 @@ export function ItemHeaderActions({ entry, cycles, records }: { entry: LibraryEn
               <Undo2 aria-hidden className="size-4" />Descartar {discard.number}º ciclo
             </DropdownMenuItem>
           )}
-          {(canStartCycle(entry) || canDiscardCycle(entry)) && <DropdownMenuSeparator />}
+          <DropdownMenuSeparator />
           <DropdownMenuItem className="gap-2 text-destructive focus:text-destructive" onSelect={() => setConfirm(true)}>
             <Trash2 aria-hidden className="size-4" />Remover da lista
           </DropdownMenuItem>
@@ -78,6 +83,7 @@ export function ItemHeaderActions({ entry, cycles, records }: { entry: LibraryEn
         </AlertDialogContent>
       </AlertDialog>
       {discard.dialog}
+      {adding && <AddToCollectionDialog entry={entry} onClose={() => setAdding(false)} />}
     </>
   );
 }

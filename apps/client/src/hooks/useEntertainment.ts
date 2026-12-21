@@ -18,7 +18,8 @@ const SEARCH = 'entertainment/search';
 const PAGE_SIZE = 60;
 const PINNED_MAX = 20;
 
-const libraryKey = (user: number | null, ...params: unknown[]) => workKey(user, LIBRARY, ...params);
+/** Every Lazer query of the account: the lists, the item pages, the Resumo, the draw and the collections. */
+export const libraryKey = (user: number | null, ...params: unknown[]) => workKey(user, LIBRARY, ...params);
 
 /** Minha lista, filtered and ordered by the API, a page at a time; pinned entries come first. */
 export function useLibrary(state: Pick<LibraryState, 'filters' | 'query' | 'sortBy' | 'direction'>, today: string) {
@@ -328,6 +329,7 @@ export function useLibraryActions() {
       done: after => {
         void client.invalidateQueries({ queryKey: libraryKey(userId, 'list') });
         void client.invalidateQueries({ queryKey: libraryKey(userId, 'size') });
+        void client.invalidateQueries({ queryKey: libraryKey(userId, 'collections') });
         toast.success(`${title(after)} removido da lista`);
       },
     }),

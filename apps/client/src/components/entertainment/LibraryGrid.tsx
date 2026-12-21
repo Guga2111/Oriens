@@ -55,7 +55,7 @@ function PosterCard({ entry }: { entry: LibraryEntry }) {
           {side && <span className="ml-auto whitespace-nowrap pl-1.5 tabular-nums text-muted-foreground" title={progress.label}>{side}</span>}
         </p>
       </div>
-      <EntryMarks entry={entry} overCover
+      <EntryMarks entry={entry} overCover collect
         className="absolute right-2 top-2 z-10 transition-transform duration-200 ease-out group-hover/tile:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover/tile:translate-y-0" />
     </article>
   );
