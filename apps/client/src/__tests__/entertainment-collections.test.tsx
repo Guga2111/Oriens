@@ -43,7 +43,7 @@ const collection = (id: number, name: string, rest: Partial<MediaCollection> = {
 });
 
 const japan = collection(9, 'Japão', {
-  description: 'Animes, filmes e séries que se passam no Japão.', itemCount: 3, types: ['MOVIE', 'SERIES', 'ANIME'],
+  description: 'Animes, filmes e séries que se passam no Japão.', itemCount: 3, types: ['ANIME', 'MOVIE', 'SERIES'],
   covers: [frieren.item, perfectDays.item, shogun.item],
 });
 const detail: MediaCollectionDetail = { collection: japan, items: [frieren, perfectDays, shogun] };
@@ -103,8 +103,9 @@ describe('Coleções page', () => {
     expect(screen.getByRole('link', { name: 'Japão' })).toHaveAttribute('href', '/entertainment/collections/9');
     const scoped = within(card as HTMLElement);
     expect(scoped.getByText('3 itens')).toBeInTheDocument();
+    // The chips keep the order the API sends: the first time each type shows up in the collection.
     expect(within(scoped.getByRole('list', { name: 'Tipos na coleção' })).getAllByRole('listitem').map(li => li.textContent))
-      .toEqual(['Filmes', 'Séries', 'Animes']);
+      .toEqual(['Animes', 'Filmes', 'Séries']);
     expect(screen.getByText('0 itens')).toBeInTheDocument();
   });
 

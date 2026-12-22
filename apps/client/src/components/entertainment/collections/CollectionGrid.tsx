@@ -17,7 +17,7 @@ function Mosaic({ collection }: { collection: MediaCollection }) {
       {collection.covers.map((item, index) => (
         <MediaCover key={`${item.id}-${index}`} item={item} thumbnail className="rounded-none" />
       ))}
-      {Array.from({ length: empty }, (_, slot) => <div key={slot} className="aspect-[2/3] bg-muted" />)}
+      {Array.from({ length: empty }, (_, slot) => <div key={slot} className="aspect-[2/3] border bg-muted" />)}
     </div>
   );
 }

@@ -1417,7 +1417,7 @@ Primeira tarefa do objetivo #30, “Lazer — Fatia 3”, integrada na branch `G
   - remover item (`DELETE /{id}/items/{entryId}`);
   - reordenar (`PUT /{id}/order`, com a lista inteira e `If-Match`).
 - **Travas e versões.** Toda escrita de item trava conta → coleção → itens em ordem de id e incrementa a versão da coleção (`PESSIMISTIC_FORCE_INCREMENT`). Assim, a versão protege também a ordem.
-- **Leituras em lote.** A lista lê as contagens por tipo e as 4 primeiras capas de todas as coleções da página em duas consultas, sem N+1.
+- **Leituras em lote.** A lista lê as contagens por tipo e as 4 primeiras capas de todas as coleções da página em duas consultas, sem N+1. Os chips de tipo seguem o protótipo: cada tipo entra na ordem da sua primeira ocorrência na ordem manual (`min(position)` por tipo na mesma consulta das contagens). Por isso, reordenar a coleção também muda os chips.
 - **Filtros.** O parâmetro `collection` em `GET /entertainment/library`, `/entertainment/pick` e `/entertainment/pick/pool` filtra com `exists` pelo dono. Uma coleção de outra conta responde 404.
 - **Coleções não mexem na entrada.** Tirar um item ou excluir uma coleção mantém o estado, a versão, os ciclos e os registros da entrada.
 - **Tela.**
@@ -1434,7 +1434,7 @@ Primeira tarefa do objetivo #30, “Lazer — Fatia 3”, integrada na branch `G
 | Reordenar com versão antiga responde 409 `VERSION_CONFLICT` e mantém a ordem | `reorderingWithAStaleVersionAnswers409AndKeepsTheOrder`: 409 com a versão anterior e a ordem igual no detalhe. Também cobre 428 sem `If-Match` e 400 para lista incompleta ou repetida. No cliente, `entertainment-collections.test.tsx` cobre o 409 (recarrega com aviso) e o 400 de uma lista desatualizada (volta à ordem mostrada e recarrega). |
 | Remover item não altera estado nem ciclos | `removingAnItemOrTheCollectionKeepsTheEntryStateCyclesAndRecords`: depois de tirar o item e de excluir a coleção, a entrada mantém estado, versão, ciclos e registros. `removingTheEntryFromTheLibraryTakesItOutOfItsCollections` cobre o caminho inverso. |
 | Contagem fixa de consultas (N+1) | `theCollectionsTheirDetailAndTheFiltersReadInAFixedNumberOfQueries`: a lista com 1 e com 5 coleções, o detalhe com 2 e com 8 itens de tipos misturados, o filtro da Minha lista, o pool e o sorteio usam o mesmo número de consultas. |
-| Tipos misturados, idempotência e versão | `aCollectionMixesTypesInTheManualOrderWithTheFirstFourCoversAndTheTypesInside`, `creatingWithTheSameKeyReplaysAndAddingTheSameEntryTwiceKeepsItOnce`, `anEntryCanBeInSeveralCollectionsAndTheyAreEditedAndDeletedByVersion` e `minhaListaAndEscolherFilterByCollectionTogetherWithTheOtherFilters`. |
+| Tipos misturados, idempotência e versão | `aCollectionMixesTypesInTheManualOrderWithTheFirstFourCoversAndTheTypesInside` (os chips na ordem da primeira ocorrência, Filmes, Animes, Livros, Jogos, Séries, e outra ordem depois de reordenar), `creatingWithTheSameKeyReplaysAndAddingTheSameEntryTwiceKeepsItOnce`, `anEntryCanBeInSeveralCollectionsAndTheyAreEditedAndDeletedByVersion` e `minhaListaAndEscolherFilterByCollectionTogetherWithTheOtherFilters`. |
 | Estados, teclado e ARIA | `entertainment-collections.test.tsx` (13 testes): grade, vazio com ação, erro com Tentar de novo, criação com `Idempotency-Key`, ordem com Subir e aviso falado, 409, 400, remoção, coleção inexistente e o diálogo de adicionar com e sem coleções. A spec visual reordena pelo teclado (Espaço, seta, Espaço) no desktop. |
 | Paridade pixel perfect com o protótipo | Capturas lado a lado abaixo e 28 baselines novas em `apps/client/e2e/visual/entertainment-collections.spec.ts-snapshots/`. |
 
@@ -1458,7 +1458,6 @@ Desvios em relação ao protótipo:
 - **Remover da coleção.** Cada linha do detalhe ganhou um botão X (“Remover da coleção: título”), ao lado de Subir e Descer, porque a tarefa pede adicionar e remover itens.
 - **Adicionar pela Minha lista.** O protótipo oferece “Adicionar à coleção” só no detalhe do item. A tarefa pede também o card e a Minha lista. As capas ganharam o botão sobre a capa, que aparece ao passar o mouse ou focar, como Favoritar e Fixar, e fica sempre visível no celular. As linhas da tabela ganharam o mesmo botão. Na comparação, o app abre o diálogo pela capa e o protótipo pelo item.
 - **Filtro Coleção na Minha lista.** O protótipo mostra o filtro só no Escolher. A tarefa pede os dois, então o painel de filtros da Minha lista ganhou a seção Coleção.
-- **Ordem dos chips de tipo.** O protótipo lista os tipos na ordem em que aparecem na coleção (Animes, Filmes, Séries no Japão). O app usa a ordem fixa dos tipos em todo o Lazer (Filmes, Séries, Animes, Jogos, Livros).
 - **Diálogo com X.** O `ResponsiveDialog` do app tem o botão de fechar padrão, como nos outros diálogos do Lazer.
 - **Títulos no detalhe escuro.** No tema escuro do protótipo, os títulos das linhas somem (link escuro sobre fundo escuro). É um defeito do protótipo. O app mostra os títulos com o token de texto.
 - **Selos de fatia e nomes curtos** (“Fatia 3”, “Frieren — 1ª temporada”) são anotações do protótipo. O app mostra o título do snapshot, como nas entregas anteriores.
@@ -1486,6 +1485,17 @@ Nenhuma baseline fora do Lazer mudou.
 | `python3 -B scripts/check-docs-links.py` e `python3 -B -m unittest discover -s scripts/tests -p 'test_check_docs_links.py'` | 0 erros em 209 arquivos e testes do checker verdes. |
 
 O [OpenAPI](../contracts/openapi.json) ganhou as oito rotas de `/entertainment/collections`, os schemas `EntertainmentCollection` e `EntertainmentCollectionDetail` e o parâmetro `collection` em Minha lista, no pool e no sorteio. O [inventário de dados](../data-inventory.md) passou a listar `collection` e `collection_item` (V25), e o [guia de regressão visual](../guides/visual-regression.md) passou a listar a spec de Coleções.
+
+**Ajuste da revisão do PR #194.**
+
+- **Ordem dos chips.** A ordem dos chips de tipo passou a seguir a primeira ocorrência na ordem manual, como no protótipo. `CollectionItemRepository.tallies` agora devolve `min(position)` por tipo, e `CollectionViews` ordena por essa posição.
+- **Vagas vazias do mosaico.** As vagas vazias ganharam a borda de 1px do protótipo (`.cover.is-empty`). Sem ela, duas vagas vazias seguidas se fundiam num bloco só.
+- **Comandos e resultados:**
+  - `scripts/postgres-tests.sh EntertainmentCollectionsPostgresTest EntertainmentPickPostgresTest EntertainmentLibraryPostgresTest OpenApiContractTest`: 39 testes verdes. `CyclomaticComplexityTest` e `ControllerContractTest` também verdes.
+  - `npx vitest run` com Coleções, Minha lista e Escolher: 42 testes verdes.
+  - `--update-snapshots=changed` em `entertainment-collections.spec.ts`: mudaram só as 8 baselines de grade e de Nova coleção, que abre sobre a grade.
+  - Capturas de grade e de Nova coleção refeitas.
+  - Suíte visual completa sem atualizar: 198 verdes, 14 ignorados, 0 falhas.
 
 **Lacunas.**
 

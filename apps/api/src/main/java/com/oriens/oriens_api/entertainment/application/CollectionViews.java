@@ -60,7 +60,8 @@ public class CollectionViews {
 
     private static CollectionView of(MediaCollection c, List<Tally> tallies, List<Cover> covers) {
         int count = (int) tallies.stream().mapToLong(Tally::items).sum();
-        List<MediaType> types = tallies.stream().map(Tally::type).sorted().toList();
+        // The types in the order they first show up in the manual order, as the card reads them.
+        List<MediaType> types = tallies.stream().sorted(Comparator.comparingInt(Tally::firstPosition)).map(Tally::type).toList();
         List<LibraryEntryView.Item> mosaic = covers.stream().sorted(Comparator.comparingInt(Cover::position))
             .map(cover -> LibraryViews.summary(cover.item())).toList();
         return new CollectionView(c.getId(), c.getVersion(), c.getName(), c.getDescription(), count, types, mosaic,

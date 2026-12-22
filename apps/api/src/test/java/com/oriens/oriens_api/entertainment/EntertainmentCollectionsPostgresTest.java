@@ -95,16 +95,26 @@ class EntertainmentCollectionsPostgresTest {
         JsonNode japan = create("  Japão  ", "Animes, filmes e séries que se passam no Japão.", owner);
         assertThat(japan.path("name").asString()).isEqualTo("Japão");
         assertThat(japan.path("itemCount").asInt()).isZero();
-        for (long entry : List.of(movie, anime, book, game, series)) addItem(japan, entry, owner);
+        long secondMovie = add(MediaType.MOVIE, "Your Name.", owner);
+        for (long entry : List.of(movie, anime, book, game, series, secondMovie)) addItem(japan, entry, owner);
 
         JsonNode card = only(ok(get(COLLECTIONS), null, owner).path("content"));
-        assertThat(card.path("itemCount").asInt()).isEqualTo(5);
-        assertThat(strings(card.path("types"))).containsExactly("MOVIE", "SERIES", "ANIME", "GAME", "BOOK");
+        assertThat(card.path("itemCount").asInt()).isEqualTo(6);
+        // The chips follow the first time each type shows up in the manual order, as the prototype reads them.
+        assertThat(strings(card.path("types"))).containsExactly("MOVIE", "ANIME", "BOOK", "GAME", "SERIES");
         assertThat(strings(card.path("covers"), "title")).containsExactly("Perfect Days", "Frieren", "Quarto de despejo", "Ghost of Yotei");
 
         JsonNode detail = ok(get(COLLECTIONS + "/" + id(japan)), null, owner);
-        assertThat(longs(detail.path("items"), "id")).containsExactly(movie, anime, book, game, series);
+        assertThat(longs(detail.path("items"), "id")).containsExactly(movie, anime, book, game, series, secondMovie);
         assertThat(detail.path("collection").path("description").asString()).startsWith("Animes");
+
+        // A new order moves the chips: the anime first, then the series, and the movies from their first one on.
+        long version = detail.path("collection").path("version").asLong();
+        ok(put(COLLECTIONS + "/" + id(japan) + "/order").header("If-Match", match(version)),
+            entryIds(anime, series, secondMovie, game, book, movie), owner);
+        JsonNode reordered = only(ok(get(COLLECTIONS), null, owner).path("content"));
+        assertThat(strings(reordered.path("types"))).containsExactly("ANIME", "SERIES", "MOVIE", "GAME", "BOOK");
+        assertThat(strings(reordered.path("covers"), "title")).containsExactly("Frieren", "Shogun", "Your Name.", "Ghost of Yotei");
     }
 
     @Test

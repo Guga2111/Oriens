@@ -37,11 +37,14 @@ public interface CollectionItemRepository extends JpaRepository<CollectionItem, 
     @Query("select i.entryId from CollectionItem i where i.collectionId = :collectionId and i.userId = :ownerId")
     List<Long> entryIdsOf(@Param("collectionId") Long collectionId, @Param("ownerId") Long ownerId);
 
-    record Tally(Long collectionId, MediaType type, long items) {}
+    record Tally(Long collectionId, MediaType type, long items, int firstPosition) {}
 
-    /** How many items of each media type every collection holds, counted in the database for a whole page. */
+    /**
+     * How many items of each media type every collection holds, and the position of the first one, counted in the
+     * database for a whole page.
+     */
     @Query("""
-        select new com.oriens.oriens_api.entertainment.application.CollectionItemRepository$Tally(i.collectionId, m.type, count(i))
+        select new com.oriens.oriens_api.entertainment.application.CollectionItemRepository$Tally(i.collectionId, m.type, count(i), min(i.position))
         from CollectionItem i, LibraryEntry e, MediaItem m
         where i.userId = :ownerId and i.collectionId in :collectionIds
           and e.id = i.entryId and e.userId = :ownerId and m.id = e.mediaItemId

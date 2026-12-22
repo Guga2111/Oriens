@@ -33,7 +33,7 @@ test('Coleções com mosaico e uma coleção na ordem manual', async ({ page, co
   await page.goto(PATH);
   const japan = page.getByRole('article').filter({ has: page.getByRole('link', { name: 'Japão' }) });
   await expect(japan).toContainText('7 itens');
-  await expect(japan.getByRole('list', { name: 'Tipos na coleção' })).toContainText('FilmesSériesAnimes');
+  await expect(japan.getByRole('list', { name: 'Tipos na coleção' })).toContainText('AnimesFilmesSéries');
   await expect(page.getByRole('article').filter({ hasText: 'Para ler e ver com a família' })).toContainText('4 itens');
   await capture(page, 'grid');
 

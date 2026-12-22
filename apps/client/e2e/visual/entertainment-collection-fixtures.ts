@@ -1,8 +1,7 @@
 import type { Page } from '@playwright/test';
-import type { LibraryEntry, MediaCollection, MediaCollectionDetail, MediaType } from '../../src/types/entertainment';
+import type { LibraryEntry, MediaCollection, MediaCollectionDetail } from '../../src/types/entertainment';
 import { visualLibrary } from './entertainment-fixtures';
 
-const TYPE_ORDER: MediaType[] = ['MOVIE', 'SERIES', 'ANIME', 'GAME', 'BOOK'];
 const entryById = (id: number) => visualLibrary.find(entry => entry.id === id)!;
 
 type Seed = { id: number; name: string; description: string; entries: number[] };
@@ -17,10 +16,10 @@ const SEEDS: Seed[] = [
   { id: 3, name: 'Para ler e ver com a família', description: 'Coisas que o pessoal de casa também curte, de qualquer tipo.', entries: [1, 19, 15, 8] },
 ];
 
-/** A collection as the API sends it: the count, the types in the app's order and the first four covers. */
+/** A collection as the API sends it: the count, the types in the order they first show up and the first four covers. */
 function view(seed: Seed, version: number): MediaCollection {
   const entries = seed.entries.map(entryById);
-  const types = TYPE_ORDER.filter(type => entries.some(entry => entry.item.type === type));
+  const types = [...new Set(entries.map(entry => entry.item.type))];
   return {
     id: seed.id, version, name: seed.name, description: seed.description, itemCount: entries.length, types,
     covers: entries.slice(0, 4).map(entry => entry.item), createdAt: '2026-11-01T12:00:00Z', updatedAt: '2026-12-01T12:00:00Z',
