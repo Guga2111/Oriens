@@ -1,0 +1,29 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "id": 209867,
+      "name": "Frieren e a Jornada para o Além",
+      "original_name": "葬送のフリーレン",
+      "overview": "A maga elfa Frieren e seus companheiros derrotaram o Rei Demônio.",
+      "poster_path": "/dqZENchTd7lp5zht7BdlqM7RBhD.jpg",
+      "backdrop_path": "/96RT2A47UdzWlUfvIERFyBsLhL2.jpg",
+      "first_air_date": "2023-09-29",
+      "vote_average": 8.8,
+      "vote_count": 512
+    },
+    {
+      "id": 2200101,
+      "name": "Drama de Tóquio",
+      "original_name": "東京ドラマ",
+      "overview": "",
+      "poster_path": "/d1.jpg",
+      "backdrop_path": null,
+      "first_air_date": "2022-04-10",
+      "vote_average": 7.2,
+      "vote_count": 33
+    }
+  ],
+  "total_pages": 900,
+  "total_results": 17980
+}

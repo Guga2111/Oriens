@@ -5,6 +5,11 @@ import com.oriens.oriens_api.entertainment.adapter.tmdb.TmdbJson.*;
 import com.oriens.oriens_api.entertainment.application.AnimeSlices;
 import com.oriens.oriens_api.entertainment.application.CatalogProvider;
 import com.oriens.oriens_api.entertainment.application.CatalogSourceException;
+import com.oriens.oriens_api.entertainment.application.DiscoverCapabilities;
+import com.oriens.oriens_api.entertainment.application.DiscoverPage;
+import com.oriens.oriens_api.entertainment.application.DiscoverQuery;
+import com.oriens.oriens_api.entertainment.application.DiscoverQuery.AgeRating;
+import com.oriens.oriens_api.entertainment.application.DiscoverQuery.Order;
 import com.oriens.oriens_api.entertainment.domain.*;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.DeserializationFeature;
@@ -42,6 +47,26 @@ public class TmdbCatalogProvider implements CatalogProvider {
     static final String EN = "en-US";
     /** TMDB appends at most 20 sub-requests to one call. */
     static final int APPEND_MAX = 20;
+    /** TMDB serves at most 500 pages of a discover query. */
+    static final int DISCOVER_PAGES_MAX = 500;
+    /** Ordering by rating only counts titles with this many votes, so a 10 from two votes does not lead. */
+    static final int RATED_VOTES = 100;
+    private static final List<Order> DISCOVER_ORDERS = List.of(Order.POPULARITY, Order.RATING, Order.RELEASE, Order.TITLE);
+    /** TMDB's movie genre ids. */
+    private static final Map<MediaGenre, Integer> MOVIE_GENRES = ordered(
+        MediaGenre.ACTION, 28, MediaGenre.ADVENTURE, 12, MediaGenre.ANIMATION, 16, MediaGenre.COMEDY, 35, MediaGenre.CRIME, 80,
+        MediaGenre.DOCUMENTARY, 99, MediaGenre.DRAMA, 18, MediaGenre.FAMILY, 10751, MediaGenre.FANTASY, 14, MediaGenre.HISTORY, 36,
+        MediaGenre.HORROR, 27, MediaGenre.MUSIC, 10402, MediaGenre.MYSTERY, 9648, MediaGenre.ROMANCE, 10749,
+        MediaGenre.SCIENCE_FICTION, 878, MediaGenre.THRILLER, 53, MediaGenre.WAR, 10752, MediaGenre.WESTERN, 37);
+    /** TMDB's series genre ids; its compound genres answer for both halves (Action & Adventure, Sci-Fi & Fantasy). */
+    private static final Map<MediaGenre, Integer> TV_GENRES = ordered(
+        MediaGenre.ACTION, 10759, MediaGenre.ADVENTURE, 10759, MediaGenre.ANIMATION, 16, MediaGenre.COMEDY, 35, MediaGenre.CRIME, 80,
+        MediaGenre.DOCUMENTARY, 99, MediaGenre.DRAMA, 18, MediaGenre.FAMILY, 10751, MediaGenre.FANTASY, 10765, MediaGenre.MYSTERY, 9648,
+        MediaGenre.SCIENCE_FICTION, 10765, MediaGenre.WAR, 10768, MediaGenre.WESTERN, 37);
+    /** Anime is animation already: its genres are the series genres that tell one anime from another. */
+    private static final List<MediaGenre> ANIME_GENRES = List.of(MediaGenre.ACTION, MediaGenre.ADVENTURE, MediaGenre.COMEDY,
+        MediaGenre.CRIME, MediaGenre.DRAMA, MediaGenre.FANTASY, MediaGenre.MYSTERY, MediaGenre.SCIENCE_FICTION);
+    private static final String ANIMATION_GENRE = "16";
     private static final Pattern REF = Pattern.compile("(movie|tv|anime):([1-9][0-9]{0,9})");
     private static final Pattern IMAGE_PATH = Pattern.compile("/[A-Za-z0-9_-]{1,100}\\.(jpg|jpeg|png|webp)");
     private static final JsonMapper JSON = JsonMapper.builder()
@@ -76,7 +101,7 @@ public class TmdbCatalogProvider implements CatalogProvider {
         if (!movies && !tv) return List.of();
         String path = movies && tv ? "/search/multi" : movies ? "/search/movie" : "/search/tv";
         Page page = get(path + "?query={query}&language={language}&include_adult=false&page=1",
-            Map.of("query", query, "language", PT), Page.class).orElse(new Page(List.of()));
+            Map.of("query", query, "language", PT), Page.class).orElse(new Page(List.of(), null));
         List<Result> results = results(page);
         Function<Result, MediaType> kind = r -> movies && tv ? kind(r.mediaType()) : movies ? MediaType.MOVIE : MediaType.SERIES;
         Map<Integer, List<AnimeSeasonSlice>> sliced = tv ? animeSlices.forSeries(results.stream()
@@ -140,6 +165,109 @@ public class TmdbCatalogProvider implements CatalogProvider {
             releases.addAll(animeReleases(page, from, to));
         }
         return releases;
+    }
+
+    /**
+     * Movies filter by genre, decade, TMDB rating, runtime and Brazilian age rating; series and anime by the same
+     * except the age rating, which TMDB's series discover lacks. Anime is the Japanese series that anime-lists slices,
+     * each shown as its Japanese seasons; a series it slices is never a SERIES result.
+     */
+    @Override
+    public Optional<DiscoverCapabilities> discovery(MediaType type) {
+        return switch (type) {
+            case MOVIE -> Optional.of(capabilities(MOVIE_GENRES.keySet(), List.of(AgeRating.values())));
+            case SERIES -> Optional.of(capabilities(TV_GENRES.keySet(), List.of()));
+            case ANIME -> Optional.of(capabilities(ANIME_GENRES, List.of()));
+            default -> Optional.empty();
+        };
+    }
+
+    private static DiscoverCapabilities capabilities(Collection<MediaGenre> genres, List<AgeRating> ageRatings) {
+        return new DiscoverCapabilities(DiscoverCapabilities.genres(genres), false, false, true, ageRatings, List.of(),
+            true, true, DISCOVER_ORDERS, true);
+    }
+
+    /**
+     * One page of {@code /discover}. The URL is a fixed template whose variables only take TMDB ids from this class's
+     * tables, dates, numbers and fixed words, all encoded by the client: nothing the user typed reaches it.
+     */
+    @Override
+    public DiscoverPage discover(DiscoverQuery query) {
+        boolean movie = query.type() == MediaType.MOVIE;
+        Map<String, Object> variables = new HashMap<>();
+        variables.put("language", PT);
+        variables.put("sort", sortBy(query, movie));
+        variables.put("page", query.page());
+        StringBuilder uri = new StringBuilder(movie ? "/discover/movie" : "/discover/tv")
+            .append("?language={language}&include_adult=false&sort_by={sort}&page={page}");
+        discoverGenres(query, uri, variables);
+        discoverRanges(query, movie, uri, variables);
+        Page page = get(uri.toString(), variables, Page.class).orElse(new Page(List.of(), null));
+        boolean hasMore = page.totalPages() != null && query.page() < Math.min(page.totalPages(), DISCOVER_PAGES_MAX);
+        if (movie) return new DiscoverPage(results(page).stream().map(r -> summary(r, MediaType.MOVIE)).filter(Objects::nonNull).toList(), hasMore);
+        Map<Integer, List<AnimeSeasonSlice>> sliced = releaseSlices(page);
+        List<CatalogItem> items = new ArrayList<>();
+        for (Result r : results(page)) {
+            Integer id = tvId(r.id());
+            List<AnimeSeasonSlice> slices = id == null ? null : sliced.get(id);
+            if (query.type() == MediaType.ANIME && slices != null)
+                slices.stream().map(s -> animeSummary(r, s)).filter(Objects::nonNull).forEach(items::add);
+            else if (query.type() == MediaType.SERIES && slices == null) {
+                CatalogItem item = summary(r, MediaType.SERIES);
+                if (item != null) items.add(item);
+            }
+        }
+        return new DiscoverPage(items, hasMore);
+    }
+
+    private static String sortBy(DiscoverQuery query, boolean movie) {
+        String field = switch (query.order()) {
+            case RATING -> "vote_average";
+            case RELEASE -> movie ? "primary_release_date" : "first_air_date";
+            case TITLE -> movie ? "title" : "name";
+            default -> "popularity";
+        };
+        return field + (query.ascending() ? ".asc" : ".desc");
+    }
+
+    /** Genres join with "|" (any of them). Anime adds Japanese as the original language, and animation without a genre. */
+    private static void discoverGenres(DiscoverQuery query, StringBuilder uri, Map<String, Object> variables) {
+        Map<MediaGenre, Integer> table = query.type() == MediaType.MOVIE ? MOVIE_GENRES : TV_GENRES;
+        String genres = query.genres().stream().sorted().map(table::get).filter(Objects::nonNull).distinct()
+            .map(String::valueOf).collect(Collectors.joining("|"));
+        if (query.type() == MediaType.ANIME) {
+            uri.append("&with_original_language=ja");
+            if (genres.isEmpty()) genres = ANIMATION_GENRE;
+        }
+        param(uri, variables, "with_genres", "genres", genres.isEmpty() ? null : genres);
+        String ratings = query.ageRatings().stream().sorted().map(AgeRating::code).collect(Collectors.joining("|"));
+        if (!ratings.isEmpty()) uri.append("&certification_country=BR");
+        param(uri, variables, "certification", "certification", ratings.isEmpty() ? null : ratings);
+    }
+
+    /** The decade on the release (movies) or first air date (series and anime), the TMDB rating and the runtime. */
+    private static void discoverRanges(DiscoverQuery query, boolean movie, StringBuilder uri, Map<String, Object> variables) {
+        String date = movie ? "primary_release_date" : "first_air_date";
+        DiscoverQuery.Decade decade = query.decade();
+        if (decade != null && decade.firstYear() != null) param(uri, variables, date + ".gte", "from", LocalDate.of(decade.firstYear(), 1, 1));
+        if (decade != null) param(uri, variables, date + ".lte", "to", LocalDate.of(decade.lastYear(), 12, 31));
+        param(uri, variables, "vote_average.gte", "ratingMin", query.ratingMin() == null ? null : query.ratingMin().toPlainString());
+        param(uri, variables, "vote_average.lte", "ratingMax", query.ratingMax() == null ? null : query.ratingMax().toPlainString());
+        if (query.order() == Order.RATING) param(uri, variables, "vote_count.gte", "votes", RATED_VOTES);
+        param(uri, variables, "with_runtime.gte", "runtimeMin", query.runtimeMin());
+        param(uri, variables, "with_runtime.lte", "runtimeMax", query.runtimeMax());
+    }
+
+    private static void param(StringBuilder uri, Map<String, Object> variables, String name, String variable, Object value) {
+        if (value == null) return;
+        uri.append('&').append(name).append("={").append(variable).append('}');
+        variables.put(variable, value);
+    }
+
+    private static Map<MediaGenre, Integer> ordered(Object... pairs) {
+        Map<MediaGenre, Integer> table = new EnumMap<>(MediaGenre.class);
+        for (int k = 0; k < pairs.length; k += 2) table.put((MediaGenre) pairs[k], (Integer) pairs[k + 1]);
+        return Collections.unmodifiableMap(table);
     }
 
     private Map<Integer, List<AnimeSeasonSlice>> releaseSlices(Page page) {

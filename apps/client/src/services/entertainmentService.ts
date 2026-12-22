@@ -1,7 +1,7 @@
 import api from './api';
 import type {
   CompletionType, ConsumptionStatus, CyclePatch, EpisodeGuide, EpisodeRef, HistoryPage, HistoryRecord, LibraryEntry, LibraryEntryDetail, LibraryPage,
-  LibrarySummary, MediaCollection, MediaCollectionDetail, MediaCollectionInput, MediaCollectionPage, MediaDetail, MediaType, PickPool, PickResult, ReleaseCalendar, ReleaseSource, SearchItem, SearchResult, SummaryPeriod,
+  DiscoverResult, DiscoverSource, LibrarySummary, MediaCollection, MediaCollectionDetail, MediaCollectionInput, MediaCollectionPage, MediaDetail, MediaType, PickPool, PickResult, ReleaseCalendar, ReleaseSource, SearchItem, SearchResult, SummaryPeriod,
 } from '@/types/entertainment';
 
 const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
@@ -16,6 +16,17 @@ export const entertainmentService = {
     const params = new URLSearchParams({ q: term });
     types.forEach(type => params.append('types', type));
     return (await api.get<SearchResult>('/entertainment/search', { params, signal })).data;
+  },
+
+  /** Every type with the filters its source discovers by. */
+  discoverSources: async (signal?: AbortSignal): Promise<DiscoverSource[]> =>
+    (await api.get<DiscoverSource[]>('/entertainment/discover/sources', { signal })).data,
+
+  /** One page of discovery; `params` already holds only the filters the type's source takes. */
+  discover: async (params: URLSearchParams, page: number, signal?: AbortSignal): Promise<DiscoverResult> => {
+    const query = new URLSearchParams(params);
+    query.set('page', String(page));
+    return (await api.get<DiscoverResult>('/entertainment/discover', { params: query, signal })).data;
   },
 
   /** Resolves a catalog reference, then creates the entry as PLANNED. */

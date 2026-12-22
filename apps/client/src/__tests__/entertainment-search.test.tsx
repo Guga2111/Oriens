@@ -8,7 +8,7 @@ import { Toaster, toast } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import EntertainmentSearchPage from '@/pages/EntertainmentSearchPage';
 import api from '@/services/api';
-import type { LibraryEntry, SearchGroup, SearchItem } from '@/types/entertainment';
+import type { DiscoverCapabilities, DiscoverSource, LibraryEntry, SearchGroup, SearchItem } from '@/types/entertainment';
 import { renderWork } from './work-fixtures';
 
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ userId: 7 }) }));
@@ -227,5 +227,165 @@ describe('Buscar: estados', () => {
     expect(alert).toHaveTextContent('Não foi possível carregar a busca');
     await user.click(within(alert).getByRole('button', { name: 'Tentar de novo' }));
     expect(await screen.findByRole('region', { name: 'Filmes' })).toBeInTheDocument();
+  });
+});
+
+describe('Buscar: Descobrir', () => {
+  const tmdbMovie: DiscoverCapabilities = {
+    genres: [{ id: 'ACTION', label: 'Ação' }, { id: 'DRAMA', label: 'Drama' }], singleGenre: false, genreRequired: false,
+    decades: true, ageRatings: ['L', 'AGE_14'], platforms: [], rating: true, runtime: true,
+    orders: ['POPULARITY', 'RATING', 'RELEASE', 'TITLE'], direction: true,
+  };
+  const googleBooks: DiscoverCapabilities = {
+    genres: [{ id: 'FANTASY', label: 'Fantasia' }, { id: 'HISTORY', label: 'História' }], singleGenre: true, genreRequired: true,
+    decades: false, ageRatings: [], platforms: [], rating: false, runtime: false, orders: ['RELEVANCE', 'RELEASE'], direction: false,
+  };
+  let sources: DiscoverSource[];
+  let discovered: SearchItem[];
+  const discovers = () => get.mock.calls.filter(([url]) => url === '/entertainment/discover');
+  const discoverParams = (call: number) => discovers()[call][1]?.params as URLSearchParams;
+  const panel = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('button', { name: /^Descobrir/ }));
+    return screen.findByRole('dialog', { name: 'Descobrir' });
+  };
+  const section = async (user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement, name: string) => {
+    await user.click(within(dialog).getByRole('button', { name }));
+  };
+
+  beforeEach(() => {
+    sources = [
+      { type: 'MOVIE', status: 'OK', message: null, capabilities: tmdbMovie },
+      { type: 'SERIES', status: 'OK', message: null, capabilities: { ...tmdbMovie, ageRatings: [] } },
+      { type: 'ANIME', status: 'OK', message: null, capabilities: { ...tmdbMovie, ageRatings: [] } },
+      { type: 'GAME', status: 'UNAVAILABLE', message: 'Jogos indisponíveis no momento.', capabilities: null },
+      { type: 'BOOK', status: 'OK', message: null, capabilities: googleBooks },
+    ];
+    discovered = [result('MOVIE', 'movie:2', 'Duna: Parte Dois', { releaseYear: 2024, externalRating: 8.2 })];
+    get.mockImplementation(async (url, config) => {
+      if (url === '/entertainment/search') return { data: { groups } };
+      if (url === '/entertainment/discover/sources') return { data: sources };
+      if (url === '/entertainment/discover') {
+        const params = config?.params as URLSearchParams;
+        return { data: { type: params.get('type'), page: Number(params.get('page')), hasMore: false, items: discovered } };
+      }
+      throw new Error(`unexpected GET ${url}`);
+    });
+  });
+
+  it('um filtro liga a descoberta, vai para a URL e mostra a nota externa com o nome da fonte', async () => {
+    const user = userEvent.setup();
+    renderSearch();
+    const dialog = await panel(user);
+    await section(user, dialog, 'Gêneros');
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Drama' }));
+
+    await waitFor(() => expect(screen.getByLabelText('URL')).toHaveTextContent('?discover=1&genre=DRAMA'));
+    await waitFor(() => expect(discovers()).toHaveLength(1));
+    expect(discoverParams(0).toString()).toBe('type=MOVIE&genre=DRAMA&page=1');
+    expect(screen.getByRole('button', { name: 'Descobrir, 1 filtro ativo' })).toBeInTheDocument();
+    const results = screen.getByRole('region', { name: 'Descobrir' });
+    expect(within(results).getByText('1 filtro ativo, ordem por popularidade')).toBeInTheDocument();
+    expect(await within(results).findByRole('heading', { name: 'Duna: Parte Dois' })).toBeInTheDocument();
+    expect(within(results).getByLabelText('Nota 8,2 de 10 no TMDB, não a sua')).toBeInTheDocument();
+    expect(within(results).getByRole('button', { name: 'Adicionar Duna: Parte Dois à lista' })).toBeInTheDocument();
+  });
+
+  it('os filtros sobrevivem ao recarregar e Limpar filtros volta ao padrão', async () => {
+    const user = userEvent.setup();
+    renderSearch('/entertainment/search?discover=1&genre=ACTION&decade=DECADE_2010&age=AGE_14&rating=6-10&runtime=90-240&order=RATING&dir=asc');
+
+    await waitFor(() => expect(discovers()).toHaveLength(1));
+    expect(discoverParams(0).toString())
+      .toBe('type=MOVIE&genre=ACTION&decade=DECADE_2010&ageRating=AGE_14&ratingMin=6&runtimeMin=90&order=RATING&direction=ASC&page=1');
+    const results = screen.getByRole('region', { name: 'Descobrir' });
+    expect(within(results).getByText('5 filtros ativos, ordem por nota tmdb, crescente')).toBeInTheDocument();
+
+    const dialog = await panel(user);
+    await section(user, dialog, 'Lançamento');
+    expect(within(dialog).getByRole('radio', { name: 'Anos 2010' })).toBeChecked();
+    await user.click(within(dialog).getByRole('button', { name: 'Limpar filtros' }));
+    await waitFor(() => expect(screen.getByLabelText('URL')).toHaveTextContent(/^$/));
+    expect(screen.queryByRole('region', { name: 'Descobrir' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Descobrir' })).toBeInTheDocument();
+  });
+
+  it('com Livros, nota e duração somem e a descoberta espera um assunto', async () => {
+    const user = userEvent.setup();
+    renderSearch('/entertainment/search?discover=1&rating=6-10&decade=DECADE_2010');
+    const dialog = await panel(user);
+    expect(within(dialog).getByRole('button', { name: 'Nota TMDB' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Duração' })).toBeInTheDocument();
+
+    // The expanded panel opens on Fonte.
+    await user.click(within(dialog).getByRole('radio', { name: 'Livros' }));
+    await waitFor(() => expect(screen.getByLabelText('URL')).toHaveTextContent('?discover=1&dtype=BOOK'));
+    for (const name of ['Nota TMDB', 'Nota Google Books', 'Duração', 'Lançamento', 'Classificação']) {
+      expect(within(dialog).queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+    expect(within(dialog).queryByRole('slider')).not.toBeInTheDocument();
+    expect(screen.getByText('Escolha um assunto')).toBeInTheDocument();
+    expect(discovers().some(([, config]) => (config?.params as URLSearchParams).get('type') === 'BOOK')).toBe(false);
+
+    await section(user, dialog, 'Gêneros');
+    await user.click(within(dialog).getByRole('radio', { name: 'Fantasia' }));
+    await waitFor(() => expect(discoverParams(discovers().length - 1).toString()).toBe('type=BOOK&genre=FANTASY&page=1'));
+  });
+
+  it('uma fonte sem chave mostra o aviso do grupo sem chamar a descoberta', async () => {
+    renderSearch('/entertainment/search?discover=1&dtype=GAME');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Jogos indisponíveis no momento.');
+    expect(alert).toHaveTextContent('A conexão com o IGDB não está configurada.');
+    expect(within(alert).queryByRole('button')).not.toBeInTheDocument();
+    expect(discovers()).toHaveLength(0);
+  });
+
+  it('a fonte que falhou responde 503 com Tentar de novo, sem repetir sozinha', async () => {
+    const user = userEvent.setup();
+    const served = get.getMockImplementation();
+    let down = true;
+    get.mockImplementation(async (url, config) => {
+      if (url === '/entertainment/discover' && down) throw error(503, 'TEMPORARILY_UNAVAILABLE');
+      return served?.(url, config);
+    });
+    renderSearch('/entertainment/search?discover=1');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('O TMDB não respondeu a tempo.');
+    expect(discovers()).toHaveLength(1);
+
+    down = false;
+    await user.click(within(alert).getByRole('button', { name: 'Tentar de novo' }));
+    expect(await screen.findByRole('heading', { name: 'Duna: Parte Dois' })).toBeInTheDocument();
+    expect(discovers()).toHaveLength(2);
+  });
+
+  it('uma página vazia que ainda tem a seguinte oferece Carregar mais em vez do vazio', async () => {
+    const user = userEvent.setup();
+    const served = get.getMockImplementation();
+    get.mockImplementation(async (url, config) => {
+      const params = config?.params as URLSearchParams | undefined;
+      if (url === '/entertainment/discover' && params?.get('page') === '1') {
+        return { data: { type: 'SERIES', page: 1, hasMore: true, items: [] } };
+      }
+      return served?.(url, config);
+    });
+    renderSearch('/entertainment/search?discover=1&dtype=SERIES');
+    await user.click(await screen.findByRole('button', { name: 'Carregar mais' }));
+    expect(screen.queryByText('Nada com estes filtros')).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Duna: Parte Dois' })).toBeInTheDocument();
+    expect(discoverParams(1).get('page')).toBe('2');
+  });
+
+  it('mostra o vazio dos filtros e digitar na busca volta para a busca mantendo os filtros', async () => {
+    discovered = [];
+    renderSearch('/entertainment/search?q=duna&discover=1&genre=DRAMA');
+    expect(await screen.findByText('Nada com estes filtros')).toBeInTheDocument();
+    expect(screen.getByRole('searchbox')).toHaveValue('duna');
+    expect(searches()).toHaveLength(0);
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'fr' } });
+    await waitFor(() => expect(screen.getByLabelText('URL')).toHaveTextContent('?q=fr&genre=DRAMA'));
+    expect(screen.queryByRole('region', { name: 'Descobrir' })).not.toBeInTheDocument();
+    await waitFor(() => expect(searchParams(searches().length - 1).get('q')).toBe('fr'));
   });
 });

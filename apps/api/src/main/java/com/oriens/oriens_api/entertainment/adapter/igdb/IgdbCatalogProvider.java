@@ -3,6 +3,11 @@ package com.oriens.oriens_api.entertainment.adapter.igdb;
 import com.oriens.oriens_api.entertainment.adapter.igdb.IgdbJson.*;
 import com.oriens.oriens_api.entertainment.application.CatalogProvider;
 import com.oriens.oriens_api.entertainment.application.CatalogSourceException;
+import com.oriens.oriens_api.entertainment.application.DiscoverCapabilities;
+import com.oriens.oriens_api.entertainment.application.DiscoverPage;
+import com.oriens.oriens_api.entertainment.application.DiscoverQuery;
+import com.oriens.oriens_api.entertainment.application.DiscoverQuery.Order;
+import com.oriens.oriens_api.entertainment.application.DiscoverQuery.Platform;
 import com.oriens.oriens_api.entertainment.domain.*;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.client.RestClient;
@@ -34,6 +39,13 @@ public class IgdbCatalogProvider implements CatalogProvider {
     static final int ROWS_MAX = 500;
     /** IGDB's popularity type 1: visits to the game's IGDB page. */
     static final int POPULARITY_VISITS = 1;
+    static final int DISCOVER_LIMIT = 20;
+    private static final List<Order> DISCOVER_ORDERS = List.of(Order.POPULARITY, Order.RATING, Order.RELEASE, Order.TITLE);
+    /** IGDB's genre ids behind each Oriens genre, the same names MediaGenre reads from IGDB. */
+    private static final Map<MediaGenre, List<Integer>> GENRES = genreTable();
+    /** IGDB's platform ids. */
+    private static final Map<Platform, Integer> PLATFORMS = Map.of(Platform.PC, 6, Platform.PLAYSTATION_5, 167,
+        Platform.XBOX_SERIES, 169, Platform.NINTENDO_SWITCH_2, 508);
     private static final String FIELDS = "fields name,summary,first_release_date,cover.image_id,screenshots.image_id,"
         + "artworks.image_id,genres.name,platforms.name,aggregated_rating,aggregated_rating_count;";
     private static final Pattern GAME_ID = Pattern.compile("[1-9][0-9]{0,17}");
@@ -113,6 +125,68 @@ public class IgdbCatalogProvider implements CatalogProvider {
         return firsts.entrySet().stream()
             .sorted(byVisits.thenComparing(e -> e.getValue().date()).thenComparing(Map.Entry::getKey))
             .limit(RELEASES_LIMIT).map(Map.Entry::getValue).toList();
+    }
+
+    /** Games filter by genre, platform, decade and critics' rating; IGDB has no age rating or runtime here. */
+    @Override
+    public Optional<DiscoverCapabilities> discovery(MediaType type) {
+        if (type != MediaType.GAME) return Optional.empty();
+        return Optional.of(new DiscoverCapabilities(DiscoverCapabilities.genres(GENRES.keySet()), false, false, true, List.of(),
+            List.of(Platform.values()), true, false, DISCOVER_ORDERS, true));
+    }
+
+    /**
+     * One page of main games as an Apicalypse query built only from this class's id tables, epoch seconds and
+     * integers: nothing the user typed reaches it. Popularity is the number of ratings; ordering by rating or release
+     * leaves out the games without one. One row past the page tells whether there is a next one.
+     */
+    @Override
+    public DiscoverPage discover(DiscoverQuery query) {
+        List<String> where = new ArrayList<>(List.of("version_parent = null"));
+        String genres = query.genres().stream().sorted().flatMap(g -> GENRES.getOrDefault(g, List.of()).stream()).distinct()
+            .sorted().map(String::valueOf).collect(Collectors.joining(","));
+        if (!genres.isEmpty()) where.add("genres = (" + genres + ")");
+        String platforms = query.platforms().stream().sorted().map(PLATFORMS::get).map(String::valueOf).collect(Collectors.joining(","));
+        if (!platforms.isEmpty()) where.add("platforms = (" + platforms + ")");
+        DiscoverQuery.Decade decade = query.decade();
+        if (decade != null && decade.firstYear() != null) where.add("first_release_date >= " + yearStart(decade.firstYear()));
+        if (decade != null) where.add("first_release_date < " + yearStart(decade.lastYear() + 1));
+        if (query.ratingMin() != null) where.add("aggregated_rating >= " + query.ratingMin().movePointRight(1).intValueExact());
+        if (query.ratingMax() != null) where.add("aggregated_rating <= " + query.ratingMax().movePointRight(1).intValueExact());
+        String sort = switch (query.order()) {
+            case RATING -> "aggregated_rating";
+            case RELEASE -> "first_release_date";
+            case TITLE -> "name";
+            default -> "total_rating_count";
+        };
+        if (query.order() == Order.RATING || query.order() == Order.RELEASE) where.add(sort + " != null");
+        List<Game> rows = post("games", FIELDS + " where " + String.join(" & ", where) + "; sort " + sort
+            + (query.ascending() ? " asc" : " desc") + "; limit " + (DISCOVER_LIMIT + 1) + "; offset "
+            + (query.page() - 1) * DISCOVER_LIMIT + ";", Game[].class);
+        List<CatalogItem> items = rows.stream().limit(DISCOVER_LIMIT).map(IgdbCatalogProvider::item).filter(Objects::nonNull).toList();
+        return new DiscoverPage(items, rows.size() > DISCOVER_LIMIT);
+    }
+
+    private static long yearStart(int year) {
+        return LocalDate.of(year, 1, 1).atStartOfDay(ZoneOffset.UTC).toEpochSecond();
+    }
+
+    private static Map<MediaGenre, List<Integer>> genreTable() {
+        Map<MediaGenre, List<Integer>> table = new EnumMap<>(MediaGenre.class);
+        table.put(MediaGenre.ACTION, List.of(25));
+        table.put(MediaGenre.ADVENTURE, List.of(31, 2));
+        table.put(MediaGenre.FIGHTING, List.of(4));
+        table.put(MediaGenre.INDIE, List.of(32));
+        table.put(MediaGenre.MUSIC, List.of(7));
+        table.put(MediaGenre.PLATFORM, List.of(8));
+        table.put(MediaGenre.PUZZLE, List.of(9));
+        table.put(MediaGenre.RACING, List.of(10));
+        table.put(MediaGenre.RPG, List.of(12));
+        table.put(MediaGenre.SHOOTER, List.of(5));
+        table.put(MediaGenre.SIMULATION, List.of(13));
+        table.put(MediaGenre.SPORTS, List.of(14));
+        table.put(MediaGenre.STRATEGY, List.of(15, 11, 16, 24, 36));
+        return Collections.unmodifiableMap(table);
     }
 
     /** A game as an Oriens item, or null without id or name. */
