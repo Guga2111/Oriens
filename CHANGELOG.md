@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.6.0](https://github.com/Guga2111/Oriens/compare/v1.5.0...v1.6.0) (2026-12-22)
+
+
+### Features
+
+* **entertainment:** Lazer slice 3 — collections and discovery filters ([#196](https://github.com/Guga2111/Oriens/issues/196)) ([d2103d2](https://github.com/Guga2111/Oriens/commit/d2103d2d7a2646786eb549f689e4f8d9f74d0d3a))
+
+
+### Bug Fixes
+
+* **api:** bump Spring Boot to 4.2.1 for Tomcat CVE-2026-118028 ([#197](https://github.com/Guga2111/Oriens/issues/197)) ([84c4148](https://github.com/Guga2111/Oriens/commit/84c41488dfc30668b2a3f14cd684771087909cad))
+
 ## [1.5.0](https://github.com/Guga2111/Oriens/compare/v1.4.0...v1.5.0) (2026-12-21)
 
 
