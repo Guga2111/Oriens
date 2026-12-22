@@ -48,10 +48,12 @@ class OpenInViewPostgresTest {
     /**
      * The only GET routes allowed to answer something other than 2xx: MCP is off here (McpPostgresTest covers it on),
      * and no entertainment source is configured, so the catalog search answers 503 (EntertainmentCatalogPostgresTest).
+     * Descobrir needs the type to discover, so without parameters it answers 400 (EntertainmentDiscoverPostgresTest).
      */
     private static final Map<String, Integer> EXPECTED_NOT_OK = Map.of(
         "/.well-known/oauth-protected-resource", 404, "/.well-known/oauth-protected-resource/mcp", 404,
-        "/integrations/mcp/connections", 404, "/integrations/mcp/setup", 404, "/entertainment/search", 503);
+        "/integrations/mcp/connections", 404, "/integrations/mcp/setup", 404, "/entertainment/search", 503,
+        "/entertainment/discover", 400);
     /** Protocol routes the web session never reaches (SessionAuthPostgresTest); the test principal would. */
     private static final Set<String> WITHOUT_SESSION = Set.of("/.well-known/oauth-protected-resource",
         "/.well-known/oauth-protected-resource/mcp", "/integrations/mcp/connections", "/integrations/mcp/setup");
