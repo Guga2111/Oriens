@@ -90,7 +90,8 @@ public class CatalogDiscovery {
         DiscoverQuery query = checked(requested, provider.discovery(type).orElseThrow());
         DiscoverPage page = fetch(provider, query);
         List<Item> items = CatalogSearch.sanitized(page.items()).stream().filter(i -> i.type() == type).map(CatalogSearch::item).toList();
-        return new Result(type, query.page(), page.hasMore(), items);
+        // The source may page further than the API serves: the last page it serves has no next one.
+        return new Result(type, query.page(), page.hasMore() && query.page() < PAGE_MAX, items);
     }
 
     private Optional<DiscoverCapabilities> capabilities(MediaType type) {

@@ -25,6 +25,8 @@ public class FakeCatalogProvider implements CatalogProvider {
     public final AtomicInteger discoverCalls = new AtomicInteger();
     /** The queries discover received, in order. */
     public final List<DiscoverQuery> discovered = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** Whether every discovered page says another one follows. */
+    public volatile boolean discoverHasMore;
     private final Map<MediaType, DiscoverCapabilities> discovery = new ConcurrentHashMap<>();
     private final Map<String, List<EpisodeInfo>> episodes = new ConcurrentHashMap<>();
     private volatile RuntimeException failure;
@@ -56,7 +58,8 @@ public class FakeCatalogProvider implements CatalogProvider {
 
     public void reset() {
         items.clear(); byExternalId.clear(); episodes.clear(); searches.set(0); detailCalls.set(0); episodeCalls.set(0); releaseCalls.set(0);
-        discoverCalls.set(0); discovered.clear(); discovery.clear();
+        discoverCalls.set(0); discovered.clear();
+        discoverHasMore = false; discovery.clear();
         failure = null; delayMillis = 0;
     }
 
@@ -96,7 +99,7 @@ public class FakeCatalogProvider implements CatalogProvider {
         discoverCalls.incrementAndGet();
         discovered.add(query);
         act();
-        return new DiscoverPage(items.stream().filter(i -> i.type() == query.type()).toList(), false);
+        return new DiscoverPage(items.stream().filter(i -> i.type() == query.type()).toList(), discoverHasMore);
     }
 
     private void act() {

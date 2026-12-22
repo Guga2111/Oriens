@@ -96,6 +96,14 @@ class CatalogDiscoveryTest {
         assertThat(video.discoverCalls).as("expired after 1 h").hasValue(3);
     }
 
+    @Test
+    void theLastPageServedHasNoNextOneEvenWhenTheSourceGoesOn() {
+        video.discoverHasMore = true;
+        CatalogDiscovery d = discovery(Duration.ofSeconds(3));
+        assertThat(d.discover(page(CatalogDiscovery.PAGE_MAX - 1)).hasMore()).isTrue();
+        assertThat(d.discover(page(CatalogDiscovery.PAGE_MAX)).hasMore()).isFalse();
+    }
+
     @ParameterizedTest(name = "{0}")
     @CsvSource({
         "platform on a movie source, platform",
@@ -183,6 +191,10 @@ class CatalogDiscoveryTest {
         video.stalling(500);
         assertThatThrownBy(() -> slow.discover(movies(Set.of(MediaGenre.ACTION), null, null)))
             .isInstanceOfSatisfying(WorkDomainException.class, e -> assertThat(e.getCode()).isEqualTo("TEMPORARILY_UNAVAILABLE"));
+    }
+
+    private static DiscoverQuery page(int page) {
+        return new DiscoverQuery(MediaType.MOVIE, Set.of(), null, null, null, null, null, null, null, null, null, page);
     }
 
     private static DiscoverQuery movies(Set<MediaGenre> genres, BigDecimal ratingMin, Integer runtimeMax) {
