@@ -23,6 +23,9 @@ export type LibraryEntryDetail = { entry: LibraryEntry; media: MediaDetail; reco
 export type GuideEpisode = Schema<'EntertainmentGuideEpisode'>;
 export type GuideSeason = { number: number; episodes: GuideEpisode[] };
 export type EpisodeGuide = { seasons: GuideSeason[] };
+export type WatchOffer = Schema<'EntertainmentWatchOffer'>;
+/** Where a title can be watched in Brazil; `url` is the TMDB page with every offer. */
+export type WatchProviders = Schema<'EntertainmentWatchProviders'>;
 /** Cycle fields the item page edits; an explicit null clears one. */
 export type CyclePatch = Partial<{ notes: string | null; startedOn: string | null; finishedOn: string | null; totalPages: number | null }>;
 export type MediaType = LibraryItem['type'];

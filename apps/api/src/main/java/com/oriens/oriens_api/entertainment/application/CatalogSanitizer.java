@@ -5,6 +5,8 @@ import com.oriens.oriens_api.entertainment.domain.EpisodeInfo;
 import com.oriens.oriens_api.entertainment.domain.ImageSet;
 import com.oriens.oriens_api.entertainment.domain.ReleaseInfo;
 import com.oriens.oriens_api.entertainment.domain.SeasonInfo;
+import com.oriens.oriens_api.entertainment.domain.WatchOffer;
+import com.oriens.oriens_api.entertainment.domain.WatchOptions;
 import org.springframework.web.util.HtmlUtils;
 
 import java.math.BigDecimal;
@@ -25,6 +27,8 @@ public final class CatalogSanitizer {
         "image.tmdb.org", "images.igdb.com", "books.google.com", "books.googleusercontent.com");
     /** Hosts of the source pages an item may link to. */
     static final Set<String> PAGE_HOSTS = Set.of("books.google.com");
+    /** Hosts of the pages that list where to watch a title. */
+    static final Set<String> WATCH_HOSTS = Set.of("www.themoviedb.org");
     private static final int URL_MAX = 2048;
     static final int NAME_MAX = 200;
     static final int NAMES_MAX = 20;
@@ -50,6 +54,13 @@ public final class CatalogSanitizer {
     public static EpisodeInfo episode(EpisodeInfo episode) {
         return new EpisodeInfo(episode.season(), episode.number(), clip(text(episode.title()), NAME_MAX), episode.airDate(),
             nonNegative(episode.runtimeMinutes()));
+    }
+
+    /** Service names as plain text, bounded; a kind left without names is dropped and a link off the allowlist is none. */
+    static WatchOptions watch(WatchOptions options) {
+        return new WatchOptions(url(options.url(), WATCH_HOSTS), options.offers().stream()
+            .map(offer -> new WatchOffer(offer.kind(), names(offer.providers())))
+            .filter(offer -> !offer.providers().isEmpty()).toList());
     }
 
     static ReleaseInfo release(ReleaseInfo release) {

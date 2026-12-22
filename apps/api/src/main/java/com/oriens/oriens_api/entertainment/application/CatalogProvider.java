@@ -30,6 +30,11 @@ public interface CatalogProvider {
     /** Releases between {@code from} and {@code to}, inclusive. */
     List<ReleaseInfo> releases(LocalDate from, LocalDate to, Set<MediaType> types);
 
+    /** Where the item can be watched in Brazil; {@link WatchOptions#NONE} when nowhere, or when the source does not tell. */
+    default WatchOptions watchOptions(ExternalRef ref) {
+        return WatchOptions.NONE;
+    }
+
     /** The filters and orders this source discovers {@code type} with; empty when it cannot discover that type. */
     default Optional<DiscoverCapabilities> discovery(MediaType type) {
         return Optional.empty();

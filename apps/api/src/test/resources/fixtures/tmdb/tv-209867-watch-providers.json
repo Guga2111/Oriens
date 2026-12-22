@@ -1,0 +1,16 @@
+{
+  "id": 209867,
+  "results": {
+    "US": {
+      "link": "https://www.themoviedb.org/tv/209867-sousou-no-frieren/watch?locale=US",
+      "flatrate": [
+        {
+          "logo_path": null,
+          "provider_id": 283,
+          "provider_name": "Crunchyroll",
+          "display_priority": 5
+        }
+      ]
+    }
+  }
+}

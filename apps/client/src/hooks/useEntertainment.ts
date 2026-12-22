@@ -164,6 +164,21 @@ export function useEpisodeGuide(id: number, enabled: boolean) {
   });
 }
 
+/**
+ * Where a title can be watched in Brazil. The API caches it for 24 h, and tracking never changes it, so its key stays
+ * outside the library's, which every write invalidates.
+ */
+export function useWatchProviders(id: number, enabled: boolean) {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: workKey(userId, 'entertainment/watch-providers', id),
+    enabled: enabled && userId !== null,
+    queryFn: ({ signal }) => entertainmentService.watchProviders(id, signal),
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+}
+
 export const isNotFound = (error: unknown) => isAxiosError(error) && error.response?.status === 404;
 
 type Pages = InfiniteData<LibraryPage, number>;

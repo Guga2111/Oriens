@@ -35,6 +35,7 @@ public class EntertainmentLibraryController {
 
     private final LibraryViews views;
     private final EpisodeGuide guide;
+    private final WhereToWatch whereToWatch;
     private final LibraryTracking tracking;
     private final CatalogResolver resolver;
     private final WorkCreationService creation;
@@ -93,6 +94,15 @@ public class EntertainmentLibraryController {
     @GetMapping("/{entryId}/episodes")
     public EpisodeGuide.View episodes(Authentication auth, @PathVariable Long entryId) {
         return guide.guide(owner.id(auth), entryId);
+    }
+
+    /**
+     * Where to watch a movie, series or anime in Brazil, from JustWatch through the source. No offers when it is not
+     * available there; 503 when the source does not answer.
+     */
+    @GetMapping("/{entryId}/watch-providers")
+    public WhereToWatch.View watchProviders(Authentication auth, @PathVariable Long entryId) {
+        return whereToWatch.of(owner.id(auth), entryId);
     }
 
     @PatchMapping("/{entryId}")

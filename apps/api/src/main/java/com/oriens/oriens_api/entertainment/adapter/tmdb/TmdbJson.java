@@ -1,5 +1,7 @@
 package com.oriens.oriens_api.entertainment.adapter.tmdb;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -16,6 +18,16 @@ final class TmdbJson {
                   BigDecimal voteAverage, Integer voteCount) {}
 
     record Genre(String name) {}
+
+    /** The JustWatch availability by country; only Brazil is read. */
+    record WatchProviders(WatchRegions results) {}
+
+    record WatchRegions(@JsonProperty("BR") WatchRegion br) {}
+
+    record WatchRegion(String link, List<WatchProvider> flatrate, List<WatchProvider> free, List<WatchProvider> ads,
+                       List<WatchProvider> rent, List<WatchProvider> buy) {}
+
+    record WatchProvider(String providerName) {}
 
     record Movie(Long id, String title, String originalTitle, String overview, String releaseDate, String posterPath,
                  String backdropPath, List<Genre> genres, BigDecimal voteAverage, Integer voteCount, Integer runtime) {}

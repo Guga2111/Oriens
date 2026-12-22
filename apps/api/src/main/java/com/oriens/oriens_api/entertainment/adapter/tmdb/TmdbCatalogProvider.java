@@ -29,6 +29,7 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Movies and series from TMDB, in pt-BR with an en-US fallback for an empty title or synopsis. External ids carry
@@ -67,6 +68,7 @@ public class TmdbCatalogProvider implements CatalogProvider {
     private static final List<MediaGenre> ANIME_GENRES = List.of(MediaGenre.ACTION, MediaGenre.ADVENTURE, MediaGenre.COMEDY,
         MediaGenre.CRIME, MediaGenre.DRAMA, MediaGenre.FANTASY, MediaGenre.MYSTERY, MediaGenre.SCIENCE_FICTION);
     private static final String ANIMATION_GENRE = "16";
+    private static final String TV_WATCH = "/tv/{id}/watch/providers";
     private static final Pattern REF = Pattern.compile("(movie|tv|anime):([1-9][0-9]{0,9})");
     private static final Pattern IMAGE_PATH = Pattern.compile("/[A-Za-z0-9_-]{1,100}\\.(jpg|jpeg|png|webp)");
     private static final JsonMapper JSON = JsonMapper.builder()
@@ -141,6 +143,36 @@ public class TmdbCatalogProvider implements CatalogProvider {
         return get("/tv/{id}/season/{season}?language={language}",
             Map.of("id", id.group(2), "season", season, "language", PT), Season.class)
             .map(s -> episodes(season, s)).orElse(List.of());
+    }
+
+    /**
+     * The JustWatch offers in Brazil, linked to TMDB's own watch page: TMDB gives no deep link per service. A Japanese
+     * season answers with its whole series, because a slice may be only part of a TMDB season.
+     */
+    @Override
+    public WatchOptions watchOptions(ExternalRef ref) {
+        Matcher id = parse(ref);
+        if (id == null) return WatchOptions.NONE;
+        return switch (id.group(1)) {
+            case "movie" -> watchOptions("/movie/{id}/watch/providers", id.group(2));
+            case "tv" -> watchOptions(TV_WATCH, id.group(2));
+            default -> animeSlices.find(id.group(2)).map(slice -> watchOptions(TV_WATCH, slice.tmdbTvId())).orElse(WatchOptions.NONE);
+        };
+    }
+
+    private WatchOptions watchOptions(String path, Object id) {
+        WatchRegion brazil = get(path, Map.of("id", id), WatchProviders.class)
+            .map(WatchProviders::results).map(WatchRegions::br).orElse(null);
+        if (brazil == null) return WatchOptions.NONE;
+        return new WatchOptions(brazil.link(), Stream.of(
+            offer(WatchOffer.Kind.SUBSCRIPTION, brazil.flatrate()), offer(WatchOffer.Kind.FREE, brazil.free()),
+            offer(WatchOffer.Kind.ADS, brazil.ads()), offer(WatchOffer.Kind.RENT, brazil.rent()),
+            offer(WatchOffer.Kind.BUY, brazil.buy())).filter(offer -> !offer.providers().isEmpty()).toList());
+    }
+
+    private static WatchOffer offer(WatchOffer.Kind kind, List<WatchProvider> listed) {
+        return new WatchOffer(kind, listed == null ? List.of() : listed.stream().filter(Objects::nonNull)
+            .map(WatchProvider::providerName).filter(name -> !blank(name)).toList());
     }
 
     /** Popular premieres of the period: movies by primary release date, series by first air date. */

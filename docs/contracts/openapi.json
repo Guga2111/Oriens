@@ -1414,6 +1414,33 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
+    "/entertainment/library/{entryId}/watch-providers" : {
+      "get" : {
+        "operationId" : "EntertainmentLibraryController_watchProviders",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "entryId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntertainmentWatchProviders"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-library-controller" ]
+      }
+    },
     "/entertainment/pick" : {
       "get" : {
         "operationId" : "EntertainmentPickController_pick",
@@ -9076,6 +9103,35 @@
           "watchedOn" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "EntertainmentWatchOffer" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "SUBSCRIPTION", "FREE", "ADS", "RENT", "BUY" ]
+          },
+          "providers" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "EntertainmentWatchProviders" : {
+        "type" : "object",
+        "properties" : {
+          "offers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentWatchOffer"
+            }
+          },
+          "url" : {
+            "type" : [ "string", "null" ]
           }
         }
       },

@@ -59,6 +59,15 @@ class TmdbAnimeSlicesTest {
     }
 
     @Test
+    void aJapaneseSeasonIsWatchedWhereItsSeriesIs() {
+        server.expect(requestTo(API + "/tv/209867/watch/providers")).andRespond(json("tv-1399-watch-providers.json"));
+
+        assertThat(tmdb.watchOptions(ref(FRIEREN_2)).offers()).extracting(WatchOffer::kind).containsExactly(WatchOffer.Kind.SUBSCRIPTION);
+        assertThat(tmdb.watchOptions(new ExternalRef("tmdb", "anime:1"))).as("no longer sliced").isEqualTo(WatchOptions.NONE);
+        server.verify();
+    }
+
+    @Test
     void frierenFirstSeasonHasEpisodes1To28OfTmdbSeason1() {
         server.expect(requestTo(API + "/tv/209867?language=pt-BR&append_to_response=season%2F1")).andRespond(json("anime-tv-209867-season-1.json"));
 

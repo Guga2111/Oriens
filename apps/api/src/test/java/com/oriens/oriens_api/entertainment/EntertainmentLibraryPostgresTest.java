@@ -6,6 +6,8 @@ import com.oriens.oriens_api.entertainment.domain.EpisodeInfo;
 import com.oriens.oriens_api.entertainment.domain.ImageSet;
 import com.oriens.oriens_api.entertainment.domain.MediaType;
 import com.oriens.oriens_api.entertainment.domain.SeasonInfo;
+import com.oriens.oriens_api.entertainment.domain.WatchOffer;
+import com.oriens.oriens_api.entertainment.domain.WatchOptions;
 import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.repository.UserRepository;
 import com.oriens.oriens_api.service.FileStorageProjectService;
@@ -413,7 +415,9 @@ class EntertainmentLibraryPostgresTest {
             send(post(path(game, "/game-sessions")).header("Idempotency-Key", key), "{\"minutes\":10}", other),
             send(post(path(book, "/reading-sessions")).header("Idempotency-Key", key), "{\"startPage\":0,\"endPage\":10}", other),
             send(post(path(movie, "/watch")), "{}", other),
-            send(get(path(id, "/episodes")), null, other));
+            send(get(path(id, "/episodes")), null, other),
+            send(get(path(id, "/watch-providers")), null, other),
+            send(get(path(movie, "/watch-providers")), null, other));
         assertThat(attempts).extracting(MockHttpServletResponse::getStatus).containsOnly(404);
 
         long foreign = add(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 5, 5, null)), other).path("id").asLong();
@@ -654,6 +658,46 @@ class EntertainmentLibraryPostgresTest {
     }
 
     @Test
+    void whereToWatchListsTheOffersOfTheSourceAndCachesThemAlsoWhenThereAreNone() throws Exception {
+        long movie = add(MediaType.MOVIE, Function.identity()).path("id").asLong();
+        media.withWatchOptions(externalId(movie), new WatchOptions("https://www.themoviedb.org/movie/550-fight-club/watch?locale=BR",
+            List.of(new WatchOffer(WatchOffer.Kind.SUBSCRIPTION, List.of("<b>Netflix</b>", "Globoplay")),
+                new WatchOffer(WatchOffer.Kind.RENT, List.of("Apple TV")))));
+        long nowhere = add(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 3, 3, null))).path("id").asLong();
+        int calls = media.watchCalls.get();
+
+        JsonNode found = ok(get(path(movie, "/watch-providers")), null, owner);
+
+        assertThat(found.path("url").asString()).isEqualTo("https://www.themoviedb.org/movie/550-fight-club/watch?locale=BR");
+        assertThat(found.path("offers")).extracting(o -> o.path("kind").asString()).containsExactly("SUBSCRIPTION", "RENT");
+        assertThat(found.path("offers").get(0).path("providers")).extracting(JsonNode::asString).as("plain text").containsExactly("Netflix", "Globoplay");
+        assertThat(ok(get(path(nowhere, "/watch-providers")), null, owner).path("offers")).isEmpty();
+        assertThat(media.watchCalls.get() - calls).isEqualTo(2);
+
+        ok(get(path(movie, "/watch-providers")), null, owner);
+        ok(get(path(nowhere, "/watch-providers")), null, owner);
+        assertThat(media.watchCalls.get() - calls).as("both answers are cached").isEqualTo(2);
+        for (MediaType other : List.of(MediaType.GAME, MediaType.BOOK))
+            assertThat(code(send(get(path(add(other, Function.identity()).path("id").asLong(), "/watch-providers")), null, owner)))
+                .isEqualTo("WRONG_MEDIA_TYPE");
+    }
+
+    @Test
+    void whereToWatchAnswers503WhileTheSourceIsDownAndTheEntryStaysReadable() throws Exception {
+        long id = add(MediaType.MOVIE, Function.identity()).path("id").asLong();
+        media.failing(FakeCatalogProvider.down());
+        try {
+            MockHttpServletResponse down = send(get(path(id, "/watch-providers")), null, owner);
+            assertThat(down.getStatus()).isEqualTo(503);
+            assertThat(code(down)).isEqualTo("TEMPORARILY_UNAVAILABLE");
+            assertThat(ok(get(path(id, "")), null, owner).path("entry").path("id").asLong()).isEqualTo(id);
+        } finally {
+            media.failing(null);
+        }
+        assertThat(ok(get(path(id, "/watch-providers")), null, owner).path("offers")).as("a failure is not cached").isEmpty();
+    }
+
+    @Test
     void searchShowsOnlyTheCallersOwnEntriesWithTheExternalRatingInConstantQueries() throws Exception {
         Statistics stats = emf.unwrap(SessionFactory.class).getStatistics();
         JsonNode mine = add(MediaType.MOVIE, i -> rated(i, "8.7"));
@@ -675,6 +719,11 @@ class EntertainmentLibraryPostgresTest {
         for (int i = 0; i < 4; i++) add(MediaType.MOVIE, c -> c);
         long many = queries(stats, get("/entertainment/search").param("q", "obra").param("types", "MOVIE"));
         assertThat(many).isEqualTo(one);
+    }
+
+    private String externalId(long entry) {
+        return db.queryForObject("select r.external_id from media_external_ref r join library_entry e on e.media_item_id = r.media_item_id "
+            + "where e.id = ?", String.class, entry);
     }
 
     private JsonNode searchItems(RequestPostProcessor as) throws Exception {
