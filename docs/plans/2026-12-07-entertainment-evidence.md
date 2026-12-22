@@ -1550,8 +1550,6 @@ Desvios em relação ao protótipo:
 - **“Aplicar filtros”.** A tarefa cita o botão, mas o protótipo aplica cada filtro na hora, como o painel da Minha lista, com Limpar filtros no rodapé e Concluir no celular. O app segue o protótipo.
 - **Ordenar ↑/↓.** A tarefa pede ordenação com direção, e o protótipo não desenha o controle. O cabeçalho dos resultados ganhou o menu Ordenar da Minha lista, antes de “Voltar para a busca”. Sem direção na fonte (Livros), o menu esconde Crescente e Decrescente.
 - **Nota da fonte no card.** O card do protótipo mostra só tipo e ano. A tarefa pede a nota externa separada da pessoal e com o nome da fonte, então o card ganhou o chip “TMDB 7,8/10”, o mesmo da página do item, quando a fonte tem nota.
-- **Cabeçalho no celular.** As duas linhas do cabeçalho ficam 8 px mais próximas que no protótipo.
-- **Largura do painel.** O painel usa as larguras do `HeaderFilterPanel` expandido da Minha lista, um pouco mais estreito que o do protótipo.
 
 ### Baselines atualizadas
 
@@ -1575,6 +1573,16 @@ O [OpenAPI](../contracts/openapi.json) ganhou `GET /entertainment/discover/sourc
 
 - **Última página servida.** O TMDB pagina até 500 e a API serve até a página 50. A página 50 dizia que havia outra, e a 51 respondia 400. `CatalogDiscovery` agora encerra a paginação na página 50 (`theLastPageServedHasNoNextOneEvenWhenTheSourceGoesOn`).
 - **Página vazia com seguinte.** Séries e animes passam pelo recorte do anime-lists depois da resposta do TMDB, então uma página pode voltar vazia e ainda ter a seguinte. O app mostrava “Nada com estes filtros” sem saída. Agora mostra Carregar mais (“uma página vazia que ainda tem a seguinte oferece Carregar mais em vez do vazio”).
+
+**Ajuste da revisão do PR #195.**
+
+- **Largura do painel.** Medida no `lazer.html`: campos com 16rem (`.fpop-fields`) e seções com 13rem (`.fpop-nav`). O `HeaderFilterPanel` ganhou a opção `wide`, que só Descobrir usa: o painel expandido fica com essas larguras. A Minha lista continua com as larguras anteriores, e as baselines dela não mudaram.
+- **Cabeçalho no celular.** O cabeçalho dos resultados usa o espaço de 0,75rem do protótipo (`.section-head`) entre as linhas, em vez de 0,25rem.
+- **Comandos e resultados:**
+  - `npm run lint`: 0 erros e os 20 avisos já existentes. `npx vitest run` com Buscar, Descobrir e Minha lista: 33 testes verdes.
+  - `npm run test:visual -- entertainment-search.spec.ts entertainment-library.spec.ts --update-snapshots=changed`: 28 cenários verdes. Mudaram só 12 baselines de Descobrir: o painel no desktop (2) e, no celular, os estados com as duas linhas do cabeçalho (resultados, carregando, vazio, erro e sem assunto, 10). Nenhuma baseline da Minha lista mudou.
+  - Capturas de painel e resultados refeitas.
+  - Suíte visual completa sem atualizar: 206 verdes, 14 ignorados, 0 falhas.
 
 **Lacunas.**
 
