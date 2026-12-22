@@ -416,6 +416,153 @@
         "tags" : [ "entertainment-collection-controller" ]
       }
     },
+    "/entertainment/discover" : {
+      "get" : {
+        "operationId" : "EntertainmentCatalogController_discover",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "type",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "MOVIE", "SERIES", "ANIME", "GAME", "BOOK" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "genre",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ACTION", "ADVENTURE", "ANIMATION", "BIOGRAPHY", "COMEDY", "COMICS", "CRIME", "DOCUMENTARY", "DRAMA", "FAMILY", "FANTASY", "FICTION", "FIGHTING", "HISTORY", "HORROR", "INDIE", "MUSIC", "MYSTERY", "PLATFORM", "POETRY", "PUZZLE", "RACING", "ROMANCE", "RPG", "SCIENCE_FICTION", "SHOOTER", "SIMULATION", "SPORTS", "STRATEGY", "THRILLER", "WAR", "WESTERN", "OTHER" ]
+            },
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "decade",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DECADE_2020", "DECADE_2010", "DECADE_2000", "DECADE_1990", "EARLIER" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "ageRating",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "L", "AGE_10", "AGE_12", "AGE_14", "AGE_16", "AGE_18" ]
+            },
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "platform",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PC", "PLAYSTATION_5", "XBOX_SERIES", "NINTENDO_SWITCH_2" ]
+            },
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "ratingMin",
+          "required" : false,
+          "schema" : {
+            "type" : "number"
+          }
+        }, {
+          "in" : "query",
+          "name" : "ratingMax",
+          "required" : false,
+          "schema" : {
+            "type" : "number"
+          }
+        }, {
+          "in" : "query",
+          "name" : "runtimeMin",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "runtimeMax",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "order",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "POPULARITY", "RATING", "RELEASE", "TITLE", "RELEVANCE" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "direction",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "ASC", "DESC" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntertainmentDiscoverResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-catalog-controller" ]
+      }
+    },
+    "/entertainment/discover/sources" : {
+      "get" : {
+        "operationId" : "EntertainmentCatalogController_discoverSources",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/EntertainmentDiscoverSource"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-catalog-controller" ]
+      }
+    },
     "/entertainment/history" : {
       "get" : {
         "operationId" : "EntertainmentHistoryController_list",
@@ -7957,6 +8104,109 @@
           "upcomingOn" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "EntertainmentDiscoverCapabilities" : {
+        "type" : "object",
+        "properties" : {
+          "ageRatings" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "L", "AGE_10", "AGE_12", "AGE_14", "AGE_16", "AGE_18" ]
+            }
+          },
+          "decades" : {
+            "type" : "boolean"
+          },
+          "direction" : {
+            "type" : "boolean"
+          },
+          "genreRequired" : {
+            "type" : "boolean"
+          },
+          "genres" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentDiscoverGenre"
+            }
+          },
+          "orders" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "POPULARITY", "RATING", "RELEASE", "TITLE", "RELEVANCE" ]
+            }
+          },
+          "platforms" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PC", "PLAYSTATION_5", "XBOX_SERIES", "NINTENDO_SWITCH_2" ]
+            }
+          },
+          "rating" : {
+            "type" : "boolean"
+          },
+          "runtime" : {
+            "type" : "boolean"
+          },
+          "singleGenre" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "EntertainmentDiscoverGenre" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "enum" : [ "ACTION", "ADVENTURE", "ANIMATION", "BIOGRAPHY", "COMEDY", "COMICS", "CRIME", "DOCUMENTARY", "DRAMA", "FAMILY", "FANTASY", "FICTION", "FIGHTING", "HISTORY", "HORROR", "INDIE", "MUSIC", "MYSTERY", "PLATFORM", "POETRY", "PUZZLE", "RACING", "ROMANCE", "RPG", "SCIENCE_FICTION", "SHOOTER", "SIMULATION", "SPORTS", "STRATEGY", "THRILLER", "WAR", "WESTERN", "OTHER" ]
+          },
+          "label" : {
+            "type" : "string"
+          }
+        }
+      },
+      "EntertainmentDiscoverResult" : {
+        "type" : "object",
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentSearchItem"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "MOVIE", "SERIES", "ANIME", "GAME", "BOOK" ]
+          }
+        }
+      },
+      "EntertainmentDiscoverSource" : {
+        "type" : "object",
+        "properties" : {
+          "capabilities" : {
+            "$ref" : "#/components/schemas/EntertainmentDiscoverCapabilities"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OK", "FAILED", "UNAVAILABLE" ]
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "MOVIE", "SERIES", "ANIME", "GAME", "BOOK" ]
           }
         }
       },

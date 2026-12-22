@@ -103,12 +103,12 @@ public class CatalogSearch {
         }
     }
 
-    private static List<CatalogItem> sanitized(List<CatalogItem> items) {
+    static List<CatalogItem> sanitized(List<CatalogItem> items) {
         return items.stream().filter(i -> i != null && i.ref() != null && i.type() != null)
             .map(CatalogSanitizer::item).filter(i -> i.title() != null).toList();
     }
 
-    private static Item item(CatalogItem i) {
+    static Item item(CatalogItem i) {
         return new Item(i.ref(), i.type(), i.title(), i.originalTitle(), i.releaseYear(), i.images(), i.authors(), i.sourceUrl(),
             i.externalRating(), null);
     }

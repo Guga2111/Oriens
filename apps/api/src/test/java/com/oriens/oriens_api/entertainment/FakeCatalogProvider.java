@@ -2,6 +2,9 @@ package com.oriens.oriens_api.entertainment;
 
 import com.oriens.oriens_api.entertainment.application.CatalogProvider;
 import com.oriens.oriens_api.entertainment.application.CatalogSourceException;
+import com.oriens.oriens_api.entertainment.application.DiscoverCapabilities;
+import com.oriens.oriens_api.entertainment.application.DiscoverPage;
+import com.oriens.oriens_api.entertainment.application.DiscoverQuery;
 import com.oriens.oriens_api.entertainment.domain.*;
 
 import java.time.LocalDate;
@@ -19,6 +22,10 @@ public class FakeCatalogProvider implements CatalogProvider {
     public final AtomicInteger detailCalls = new AtomicInteger();
     public final AtomicInteger episodeCalls = new AtomicInteger();
     public final AtomicInteger releaseCalls = new AtomicInteger();
+    public final AtomicInteger discoverCalls = new AtomicInteger();
+    /** The queries discover received, in order. */
+    public final List<DiscoverQuery> discovered = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private final Map<MediaType, DiscoverCapabilities> discovery = new ConcurrentHashMap<>();
     private final Map<String, List<EpisodeInfo>> episodes = new ConcurrentHashMap<>();
     private volatile RuntimeException failure;
     private volatile long delayMillis;
@@ -37,12 +44,19 @@ public class FakeCatalogProvider implements CatalogProvider {
         return this;
     }
 
+    /** The type discovers with these capabilities; its items answer every page, with no next one. */
+    public FakeCatalogProvider discovering(MediaType type, DiscoverCapabilities capabilities) {
+        discovery.put(type, capabilities);
+        return this;
+    }
+
     public FakeCatalogProvider failing(RuntimeException failure) { this.failure = failure; return this; }
 
     public FakeCatalogProvider stalling(long delayMillis) { this.delayMillis = delayMillis; return this; }
 
     public void reset() {
         items.clear(); byExternalId.clear(); episodes.clear(); searches.set(0); detailCalls.set(0); episodeCalls.set(0); releaseCalls.set(0);
+        discoverCalls.set(0); discovered.clear(); discovery.clear();
         failure = null; delayMillis = 0;
     }
 
@@ -72,6 +86,17 @@ public class FakeCatalogProvider implements CatalogProvider {
         return items.stream().filter(i -> types.contains(i.type()) && i.releaseDate() != null
                 && !i.releaseDate().isBefore(from) && !i.releaseDate().isAfter(to))
             .map(i -> new ReleaseInfo(i.ref(), i.type(), i.title(), i.images(), i.releaseDate(), null, null)).toList();
+    }
+
+    @Override public Optional<DiscoverCapabilities> discovery(MediaType type) {
+        return Optional.ofNullable(discovery.get(type));
+    }
+
+    @Override public DiscoverPage discover(DiscoverQuery query) {
+        discoverCalls.incrementAndGet();
+        discovered.add(query);
+        act();
+        return new DiscoverPage(items.stream().filter(i -> i.type() == query.type()).toList(), false);
     }
 
     private void act() {

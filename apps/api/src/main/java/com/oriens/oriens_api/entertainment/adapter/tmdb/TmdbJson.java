@@ -7,7 +7,8 @@ import java.util.List;
 final class TmdbJson {
     private TmdbJson() {}
 
-    record Page(List<Result> results) {}
+    /** {@code totalPages} only matters to discover, which pages through the results. */
+    record Page(List<Result> results, Integer totalPages) {}
 
     /** A search or discover result; {@code mediaType} is only set by the multi search. */
     record Result(Long id, String mediaType, String title, String name, String originalTitle, String originalName,
