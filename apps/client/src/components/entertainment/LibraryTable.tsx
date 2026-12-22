@@ -37,7 +37,7 @@ function Identity({ entry }: { entry: LibraryEntry }) {
 
 function RowActions({ entry }: { entry: LibraryEntry }) {
   return (
-    <EntryMarks entry={entry} className="relative z-10 justify-end" />
+    <EntryMarks entry={entry} collect className="relative z-10 justify-end" />
   );
 }
 
@@ -56,7 +56,7 @@ export function LibraryTable({ entries, sorting }: { entries: LibraryEntry[]; so
             <ExploreSortHead column={COLUMNS.progress} sorting={sorting} />
             <ExploreSortHead column={COLUMNS.rating} sorting={sorting} />
             <ExploreSortHead column={COLUMNS.activity} sorting={sorting} />
-            <TableHead scope="col" className="w-20"><span className="sr-only">Ações</span></TableHead>
+            <TableHead scope="col" className="w-[6.75rem]"><span className="sr-only">Ações</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

@@ -42,7 +42,7 @@ public class EntertainmentLibraryController {
 
     /**
      * Minha lista. Repeat {@code type} and {@code status} to accept several; dates are product dates (America/Recife).
-     * Pinned entries always come first.
+     * Pinned entries always come first. {@code collection} keeps the entries of one collection; another account's is 404.
      */
     @GetMapping
     public PageResponse<LibraryEntryView> list(Authentication auth,
@@ -58,12 +58,13 @@ public class EntertainmentLibraryController {
                                                @RequestParam(required = false) LocalDate finishedTo,
                                                @RequestParam(required = false) LocalDate activeSince,
                                                @RequestParam(required = false) String q,
+                                               @RequestParam(required = false) Long collection,
                                                @RequestParam(defaultValue = "ACTIVITY") LibrarySort sort,
                                                @RequestParam(defaultValue = "DESC") Sort.Direction direction,
                                                @RequestParam(defaultValue = "0") int page,
                                                @RequestParam(defaultValue = "50") int size) {
         LibraryFilter filter = new LibraryFilter(type, status, favorite, pinned, ratingMin, ratingMax, startedFrom, startedTo,
-            finishedFrom, finishedTo, activeSince, q, sort, direction);
+            finishedFrom, finishedTo, activeSince, q, collection, sort, direction);
         return views.page(owner.id(auth), filter, page, size);
     }
 

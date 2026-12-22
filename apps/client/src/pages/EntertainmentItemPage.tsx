@@ -9,18 +9,19 @@ import { EpisodeChecklist } from '@/components/entertainment/item/EpisodeCheckli
 import { ItemFacts, NotesCard } from '@/components/entertainment/item/ItemCards';
 import { ItemHeaderActions } from '@/components/entertainment/item/ItemHeaderActions';
 import { BookProgress, GameProgress, MovieProgress } from '@/components/entertainment/item/ItemProgress';
+import { ExternalRatingChip } from '@/components/entertainment/ExternalRatingChip';
 import { MediaCover } from '@/components/entertainment/MediaCover';
+import { PropertyChip as Chip } from '@/components/entertainment/PropertyChip';
 import { MEDIA_TYPE_ICON } from '@/components/entertainment/mediaTypeIcons';
 import { StatusMenu } from '@/components/entertainment/StatusMenu';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
 import { isNotFound, useEpisodeGuide, useLibraryEntry } from '@/hooks/useEntertainment';
 import { useProductToday } from '@/hooks/useProductToday';
 import { MEDIA_TYPE_LABEL, isEpisodic, shortDate } from '@/lib/entertainment';
-import { checklist, decimal, ratingSource, watchedEpisodes } from '@/lib/entertainment-item';
+import { checklist, ratingSource, watchedEpisodes } from '@/lib/entertainment-item';
 import type { LibraryEntryDetail } from '@/types/entertainment';
 
 const PROGRESS_TITLE = { SERIES: 'Episódios', ANIME: 'Episódios', GAME: 'Sessões de jogo', BOOK: 'Leitura', MOVIE: 'Assistir' } as const;
@@ -31,17 +32,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <h2 className="mb-3 text-base font-semibold leading-6 tracking-[-0.01em]">{title}</h2>
       {children}
     </section>
-  );
-}
-
-function Chip({ icon: Icon, label, children }: { icon?: typeof Calendar; label?: string; children: ReactNode }) {
-  return (
-    <li>
-      <Badge variant="chip" aria-label={label} className="max-w-full">
-        {Icon && <Icon aria-hidden className="size-3 shrink-0 text-muted-foreground" />}
-        <span className="truncate">{children}</span>
-      </Badge>
-    </li>
   );
 }
 
@@ -93,15 +83,7 @@ function ItemDetail({ detail }: { detail: LibraryEntryDetail }) {
               <Chip icon={BookOpen} label={`Autoria: ${media.authors.join(', ')}`}>{media.authors.join(', ')}</Chip>
             )}
             {media.externalRating != null && (
-              <li>
-                <Badge variant="chip" aria-label={`Nota ${decimal(media.externalRating)} de 10 no ${source}, não a sua`}
-                  className="gap-[0.3125rem] border-primary/35 bg-primary/[0.08]">
-                  <span aria-hidden className="text-muted-foreground">{source}</span>
-                  <span aria-hidden className="font-semibold tabular-nums text-primary">
-                    {decimal(media.externalRating)}<span className="font-normal text-muted-foreground">/10</span>
-                  </span>
-                </Badge>
-              </li>
+              <li><ExternalRatingChip type={media.type} rating={media.externalRating} /></li>
             )}
           </ul>
         </div>

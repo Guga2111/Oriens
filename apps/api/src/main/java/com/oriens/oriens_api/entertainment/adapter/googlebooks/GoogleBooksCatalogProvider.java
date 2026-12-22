@@ -3,6 +3,10 @@ package com.oriens.oriens_api.entertainment.adapter.googlebooks;
 import com.oriens.oriens_api.entertainment.adapter.googlebooks.GoogleBooksJson.*;
 import com.oriens.oriens_api.entertainment.application.CatalogProvider;
 import com.oriens.oriens_api.entertainment.application.CatalogSourceException;
+import com.oriens.oriens_api.entertainment.application.DiscoverCapabilities;
+import com.oriens.oriens_api.entertainment.application.DiscoverPage;
+import com.oriens.oriens_api.entertainment.application.DiscoverQuery;
+import com.oriens.oriens_api.entertainment.application.DiscoverQuery.Order;
 import com.oriens.oriens_api.entertainment.domain.*;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.DeserializationFeature;
@@ -24,6 +28,9 @@ public class GoogleBooksCatalogProvider implements CatalogProvider {
     public static final String ID = "googlebooks";
     /** The largest page Google Books serves. */
     static final int SEARCH_LIMIT = 40;
+    static final int DISCOVER_LIMIT = 20;
+    /** The Google Books category behind each Oriens genre, for the {@code subject:} keyword. */
+    private static final Map<MediaGenre, String> SUBJECTS = subjects();
     static final String PAGE = "https://books.google.com/books?id=";
     /** Geographically restricted operations need a country, and Oriens serves Brazil. */
     private static final String COUNTRY = "BR";
@@ -77,6 +84,50 @@ public class GoogleBooksCatalogProvider implements CatalogProvider {
     @Override
     public List<ReleaseInfo> releases(LocalDate from, LocalDate to, Set<MediaType> types) {
         return List.of();
+    }
+
+    /**
+     * Google Books discovers by one subject and orders by relevance or by newest only: no rating, runtime, date or
+     * direction, and its order is kept as it comes.
+     */
+    @Override
+    public Optional<DiscoverCapabilities> discovery(MediaType type) {
+        if (type != MediaType.BOOK) return Optional.empty();
+        return Optional.of(new DiscoverCapabilities(DiscoverCapabilities.genres(SUBJECTS.keySet()), true, true, false, List.of(),
+            List.of(), false, false, List.of(Order.RELEVANCE, Order.RELEASE), false));
+    }
+
+    /**
+     * One page of books of one subject. The term is {@code subject:"<category>"} from this class's table, sent as an
+     * encoded variable; a full page means Google may have more.
+     */
+    @Override
+    public DiscoverPage discover(DiscoverQuery query) {
+        String subject = query.genres().stream().map(SUBJECTS::get).filter(Objects::nonNull).findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("Book discovery needs a subject"));
+        Volumes page = get("/volumes?q={q}&orderBy={order}&startIndex={start}&maxResults={max}&printType=books&country={country}",
+            Map.of("q", "subject:\"" + subject + "\"", "order", query.order() == Order.RELEASE ? "newest" : "relevance",
+                "start", (query.page() - 1) * DISCOVER_LIMIT, "max", DISCOVER_LIMIT, "country", COUNTRY), Volumes.class).orElse(null);
+        if (page == null || page.items() == null) return new DiscoverPage(List.of(), false);
+        Set<String> seen = new HashSet<>();
+        List<CatalogItem> items = page.items().stream().map(GoogleBooksCatalogProvider::item)
+            .filter(i -> i != null && seen.add(i.ref().externalId())).toList();
+        return new DiscoverPage(items, page.items().size() >= DISCOVER_LIMIT);
+    }
+
+    private static Map<MediaGenre, String> subjects() {
+        Map<MediaGenre, String> table = new EnumMap<>(MediaGenre.class);
+        table.put(MediaGenre.FICTION, "Fiction");
+        table.put(MediaGenre.FANTASY, "Fantasy");
+        table.put(MediaGenre.SCIENCE_FICTION, "Science Fiction");
+        table.put(MediaGenre.ROMANCE, "Romance");
+        table.put(MediaGenre.MYSTERY, "Mystery");
+        table.put(MediaGenre.HORROR, "Horror");
+        table.put(MediaGenre.BIOGRAPHY, "Biography & Autobiography");
+        table.put(MediaGenre.HISTORY, "History");
+        table.put(MediaGenre.COMICS, "Comics & Graphic Novels");
+        table.put(MediaGenre.POETRY, "Poetry");
+        return Collections.unmodifiableMap(table);
     }
 
     /**

@@ -1,11 +1,12 @@
 import api from './api';
 import type {
   CompletionType, ConsumptionStatus, CyclePatch, EpisodeGuide, EpisodeRef, HistoryPage, HistoryRecord, LibraryEntry, LibraryEntryDetail, LibraryPage,
-  LibrarySummary, MediaDetail, MediaType, PickPool, PickResult, ReleaseCalendar, ReleaseSource, SearchItem, SearchResult, SummaryPeriod,
+  DiscoverResult, DiscoverSource, LibrarySummary, MediaCollection, MediaCollectionDetail, MediaCollectionInput, MediaCollectionPage, MediaDetail, MediaType, PickPool, PickResult, ReleaseCalendar, ReleaseSource, SearchItem, SearchResult, SummaryPeriod,
 } from '@/types/entertainment';
 
 const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
 const entryPath = (entryId: number) => `/entertainment/library/${entryId}`;
+const collectionPath = (collectionId: number) => `/entertainment/collections/${collectionId}`;
 
 export interface EntryPatch { favorite?: boolean; pinned?: boolean; status?: ConsumptionStatus; completionType?: CompletionType }
 
@@ -15,6 +16,17 @@ export const entertainmentService = {
     const params = new URLSearchParams({ q: term });
     types.forEach(type => params.append('types', type));
     return (await api.get<SearchResult>('/entertainment/search', { params, signal })).data;
+  },
+
+  /** Every type with the filters its source discovers by. */
+  discoverSources: async (signal?: AbortSignal): Promise<DiscoverSource[]> =>
+    (await api.get<DiscoverSource[]>('/entertainment/discover/sources', { signal })).data,
+
+  /** One page of discovery; `params` already holds only the filters the type's source takes. */
+  discover: async (params: URLSearchParams, page: number, signal?: AbortSignal): Promise<DiscoverResult> => {
+    const query = new URLSearchParams(params);
+    query.set('page', String(page));
+    return (await api.get<DiscoverResult>('/entertainment/discover', { params: query, signal })).data;
   },
 
   /** Resolves a catalog reference, then creates the entry as PLANNED. */
@@ -117,4 +129,34 @@ export const entertainmentService = {
 
   watch: async (entryId: number): Promise<LibraryEntry> =>
     (await api.post<LibraryEntry>(`${entryPath(entryId)}/watch`, {})).data,
+
+  /** Coleções, oldest first, with what each card shows. */
+  collections: async (page: number, size: number, signal?: AbortSignal): Promise<MediaCollectionPage> =>
+    (await api.get<MediaCollectionPage>('/entertainment/collections', { params: { page, size }, signal })).data,
+
+  collection: async (collectionId: number, signal?: AbortSignal): Promise<MediaCollectionDetail> =>
+    (await api.get<MediaCollectionDetail>(collectionPath(collectionId), { signal })).data,
+
+  createCollection: async (body: MediaCollectionInput, key: string): Promise<MediaCollection> =>
+    (await api.post<MediaCollection>('/entertainment/collections', body, { headers: { 'Idempotency-Key': key } })).data,
+
+  /** Name and description together; If-Match carries the collection version. */
+  editCollection: async (collection: MediaCollection, body: MediaCollectionInput): Promise<MediaCollection> =>
+    (await api.put<MediaCollection>(collectionPath(collection.id), body, { headers: ifMatch(collection.version) })).data,
+
+  /** Removes the collection, never its entries. */
+  removeCollection: async (collection: MediaCollection): Promise<void> => {
+    await api.delete(collectionPath(collection.id), { headers: ifMatch(collection.version) });
+  },
+
+  /** Idempotent: an entry already in the collection stays where it is. */
+  addToCollection: async (collectionId: number, entryId: number): Promise<MediaCollection> =>
+    (await api.post<MediaCollection>(`${collectionPath(collectionId)}/items`, { entryId })).data,
+
+  removeFromCollection: async (collectionId: number, entryId: number): Promise<MediaCollectionDetail> =>
+    (await api.delete<MediaCollectionDetail>(`${collectionPath(collectionId)}/items/${entryId}`)).data,
+
+  /** The whole new order; If-Match carries the collection version, so a stale order answers 409. */
+  reorderCollection: async (collection: MediaCollection, entryIds: number[]): Promise<MediaCollectionDetail> =>
+    (await api.put<MediaCollectionDetail>(`${collectionPath(collection.id)}/order`, { entryIds }, { headers: ifMatch(collection.version) })).data,
 };

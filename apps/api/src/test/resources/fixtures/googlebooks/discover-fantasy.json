@@ -1,0 +1,32 @@
+{
+  "kind": "books#volumes",
+  "totalItems": 1780,
+  "items": [
+    {
+      "kind": "books#volume",
+      "id": "Fa1tasiaAAAJ",
+      "volumeInfo": {
+        "title": "O Nome do Vento",
+        "authors": ["Patrick Rothfuss"],
+        "publishedDate": "2009",
+        "categories": ["Fiction / Fantasy / Epic"],
+        "imageLinks": {"thumbnail": "http://books.google.com/books/content?id=Fa1tasiaAAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"}
+      }
+    },
+    {
+      "kind": "books#volume",
+      "id": "Fa2tasiaAAAJ",
+      "volumeInfo": {
+        "title": "A Sociedade do Anel",
+        "authors": ["J. R. R. Tolkien"],
+        "publishedDate": "2019-11-25",
+        "categories": ["Fiction / Fantasy / Epic"]
+      }
+    },
+    {
+      "kind": "books#volume",
+      "id": "Fa1tasiaAAAJ",
+      "volumeInfo": {"title": "O Nome do Vento (repetido)"}
+    }
+  ]
+}

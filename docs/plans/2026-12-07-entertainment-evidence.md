@@ -1399,3 +1399,193 @@ Desvios em relação ao protótipo:
 A suíte visual completa, com as outras telas, não foi executada. O diff só muda o Resumo do Lazer.
 
 **Regressão do `test-visual` no PR #189.** O CI (run 50697114800) falhou em `entertainment-pick-idle.png` e `entertainment-pick-loading.png` em desktop claro e escuro, com 40 pixels acima do limiar. O componente do Escolher não mudou. A spec abre o diálogo sobre o Resumo, e o novo Resumo altera a rasterização do diálogo. A comparação pixel a pixel mostra o fundo fora do diálogo idêntico e diferenças de até 45/255 só dentro dele: no pontilhado do gradiente do palco e no antialiasing das bordas dos cartões, ícones e sombras ([idle](evidence/entertainment-236/pick-idle-ci-desktop-light.png) e [carregando](evidence/entertainment-236/pick-loading-ci-desktop-light.png), com esperado, atual e diff). As 10 baselines desktop de `entertainment-pick.spec.ts` foram regeradas com `--update-snapshots=changed` no Playwright oficial linux/amd64. Idle e carregando ficaram iguais às capturas atuais do CI. Encontrado, sem itens e erro tinham o mesmo ruído no limite do limiar e falharam localmente com as baselines antigas.
+
+## #237 — Coleções
+
+Primeira tarefa do objetivo #30, “Lazer — Fatia 3”, integrada na branch `Guga2111/entertainment-collections-main`. O item **Coleções** (`/entertainment/collections`) entrou na sidebar do Lazer entre Lançamentos e Histórico. Uma coleção junta itens de qualquer tipo numa ordem escolhida por você. Uma entrada pode estar em várias coleções. Minha lista e Escolher filtram por coleção, combinada com os outros filtros.
+
+- **Schema (aprovado pelo dono).** A migração aditiva `V25__entertainment_collections.sql` cria duas tabelas:
+  - `collection`: nome até 80 caracteres e não vazio, descrição até 500 e `version`.
+  - `collection_item`: posição maior ou igual a 0, única por coleção e `DEFERRABLE INITIALLY DEFERRED`, para reordenar numa transação; e a entrada única por coleção.
+  - As FKs compostas `(collection_id, user_id)` e `(entry_id, user_id)` impedem, no banco, que um item ligue contas diferentes. Excluir a entrada ou a conta remove os itens em cascata.
+- **API.** As rotas ficam em `/entertainment/collections`:
+  - listar (paginada);
+  - criar, com `Idempotency-Key` via `WorkCreationService`;
+  - detalhe, com `ETag`;
+  - renomear e excluir, com `If-Match`;
+  - adicionar item (`POST /{id}/items`), idempotente pela unicidade; uma entrada que já está na coleção fica onde estava;
+  - remover item (`DELETE /{id}/items/{entryId}`);
+  - reordenar (`PUT /{id}/order`, com a lista inteira e `If-Match`).
+- **Travas e versões.** Toda escrita de item trava conta → coleção → itens em ordem de id e incrementa a versão da coleção (`PESSIMISTIC_FORCE_INCREMENT`). Assim, a versão protege também a ordem.
+- **Leituras em lote.** A lista lê as contagens por tipo e as 4 primeiras capas de todas as coleções da página em duas consultas, sem N+1. Os chips de tipo seguem o protótipo: cada tipo entra na ordem da sua primeira ocorrência na ordem manual (`min(position)` por tipo na mesma consulta das contagens). Por isso, reordenar a coleção também muda os chips.
+- **Filtros.** O parâmetro `collection` em `GET /entertainment/library`, `/entertainment/pick` e `/entertainment/pick/pool` filtra com `exists` pelo dono. Uma coleção de outra conta responde 404.
+- **Coleções não mexem na entrada.** Tirar um item ou excluir uma coleção mantém o estado, a versão, os ciclos e os registros da entrada.
+- **Tela.**
+  - A grade mostra cards com mosaico de 4 capas (vaga vazia sem capa), nome, “N itens” e chips de tipo. O nome é um link que cobre o card.
+  - O detalhe mostra nome, descrição, contagem, a dica do protótipo e a lista ordenada. A ordem muda por arrastar (dnd-kit, com o sensor de teclado e avisos em pt-BR) ou pelos botões Subir e Descer.
+  - Uma nova ordem aparece na hora e volta atrás se a API recusar. Um 409 recarrega a coleção com o aviso “Esta coleção mudou em outra sessão.”
+  - “Adicionar à coleção” fica em Mais ações do item, como no protótipo, nas capas e nas linhas da Minha lista.
+  - O filtro Coleção fica no painel da Minha lista e em “Mais filtros” do Escolher, cuja dica passou a “Nota, ano, plataforma, coleção”.
+  - Um link da Minha lista para uma coleção que não existe mais abre a lista inteira.
+
+| Critério | Evidência |
+| --- | --- |
+| 404 para recursos de outra conta, com teste de dois usuários em cada rota nova | `EntertainmentCollectionsPostgresTest.collectionsItemsAndEntriesOfAnotherAccountAnswer404AndStayUntouched`: detalhe, renomear, excluir, adicionar, remover, reordenar e os filtros de Minha lista, Escolher e pool respondem 404 com a coleção de outra conta. Adicionar ou remover a entrada de outra conta numa coleção própria e usar ids inexistentes também respondem 404. A listagem não mostra coleções alheias. Coleções, itens e entradas das duas contas ficam intactos. |
+| Reordenar com versão antiga responde 409 `VERSION_CONFLICT` e mantém a ordem | `reorderingWithAStaleVersionAnswers409AndKeepsTheOrder`: 409 com a versão anterior e a ordem igual no detalhe. Também cobre 428 sem `If-Match` e 400 para lista incompleta ou repetida. No cliente, `entertainment-collections.test.tsx` cobre o 409 (recarrega com aviso) e o 400 de uma lista desatualizada (volta à ordem mostrada e recarrega). |
+| Remover item não altera estado nem ciclos | `removingAnItemOrTheCollectionKeepsTheEntryStateCyclesAndRecords`: depois de tirar o item e de excluir a coleção, a entrada mantém estado, versão, ciclos e registros. `removingTheEntryFromTheLibraryTakesItOutOfItsCollections` cobre o caminho inverso. |
+| Contagem fixa de consultas (N+1) | `theCollectionsTheirDetailAndTheFiltersReadInAFixedNumberOfQueries`: a lista com 1 e com 5 coleções, o detalhe com 2 e com 8 itens de tipos misturados, o filtro da Minha lista, o pool e o sorteio usam o mesmo número de consultas. |
+| Tipos misturados, idempotência e versão | `aCollectionMixesTypesInTheManualOrderWithTheFirstFourCoversAndTheTypesInside` (os chips na ordem da primeira ocorrência, Filmes, Animes, Livros, Jogos, Séries, e outra ordem depois de reordenar), `creatingWithTheSameKeyReplaysAndAddingTheSameEntryTwiceKeepsItOnce`, `anEntryCanBeInSeveralCollectionsAndTheyAreEditedAndDeletedByVersion` e `minhaListaAndEscolherFilterByCollectionTogetherWithTheOtherFilters`. |
+| Estados, teclado e ARIA | `entertainment-collections.test.tsx` (13 testes): grade, vazio com ação, erro com Tentar de novo, criação com `Idempotency-Key`, ordem com Subir e aviso falado, 409, 400, remoção, coleção inexistente e o diálogo de adicionar com e sem coleções. A spec visual reordena pelo teclado (Espaço, seta, Espaço) no desktop. |
+| Paridade pixel perfect com o protótipo | Capturas lado a lado abaixo e 28 baselines novas em `apps/client/e2e/visual/entertainment-collections.spec.ts-snapshots/`. |
+
+### Comparações visuais
+
+As imagens mostram o [protótipo Prateleira](prototypes/lazer.html) à esquerda e o app no Playwright oficial linux/amd64 à direita, com as coleções do protótipo (Japão, Ficção científica essencial e Para ler e ver com a família). Desktop é 1440×900, celular é 390×844 e o relógio está fixado em 07/12/2026.
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+| --- | --- | --- | --- | --- |
+| Grade | [PNG](evidence/entertainment-237/grade-desktop-light.png) | [PNG](evidence/entertainment-237/grade-desktop-dark.png) | [PNG](evidence/entertainment-237/grade-mobile-light.png) | [PNG](evidence/entertainment-237/grade-mobile-dark.png) |
+| Detalhe | [PNG](evidence/entertainment-237/detalhe-desktop-light.png) | [PNG](evidence/entertainment-237/detalhe-desktop-dark.png) | [PNG](evidence/entertainment-237/detalhe-mobile-light.png) | [PNG](evidence/entertainment-237/detalhe-mobile-dark.png) |
+| Nova coleção | [PNG](evidence/entertainment-237/nova-desktop-light.png) | [PNG](evidence/entertainment-237/nova-desktop-dark.png) | [PNG](evidence/entertainment-237/nova-mobile-light.png) | [PNG](evidence/entertainment-237/nova-mobile-dark.png) |
+| Adicionar à coleção | [PNG](evidence/entertainment-237/adicionar-desktop-light.png) | [PNG](evidence/entertainment-237/adicionar-desktop-dark.png) | [PNG](evidence/entertainment-237/adicionar-mobile-light.png) | [PNG](evidence/entertainment-237/adicionar-mobile-dark.png) |
+| Carregando | [PNG](evidence/entertainment-237/carregando-desktop-light.png) | [PNG](evidence/entertainment-237/carregando-desktop-dark.png) | [PNG](evidence/entertainment-237/carregando-mobile-light.png) | [PNG](evidence/entertainment-237/carregando-mobile-dark.png) |
+| Vazio | [PNG](evidence/entertainment-237/vazio-desktop-light.png) | [PNG](evidence/entertainment-237/vazio-desktop-dark.png) | [PNG](evidence/entertainment-237/vazio-mobile-light.png) | [PNG](evidence/entertainment-237/vazio-mobile-dark.png) |
+| Erro | [PNG](evidence/entertainment-237/erro-desktop-light.png) | [PNG](evidence/entertainment-237/erro-desktop-dark.png) | [PNG](evidence/entertainment-237/erro-mobile-light.png) | [PNG](evidence/entertainment-237/erro-mobile-dark.png) |
+
+Desvios em relação ao protótipo:
+
+- **Editar e excluir a coleção.** O protótipo não mostra como editar ou excluir uma coleção, e a tarefa pede as duas ações. O detalhe ganhou Mais ações no cabeçalho com “Editar coleção” (nome e descrição) e “Excluir coleção” (com confirmação). O diálogo Nova coleção pede só o nome, como no protótipo.
+- **Remover da coleção.** Cada linha do detalhe ganhou um botão X (“Remover da coleção: título”), ao lado de Subir e Descer, porque a tarefa pede adicionar e remover itens.
+- **Adicionar pela Minha lista.** O protótipo oferece “Adicionar à coleção” só no detalhe do item. A tarefa pede também o card e a Minha lista. As capas ganharam o botão sobre a capa, que aparece ao passar o mouse ou focar, como Favoritar e Fixar, e fica sempre visível no celular. As linhas da tabela ganharam o mesmo botão. Na comparação, o app abre o diálogo pela capa e o protótipo pelo item.
+- **Filtro Coleção na Minha lista.** O protótipo mostra o filtro só no Escolher. A tarefa pede os dois, então o painel de filtros da Minha lista ganhou a seção Coleção.
+- **Diálogo com X.** O `ResponsiveDialog` do app tem o botão de fechar padrão, como nos outros diálogos do Lazer.
+- **Títulos no detalhe escuro.** No tema escuro do protótipo, os títulos das linhas somem (link escuro sobre fundo escuro). É um defeito do protótipo. O app mostra os títulos com o token de texto.
+- **Selos de fatia e nomes curtos** (“Fatia 3”, “Frieren — 1ª temporada”) são anotações do protótipo. O app mostra o título do snapshot, como nas entregas anteriores.
+
+### Baselines atualizadas
+
+`--update-snapshots=changed` mudou só baselines do Lazer, por três causas:
+
+- **Sidebar (todas as telas do Lazer no desktop).** O item Coleções entrou entre Lançamentos e Histórico. Por isso mudaram as baselines de desktop de Histórico (14), item (16), Minha lista (4), Escolher (10), Lançamentos (16), Buscar (4) e Resumo (4).
+- **Minha lista no celular (4).** O botão “Adicionar à coleção” entrou nas linhas e nas capas.
+- **Escolher no celular (6).** A dica de “Mais filtros” passou a “Nota, ano, plataforma, coleção”.
+
+Nenhuma baseline fora do Lazer mudou.
+
+### Validação local
+
+| Comando | Resultado |
+| --- | --- |
+| `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` em `apps/api` com JDK 25 | 514 testes, 0 falhas, 0 erros, 5 ignorados. |
+| `scripts/postgres-tests.sh EntertainmentCollectionsPostgresTest` e, à parte, as classes afetadas (`OpenApiContractTest`, `ControllerContractTest`, `CyclomaticComplexityTest`, `LibraryPickTest`, `OpenInViewPostgresTest`, `EntertainmentPickPostgresTest`, `EntertainmentLibraryPostgresTest`, `EntertainmentSummaryPostgresTest`) | 9 testes novos verdes e as classes afetadas verdes. A primeira execução do `OpenApiContractTest` regerou o `openapi.json`, como previsto, e a segunda passou. O diff do contrato é só aditivo. |
+| `npm ci`, `npm run api:types`, `npm run lint`, `npm test -- --maxWorkers=2`, `npm run build` em `apps/client` com Node 22.24.0 | Tipos regerados. Lint com 0 erros e os 20 avisos já existentes. 616 testes verdes em 77 arquivos, com os 13 de `entertainment-collections.test.tsx`. Build concluído. Com os workers padrão, 8 testes de outras áreas estouraram o tempo na máquina carregada. Com 2 workers, todos passam. |
+| `npm run test:visual -- entertainment-collections.spec.ts --update-snapshots=missing` (Playwright oficial linux/amd64) | 16 cenários verdes e 28 baselines novas. A reordenação pelo teclado repetida 3 vezes no desktop deu 24 de 24 verdes. |
+| `npm run test:visual -- --update-snapshots=changed` (suíte completa) | Mudaram só as baselines do Lazer listadas acima. Três cenários fora do Lazer (`project-board` e `today-habits`, desktop escuro) estouraram o tempo sob a emulação amd64 nessa execução e passaram na seguinte. |
+| `npm run test:visual` (suíte completa, sem atualizar) | 198 cenários verdes, 14 ignorados, 0 falhas. |
+| `python3 -B scripts/check-docs-links.py` e `python3 -B -m unittest discover -s scripts/tests -p 'test_check_docs_links.py'` | 0 erros em 209 arquivos e testes do checker verdes. |
+
+O [OpenAPI](../contracts/openapi.json) ganhou as oito rotas de `/entertainment/collections`, os schemas `EntertainmentCollection` e `EntertainmentCollectionDetail` e o parâmetro `collection` em Minha lista, no pool e no sorteio. O [inventário de dados](../data-inventory.md) passou a listar `collection` e `collection_item` (V25), e o [guia de regressão visual](../guides/visual-regression.md) passou a listar a spec de Coleções.
+
+**Ajuste da revisão do PR #194.**
+
+- **Ordem dos chips.** A ordem dos chips de tipo passou a seguir a primeira ocorrência na ordem manual, como no protótipo. `CollectionItemRepository.tallies` agora devolve `min(position)` por tipo, e `CollectionViews` ordena por essa posição.
+- **Vagas vazias do mosaico.** As vagas vazias ganharam a borda de 1px do protótipo (`.cover.is-empty`). Sem ela, duas vagas vazias seguidas se fundiam num bloco só.
+- **Comandos e resultados:**
+  - `scripts/postgres-tests.sh EntertainmentCollectionsPostgresTest EntertainmentPickPostgresTest EntertainmentLibraryPostgresTest OpenApiContractTest`: 39 testes verdes. `CyclomaticComplexityTest` e `ControllerContractTest` também verdes.
+  - `npx vitest run` com Coleções, Minha lista e Escolher: 42 testes verdes.
+  - `--update-snapshots=changed` em `entertainment-collections.spec.ts`: mudaram só as 8 baselines de grade e de Nova coleção, que abre sobre a grade.
+  - Capturas de grade e de Nova coleção refeitas.
+  - Suíte visual completa sem atualizar: 198 verdes, 14 ignorados, 0 falhas.
+
+**Lacunas.**
+
+- O reordenar aceita até 2000 itens numa chamada. Uma coleção maior pode ser lida, mas não reordenada.
+- Excluir uma entrada da biblioteca tira o item das coleções sem mudar a versão delas. Uma ordem enviada a partir de um detalhe aberto antes disso responde 400, e o app volta à ordem mostrada e recarrega a coleção.
+
+## #238 — Filtros de descoberta
+
+Segunda tarefa do objetivo #30, “Lazer — Fatia 3”, integrada na branch `Guga2111/entertainment-collections-main`. O botão **Descobrir**, ao lado do campo do Buscar, abre um painel que navega o catálogo de uma fonte por filtros, em vez de buscar por termo. O painel só mostra os filtros que a fonte do tipo escolhido aceita. A busca unificada continua igual: digitar no campo volta para ela.
+
+- **Porta de descoberta.** `CatalogProvider` ganhou `discovery(type)`, que devolve as capacidades da fonte para o tipo, e `discover(query)`, que devolve uma página de `CatalogItem`. Nenhum DTO de provedor sai do adapter.
+  - **TMDB** (`/discover/movie` e `/discover/tv`): gêneros (OU, com `|`), década (`primary_release_date` ou `first_air_date`), classificação indicativa BR (só filmes, `certification_country=BR`), nota (`vote_average`), duração (`with_runtime`) e ordem (`sort_by`). Ordenar por nota exige ao menos 100 votos, para a lista não abrir com títulos de um voto só. Animes são séries em japonês com o gênero Animação, recortadas por temporada pelo mesmo `AnimeSlices` da busca. Séries deixam de fora as que o recorte trata como anime.
+  - **IGDB** (APICalypse em `/games`): gêneros, plataformas (PC, PlayStation 5, Xbox Series, Nintendo Switch 2), década e nota (`aggregated_rating`). A chamada passa pelo mesmo limitador da busca (4 por segundo e 8 abertas). Popularidade ordena por `total_rating_count`.
+  - **Google Books** (`/volumes`): um assunto por vez (`subject:"…"`) e `orderBy` `relevance` ou `newest`. Não há nota, duração nem direção, e a ordem do Google é mantida.
+- **Validação na fronteira.** `GET /entertainment/discover` aceita só enums (`type`, `genre`, `decade`, `ageRating`, `platform`, `order`, `direction`) e números com faixa e passo (nota 0–10 de 0,5 em 0,5, duração 0–240 de 10 em 10, página 1–50). Um filtro que a fonte não aceita responde 400 com o campo. Cada adapter traduz os enums por tabelas fixas: nenhum valor do cliente vira URL ou APICalypse sem lista branca. As URLs usam modelos com variáveis codificadas pelo `RestClient`.
+- **Cache e falhas.** Cada página fica 1 h no Caffeine, sob uma chave normalizada (fonte + consulta já validada, com a ordem padrão preenchida e os extremos das faixas removidos). Duas contas com os mesmos filtros dividem a resposta da fonte, e o estado na biblioteca é aplicado por conta depois. A chamada tem 3 s de limite. Uma fonte sem chave aparece como `UNAVAILABLE` em `GET /entertainment/discover/sources`, e uma falha responde 503 `TEMPORARILY_UNAVAILABLE`. Falhas não entram no cache e nada repete sozinho.
+- **Tela.**
+  - O painel usa o `HeaderFilterPanel` expandido do Minha lista: popover no desktop e folha com Concluir no celular. As seções são Fonte, Lançamento, Classificação ou Plataforma, Gêneros, Nota TMDB ou Nota IGDB e Duração.
+  - Os filtros ficam na URL (`discover`, `dtype`, `genre`, `decade`, `age`, `platform`, `rating`, `runtime`, `order`, `dir`). Valores desconhecidos são descartados ao ler. Ao trocar de fonte, o que ela não aceita é removido.
+  - Os resultados usam cards de capa, com o botão Adicionar sobre a capa, o estado de quem já está na lista e o chip “TMDB 7,8/10” separado da nota pessoal. A página seguinte vem por “Carregar mais”, com a paginação da fonte.
+  - O cabeçalho mostra a contagem de filtros ativos e a ordem, o menu Ordenar (com Crescente e Decrescente quando a fonte aceita direção) e “Voltar para a busca”.
+  - Estados: carregando, vazio com Limpar filtros, fonte sem chave, fonte que falhou com Tentar de novo, Livros sem assunto (“Escolha um assunto”), erro total, capa ausente e título longo.
+
+| Critério | Evidência |
+| --- | --- |
+| Com o tipo Livros, os sliders de nota e duração não aparecem | `entertainment-search.test.tsx`, “com Livros, nota e duração somem e a descoberta espera um assunto”: ao trocar a Fonte para Livros, as seções Nota, Duração, Lançamento e Classificação somem e o painel fica sem `slider`. A descoberta não é chamada até escolher um assunto, e depois a chamada leva só `type=BOOK&genre=FANTASY`. Na API, `GoogleBooksDiscoveryTest.booksOnlyDiscoverByOneSubjectInRelevanceOrNewestOrder` fixa as capacidades sem nota e sem duração, e `CatalogDiscoveryTest` responde 400 a nota, duração, década ou classificação em Livros. |
+| Os filtros sobrevivem ao recarregar, e Limpar volta ao padrão | “os filtros sobrevivem ao recarregar e Limpar filtros volta ao padrão”: a página aberta direto na URL com gênero, década, classificação, nota, duração, ordem e direção chama a API com esses filtros e marca o painel. Limpar filtros esvazia a URL e volta para a busca. `entertainment-discover.test.ts` cobre a leitura da URL (descarta valores desconhecidos e faixas fora do passo) e a escrita (só o que difere do padrão, mantendo o termo). |
+| Capacidades e tradução de TMDB, IGDB e Google Books testadas com respostas gravadas | `TmdbDiscoveryTest` (URL exata com cada parâmetro, década Anterior, consulta padrão, recorte de animes contra séries, 429 chamado uma vez), `IgdbDiscoveryTest` (corpo APICalypse exato só com ids e números, popularidade, página seguinte e a janela de 4 por segundo) e `GoogleBooksDiscoveryTest` (`subject:"Science Fiction"` codificado e ordem do Google mantida). As respostas ficam em `fixtures/tmdb/discover-*.json` e `fixtures/googlebooks/discover-fantasy.json`. |
+| Validação estrita e nenhum valor do cliente em URL ou APICalypse | `CatalogDiscoveryTest.aFilterTheSourceDoesNotTakeIs400BeforeAnyCall` e `rangesStepsAndPagesAreBoundedAtTheBorder` (400 antes de qualquer chamada). `EntertainmentDiscoverPostgresTest.valuesOutsideTheWhitelistsOrTheSourceAre400AndNeverReachTheSource` passa pelo HTTP, inclusive com enums inválidos. |
+| Fonte sem chave ou que falhou: aviso no grupo e 503 sem laço de repetição | `aSourceWithoutKeyOrFailingIs503AndOtherTypesStillDiscover` e `CatalogDiscoveryTest.aFailingOrSlowSourceIs503CalledOnceAndNeverCached`. No cliente, “uma fonte sem chave mostra o aviso do grupo sem chamar a descoberta” e “a fonte que falhou responde 503 com Tentar de novo, sem repetir sozinha” (uma chamada até o clique). |
+| Cache Caffeine por chave normalizada e posse | `theSameFiltersInAnotherOrderOrScaleShareOneCacheEntryForAnHour` (gêneros em outra ordem e `6` contra `6.0` dividem a entrada, que expira em 1 h) e `aPageCarriesOnlyTheCallersOwnEntriesAndTheSourcesRating` (duas contas dividem a página da fonte e cada uma vê só as próprias entradas). |
+| Paridade pixel perfect com o protótipo | Capturas lado a lado abaixo e 28 baselines novas de Descobrir em `apps/client/e2e/visual/entertainment-search.spec.ts-snapshots/`. |
+
+### Comparações visuais
+
+As imagens mostram o [protótipo Prateleira](prototypes/lazer.html) à esquerda e a baseline do Playwright oficial linux/amd64 à direita, com os filtros do protótipo (Anos 2020, Fantasia, Nota TMDB de 6 a 10 e até 180 min) e os 12 primeiros filmes e séries dele, cinco já na lista. O protótipo foi capturado com o Chromium do Playwright a partir do arquivo local, com a barra do protótipo e os selos de fatia escondidos. Desktop é 1440×900 e celular é 390×844.
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+| --- | --- | --- | --- | --- |
+| Resultados | [PNG](evidence/entertainment-238/resultados-desktop-light.png) | [PNG](evidence/entertainment-238/resultados-desktop-dark.png) | [PNG](evidence/entertainment-238/resultados-mobile-light.png) | [PNG](evidence/entertainment-238/resultados-mobile-dark.png) |
+| Painel aberto | [PNG](evidence/entertainment-238/painel-desktop-light.png) | [PNG](evidence/entertainment-238/painel-desktop-dark.png) | [PNG](evidence/entertainment-238/painel-mobile-light.png) | [PNG](evidence/entertainment-238/painel-mobile-dark.png) |
+
+O protótipo não desenha os estados de Descobrir. Carregando, vazio, fonte que falhou, fonte sem chave e Livros sem assunto ficam só nas baselines (`entertainment-discover-{loading,empty,error,unavailable,subject}-*`), com os componentes de estado do Buscar.
+
+Desvios em relação ao protótipo:
+
+- **Fonte por tipo.** O protótipo junta “Filmes e séries”. O TMDB descobre filmes e séries em endpoints diferentes, e a paginação dos dois não se mistura. Por isso a Fonte lista Filmes, Séries, Animes, Jogos e Livros. Na comparação, a resposta sintética repete o conjunto misto do protótipo.
+- **Lançamento é uma escolha só**, com “Qualquer época”, em vez de caixas de seleção. O TMDB e o IGDB aceitam um intervalo de datas por consulta.
+- **Livros.** O Google Books filtra por um assunto por vez, então Gêneros vira escolha única e obrigatória, e a tela pede “Escolha um assunto” até lá. Livros não têm década, idioma, nota nem duração, e a ordem é Relevância ou Mais recentes, sem direção.
+- **Jogos.** Não há “Tempo para zerar”: o tempo para zerar pertence à Fatia 4 (#240). Classificação indicativa fica só em Filmes, porque o discover de séries do TMDB não tem certificação.
+- **Animes.** Os gêneros são os de séries que o TMDB tem. Romance, Esportes, Slice of life e Sobrenatural não existem lá. Ação e Aventura usam o mesmo gênero (10759), e Fantasia e Ficção científica também (10765).
+- **“Aplicar filtros”.** A tarefa cita o botão, mas o protótipo aplica cada filtro na hora, como o painel da Minha lista, com Limpar filtros no rodapé e Concluir no celular. O app segue o protótipo.
+- **Ordenar ↑/↓.** A tarefa pede ordenação com direção, e o protótipo não desenha o controle. O cabeçalho dos resultados ganhou o menu Ordenar da Minha lista, antes de “Voltar para a busca”. Sem direção na fonte (Livros), o menu esconde Crescente e Decrescente.
+- **Nota da fonte no card.** O card do protótipo mostra só tipo e ano. A tarefa pede a nota externa separada da pessoal e com o nome da fonte, então o card ganhou o chip “TMDB 7,8/10”, o mesmo da página do item, quando a fonte tem nota.
+
+### Baselines atualizadas
+
+`--update-snapshots=changed` na suíte completa mudou só as 24 baselines existentes do Buscar (`entertainment-search-{results,partial,hint,loading,empty,error}-*`). O motivo é o botão Descobrir ao lado do campo, que estreita o campo. Nenhuma baseline fora do Buscar mudou. A página do item usa o novo `ExternalRatingChip` e o `PropertyChip` extraídos dela, e as baselines dela não mudaram.
+
+### Validação local
+
+| Comando | Resultado |
+| --- | --- |
+| `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` em `apps/api` com JDK 25 | 556 testes, 0 falhas, 0 erros, 5 ignorados. A primeira rodada pegou o inventário de rotas GET do `OpenInViewPostgresTest`, que passou a listar o 400 de Descobrir sem tipo. |
+| `scripts/postgres-tests.sh OpenInViewPostgresTest EntertainmentDiscoverPostgresTest OpenApiContractTest ControllerContractTest CyclomaticComplexityTest` | 14 testes verdes. A primeira execução do `OpenApiContractTest` regerou o `openapi.json`, como previsto, e a segunda passou. O diff do contrato é só aditivo. |
+| `npm ci`, `npm run api:types`, `npm run lint`, `npm test -- --maxWorkers=2`, `npm run build` em `apps/client` com Node 22.24.0 | Tipos regerados. Lint com 0 erros e os 20 avisos já existentes. 625 testes verdes em 78 arquivos, com 7 de Descobrir em `entertainment-search.test.tsx` e 2 em `entertainment-discover.test.ts`. Build concluído. |
+| `npm run test:visual -- entertainment-search.spec.ts --update-snapshots=changed` (Playwright oficial linux/amd64) | 28 baselines novas de Descobrir e as 24 do Buscar atualizadas. |
+| `npm run test:visual -- --update-snapshots=changed` (suíte completa) | 205 verdes, 14 ignorados e 1 falha fora do Lazer: `goals-roadmap` no celular claro esperou 10 s a URL perder `scale=` sob a emulação amd64. Não é comparação de imagem e nenhuma baseline dele mudou. |
+| `npm run test:visual` (suíte completa, sem atualizar) | 206 cenários verdes, 14 ignorados, 0 falhas. A falha de `goals-roadmap` da rodada anterior não se repetiu. |
+| `python3 -B scripts/check-docs-links.py` e `python3 -B -m unittest discover -s scripts/tests -p 'test_check_docs_links.py'` | 0 erros em 209 arquivos e testes do checker verdes. |
+
+O [OpenAPI](../contracts/openapi.json) ganhou `GET /entertainment/discover/sources` e `GET /entertainment/discover`, com os schemas `EntertainmentDiscoverSource`, `EntertainmentDiscoverCapabilities`, `EntertainmentDiscoverGenre` e `EntertainmentDiscoverResult`. O [guia de regressão visual](../guides/visual-regression.md) passou a citar o painel e os estados de Descobrir na spec do Buscar.
+
+**Ajustes da revisão.**
+
+- **Última página servida.** O TMDB pagina até 500 e a API serve até a página 50. A página 50 dizia que havia outra, e a 51 respondia 400. `CatalogDiscovery` agora encerra a paginação na página 50 (`theLastPageServedHasNoNextOneEvenWhenTheSourceGoesOn`).
+- **Página vazia com seguinte.** Séries e animes passam pelo recorte do anime-lists depois da resposta do TMDB, então uma página pode voltar vazia e ainda ter a seguinte. O app mostrava “Nada com estes filtros” sem saída. Agora mostra Carregar mais (“uma página vazia que ainda tem a seguinte oferece Carregar mais em vez do vazio”).
+
+**Ajuste da revisão do PR #195.**
+
+- **Largura do painel.** Medida no `lazer.html`: campos com 16rem (`.fpop-fields`) e seções com 13rem (`.fpop-nav`). O `HeaderFilterPanel` ganhou a opção `wide`, que só Descobrir usa: o painel expandido fica com essas larguras. A Minha lista continua com as larguras anteriores, e as baselines dela não mudaram.
+- **Cabeçalho no celular.** O cabeçalho dos resultados usa o espaço de 0,75rem do protótipo (`.section-head`) entre as linhas, em vez de 0,25rem.
+- **Comandos e resultados:**
+  - `npm run lint`: 0 erros e os 20 avisos já existentes. `npx vitest run` com Buscar, Descobrir e Minha lista: 33 testes verdes.
+  - `npm run test:visual -- entertainment-search.spec.ts entertainment-library.spec.ts --update-snapshots=changed`: 28 cenários verdes. Mudaram só 12 baselines de Descobrir: o painel no desktop (2) e, no celular, os estados com as duas linhas do cabeçalho (resultados, carregando, vazio, erro e sem assunto, 10). Nenhuma baseline da Minha lista mudou.
+  - Capturas de painel e resultados refeitas.
+  - Suíte visual completa sem atualizar: 206 verdes, 14 ignorados, 0 falhas.
+
+**Lacunas.**
+
+- Os ids de gênero e plataforma do IGDB e a certificação “L|14” com `|` como OU no TMDB seguem a documentação pública e os ids conhecidos. Eles não foram conferidos contra as APIs reais, porque não há chave neste ambiente. As respostas gravadas cobrem só a tradução.
+- Não há limite de requisições por conta em Descobrir. As chamadas novas à fonte ficam limitadas pelo cache, pelas combinações de filtros, pelo teto de 50 páginas e pelos timeouts. No IGDB, o limitador de 4 por segundo vale para todas as contas.
+- Uma página de séries ou animes pode vir com menos de 20 itens, por causa do recorte depois da resposta do TMDB.

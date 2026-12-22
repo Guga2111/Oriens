@@ -29,4 +29,17 @@ public interface CatalogProvider {
 
     /** Releases between {@code from} and {@code to}, inclusive. */
     List<ReleaseInfo> releases(LocalDate from, LocalDate to, Set<MediaType> types);
+
+    /** The filters and orders this source discovers {@code type} with; empty when it cannot discover that type. */
+    default Optional<DiscoverCapabilities> discovery(MediaType type) {
+        return Optional.empty();
+    }
+
+    /**
+     * One page of discovery in the source's order. CatalogDiscovery only calls it with a query that fits
+     * {@link #discovery(MediaType)} for its type.
+     */
+    default DiscoverPage discover(DiscoverQuery query) {
+        throw new UnsupportedOperationException(id() + " does not discover " + query.type());
+    }
 }

@@ -1,11 +1,11 @@
-import { Calendar, CircleCheck, CircleDot, Heart, History, Layers2, Pin, Star } from 'lucide-react';
+import { Calendar, CircleCheck, CircleDot, FolderOpen, Heart, History, Layers2, Pin, Star } from 'lucide-react';
 import type { HeaderFilterSection } from '@/components/common/HeaderFilterPanel';
 import { TaskFilterOptions } from '@/components/tasks/TaskFilterFields';
 import {
   ACTIVITY_WINDOWS, DATE_PERIODS, MEDIA_TYPES, MEDIA_TYPE_LABEL, RATING_RANGE, STATUSES, statusLabel,
   type LibraryFilters,
 } from '@/lib/entertainment';
-import type { ConsumptionStatus, MediaType } from '@/types/entertainment';
+import type { ConsumptionStatus, MediaCollection, MediaType } from '@/types/entertainment';
 import { ConsumptionStatusIcon } from './EntryStatus';
 import { Choice, RatingRange } from './LibraryFilterFields';
 import { MEDIA_TYPE_ICON } from './mediaTypeIcons';
@@ -15,10 +15,10 @@ const MARK_ICON = { favorite: Heart, pinned: Pin } as const;
 
 /**
  * The sections of the Filtros panel of Minha lista. With one type chosen, the states take its words
- * (Quero ler, Zerado…); each change applies at once.
+ * (Quero ler, Zerado…); each change applies at once. Coleção lists the account's collections.
  */
-export function libraryFilterSections({ filters, onChange }: {
-  filters: LibraryFilters; onChange: (update: Partial<LibraryFilters>) => void;
+export function libraryFilterSections({ filters, collections, onChange }: {
+  filters: LibraryFilters; collections: MediaCollection[]; onChange: (update: Partial<LibraryFilters>) => void;
 }): HeaderFilterSection[] {
   const oneType = filters.types.length === 1 ? filters.types[0] : null;
   const plural = (type: MediaType) => ({ label: MEDIA_TYPE_LABEL[type].plural });
@@ -50,5 +50,9 @@ export function libraryFilterSections({ filters, onChange }: {
       fields: <Choice label="Data de início" options={DATE_PERIODS} value={filters.started} onChange={started => onChange({ started })} /> },
     { id: 'finished', label: 'Data de conclusão', icon: CircleCheck, count: Number(filters.finished !== 'any'),
       fields: <Choice label="Data de conclusão" options={DATE_PERIODS} value={filters.finished} onChange={finished => onChange({ finished })} /> },
+    { id: 'collection', label: 'Coleção', icon: FolderOpen, count: Number(filters.collection != null),
+      fields: <Choice label="Coleção" value={filters.collection == null ? 'all' : String(filters.collection)}
+        options={[['all', 'Todas as coleções'] as const, ...collections.map(c => [String(c.id), c.name] as const)]}
+        onChange={value => onChange({ collection: value === 'all' ? null : Number(value) })} /> },
   ];
 }

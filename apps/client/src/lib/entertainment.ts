@@ -138,6 +138,8 @@ export interface LibraryFilters {
   activity: ActivityWindow;
   started: DatePeriod;
   finished: DatePeriod;
+  /** One of the account's collections, or any. */
+  collection: number | null;
 }
 
 export interface LibraryState {
@@ -150,6 +152,7 @@ export interface LibraryState {
 
 export const NO_LIBRARY_FILTERS: LibraryFilters = {
   types: [], statuses: [], favorite: false, pinned: false, rating: [...RATING_RANGE], activity: 'any', started: 'any', finished: 'any',
+  collection: null,
 };
 
 export const oneOf = <T extends string>(values: readonly T[], value: string | null, fallback: T): T =>
@@ -172,6 +175,7 @@ export function libraryStateFromParams(params: URLSearchParams): LibraryState {
   const rating: [number, number] = Number.isInteger(low) && Number.isInteger(high) && RATING_RANGE[0] <= low && low <= high && high <= RATING_RANGE[1]
     ? [low, high] : [...RATING_RANGE];
   const periods = DATE_PERIODS.map(([value]) => value);
+  const collection = Number(params.get('collection'));
   return {
     filters: {
       types: unique(MEDIA_TYPES, params.getAll('type')),
@@ -182,6 +186,7 @@ export function libraryStateFromParams(params: URLSearchParams): LibraryState {
       activity: oneOf(ACTIVITY_WINDOWS.map(([value]) => value), params.get('activity'), 'any'),
       started: oneOf(periods, params.get('started'), 'any'),
       finished: oneOf(periods, params.get('finished'), 'any'),
+      collection: Number.isSafeInteger(collection) && collection > 0 ? collection : null,
     },
     query: (params.get('q') ?? '').trim(),
     sortBy: oneOf(LIBRARY_SORTS.map(sort => sort.field), params.get('sort'), 'ACTIVITY'),
@@ -202,6 +207,7 @@ export function libraryStateToParams(state: LibraryState) {
   if (f.activity !== 'any') params.set('activity', f.activity);
   if (f.started !== 'any') params.set('started', f.started);
   if (f.finished !== 'any') params.set('finished', f.finished);
+  if (f.collection != null) params.set('collection', String(f.collection));
   if (state.query) params.set('q', state.query);
   if (state.sortBy !== 'ACTIVITY') params.set('sort', state.sortBy);
   if (state.direction !== 'DESC') params.set('direction', state.direction);
@@ -213,7 +219,7 @@ const ratingActive = (f: LibraryFilters) => f.rating[0] !== RATING_RANGE[0] || f
 
 export function activeLibraryFilterCount(f: LibraryFilters) {
   return f.types.length + f.statuses.length + Number(f.favorite) + Number(f.pinned) + Number(ratingActive(f))
-    + [f.activity, f.started, f.finished].filter(value => value !== 'any').length;
+    + [f.activity, f.started, f.finished].filter(value => value !== 'any').length + Number(f.collection != null);
 }
 
 function periodRange(period: DatePeriod, today: string): [string, string] | null {
@@ -243,6 +249,7 @@ export function libraryApiParams(state: Pick<LibraryState, 'filters' | 'query' |
   const finished = periodRange(f.finished, today);
   if (finished) { params.set('finishedFrom', finished[0]); params.set('finishedTo', finished[1]); }
   if (f.activity !== 'any') params.set('activeSince', format(addDays(productDate(today), 1 - Number(f.activity)), 'yyyy-MM-dd'));
+  if (f.collection != null) params.set('collection', String(f.collection));
   if (state.query) params.set('q', state.query);
   params.set('sort', state.sortBy);
   params.set('direction', state.direction);

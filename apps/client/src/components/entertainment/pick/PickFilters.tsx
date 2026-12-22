@@ -3,10 +3,12 @@ import { Check, ChevronDown } from 'lucide-react';
 import { ConsumptionStatusIcon } from '@/components/entertainment/EntryStatus';
 import { MEDIA_TYPE_ICON } from '@/components/entertainment/mediaTypeIcons';
 import { Button } from '@/components/ui/button';
+import { WorkSelect } from '@/components/common/WorkSelect';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
+import { useCollections } from '@/hooks/useEntertainmentCollections';
 import { MEDIA_TYPES, MEDIA_TYPE_LABEL, formatMinutes, statusLabel } from '@/lib/entertainment';
 import {
   PICK_DURATION, PICK_GENRES_SHOWN, PICK_RATING, PICK_STATUSES, PICK_YEAR_MIN, decimal, morePickFilterCount, toggled,
@@ -83,8 +85,8 @@ type PanelProps = {
 };
 
 /**
- * The draw's filters: chips that toggle, each with what it leaves; the duration limit behind a switch; rating, years and
- * platform under “Mais filtros”, open while one of them is set. Every change applies at once.
+ * The draw's filters: chips that toggle, each with what it leaves; the duration limit behind a switch; rating, years,
+ * platform and collection under “Mais filtros”, open while one of them is set. Every change applies at once.
  */
 export function PickFilterPanel(props: PanelProps) {
   const { filters, pool, onChange } = props;
@@ -165,7 +167,24 @@ function DurationSection({ filters, onChange }: Pick<PanelProps, 'filters' | 'on
   );
 }
 
-/** Rating, years and, while games are chosen, the platform. */
+const ALL_COLLECTIONS = 'all';
+
+/** One of the account's collections, read from the shared cache; a collection that no longer exists reads as all. */
+function CollectionField({ value, onChange }: { value: number | null; onChange: (collection: number | null) => void }) {
+  const id = useId();
+  const collections = useCollections().data ?? [];
+  const known = collections.some(collection => collection.id === value);
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>Coleção</Label>
+      <WorkSelect id={id} label="Coleção" value={known ? String(value) : ALL_COLLECTIONS}
+        onChange={next => onChange(next === ALL_COLLECTIONS ? null : Number(next))}
+        options={[{ value: ALL_COLLECTIONS, label: 'Todas as coleções' }, ...collections.map(c => ({ value: String(c.id), label: c.name }))]} />
+    </div>
+  );
+}
+
+/** Rating, years, the platform while games are chosen, and the collection. */
 function MoreFilters({ filters, pool, yearMax, moreOpen, onChange, onMoreOpen }: PanelProps) {
   const more = morePickFilterCount(filters, yearMax);
   return (
@@ -179,7 +198,7 @@ function MoreFilters({ filters, pool, yearMax, moreOpen, onChange, onMoreOpen }:
               {more}<span className="sr-only"> ativos</span>
             </span>
           )}
-          <span className="ml-auto text-xs font-normal text-muted-foreground">Nota, ano, plataforma</span>
+          <span className="ml-auto text-xs font-normal text-muted-foreground">Nota, ano, plataforma, coleção</span>
         </CollapsibleTrigger>
         <CollapsibleContent className="flex flex-col gap-5">
           <SliderField label="Nota externa mínima" shown={filters.minRating ? `a partir de ${decimal(filters.minRating)}` : 'qualquer'}>
@@ -201,6 +220,7 @@ function MoreFilters({ filters, pool, yearMax, moreOpen, onChange, onMoreOpen }:
               {pool && pool.platforms.length === 0 && <Hint>Nenhum jogo da lista informa plataforma.</Hint>}
             </Group>
           )}
+          <CollectionField value={filters.collection} onChange={collection => onChange({ collection })} />
         </CollapsibleContent>
       </section>
     </Collapsible>

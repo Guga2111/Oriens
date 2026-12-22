@@ -1,15 +1,14 @@
-import { useId, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useId } from 'react';
+import { Link } from 'react-router';
 import { ExternalLink, Plus, RefreshCw, TriangleAlert } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { useCreationAttempt } from '@/hooks/useCreationAttempt';
-import { useAddFromCatalog } from '@/hooks/useEntertainment';
 import { MEDIA_TYPE_LABEL, entryPath } from '@/lib/entertainment';
 import { decimal, ratingSource } from '@/lib/entertainment-item';
 import type { SearchGroup, SearchItem } from '@/types/entertainment';
 import { EntryStatus } from './EntryStatus';
 import { MediaCover } from './MediaCover';
+import { useAddResult } from './useAddResult';
 import { MEDIA_TYPE_ICON } from './mediaTypeIcons';
 
 /** Year, authors and the source's score, as one muted line. */
@@ -23,20 +22,9 @@ function details(item: SearchItem) {
 
 /** A tracked item shows its state and opens its page; any other offers Adicionar, which starts it as PLANNED. */
 function ResultRow({ item }: { item: SearchItem }) {
-  const navigate = useNavigate();
-  const add = useAddFromCatalog(path => void navigate(path));
-  const attempt = useCreationAttempt();
-  const [pending, setPending] = useState(false);
+  const { pending, onAdd } = useAddResult(item);
   const { entry } = item;
   const line = details(item);
-
-  async function onAdd() {
-    const { key } = attempt.prepare(item.ref);
-    setPending(true);
-    const result = await add(item, key);
-    setPending(false);
-    if (result.ok) attempt.reset(); else attempt.failed(result.error);
-  }
 
   return (
     <li className={`relative flex min-w-0 items-center gap-3 border-b p-3 transition-colors duration-[120ms] first:rounded-t-lg last:rounded-b-lg last:border-b-0 ${entry ? 'hover:bg-muted/50' : ''}`}>

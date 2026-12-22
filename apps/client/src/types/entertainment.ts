@@ -55,6 +55,19 @@ export type SearchItem = {
 export type SearchGroup = { type: MediaType; status: 'OK' | 'FAILED' | 'UNAVAILABLE'; message: string | null; items: SearchItem[] };
 export type SearchResult = { groups: SearchGroup[] };
 
+/* ---------- Descobrir ---------- */
+type Capabilities = Schema<'EntertainmentDiscoverCapabilities'>;
+export type DiscoverGenre = Required<Schema<'EntertainmentDiscoverGenre'>>;
+export type MediaGenre = DiscoverGenre['id'];
+export type DiscoverOrder = Capabilities['orders'][number];
+export type AgeRating = Capabilities['ageRatings'][number];
+export type GamePlatform = Capabilities['platforms'][number];
+/** What one type's source discovers by: only these filters appear in the panel. */
+export type DiscoverCapabilities = Omit<Capabilities, 'genres'> & { genres: DiscoverGenre[] };
+/** `capabilities` is null when the type has no source that discovers it; `message` then says why. */
+export type DiscoverSource = { type: MediaType; status: 'OK' | 'UNAVAILABLE'; message: string | null; capabilities: DiscoverCapabilities | null };
+export type DiscoverResult = { type: MediaType; page: number; hasMore: boolean; items: SearchItem[] };
+
 /* ---------- Resumo ---------- */
 export type SummaryPeriod = 'MONTH' | 'YEAR' | 'ALL';
 /** Rating and completion rate are null without closed cycles. */
@@ -128,3 +141,18 @@ export type PickResult = {
   eligible: number;
   reel: LibraryItem[];
 };
+
+/* ---------- Coleções ---------- */
+/**
+ * A collection as its card shows it: the item count, the media types inside and the first four items for the mosaic.
+ * `version` goes to the If-Match of an edit, a removal or a new order.
+ */
+export type MediaCollection = Omit<Schema<'EntertainmentCollection'>, 'description' | 'covers' | 'types'> & {
+  description: string | null;
+  covers: LibraryItem[];
+  types: MediaType[];
+};
+export type MediaCollectionPage = Omit<LibraryPage, 'content'> & { content: MediaCollection[] };
+/** The collection and its entries in the manual order. */
+export type MediaCollectionDetail = { collection: MediaCollection; items: LibraryEntry[] };
+export type MediaCollectionInput = { name: string; description: string | null };

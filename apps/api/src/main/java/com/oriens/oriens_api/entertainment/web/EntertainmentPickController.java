@@ -18,7 +18,8 @@ import java.util.List;
 
 /**
  * Escolher o que consumir over the signed-in account's library only. Repeat {@code type}, {@code status}, {@code genre},
- * {@code platform} and {@code exclude} to send several; {@code maxMinutes} turns the duration filter on.
+ * {@code platform} and {@code exclude} to send several; {@code maxMinutes} turns the duration filter on, and
+ * {@code collection} keeps the entries of one of the account's collections (another account's is 404).
  */
 @RestController
 @RequiredArgsConstructor
@@ -37,8 +38,9 @@ public class EntertainmentPickController {
                                      @RequestParam(required = false) BigDecimal minRating,
                                      @RequestParam(required = false) Integer yearFrom,
                                      @RequestParam(required = false) Integer yearTo,
-                                     @RequestParam(required = false) List<String> platform) {
-        return pick.pool(owner.id(auth), new PickFilter(type, status, genre, maxMinutes, minRating, yearFrom, yearTo, platform));
+                                     @RequestParam(required = false) List<String> platform,
+                                     @RequestParam(required = false) Long collection) {
+        return pick.pool(owner.id(auth), new PickFilter(type, status, genre, maxMinutes, minRating, yearFrom, yearTo, platform, collection));
     }
 
     /** One entry drawn uniformly among the eligible ones, avoiding the entries in {@code exclude} (up to 20). */
@@ -52,7 +54,8 @@ public class EntertainmentPickController {
                                      @RequestParam(required = false) Integer yearFrom,
                                      @RequestParam(required = false) Integer yearTo,
                                      @RequestParam(required = false) List<String> platform,
+                                     @RequestParam(required = false) Long collection,
                                      @RequestParam(required = false) List<Long> exclude) {
-        return pick.pick(owner.id(auth), new PickFilter(type, status, genre, maxMinutes, minRating, yearFrom, yearTo, platform), exclude);
+        return pick.pick(owner.id(auth), new PickFilter(type, status, genre, maxMinutes, minRating, yearFrom, yearTo, platform, collection), exclude);
     }
 }

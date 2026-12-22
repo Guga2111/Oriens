@@ -19,6 +19,7 @@ import java.io.IOException;
 
 @ControllerAdvice(assignableTypes = {com.oriens.oriens_api.mcp.McpController.class, FinancialEntryController.class, InvestmentController.class, WorkHomeController.class, ProjectController.class, GoalController.class, TaskController.class, TaskLabelController.class, StatisticsController.class,
     com.oriens.oriens_api.entertainment.web.EntertainmentCatalogController.class,
+    com.oriens.oriens_api.entertainment.web.EntertainmentCollectionController.class,
     com.oriens.oriens_api.entertainment.web.EntertainmentLibraryController.class})
 public class WorkRequestBodyAdvice extends RequestBodyAdviceAdapter {
     private final ObjectMapper strict;
