@@ -27,7 +27,15 @@ function layout(sections: number, expanded: boolean, isDesktop: boolean, hasActi
   };
 }
 
-export function HeaderFilterPanel({ count, onClear, description, title = "Filtros", sections, action, expanded = false }: {
+function ClearFilters({ stacked, onClick }: { stacked: boolean; onClick: () => void }) {
+  return (
+    <Button type="button" variant="ghost" size={stacked ? "default" : "sm"} className={cn("justify-start", !stacked && "text-muted-foreground")} onClick={onClick}>
+      <RotateCcw aria-hidden />Limpar filtros
+    </Button>
+  );
+}
+
+export function HeaderFilterPanel({ count, onClear, description, title = "Filtros", sections, action, expanded = false, trigger }: {
   count: number;
   onClear: () => void;
   title?: string;
@@ -39,6 +47,8 @@ export function HeaderFilterPanel({ count, onClear, description, title = "Filtro
    * Limpar filtros stays in the footer. Without it, the panel opens on the list of sections.
    */
   expanded?: boolean;
+  /** The button that opens the panel, in place of the header's icon button (Descobrir, beside Buscar's field). */
+  trigger?: ReactNode;
 }) {
   const id = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -79,13 +89,8 @@ export function HeaderFilterPanel({ count, onClear, description, title = "Filtro
     }
   }
 
-  const trigger = <HeaderFilterButton count={count} label={title} />;
-  const clear = (count > 0 || expanded) && (
-    <Button type="button" variant="ghost" size={stacked ? "default" : "sm"} className={cn("justify-start", !stacked && "text-muted-foreground")}
-      onClick={() => { titleRef.current?.focus(); onClear(); }}>
-      <RotateCcw aria-hidden />Limpar filtros
-    </Button>
-  );
+  const opener = trigger ?? <HeaderFilterButton count={count} label={title} />;
+  const clear = (count > 0 || expanded) && <ClearFilters stacked={stacked} onClick={() => { titleRef.current?.focus(); onClear(); }} />;
   const navigation = !single && (
     <nav ref={navigationRef} aria-label="Categorias de filtro" hidden={!showNavigation}
       className={cn("min-h-0 overflow-y-auto p-1 lg:shrink-0", expanded ? "lg:w-48" : "lg:w-52")}>
@@ -131,7 +136,7 @@ export function HeaderFilterPanel({ count, onClear, description, title = "Filtro
 
   if (isDesktop) return (
     <Popover onOpenChange={onOpenChange}>
-      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      <PopoverTrigger asChild>{opener}</PopoverTrigger>
       <PopoverContent align="end" sideOffset={8} collisionPadding={8} aria-labelledby={id} onEscapeKeyDown={onEscapeKeyDown}
         className="flex max-h-[var(--radix-popover-content-available-height)] w-auto flex-col p-0 shadow-md motion-reduce:animate-none">
         <h2 id={id} ref={titleRef} tabIndex={-1} className="border-b px-3 py-2 text-xs font-medium text-muted-foreground">{title}</h2>
@@ -143,7 +148,7 @@ export function HeaderFilterPanel({ count, onClear, description, title = "Filtro
 
   return (
     <Sheet onOpenChange={onOpenChange}>
-      <SheetTrigger asChild>{trigger}</SheetTrigger>
+      <SheetTrigger asChild>{opener}</SheetTrigger>
       <SheetContent side="bottom" showClose={false} onEscapeKeyDown={onEscapeKeyDown}
         onOpenAutoFocus={event => { if (stacked) { event.preventDefault(); titleRef.current?.focus(); } }}
         className={cn("flex flex-col gap-2 rounded-t-lg pb-4 motion-reduce:animate-none", stacked ? "max-h-[85dvh] px-6" : "max-h-dialog")}>

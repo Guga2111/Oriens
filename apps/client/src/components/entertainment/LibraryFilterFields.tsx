@@ -24,18 +24,29 @@ export function Choice<T extends string>({ label, options, value, onChange, icon
   );
 }
 
-/** The personal rating range, from 1 to 10. */
-export function RatingRange({ value, onChange }: { value: [number, number]; onChange: (value: [number, number]) => void }) {
-  const [min, max] = RATING_RANGE;
+/**
+ * A range between two thumbs, with the chosen values and the scale's ends; `format` writes a value (6,5) and `unit`
+ * follows the upper one (" min").
+ */
+export function RangeField({ value, onChange, scale, step, format = String, unit = '' }: {
+  value: [number, number]; onChange: (value: [number, number]) => void; scale: readonly [number, number]; step: number;
+  format?: (value: number) => string; unit?: string;
+}) {
+  const [min, max] = scale;
   return (
     <div className="px-2 pb-1">
       <div className="mb-3 flex items-baseline justify-between gap-2 text-sm">
         <span>Entre</span>
-        <span className="text-xs tabular-nums text-muted-foreground">{value[0]} a {value[1]}</span>
+        <span className="text-xs tabular-nums text-muted-foreground">{format(value[0])} a {format(value[1])}{unit}</span>
       </div>
-      <Slider min={min} max={max} step={1} minStepsBetweenThumbs={0} value={value} thumbLabels={['Entre, mínimo', 'Entre, máximo']}
+      <Slider min={min} max={max} step={step} minStepsBetweenThumbs={0} value={value} thumbLabels={['Entre, mínimo', 'Entre, máximo']}
         onValueChange={next => { if (next.length === 2) onChange([next[0], next[1]]); }} />
-      <div className="mt-1.5 flex justify-between text-xs tabular-nums text-muted-foreground"><span>{min}</span><span>{max}</span></div>
+      <div className="mt-1.5 flex justify-between text-xs tabular-nums text-muted-foreground"><span>{format(min)}</span><span>{format(max)}{unit}</span></div>
     </div>
   );
+}
+
+/** The personal rating range, from 1 to 10. */
+export function RatingRange({ value, onChange }: { value: [number, number]; onChange: (value: [number, number]) => void }) {
+  return <RangeField value={value} onChange={onChange} scale={RATING_RANGE} step={1} />;
 }

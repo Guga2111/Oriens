@@ -9,7 +9,7 @@ import { apiError } from '@/lib/api-error';
 import { isWorkVersionConflict, workError } from '@/lib/work-form';
 import { entertainmentService, type EntryPatch } from '@/services/entertainmentService';
 import type {
-  ConsumptionStatus, CyclePatch, EpisodeRef, HistoryPage, HistoryRecord, LibraryCycle, LibraryEntry, LibraryEntryDetail, LibraryPage, MediaType, SearchItem, SearchResult,
+  ConsumptionStatus, CyclePatch, DiscoverResult, EpisodeRef, HistoryPage, HistoryRecord, LibraryCycle, LibraryEntry, LibraryEntryDetail, LibraryPage, MediaType, SearchItem, SearchResult,
   ReleaseCalendar, ReleaseSource, SummaryPeriod,
 } from '@/types/entertainment';
 
@@ -371,6 +371,8 @@ export function useSaveNotes() {
 }
 
 const searchKey = (user: number | null, ...params: unknown[]) => workKey(user, SEARCH, ...params);
+const DISCOVER = 'entertainment/discover';
+const discoverKey = (user: number | null, ...params: unknown[]) => workKey(user, DISCOVER, ...params);
 const sameRef = (a: SearchItem['ref'], b: SearchItem['ref']) => a.provider === b.provider && a.externalId === b.externalId;
 
 /**
@@ -384,6 +386,35 @@ export function useCatalogSearch(term: string, types: readonly MediaType[]) {
     queryKey: searchKey(userId, term, [...types].sort().join(',')),
     enabled: userId !== null && term.length >= SEARCH_MIN_LENGTH,
     queryFn: ({ signal }) => entertainmentService.search(term, types, signal),
+    retry: false,
+  });
+}
+
+/** What each type's source discovers by. It only changes when the API restarts, so it is read once an hour. */
+export function useDiscoverSources() {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: discoverKey(userId, 'sources'),
+    enabled: userId !== null,
+    queryFn: ({ signal }) => entertainmentService.discoverSources(signal),
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+}
+
+/**
+ * Descobrir, a page of the source at a time; `params` holds only the filters its source takes, and null waits (no
+ * subject chosen for books yet). The API caches each page for 1 h, so reopening it refetches at no cost to the source
+ * and the library state of each result stays current.
+ */
+export function useDiscover(params: URLSearchParams | null) {
+  const { userId } = useAuth();
+  return useInfiniteQuery({
+    queryKey: discoverKey(userId, 'page', params?.toString()),
+    enabled: userId !== null && params !== null,
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) => entertainmentService.discover(params ?? new URLSearchParams(), pageParam, signal),
+    getNextPageParam: (last: DiscoverResult) => (last.hasMore ? last.page + 1 : undefined),
     retry: false,
   });
 }
@@ -404,6 +435,11 @@ export function useAddFromCatalog(open: (path: string) => void) {
           ...group, items: group.items.map(found => (sameRef(found.ref, item.ref) ? { ...found, entry } : found)),
         })),
       });
+      client.setQueriesData<InfiniteData<DiscoverResult>>({ queryKey: discoverKey(userId, 'page') }, data => data && {
+        ...data, pages: data.pages.map(page => ({
+          ...page, items: page.items.map(found => (sameRef(found.ref, item.ref) ? { ...found, entry } : found)),
+        })),
+      });
       client.setQueriesData<ReleaseCalendar>({ queryKey: libraryKey(userId, 'releases') }, data => data && {
         ...data, events: data.events.map(event =>
           (event.release.ref && sameRef(event.release.ref, item.ref) ? { ...event, entry } : event)),
@@ -415,6 +451,7 @@ export function useAddFromCatalog(open: (path: string) => void) {
       if (apiError(error).code === 'ALREADY_IN_LIBRARY') {
         await Promise.all([
           client.invalidateQueries({ queryKey: searchKey(userId) }),
+          client.invalidateQueries({ queryKey: discoverKey(userId, 'page') }),
           client.invalidateQueries({ queryKey: libraryKey(userId, 'releases') }),
         ]);
         toast.info(`${item.title} já está na sua lista`);

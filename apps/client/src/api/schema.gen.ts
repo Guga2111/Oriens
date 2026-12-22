@@ -177,6 +177,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/entertainment/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EntertainmentCatalogController_discover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entertainment/discover/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EntertainmentCatalogController_discoverSources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/entertainment/history": {
         parameters: {
             query?: never;
@@ -2422,6 +2454,39 @@ export interface components {
             /** Format: date */
             upcomingOn?: string;
         };
+        EntertainmentDiscoverCapabilities: {
+            ageRatings?: ("L" | "AGE_10" | "AGE_12" | "AGE_14" | "AGE_16" | "AGE_18")[];
+            decades?: boolean;
+            direction?: boolean;
+            genreRequired?: boolean;
+            genres?: components["schemas"]["EntertainmentDiscoverGenre"][];
+            orders?: ("POPULARITY" | "RATING" | "RELEASE" | "TITLE" | "RELEVANCE")[];
+            platforms?: ("PC" | "PLAYSTATION_5" | "XBOX_SERIES" | "NINTENDO_SWITCH_2")[];
+            rating?: boolean;
+            runtime?: boolean;
+            singleGenre?: boolean;
+        };
+        EntertainmentDiscoverGenre: {
+            /** @enum {string} */
+            id?: "ACTION" | "ADVENTURE" | "ANIMATION" | "BIOGRAPHY" | "COMEDY" | "COMICS" | "CRIME" | "DOCUMENTARY" | "DRAMA" | "FAMILY" | "FANTASY" | "FICTION" | "FIGHTING" | "HISTORY" | "HORROR" | "INDIE" | "MUSIC" | "MYSTERY" | "PLATFORM" | "POETRY" | "PUZZLE" | "RACING" | "ROMANCE" | "RPG" | "SCIENCE_FICTION" | "SHOOTER" | "SIMULATION" | "SPORTS" | "STRATEGY" | "THRILLER" | "WAR" | "WESTERN" | "OTHER";
+            label?: string;
+        };
+        EntertainmentDiscoverResult: {
+            hasMore?: boolean;
+            items?: components["schemas"]["EntertainmentSearchItem"][];
+            /** Format: int32 */
+            page?: number;
+            /** @enum {string} */
+            type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
+        };
+        EntertainmentDiscoverSource: {
+            capabilities?: components["schemas"]["EntertainmentDiscoverCapabilities"];
+            message?: string;
+            /** @enum {string} */
+            status?: "OK" | "FAILED" | "UNAVAILABLE";
+            /** @enum {string} */
+            type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
+        };
         EntertainmentEpisodeGuide: {
             seasons?: components["schemas"]["EntertainmentGuideSeason"][];
         };
@@ -4558,6 +4623,59 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["EntertainmentCollectionDetail"];
+                };
+            };
+        };
+    };
+    EntertainmentCatalogController_discover: {
+        parameters: {
+            query: {
+                type: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
+                genre?: ("ACTION" | "ADVENTURE" | "ANIMATION" | "BIOGRAPHY" | "COMEDY" | "COMICS" | "CRIME" | "DOCUMENTARY" | "DRAMA" | "FAMILY" | "FANTASY" | "FICTION" | "FIGHTING" | "HISTORY" | "HORROR" | "INDIE" | "MUSIC" | "MYSTERY" | "PLATFORM" | "POETRY" | "PUZZLE" | "RACING" | "ROMANCE" | "RPG" | "SCIENCE_FICTION" | "SHOOTER" | "SIMULATION" | "SPORTS" | "STRATEGY" | "THRILLER" | "WAR" | "WESTERN" | "OTHER")[];
+                decade?: "DECADE_2020" | "DECADE_2010" | "DECADE_2000" | "DECADE_1990" | "EARLIER";
+                ageRating?: ("L" | "AGE_10" | "AGE_12" | "AGE_14" | "AGE_16" | "AGE_18")[];
+                platform?: ("PC" | "PLAYSTATION_5" | "XBOX_SERIES" | "NINTENDO_SWITCH_2")[];
+                ratingMin?: number;
+                ratingMax?: number;
+                runtimeMin?: number;
+                runtimeMax?: number;
+                order?: "POPULARITY" | "RATING" | "RELEASE" | "TITLE" | "RELEVANCE";
+                direction?: "ASC" | "DESC";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentDiscoverResult"];
+                };
+            };
+        };
+    };
+    EntertainmentCatalogController_discoverSources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentDiscoverSource"][];
                 };
             };
         };

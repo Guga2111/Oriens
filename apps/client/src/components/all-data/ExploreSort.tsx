@@ -37,9 +37,11 @@ export function ExploreSortHead<Field extends string>({ column, sorting }: {
   );
 }
 
-export function ExploreSortMenu<Field extends string>({ columns, sorting, hint }: {
+export function ExploreSortMenu<Field extends string>({ columns, sorting, hint, directions = true }: {
   columns: readonly ExploreSortColumn<Field>[];
   sorting: ExploreSorting<Field>;
+  /** Without it each field has a fixed direction, such as Google Books' newest first. */
+  directions?: boolean;
   /** A short note under the directions, such as a field that only compares like with like. */
   hint?: string;
 }) {
@@ -60,11 +62,13 @@ export function ExploreSortMenu<Field extends string>({ columns, sorting, hint }
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuRadioGroup value={sorting.order.direction}>
-          <DropdownMenuRadioItem value="ASC" onSelect={() => sorting.onChange({ ...sorting.order, direction: "ASC" })}><ArrowUp aria-hidden className="mr-2 size-4" />Crescente</DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="DESC" onSelect={() => sorting.onChange({ ...sorting.order, direction: "DESC" })}><ArrowDown aria-hidden className="mr-2 size-4" />Decrescente</DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
+        {directions && <>
+          <DropdownMenuSeparator />
+          <DropdownMenuRadioGroup value={sorting.order.direction}>
+            <DropdownMenuRadioItem value="ASC" onSelect={() => sorting.onChange({ ...sorting.order, direction: "ASC" })}><ArrowUp aria-hidden className="mr-2 size-4" />Crescente</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="DESC" onSelect={() => sorting.onChange({ ...sorting.order, direction: "DESC" })}><ArrowDown aria-hidden className="mr-2 size-4" />Decrescente</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </>}
         {hint && <>
           <DropdownMenuSeparator />
           <p className="max-w-56 px-2 py-1.5 text-xs text-muted-foreground">{hint}</p>

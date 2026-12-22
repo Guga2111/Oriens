@@ -31,6 +31,7 @@ const covers: Record<string, [number, number]> = {
   "one-piece": [28, 200],
   "frieren-filme": [200, 240],
   "frieren-livro": [195, 215],
+  "duna-1": [35, 25],
   "duna-messias": [20, 5],
   "avatar-3": [15, 190],
   "gta-6": [320, 30],
