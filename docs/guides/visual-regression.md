@@ -28,8 +28,9 @@ o [quadro de projetos](../../apps/client/e2e/visual/project-board.spec.ts) e a
 [Buscar](../../apps/client/e2e/visual/entertainment-search.spec.ts) e o
 [Resumo](../../apps/client/e2e/visual/entertainment-summary.spec.ts), o diálogo
 [Escolher o que consumir](../../apps/client/e2e/visual/entertainment-pick.spec.ts) e
-[Lançamentos](../../apps/client/e2e/visual/entertainment-releases.spec.ts) e o
-[Histórico](../../apps/client/e2e/visual/entertainment-history.spec.ts), com os itens do protótipo. Ela roda em desktop
+[Lançamentos](../../apps/client/e2e/visual/entertainment-releases.spec.ts), o
+[Histórico](../../apps/client/e2e/visual/entertainment-history.spec.ts) e as
+[Coleções](../../apps/client/e2e/visual/entertainment-collections.spec.ts), com os itens do protótipo. Ela roda em desktop
 1440×900 e mobile 390×844, com tema claro e escuro, DPR 1, locale pt-BR,
 relógio fixo e movimento reduzido. As rotas de API usam respostas sintéticas
 no browser. As demais origens são bloqueadas, com a fonte Inter servida por

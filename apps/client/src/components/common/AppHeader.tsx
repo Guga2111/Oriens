@@ -13,6 +13,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useProjectBoard, useWorkProject } from "@/hooks/useWork";
 import { useLibraryEntry } from "@/hooks/useEntertainment";
+import { useCollection } from "@/hooks/useEntertainmentCollections";
 import { getContextItem } from "@/components/layout/app-contexts";
 import { boardFiltersFromParams } from "@/lib/project-filters";
 import { PROJECT_SECTIONS, projectSectionOf, projectTabFrom } from "@/lib/project-tabs";
@@ -35,6 +36,7 @@ const sectionNames: Record<string, string> = {
   "/entertainment/library": "Minha lista",
   "/entertainment/search": "Buscar",
   "/entertainment/releases": "Lançamentos",
+  "/entertainment/collections": "Coleções",
   "/entertainment/history": "Histórico",
   "/support": "Ajuda & Suporte",
   "/admin/support": "Dashboard de Suporte",
@@ -115,6 +117,25 @@ function EntryBreadcrumb({ id }: { id: number }) {
   );
 }
 
+/** A collection page: Coleções / name, named from the page's own query. */
+function CollectionBreadcrumb({ id }: { id: number }) {
+  const { data, isLoading } = useCollection(id);
+  const name = data?.collection.name ?? (isLoading ? "Carregando coleção…" : "Coleção");
+  return (
+    <>
+      <BreadcrumbItem className="shrink-0 max-sm:hidden">
+        <BreadcrumbLink asChild>
+          <Link to="/entertainment/collections" className={crumbLink}>Coleções</Link>
+        </BreadcrumbLink>
+      </BreadcrumbItem>
+      <BreadcrumbSeparator className="shrink-0 max-sm:hidden" />
+      <BreadcrumbItem className="min-w-0">
+        <BreadcrumbPage className="truncate" title={name}>{name}</BreadcrumbPage>
+      </BreadcrumbItem>
+    </>
+  );
+}
+
 /**
  * Navegação de contexto do shell. Compartilha a altura com o topo da sidebar;
  * o único h1 e os metadados continuam no PageHeader; a ação principal da rota
@@ -125,6 +146,7 @@ export function AppHeader() {
   const { isMobile, open } = useSidebar();
   const projectMatch = useMatch("/tasks/project/:id");
   const entryMatch = useMatch("/entertainment/library/:entryId");
+  const collectionMatch = useMatch("/entertainment/collections/:collectionId");
   const projectId = Number(projectMatch?.params.id);
   const validProject = Number.isSafeInteger(projectId) && projectId > 0;
   const sectionName = sectionNames[pathname.replace(/\/$/, "")] ?? "Oriens";
@@ -141,7 +163,8 @@ export function AppHeader() {
         : PageIcon && <PageIcon aria-hidden data-page-icon className="size-4 shrink-0 text-muted-foreground" />}
       <Breadcrumb aria-label="Breadcrumb" className="min-w-0 flex-1">
         <BreadcrumbList className="flex-nowrap">
-          {projectMatch ? <ProjectBreadcrumb id={validProject ? projectId : 0} /> : entryMatch ? <EntryBreadcrumb id={Number(entryMatch.params.entryId)} /> : (
+          {projectMatch ? <ProjectBreadcrumb id={validProject ? projectId : 0} /> : entryMatch ? <EntryBreadcrumb id={Number(entryMatch.params.entryId)} />
+            : collectionMatch ? <CollectionBreadcrumb id={Number(collectionMatch.params.collectionId)} /> : (
             <BreadcrumbItem className="min-w-0">
               <BreadcrumbPage className="truncate" title={sectionName}>{sectionName}</BreadcrumbPage>
             </BreadcrumbItem>

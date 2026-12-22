@@ -169,7 +169,7 @@ public class LibrarySummary {
     /** Up to 8 entries in progress, pinned first (most recently pinned on top), then by the latest record. */
     private List<ContinueItem> continueItems(Long owner, LocalDate today) {
         LibraryFilter going = new LibraryFilter(null, List.of(ConsumptionStatus.IN_PROGRESS), false, false, null, null, null, null,
-            null, null, null, null, LibrarySort.ACTIVITY, null);
+            null, null, null, null, null, LibrarySort.ACTIVITY, null);
         List<LibraryEntryView> shown = views.page(owner, going, 0, CONTINUE_MAX).content();
         Set<Long> awaiting = shown.stream().filter(LibraryEntryView::awaitingRelease).map(e -> e.item().id()).collect(toSet());
         Map<Long, MediaItem> media = awaiting.isEmpty() ? Map.of() : items.findAllById(awaiting).stream()

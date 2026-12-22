@@ -10,7 +10,7 @@ import {
 import EntertainmentLibraryPage from '@/pages/EntertainmentLibraryPage';
 import api from '@/services/api';
 import type { LibraryEntry } from '@/types/entertainment';
-import { renderWork } from './work-fixtures';
+import { pageOf, renderWork } from './work-fixtures';
 
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ userId: 7 }) }));
 vi.mock('@/context/SettingsContext', () => ({ useSettings: () => ({ preferences: { theme: 'light' } }) }));
@@ -62,6 +62,7 @@ beforeEach(() => {
   library = [entry({ id: 1, title: 'Duna: Parte Dois' }), entry({ id: 2, title: 'Severance', type: 'SERIES', progress: { watchedEpisodes: 3, totalEpisodes: 9 }, nextEpisode: { season: 1, episode: 4 } })];
   get.mockImplementation(async url => {
     if (url === '/entertainment/library') return { data: page(library) };
+    if (url === '/entertainment/collections') return { data: pageOf([]) };
     throw new Error(`unexpected GET ${url}`);
   });
 });
@@ -262,7 +263,12 @@ describe('Minha lista', () => {
 
   it('mostra o erro com Tentar de novo e carrega depois', async () => {
     const user = userEvent.setup();
-    get.mockRejectedValueOnce(new Error('offline'));
+    const served = get.getMockImplementation();
+    let offline = true;
+    get.mockImplementation(async (url, config) => {
+      if (url === '/entertainment/library' && offline) { offline = false; throw new Error('offline'); }
+      return served?.(url, config);
+    });
     renderLibrary();
     expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar sua lista');
     await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));

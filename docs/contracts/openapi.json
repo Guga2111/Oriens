@@ -135,6 +135,287 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/entertainment/collections" : {
+      "get" : {
+        "operationId" : "EntertainmentCollectionController_list",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseEntertainmentCollection"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-collection-controller" ]
+      },
+      "post" : {
+        "operationId" : "EntertainmentCollectionController_create",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EntertainmentCollectionInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntertainmentCollection"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "entertainment-collection-controller" ]
+      }
+    },
+    "/entertainment/collections/{collectionId}" : {
+      "delete" : {
+        "operationId" : "EntertainmentCollectionController_delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "collectionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-collection-controller" ]
+      },
+      "get" : {
+        "operationId" : "EntertainmentCollectionController_detail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "collectionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntertainmentCollectionDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-collection-controller" ]
+      },
+      "put" : {
+        "operationId" : "EntertainmentCollectionController_rename",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "collectionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EntertainmentCollectionInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntertainmentCollection"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-collection-controller" ]
+      }
+    },
+    "/entertainment/collections/{collectionId}/items" : {
+      "post" : {
+        "operationId" : "EntertainmentCollectionController_addItem",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "collectionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EntertainmentCollectionItemInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntertainmentCollection"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-collection-controller" ]
+      }
+    },
+    "/entertainment/collections/{collectionId}/items/{entryId}" : {
+      "delete" : {
+        "operationId" : "EntertainmentCollectionController_removeItem",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "collectionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "entryId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntertainmentCollectionDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-collection-controller" ]
+      }
+    },
+    "/entertainment/collections/{collectionId}/order" : {
+      "put" : {
+        "operationId" : "EntertainmentCollectionController_reorder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "collectionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EntertainmentCollectionOrder"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntertainmentCollectionDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-collection-controller" ]
+      }
+    },
     "/entertainment/history" : {
       "get" : {
         "operationId" : "EntertainmentHistoryController_list",
@@ -406,6 +687,14 @@
           "required" : false,
           "schema" : {
             "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "collection",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }, {
           "in" : "query",
@@ -1056,6 +1345,14 @@
           }
         }, {
           "in" : "query",
+          "name" : "collection",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
           "name" : "exclude",
           "required" : false,
           "schema" : {
@@ -1156,6 +1453,14 @@
             "items" : {
               "type" : "string"
             }
+          }
+        }, {
+          "in" : "query",
+          "name" : "collection",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         } ],
         "responses" : {
@@ -7431,6 +7736,105 @@
         },
         "required" : [ "mediaItemId" ]
       },
+      "EntertainmentCollection" : {
+        "type" : "object",
+        "properties" : {
+          "covers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentLibraryItem"
+            }
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "itemCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "types" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "MOVIE", "SERIES", "ANIME", "GAME", "BOOK" ]
+            }
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "EntertainmentCollectionDetail" : {
+        "type" : "object",
+        "properties" : {
+          "collection" : {
+            "$ref" : "#/components/schemas/EntertainmentCollection"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentLibraryEntry"
+            }
+          }
+        }
+      },
+      "EntertainmentCollectionInput" : {
+        "type" : "object",
+        "properties" : {
+          "description" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "EntertainmentCollectionItemInput" : {
+        "type" : "object",
+        "properties" : {
+          "entryId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "entryId" ]
+      },
+      "EntertainmentCollectionOrder" : {
+        "type" : "object",
+        "properties" : {
+          "entryIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            },
+            "maxItems" : 2000,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "entryIds" ]
+      },
       "EntertainmentConsumptionCycle" : {
         "type" : "object",
         "properties" : {
@@ -10118,6 +10522,52 @@
           "totalElements" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }
+      },
+      "PageResponseEntertainmentCollection" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentCollection"
+            }
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numberOfElements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageable" : {
+            "$ref" : "#/components/schemas/PageableView"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortView"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

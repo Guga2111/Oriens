@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class LibraryPickTest {
     private static final ImageSet NO_IMAGES = ImageSet.NONE;
     private static final PickFilter SPEC_EXAMPLE = new PickFilter(List.of(MediaType.MOVIE, MediaType.ANIME), null,
-        List.of("Fantasia"), 60, null, null, null, null);
+        List.of("Fantasia"), 60, null, null, null, null, null);
 
     @Test
     void theSpecExampleDropsTheLongMovieAndTheGameAndKeepsFrierenSeasonTwo() {
@@ -32,9 +32,9 @@ class LibraryPickTest {
         assertThat(longMovie.passes(SPEC_EXAMPLE)).as("140 min > 60 min").isFalse();
         assertThat(frieren.passes(SPEC_EXAMPLE)).as("next episode 24 min").isTrue();
         assertThat(game.passes(SPEC_EXAMPLE)).isFalse();
-        PickFilter anyType = new PickFilter(null, null, List.of("Fantasia"), 60, null, null, null, null);
+        PickFilter anyType = new PickFilter(null, null, List.of("Fantasia"), 60, null, null, null, null, null);
         assertThat(game.passes(anyType)).as("no estimated duration while the duration filter is on").isFalse();
-        PickFilter durationOff = new PickFilter(null, null, List.of("Fantasia"), null, null, null, null, null);
+        PickFilter durationOff = new PickFilter(null, null, List.of("Fantasia"), null, null, null, null, null, null);
         assertThat(game.passes(durationOff)).as("games enter once the duration filter is off").isTrue();
     }
 
@@ -64,7 +64,7 @@ class LibraryPickTest {
     @Test
     void theStatusesDefaultToPlannedAndInProgress() {
         Candidate done = candidate(1, MediaType.MOVIE, ConsumptionStatus.COMPLETED, List.of(), 100, null);
-        PickFilter none = new PickFilter(null, null, null, null, null, null, null, null);
+        PickFilter none = new PickFilter(null, null, null, null, null, null, null, null, null);
         assertThat(none.statuses()).containsExactly(ConsumptionStatus.PLANNED, ConsumptionStatus.IN_PROGRESS);
         assertThat(done.passes(none)).isFalse();
         assertThat(done.passes(none.withStatuses(List.of(ConsumptionStatus.COMPLETED)))).isTrue();
@@ -130,7 +130,7 @@ class LibraryPickTest {
 
     @Test
     void thePoolReadsTheFinishedHistoryOnlyWhenAskedFor() {
-        PickFilter none = new PickFilter(null, null, null, null, null, null, null, null);
+        PickFilter none = new PickFilter(null, null, null, null, null, null, null, null, null);
         assertThat(LibraryPick.loadedStatuses(none)).containsExactly(ConsumptionStatus.PLANNED, ConsumptionStatus.IN_PROGRESS);
         assertThat(LibraryPick.loadedStatuses(none.withStatuses(List.of(ConsumptionStatus.COMPLETED))))
             .containsExactly(ConsumptionStatus.PLANNED, ConsumptionStatus.IN_PROGRESS, ConsumptionStatus.COMPLETED);
@@ -138,16 +138,16 @@ class LibraryPickTest {
 
     @Test
     void theFiltersAreValidatedAtTheBoundary() {
-        assertThatThrownBy(() -> new PickFilter(null, null, null, 0, null, null, null, null)).isInstanceOf(WorkDomainException.class);
-        assertThatThrownBy(() -> new PickFilter(null, null, null, null, new BigDecimal("10.5"), null, null, null))
+        assertThatThrownBy(() -> new PickFilter(null, null, null, 0, null, null, null, null, null)).isInstanceOf(WorkDomainException.class);
+        assertThatThrownBy(() -> new PickFilter(null, null, null, null, new BigDecimal("10.5"), null, null, null, null))
             .isInstanceOf(WorkDomainException.class);
-        assertThatThrownBy(() -> new PickFilter(null, null, null, null, null, 2020, 2010, null)).isInstanceOf(WorkDomainException.class);
-        assertThatThrownBy(() -> new PickFilter(null, null, List.of("x".repeat(101)), null, null, null, null, null))
+        assertThatThrownBy(() -> new PickFilter(null, null, null, null, null, 2020, 2010, null, null)).isInstanceOf(WorkDomainException.class);
+        assertThatThrownBy(() -> new PickFilter(null, null, List.of("x".repeat(101)), null, null, null, null, null, null))
             .isInstanceOf(WorkDomainException.class);
     }
 
     private static PickFilter filter(BigDecimal minRating, Integer yearFrom, Integer yearTo, List<String> platforms) {
-        return new PickFilter(null, null, null, null, minRating, yearFrom, yearTo, platforms);
+        return new PickFilter(null, null, null, null, minRating, yearFrom, yearTo, platforms, null);
     }
 
     private static Candidate candidate(long id, MediaType type, ConsumptionStatus status, List<String> genres, Integer minutes,

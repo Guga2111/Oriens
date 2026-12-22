@@ -1399,3 +1399,105 @@ Desvios em relação ao protótipo:
 A suíte visual completa, com as outras telas, não foi executada. O diff só muda o Resumo do Lazer.
 
 **Regressão do `test-visual` no PR #189.** O CI (run 50697114800) falhou em `entertainment-pick-idle.png` e `entertainment-pick-loading.png` em desktop claro e escuro, com 40 pixels acima do limiar. O componente do Escolher não mudou. A spec abre o diálogo sobre o Resumo, e o novo Resumo altera a rasterização do diálogo. A comparação pixel a pixel mostra o fundo fora do diálogo idêntico e diferenças de até 45/255 só dentro dele: no pontilhado do gradiente do palco e no antialiasing das bordas dos cartões, ícones e sombras ([idle](evidence/entertainment-236/pick-idle-ci-desktop-light.png) e [carregando](evidence/entertainment-236/pick-loading-ci-desktop-light.png), com esperado, atual e diff). As 10 baselines desktop de `entertainment-pick.spec.ts` foram regeradas com `--update-snapshots=changed` no Playwright oficial linux/amd64. Idle e carregando ficaram iguais às capturas atuais do CI. Encontrado, sem itens e erro tinham o mesmo ruído no limite do limiar e falharam localmente com as baselines antigas.
+
+## #237 — Coleções
+
+Primeira tarefa do objetivo #30, “Lazer — Fatia 3”, integrada na branch `Guga2111/entertainment-collections-main`. O item **Coleções** (`/entertainment/collections`) entrou na sidebar do Lazer entre Lançamentos e Histórico. Uma coleção junta itens de qualquer tipo numa ordem escolhida por você. Uma entrada pode estar em várias coleções. Minha lista e Escolher filtram por coleção, combinada com os outros filtros.
+
+- **Schema (aprovado pelo dono).** A migração aditiva `V25__entertainment_collections.sql` cria duas tabelas:
+  - `collection`: nome até 80 caracteres e não vazio, descrição até 500 e `version`.
+  - `collection_item`: posição maior ou igual a 0, única por coleção e `DEFERRABLE INITIALLY DEFERRED`, para reordenar numa transação; e a entrada única por coleção.
+  - As FKs compostas `(collection_id, user_id)` e `(entry_id, user_id)` impedem, no banco, que um item ligue contas diferentes. Excluir a entrada ou a conta remove os itens em cascata.
+- **API.** As rotas ficam em `/entertainment/collections`:
+  - listar (paginada);
+  - criar, com `Idempotency-Key` via `WorkCreationService`;
+  - detalhe, com `ETag`;
+  - renomear e excluir, com `If-Match`;
+  - adicionar item (`POST /{id}/items`), idempotente pela unicidade; uma entrada que já está na coleção fica onde estava;
+  - remover item (`DELETE /{id}/items/{entryId}`);
+  - reordenar (`PUT /{id}/order`, com a lista inteira e `If-Match`).
+- **Travas e versões.** Toda escrita de item trava conta → coleção → itens em ordem de id e incrementa a versão da coleção (`PESSIMISTIC_FORCE_INCREMENT`). Assim, a versão protege também a ordem.
+- **Leituras em lote.** A lista lê as contagens por tipo e as 4 primeiras capas de todas as coleções da página em duas consultas, sem N+1. Os chips de tipo seguem o protótipo: cada tipo entra na ordem da sua primeira ocorrência na ordem manual (`min(position)` por tipo na mesma consulta das contagens). Por isso, reordenar a coleção também muda os chips.
+- **Filtros.** O parâmetro `collection` em `GET /entertainment/library`, `/entertainment/pick` e `/entertainment/pick/pool` filtra com `exists` pelo dono. Uma coleção de outra conta responde 404.
+- **Coleções não mexem na entrada.** Tirar um item ou excluir uma coleção mantém o estado, a versão, os ciclos e os registros da entrada.
+- **Tela.**
+  - A grade mostra cards com mosaico de 4 capas (vaga vazia sem capa), nome, “N itens” e chips de tipo. O nome é um link que cobre o card.
+  - O detalhe mostra nome, descrição, contagem, a dica do protótipo e a lista ordenada. A ordem muda por arrastar (dnd-kit, com o sensor de teclado e avisos em pt-BR) ou pelos botões Subir e Descer.
+  - Uma nova ordem aparece na hora e volta atrás se a API recusar. Um 409 recarrega a coleção com o aviso “Esta coleção mudou em outra sessão.”
+  - “Adicionar à coleção” fica em Mais ações do item, como no protótipo, nas capas e nas linhas da Minha lista.
+  - O filtro Coleção fica no painel da Minha lista e em “Mais filtros” do Escolher, cuja dica passou a “Nota, ano, plataforma, coleção”.
+  - Um link da Minha lista para uma coleção que não existe mais abre a lista inteira.
+
+| Critério | Evidência |
+| --- | --- |
+| 404 para recursos de outra conta, com teste de dois usuários em cada rota nova | `EntertainmentCollectionsPostgresTest.collectionsItemsAndEntriesOfAnotherAccountAnswer404AndStayUntouched`: detalhe, renomear, excluir, adicionar, remover, reordenar e os filtros de Minha lista, Escolher e pool respondem 404 com a coleção de outra conta. Adicionar ou remover a entrada de outra conta numa coleção própria e usar ids inexistentes também respondem 404. A listagem não mostra coleções alheias. Coleções, itens e entradas das duas contas ficam intactos. |
+| Reordenar com versão antiga responde 409 `VERSION_CONFLICT` e mantém a ordem | `reorderingWithAStaleVersionAnswers409AndKeepsTheOrder`: 409 com a versão anterior e a ordem igual no detalhe. Também cobre 428 sem `If-Match` e 400 para lista incompleta ou repetida. No cliente, `entertainment-collections.test.tsx` cobre o 409 (recarrega com aviso) e o 400 de uma lista desatualizada (volta à ordem mostrada e recarrega). |
+| Remover item não altera estado nem ciclos | `removingAnItemOrTheCollectionKeepsTheEntryStateCyclesAndRecords`: depois de tirar o item e de excluir a coleção, a entrada mantém estado, versão, ciclos e registros. `removingTheEntryFromTheLibraryTakesItOutOfItsCollections` cobre o caminho inverso. |
+| Contagem fixa de consultas (N+1) | `theCollectionsTheirDetailAndTheFiltersReadInAFixedNumberOfQueries`: a lista com 1 e com 5 coleções, o detalhe com 2 e com 8 itens de tipos misturados, o filtro da Minha lista, o pool e o sorteio usam o mesmo número de consultas. |
+| Tipos misturados, idempotência e versão | `aCollectionMixesTypesInTheManualOrderWithTheFirstFourCoversAndTheTypesInside` (os chips na ordem da primeira ocorrência, Filmes, Animes, Livros, Jogos, Séries, e outra ordem depois de reordenar), `creatingWithTheSameKeyReplaysAndAddingTheSameEntryTwiceKeepsItOnce`, `anEntryCanBeInSeveralCollectionsAndTheyAreEditedAndDeletedByVersion` e `minhaListaAndEscolherFilterByCollectionTogetherWithTheOtherFilters`. |
+| Estados, teclado e ARIA | `entertainment-collections.test.tsx` (13 testes): grade, vazio com ação, erro com Tentar de novo, criação com `Idempotency-Key`, ordem com Subir e aviso falado, 409, 400, remoção, coleção inexistente e o diálogo de adicionar com e sem coleções. A spec visual reordena pelo teclado (Espaço, seta, Espaço) no desktop. |
+| Paridade pixel perfect com o protótipo | Capturas lado a lado abaixo e 28 baselines novas em `apps/client/e2e/visual/entertainment-collections.spec.ts-snapshots/`. |
+
+### Comparações visuais
+
+As imagens mostram o [protótipo Prateleira](prototypes/lazer.html) à esquerda e o app no Playwright oficial linux/amd64 à direita, com as coleções do protótipo (Japão, Ficção científica essencial e Para ler e ver com a família). Desktop é 1440×900, celular é 390×844 e o relógio está fixado em 07/12/2026.
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+| --- | --- | --- | --- | --- |
+| Grade | [PNG](evidence/entertainment-237/grade-desktop-light.png) | [PNG](evidence/entertainment-237/grade-desktop-dark.png) | [PNG](evidence/entertainment-237/grade-mobile-light.png) | [PNG](evidence/entertainment-237/grade-mobile-dark.png) |
+| Detalhe | [PNG](evidence/entertainment-237/detalhe-desktop-light.png) | [PNG](evidence/entertainment-237/detalhe-desktop-dark.png) | [PNG](evidence/entertainment-237/detalhe-mobile-light.png) | [PNG](evidence/entertainment-237/detalhe-mobile-dark.png) |
+| Nova coleção | [PNG](evidence/entertainment-237/nova-desktop-light.png) | [PNG](evidence/entertainment-237/nova-desktop-dark.png) | [PNG](evidence/entertainment-237/nova-mobile-light.png) | [PNG](evidence/entertainment-237/nova-mobile-dark.png) |
+| Adicionar à coleção | [PNG](evidence/entertainment-237/adicionar-desktop-light.png) | [PNG](evidence/entertainment-237/adicionar-desktop-dark.png) | [PNG](evidence/entertainment-237/adicionar-mobile-light.png) | [PNG](evidence/entertainment-237/adicionar-mobile-dark.png) |
+| Carregando | [PNG](evidence/entertainment-237/carregando-desktop-light.png) | [PNG](evidence/entertainment-237/carregando-desktop-dark.png) | [PNG](evidence/entertainment-237/carregando-mobile-light.png) | [PNG](evidence/entertainment-237/carregando-mobile-dark.png) |
+| Vazio | [PNG](evidence/entertainment-237/vazio-desktop-light.png) | [PNG](evidence/entertainment-237/vazio-desktop-dark.png) | [PNG](evidence/entertainment-237/vazio-mobile-light.png) | [PNG](evidence/entertainment-237/vazio-mobile-dark.png) |
+| Erro | [PNG](evidence/entertainment-237/erro-desktop-light.png) | [PNG](evidence/entertainment-237/erro-desktop-dark.png) | [PNG](evidence/entertainment-237/erro-mobile-light.png) | [PNG](evidence/entertainment-237/erro-mobile-dark.png) |
+
+Desvios em relação ao protótipo:
+
+- **Editar e excluir a coleção.** O protótipo não mostra como editar ou excluir uma coleção, e a tarefa pede as duas ações. O detalhe ganhou Mais ações no cabeçalho com “Editar coleção” (nome e descrição) e “Excluir coleção” (com confirmação). O diálogo Nova coleção pede só o nome, como no protótipo.
+- **Remover da coleção.** Cada linha do detalhe ganhou um botão X (“Remover da coleção: título”), ao lado de Subir e Descer, porque a tarefa pede adicionar e remover itens.
+- **Adicionar pela Minha lista.** O protótipo oferece “Adicionar à coleção” só no detalhe do item. A tarefa pede também o card e a Minha lista. As capas ganharam o botão sobre a capa, que aparece ao passar o mouse ou focar, como Favoritar e Fixar, e fica sempre visível no celular. As linhas da tabela ganharam o mesmo botão. Na comparação, o app abre o diálogo pela capa e o protótipo pelo item.
+- **Filtro Coleção na Minha lista.** O protótipo mostra o filtro só no Escolher. A tarefa pede os dois, então o painel de filtros da Minha lista ganhou a seção Coleção.
+- **Diálogo com X.** O `ResponsiveDialog` do app tem o botão de fechar padrão, como nos outros diálogos do Lazer.
+- **Títulos no detalhe escuro.** No tema escuro do protótipo, os títulos das linhas somem (link escuro sobre fundo escuro). É um defeito do protótipo. O app mostra os títulos com o token de texto.
+- **Selos de fatia e nomes curtos** (“Fatia 3”, “Frieren — 1ª temporada”) são anotações do protótipo. O app mostra o título do snapshot, como nas entregas anteriores.
+
+### Baselines atualizadas
+
+`--update-snapshots=changed` mudou só baselines do Lazer, por três causas:
+
+- **Sidebar (todas as telas do Lazer no desktop).** O item Coleções entrou entre Lançamentos e Histórico. Por isso mudaram as baselines de desktop de Histórico (14), item (16), Minha lista (4), Escolher (10), Lançamentos (16), Buscar (4) e Resumo (4).
+- **Minha lista no celular (4).** O botão “Adicionar à coleção” entrou nas linhas e nas capas.
+- **Escolher no celular (6).** A dica de “Mais filtros” passou a “Nota, ano, plataforma, coleção”.
+
+Nenhuma baseline fora do Lazer mudou.
+
+### Validação local
+
+| Comando | Resultado |
+| --- | --- |
+| `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false` em `apps/api` com JDK 25 | 514 testes, 0 falhas, 0 erros, 5 ignorados. |
+| `scripts/postgres-tests.sh EntertainmentCollectionsPostgresTest` e, à parte, as classes afetadas (`OpenApiContractTest`, `ControllerContractTest`, `CyclomaticComplexityTest`, `LibraryPickTest`, `OpenInViewPostgresTest`, `EntertainmentPickPostgresTest`, `EntertainmentLibraryPostgresTest`, `EntertainmentSummaryPostgresTest`) | 9 testes novos verdes e as classes afetadas verdes. A primeira execução do `OpenApiContractTest` regerou o `openapi.json`, como previsto, e a segunda passou. O diff do contrato é só aditivo. |
+| `npm ci`, `npm run api:types`, `npm run lint`, `npm test -- --maxWorkers=2`, `npm run build` em `apps/client` com Node 22.24.0 | Tipos regerados. Lint com 0 erros e os 20 avisos já existentes. 616 testes verdes em 77 arquivos, com os 13 de `entertainment-collections.test.tsx`. Build concluído. Com os workers padrão, 8 testes de outras áreas estouraram o tempo na máquina carregada. Com 2 workers, todos passam. |
+| `npm run test:visual -- entertainment-collections.spec.ts --update-snapshots=missing` (Playwright oficial linux/amd64) | 16 cenários verdes e 28 baselines novas. A reordenação pelo teclado repetida 3 vezes no desktop deu 24 de 24 verdes. |
+| `npm run test:visual -- --update-snapshots=changed` (suíte completa) | Mudaram só as baselines do Lazer listadas acima. Três cenários fora do Lazer (`project-board` e `today-habits`, desktop escuro) estouraram o tempo sob a emulação amd64 nessa execução e passaram na seguinte. |
+| `npm run test:visual` (suíte completa, sem atualizar) | 198 cenários verdes, 14 ignorados, 0 falhas. |
+| `python3 -B scripts/check-docs-links.py` e `python3 -B -m unittest discover -s scripts/tests -p 'test_check_docs_links.py'` | 0 erros em 209 arquivos e testes do checker verdes. |
+
+O [OpenAPI](../contracts/openapi.json) ganhou as oito rotas de `/entertainment/collections`, os schemas `EntertainmentCollection` e `EntertainmentCollectionDetail` e o parâmetro `collection` em Minha lista, no pool e no sorteio. O [inventário de dados](../data-inventory.md) passou a listar `collection` e `collection_item` (V25), e o [guia de regressão visual](../guides/visual-regression.md) passou a listar a spec de Coleções.
+
+**Ajuste da revisão do PR #194.**
+
+- **Ordem dos chips.** A ordem dos chips de tipo passou a seguir a primeira ocorrência na ordem manual, como no protótipo. `CollectionItemRepository.tallies` agora devolve `min(position)` por tipo, e `CollectionViews` ordena por essa posição.
+- **Vagas vazias do mosaico.** As vagas vazias ganharam a borda de 1px do protótipo (`.cover.is-empty`). Sem ela, duas vagas vazias seguidas se fundiam num bloco só.
+- **Comandos e resultados:**
+  - `scripts/postgres-tests.sh EntertainmentCollectionsPostgresTest EntertainmentPickPostgresTest EntertainmentLibraryPostgresTest OpenApiContractTest`: 39 testes verdes. `CyclomaticComplexityTest` e `ControllerContractTest` também verdes.
+  - `npx vitest run` com Coleções, Minha lista e Escolher: 42 testes verdes.
+  - `--update-snapshots=changed` em `entertainment-collections.spec.ts`: mudaram só as 8 baselines de grade e de Nova coleção, que abre sobre a grade.
+  - Capturas de grade e de Nova coleção refeitas.
+  - Suíte visual completa sem atualizar: 198 verdes, 14 ignorados, 0 falhas.
+
+**Lacunas.**
+
+- O reordenar aceita até 2000 itens numa chamada. Uma coleção maior pode ser lida, mas não reordenada.
+- Excluir uma entrada da biblioteca tira o item das coleções sem mudar a versão delas. Uma ordem enviada a partir de um detalhe aberto antes disso responde 400, e o app volta à ordem mostrada e recarrega a coleção.

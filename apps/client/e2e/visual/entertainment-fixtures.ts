@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { LibraryEntry, LibraryItem, LibrarySummary, PickPool, PickResult, SummaryIndicators, SummaryPeriod } from "../../src/types/entertainment";
+import { routeCollectionList } from "./entertainment-collection-fixtures";
 
 /**
  * Minha lista of the prototype (docs/plans/prototypes/lazer.html, 8 Dec 2026): the same 21 items, order, states and
@@ -91,7 +92,7 @@ function coverSvg([from, to]: [number, number]) {
 
 /**
  * Answers Minha lista like the API: pinned first in the fixture order, `pinned=true` for the sidebar and `size` for the
- * total. `entries` replaces the library, as for the empty state; `fail` answers 503.
+ * total, and the prototype's collections. `entries` replaces the library, as for the empty state; `fail` answers 503.
  */
 export async function routeEntertainment(page: Page, { entries = visualLibrary, fail = false }: { entries?: LibraryEntry[]; fail?: boolean } = {}) {
   await page.route("**/visual-api/covers/*.svg", (route) => {
@@ -108,6 +109,7 @@ export async function routeEntertainment(page: Page, { entries = visualLibrary, 
       json: { content: content.slice(0, size), number: 0, size, totalElements: content.length, totalPages: 1, last: content.length <= size },
     });
   });
+  await routeCollectionList(page);
 }
 
 /* ---------- Resumo ---------- */

@@ -16,11 +16,13 @@ import { PickButton } from '@/components/entertainment/pick/PickDialog';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { useLibrary, useLibrarySize } from '@/hooks/useEntertainment';
+import { useCollections } from '@/hooks/useEntertainmentCollections';
 import { useProductToday } from '@/hooks/useProductToday';
 import {
   LIBRARY_SORTS, NO_LIBRARY_FILTERS, activeLibraryFilterCount, libraryStateFromParams, libraryStateToParams,
   type LibraryState, type LibraryView,
 } from '@/lib/entertainment';
+import type { MediaCollection } from '@/types/entertainment';
 
 const VIEWS = [
   { value: 'table', label: 'Tabela', icon: List },
@@ -31,9 +33,17 @@ const VIEWS = [
  * Minha lista: the library with filters, ordering and the table or poster view, all kept in the URL so a reload or a
  * shared link opens the same list.
  */
+/** A link to a collection that no longer exists (or is not loaded as the account's) opens the whole list. */
+function knownCollection(state: LibraryState, collections: MediaCollection[] | undefined): LibraryState {
+  const id = state.filters.collection;
+  if (id == null || !collections || collections.some(collection => collection.id === id)) return state;
+  return { ...state, filters: { ...state.filters, collection: null } };
+}
+
 export default function EntertainmentLibraryPage() {
   const [params, setParams] = useSearchParams();
-  const state = libraryStateFromParams(params);
+  const collections = useCollections();
+  const state = knownCollection(libraryStateFromParams(params), collections.data);
   const today = useProductToday();
   const library = useLibrary(state, today);
   const size = useLibrarySize();
@@ -110,8 +120,8 @@ export default function EntertainmentLibraryPage() {
           open={search.open} onOpenChange={open => setSearch({ ...search, open })}
           onSubmit={() => update({ query: search.draft.trim() })} onClear={() => { if (state.query) update({ query: '' }); }} />
         <HeaderFilterPanel expanded count={filterCount} onClear={() => update({ filters: NO_LIBRARY_FILTERS })}
-          description="Refine a sua lista por tipo, estado, marcas, nota e datas."
-          sections={libraryFilterSections({ filters: state.filters, onChange: change => update({ filters: { ...state.filters, ...change } }) })} />
+          description="Refine a sua lista por tipo, estado, marcas, nota, datas e coleção."
+          sections={libraryFilterSections({ filters: state.filters, collections: collections.data ?? [], onChange: change => update({ filters: { ...state.filters, ...change } }) })} />
         <SegmentedControl label="Visualização" options={VIEWS} value={state.view} onChange={(view: LibraryView) => update({ view })} />
         <PickButton />
       </HeaderActions>

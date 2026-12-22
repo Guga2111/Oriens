@@ -34,10 +34,13 @@ public class LibraryViews {
     private final ConsumptionRecordRepository records;
     private final MediaItemRepository items;
     private final MediaExternalRefRepository refs;
+    private final CollectionRepository collections;
     private final Clock clock;
 
     public PageResponse<LibraryEntryView> page(Long owner, LibraryFilter filter, int page, int size) {
         PageRequest request = pageRequest(page, size);
+        if (filter.collectionId() != null && !collections.existsByIdAndUserId(filter.collectionId(), owner))
+            throw CollectionViews.missing();
         Page<LibraryEntry> found = search.page(owner, filter, request);
         return PageResponse.of(views(owner, found.getContent()), request, found.getTotalElements());
     }

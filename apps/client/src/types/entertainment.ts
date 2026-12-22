@@ -128,3 +128,18 @@ export type PickResult = {
   eligible: number;
   reel: LibraryItem[];
 };
+
+/* ---------- Coleções ---------- */
+/**
+ * A collection as its card shows it: the item count, the media types inside and the first four items for the mosaic.
+ * `version` goes to the If-Match of an edit, a removal or a new order.
+ */
+export type MediaCollection = Omit<Schema<'EntertainmentCollection'>, 'description' | 'covers' | 'types'> & {
+  description: string | null;
+  covers: LibraryItem[];
+  types: MediaType[];
+};
+export type MediaCollectionPage = Omit<LibraryPage, 'content'> & { content: MediaCollection[] };
+/** The collection and its entries in the manual order. */
+export type MediaCollectionDetail = { collection: MediaCollection; items: LibraryEntry[] };
+export type MediaCollectionInput = { name: string; description: string | null };

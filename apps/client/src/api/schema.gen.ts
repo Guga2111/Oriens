@@ -97,6 +97,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/entertainment/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EntertainmentCollectionController_list"];
+        put?: never;
+        post: operations["EntertainmentCollectionController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entertainment/collections/{collectionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EntertainmentCollectionController_detail"];
+        put: operations["EntertainmentCollectionController_rename"];
+        post?: never;
+        delete: operations["EntertainmentCollectionController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entertainment/collections/{collectionId}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EntertainmentCollectionController_addItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entertainment/collections/{collectionId}/items/{entryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["EntertainmentCollectionController_removeItem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entertainment/collections/{collectionId}/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["EntertainmentCollectionController_reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/entertainment/history": {
         parameters: {
             query?: never;
@@ -2253,6 +2333,37 @@ export interface components {
             /** Format: int64 */
             mediaItemId: number;
         };
+        EntertainmentCollection: {
+            covers?: components["schemas"]["EntertainmentLibraryItem"][];
+            /** Format: date-time */
+            createdAt?: string;
+            description?: string;
+            /** Format: int64 */
+            id?: number;
+            /** Format: int32 */
+            itemCount?: number;
+            name?: string;
+            types?: ("MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK")[];
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        EntertainmentCollectionDetail: {
+            collection?: components["schemas"]["EntertainmentCollection"];
+            items?: components["schemas"]["EntertainmentLibraryEntry"][];
+        };
+        EntertainmentCollectionInput: {
+            description?: string;
+            name: string;
+        };
+        EntertainmentCollectionItemInput: {
+            /** Format: int64 */
+            entryId: number;
+        };
+        EntertainmentCollectionOrder: {
+            entryIds: number[];
+        };
         EntertainmentConsumptionCycle: {
             /** @enum {string} */
             completionType?: "MAIN" | "FULL";
@@ -3332,6 +3443,24 @@ export interface components {
             /** Format: int64 */
             totalElements?: number;
         };
+        PageResponseEntertainmentCollection: {
+            content?: components["schemas"]["EntertainmentCollection"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         PageResponseEntertainmentHistoryRecord: {
             content?: components["schemas"]["EntertainmentHistoryRecord"][];
             empty?: boolean;
@@ -4235,6 +4364,204 @@ export interface operations {
             };
         };
     };
+    EntertainmentCollectionController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseEntertainmentCollection"];
+                };
+            };
+        };
+    };
+    EntertainmentCollectionController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntertainmentCollectionInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentCollection"];
+                };
+            };
+        };
+    };
+    EntertainmentCollectionController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collectionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentCollectionDetail"];
+                };
+            };
+        };
+    };
+    EntertainmentCollectionController_rename: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                collectionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntertainmentCollectionInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentCollection"];
+                };
+            };
+        };
+    };
+    EntertainmentCollectionController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                collectionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EntertainmentCollectionController_addItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collectionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntertainmentCollectionItemInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentCollection"];
+                };
+            };
+        };
+    };
+    EntertainmentCollectionController_removeItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collectionId: number;
+                entryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentCollectionDetail"];
+                };
+            };
+        };
+    };
+    EntertainmentCollectionController_reorder: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                collectionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntertainmentCollectionOrder"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentCollectionDetail"];
+                };
+            };
+        };
+    };
     EntertainmentHistoryController_list: {
         parameters: {
             query?: {
@@ -4351,6 +4678,7 @@ export interface operations {
                 finishedTo?: string;
                 activeSince?: string;
                 q?: string;
+                collection?: number;
                 sort?: "ACTIVITY" | "ADDED" | "TITLE" | "RELEASE" | "RATING" | "EXTERNAL_RATING" | "PROGRESS";
                 direction?: "ASC" | "DESC";
                 page?: number;
@@ -4737,6 +5065,7 @@ export interface operations {
                 yearFrom?: number;
                 yearTo?: number;
                 platform?: string[];
+                collection?: number;
                 exclude?: number[];
             };
             header?: never;
@@ -4767,6 +5096,7 @@ export interface operations {
                 yearFrom?: number;
                 yearTo?: number;
                 platform?: string[];
+                collection?: number;
             };
             header?: never;
             path?: never;

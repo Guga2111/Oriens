@@ -35,6 +35,8 @@ public class LibraryPick {
 
     private final LibraryEntryRepository entries;
     private final LibraryViews views;
+    private final CollectionRepository collections;
+    private final CollectionItemRepository collectionItems;
 
     /** An entry as the filters read it: its view, the item's genres and rating, and the duration of what comes next. */
     record Candidate(LibraryEntryView view, List<String> genres, BigDecimal rating, Integer minutes, EpisodeRef episode) {
@@ -80,7 +82,7 @@ public class LibraryPick {
 
     public Pool pool(Long owner, PickFilter filter) {
         List<ConsumptionStatus> loaded = loadedStatuses(filter);
-        List<Candidate> all = candidates(owner, loaded);
+        List<Candidate> all = candidates(owner, loaded, filter.collectionId());
         List<Candidate> eligible = all.stream().filter(c -> c.passes(filter)).toList();
         Collator collator = Collator.getInstance(Locale.forLanguageTag("pt-BR"));
         List<TypeCount> types = Arrays.stream(MediaType.values())
@@ -99,7 +101,8 @@ public class LibraryPick {
     public Pick pick(Long owner, PickFilter filter, List<Long> exclude) {
         if (exclude != null && exclude.size() > EXCLUDE_MAX)
             throw new WorkDomainException("INVALID_REQUEST", "exclude", "Envie até " + EXCLUDE_MAX + " itens já sorteados.");
-        List<Candidate> eligible = candidates(owner, filter.statuses()).stream().filter(c -> c.passes(filter)).toList();
+        List<Candidate> eligible = candidates(owner, filter.statuses(), filter.collectionId()).stream()
+            .filter(c -> c.passes(filter)).toList();
         Set<Long> drawn = exclude == null ? Set.of() : exclude.stream().filter(Objects::nonNull).collect(Collectors.toSet());
         return draw(eligible, drawn, ThreadLocalRandom.current());
     }
@@ -129,9 +132,17 @@ public class LibraryPick {
             .filter(s -> PickFilter.DEFAULT_STATUSES.contains(s) || filter.statuses().contains(s)).toList();
     }
 
-    /** The owner's entries in these statuses with their items, pinned first and then the latest activity. */
-    private List<Candidate> candidates(Long owner, Collection<ConsumptionStatus> statuses) {
+    /**
+     * The owner's entries in these statuses with their items, pinned first and then the latest activity; with a
+     * collection, only its entries. Another account's collection is 404, like a missing one.
+     */
+    private List<Candidate> candidates(Long owner, Collection<ConsumptionStatus> statuses, Long collectionId) {
         List<LibraryEntry> owned = entries.findByUserIdAndStatusIn(owner, statuses, ACTIVITY);
+        if (collectionId != null) {
+            if (!collections.existsByIdAndUserId(collectionId, owner)) throw CollectionViews.missing();
+            Set<Long> inCollection = Set.copyOf(collectionItems.entryIdsOf(collectionId, owner));
+            owned = owned.stream().filter(e -> inCollection.contains(e.getId())).toList();
+        }
         if (owned.isEmpty()) return List.of();
         Map<Long, MediaItem> media = views.media(owned);
         Map<Long, MediaItem> byEntry = new HashMap<>();
