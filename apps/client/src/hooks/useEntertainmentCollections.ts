@@ -19,6 +19,8 @@ export function useCollections(enabled = true) {
     enabled: enabled && userId !== null,
     queryFn: ({ signal }) => entertainmentService.collections(0, COLLECTIONS_MAX, signal),
     select: page => page.content,
+    // The screens show the failure with Tentar de novo at once, like Minha lista.
+    retry: false,
   });
 }
 
@@ -92,7 +94,12 @@ export function useCollectionActions() {
         client.setQueryData<MediaCollectionDetail>(key, next);
         return next;
       });
-      if (!outcome.ok && !isWorkVersionConflict(outcome.error)) client.setQueryData<MediaCollectionDetail>(key, detail);
+      if (!outcome.ok && !isWorkVersionConflict(outcome.error)) {
+        // Back to the order that was shown, then to the server's: an entry removed from the list in another tab leaves
+        // the version as it was, so the stale order comes back as 400, not 409.
+        client.setQueryData<MediaCollectionDetail>(key, detail);
+        void refresh();
+      }
       return outcome;
     },
   };

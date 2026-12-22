@@ -164,6 +164,18 @@ describe('A collection', () => {
     await waitFor(() => expect(get.mock.calls.filter(([url]) => url === '/entertainment/collections/9').length).toBeGreaterThan(1));
   });
 
+  it('puts the order back and reloads when the list it sent is stale', async () => {
+    put.mockRejectedValue(new AxiosError('invalid', '400', undefined, undefined, {
+      status: 400, statusText: 'Bad Request', headers: {}, config: { headers: new AxiosHeaders() },
+      data: { code: 'INVALID_REQUEST', field: 'entryIds', message: 'Envie a nova ordem com todos os itens da coleção, cada um uma vez.' },
+    }));
+    renderDetail();
+    const list = await screen.findByRole('list', { name: 'Itens da coleção, na ordem' });
+    await userEvent.click(screen.getByRole('button', { name: 'Descer: Frieren' }));
+    await waitFor(() => expect(get.mock.calls.filter(([url]) => url === '/entertainment/collections/9').length).toBeGreaterThan(1));
+    expect(within(list).getAllByRole('link').map(link => link.textContent)).toEqual(['Frieren', 'Perfect Days', 'Shōgun']);
+  });
+
   it('takes an item out without touching the entry', async () => {
     remove.mockResolvedValue({ data: { ...detail, items: [perfectDays, shogun] } });
     renderDetail();
