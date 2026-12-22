@@ -187,7 +187,7 @@ export function DiscoverResults({ filters, source, onChange, onClear, onClose }:
 
   return (
     <section aria-labelledby={headingId} className="mt-6">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 id={headingId} className="text-base font-semibold leading-6 tracking-[-0.01em]">Descobrir</h2>
         <span aria-live="polite" className="text-xs text-muted-foreground">{summary(filters, order)}</span>
         <div className="ml-auto flex items-center gap-1">

@@ -16,12 +16,15 @@ export interface HeaderFilterSection {
 }
 
 /** One section shows alone; a phone either drills into one section or, expanded, stacks them all. */
-function layout(sections: number, expanded: boolean, isDesktop: boolean, hasActive: boolean) {
+function layout(sections: number, expanded: boolean, isDesktop: boolean, hasActive: boolean, wide: boolean) {
   const single = sections === 1;
   const stacked = expanded && !isDesktop;
+  const narrow = expanded && !wide;
   return {
     single,
     stacked,
+    navigationWidth: narrow ? "lg:w-48" : "lg:w-52",
+    fieldsWidth: narrow ? "w-56" : "w-64",
     showNavigation: !single && !stacked && (isDesktop || !hasActive),
     showFields: single || stacked || hasActive,
   };
@@ -35,7 +38,7 @@ function ClearFilters({ stacked, onClick }: { stacked: boolean; onClick: () => v
   );
 }
 
-export function HeaderFilterPanel({ count, onClear, description, title = "Filtros", sections, action, expanded = false, trigger }: {
+export function HeaderFilterPanel({ count, onClear, description, title = "Filtros", sections, action, expanded = false, wide = false, trigger }: {
   count: number;
   onClear: () => void;
   title?: string;
@@ -47,6 +50,8 @@ export function HeaderFilterPanel({ count, onClear, description, title = "Filtro
    * Limpar filtros stays in the footer. Without it, the panel opens on the list of sections.
    */
   expanded?: boolean;
+  /** Expanded at the full widths of the prototype's popover (fields 16rem, sections 13rem), as Descobrir draws it. */
+  wide?: boolean;
   /** The button that opens the panel, in place of the header's icon button (Descobrir, beside Buscar's field). */
   trigger?: ReactNode;
 }) {
@@ -58,7 +63,7 @@ export function HeaderFilterPanel({ count, onClear, description, title = "Filtro
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const [selected, setSelected] = useState<string | null>(null);
   const active = sections.find(section => section.id === selected);
-  const { single, stacked, showNavigation, showFields } = layout(sections.length, expanded, isDesktop, !!active);
+  const { single, stacked, showNavigation, showFields, navigationWidth, fieldsWidth } = layout(sections.length, expanded, isDesktop, !!active, wide);
 
   useLayoutEffect(() => {
     if (selected) {
@@ -93,7 +98,7 @@ export function HeaderFilterPanel({ count, onClear, description, title = "Filtro
   const clear = (count > 0 || expanded) && <ClearFilters stacked={stacked} onClick={() => { titleRef.current?.focus(); onClear(); }} />;
   const navigation = !single && (
     <nav ref={navigationRef} aria-label="Categorias de filtro" hidden={!showNavigation}
-      className={cn("min-h-0 overflow-y-auto p-1 lg:shrink-0", expanded ? "lg:w-48" : "lg:w-52")}>
+      className={cn("min-h-0 overflow-y-auto p-1 lg:shrink-0", navigationWidth)}>
       {sections.map(({ id: sectionId, label, icon: Icon, count = 0 }) => (
         <Button key={sectionId} id={`${id}-${sectionId}`} type="button" variant="ghost"
           aria-label={label} aria-expanded={active?.id === sectionId} aria-controls={`${id}-${sectionId}-fields`}
@@ -115,7 +120,7 @@ export function HeaderFilterPanel({ count, onClear, description, title = "Filtro
     </nav>
   );
   const fields = (
-    <div hidden={!showFields} className={cn("min-h-0 overflow-y-auto", stacked ? "-mx-1 flex flex-col gap-5 p-1" : "p-3", isDesktop && (expanded ? "w-56" : "w-64"), isDesktop && !single && "border-r")}>
+    <div hidden={!showFields} className={cn("min-h-0 overflow-y-auto", stacked ? "-mx-1 flex flex-col gap-5 p-1" : "p-3", isDesktop && fieldsWidth, isDesktop && !single && "border-r")}>
       {sections.map(section => (
         <section key={section.id} id={`${id}-${section.id}-fields`} hidden={!single && !stacked && active?.id !== section.id}>
           {!single && (

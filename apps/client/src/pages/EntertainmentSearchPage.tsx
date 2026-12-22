@@ -116,7 +116,7 @@ export default function EntertainmentSearchPage() {
             placeholder="Ex.: Frieren, Ruptura, Hades, Torto Arado" className="pl-9 [&::-webkit-search-cancel-button]:hidden"
             onChange={event => update({ q: event.target.value })} />
         </div>
-        <HeaderFilterPanel expanded title="Descobrir" count={discoverCount} onClear={clearDiscover}
+        <HeaderFilterPanel expanded wide title="Descobrir" count={discoverCount} onClear={clearDiscover}
           description="Descubra títulos de uma fonte por gênero, lançamento, nota e outros filtros que ela aceita."
           sections={discoverFilterSections({ filters, capabilities: source?.capabilities ?? null, onChange: changeDiscover })}
           trigger={(
