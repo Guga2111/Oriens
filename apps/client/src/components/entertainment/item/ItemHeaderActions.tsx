@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useLibraryActions } from '@/hooks/useEntertainment';
-import { canDiscardCycle, canStartCycle, rewatchVerb } from '@/lib/entertainment-item';
+import { canDiscardCycle, canStartCycle, removalLoss, rewatchVerb } from '@/lib/entertainment-item';
 import type { ConsumptionRecord, LibraryCycle, LibraryEntry } from '@/types/entertainment';
 import { AddToCollectionDialog } from '../collections/CollectionDialogs';
 import { EntryMarks } from '../EntryMarks';
@@ -73,7 +73,7 @@ export function ItemHeaderActions({ entry, cycles, records }: { entry: LibraryEn
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Remover {entry.item.title} da lista?</AlertDialogTitle>
-            <AlertDialogDescription>Os ciclos, registros e anotações deste item serão apagados.</AlertDialogDescription>
+            <AlertDialogDescription>{removalLoss(entry.item.type)}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>

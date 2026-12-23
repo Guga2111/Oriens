@@ -6,6 +6,7 @@ import { workKey } from '@/hooks/useWork';
 import { SEARCH_MIN_LENGTH, entryPath, formatMinutes, libraryApiParams, statusLabel, type LibraryState } from '@/lib/entertainment';
 import { historyApiParams, type HistoryState } from '@/lib/entertainment-history';
 import { apiError } from '@/lib/api-error';
+import { cycleQuotes, quoteCount } from '@/lib/entertainment-item';
 import { isWorkVersionConflict, workError } from '@/lib/work-form';
 import { entertainmentService, type EntryPatch } from '@/services/entertainmentService';
 import type {
@@ -139,7 +140,7 @@ export function useDrawPick() {
   });
 }
 
-const entryKey = (user: number | null, id: number) => libraryKey(user, 'entry', id);
+export const entryKey = (user: number | null, id: number) => libraryKey(user, 'entry', id);
 
 /** The item page: entry, snapshot and the latest cycle's records. */
 export function useLibraryEntry(id: number) {
@@ -218,7 +219,13 @@ type EntryAction = {
   quiet?: boolean;
   /** The entry no longer exists afterwards: nothing to put back in the cache. */
   removes?: boolean;
+  /** After a conflict, why the same change must not be repeated over the current version; null when it may. */
+  refuse?: (current: LibraryEntry) => string | null;
 };
+
+/** Why a cycle was kept instead of discarded unseen. */
+const keepsQuotes = (entry: LibraryEntry) =>
+  `Ele guarda ${quoteCount(cycleQuotes(entry))}, que o descarte apagaria. Para continuar, use Descartar ciclo na página do item.`;
 
 const ACTION_KEY = ['entertainment', 'entry-action'] as const;
 
@@ -248,6 +255,11 @@ async function runAction(client: QueryClient, user: number | null, action: Entry
     void client.invalidateQueries({ queryKey: entryKey(user, action.entry.id) });
     void client.invalidateQueries({ queryKey: libraryKey(user, 'releases') });
     if (action.quiet) return { ok: false, error };
+    const refused = current && action.refuse?.(current);
+    if (refused) {
+      toast.error('Este item mudou em outra sessão.', { description: refused });
+      return { ok: false, error };
+    }
     toast.error('Este item mudou em outra sessão.', {
       description: current ? 'A lista mostra a versão atual. Tente de novo para aplicar a sua alteração.' : 'Recarregue a lista para ver a versão atual.',
       action: current ? { label: 'Tentar de novo', onClick: () => void runAction(client, user, { ...action, entry: current }) } : undefined,
@@ -273,6 +285,15 @@ export function useLibraryActions() {
   const latest = (entry: LibraryEntry) => cachedEntry(client, userId, entry.id) ?? entry;
   const patch = (body: EntryPatch) => (entry: LibraryEntry) => entertainmentService.patchEntry(entry, body);
   const title = (entry: LibraryEntry) => entry.item.title;
+
+  /**
+   * Discards that cycle, never another one. Its quotes leave with it, so only the ones the reader was warned about may
+   * go: when a conflict brings more, the discard is not offered again without a new warning.
+   */
+  const discard = (entry: LibraryEntry, cycleId: number, warned: number, done?: EntryAction['done']) => run({
+    entry, done, perform: current => entertainmentService.discardCycle(current, cycleId),
+    refuse: current => (cycleQuotes(current, cycleId) > warned ? keepsQuotes(current) : null),
+  });
 
   const setStatus = (entry: LibraryEntry, status: ConsumptionStatus, completionType?: 'MAIN' | 'FULL') => run({
     entry, perform: patch(completionType ? { status, completionType } : { status }),
@@ -318,26 +339,23 @@ export function useLibraryActions() {
       entry, perform: current => entertainmentService.patchCycle(current, patch,
         cycle && cycle.id !== current.cycle?.id ? cachedCycle(client, userId, current.id, cycle.id) ?? cycle : current.cycle),
     }),
-    /** Reassistir, Rejogar or Reler; Desfazer discards the cycle it opened. */
+    /** Reassistir, Rejogar or Reler; Desfazer discards the cycle it opened, unless it already holds quotes. */
     startCycle: (entry: LibraryEntry) => run({
       entry, perform: current => entertainmentService.startCycle(current),
       done: after => undoToast(`${after.cycle?.number ?? ''}º ciclo de ${title(after)} iniciado do zero`, () => {
         const opened = after.cycle;
-        if (opened) void run({ entry: latest(after), perform: current => entertainmentService.discardCycle(current, opened.id) });
+        if (!opened) return;
+        const now = latest(after);
+        if (cycleQuotes(now, opened.id)) toast.error(`O ${opened.number}º ciclo de ${title(after)} não foi descartado.`, { description: keepsQuotes(now) });
+        else void discard(now, opened.id, 0);
       }),
     }),
     /**
      * Discards the cycle opened by Reassistir: the entry goes back to the previous cycle as it was. The cycle is the
-     * one shown when asked, so a retry after a conflict never discards another one.
+     * one shown when asked, so a retry after a conflict never discards another one. Ask first when it has quotes.
      */
-    discardCycle: (entry: LibraryEntry) => run({
-      entry, perform: current => {
-        if (!entry.cycle) throw new Error('Este item não tem ciclo para descartar.');
-        return entertainmentService.discardCycle(current, entry.cycle.id);
-      },
-      done: (after, before) => toast.success(
-        `${before.cycle?.number ?? ''}º ciclo descartado. ${title(after)} voltou para ${statusLabel(after.status, after.item.type)}`),
-    }),
+    discardCycle: (entry: LibraryEntry, cycle: LibraryCycle) => discard(entry, cycle.id, cycle.quotes, after => toast.success(
+      `${cycle.number}º ciclo descartado. ${title(after)} voltou para ${statusLabel(after.status, after.item.type)}`)),
     remove: (entry: LibraryEntry) => run({
       entry, pins: true, removes: true,
       perform: async current => { await entertainmentService.removeEntry(current); return current; },

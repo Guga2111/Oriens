@@ -18,15 +18,24 @@ export type SeasonInfo = Schema<'SeasonInfo'>;
 export type StoreLink = Schema<'EntertainmentStoreLink'>;
 /** A game's average times in minutes, from IGDB; each is null when the source does not have it. */
 export type TimeToBeat = Schema<'EntertainmentTimeToBeat'>;
+/** Where a book can be bought and read at Google; whatever the source does not say is null or empty. */
+export type BookOffer = {
+  [K in keyof Schema<'EntertainmentBookOffer'>]: K extends 'formats' ? Schema<'EntertainmentBookOffer'>[K] : Schema<'EntertainmentBookOffer'>[K] | null
+};
 /** The full catalog snapshot of an item, with the season structure for the checklist; text fields may be null. */
-export type MediaDetail = Omit<Schema<'MediaItemView'>, 'seasons' | 'stores' | 'timeToBeat'> & {
+export type MediaDetail = Omit<Schema<'MediaItemView'>, 'seasons' | 'stores' | 'timeToBeat' | 'bookOffer'> & {
   seasons: SeasonInfo[];
   stores: StoreLink[];
   timeToBeat: TimeToBeat;
+  bookOffer: BookOffer;
 };
 export type ConsumptionRecord = Schema<'EntertainmentConsumptionRecord'>;
 /** The item page: the entry, the snapshot, the latest cycle's records and every cycle, oldest first. */
 export type LibraryEntryDetail = { entry: LibraryEntry; media: MediaDetail; records: ConsumptionRecord[]; cycles: LibraryCycle[] };
+/** A quote kept in a reading cycle; `version` goes to the If-Match of an edit or a removal. */
+export type BookQuote = Omit<Schema<'EntertainmentQuote'>, 'page'> & { page: number | null };
+export type BookQuotePage = Omit<LibraryPage, 'content'> & { content: BookQuote[] };
+export type BookQuoteInput = { text: string; page: number | null; quotedOn: string };
 /** Title, air date and runtime are null when the source does not know them. */
 export type GuideEpisode = Schema<'EntertainmentGuideEpisode'>;
 export type GuideSeason = { number: number; episodes: GuideEpisode[] };

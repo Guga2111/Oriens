@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { ConsumptionRecord, EpisodeGuide, LibraryEntryDetail, WatchProviders } from "../../src/types/entertainment";
+import type { BookQuote, ConsumptionRecord, EpisodeGuide, LibraryEntryDetail, WatchProviders } from "../../src/types/entertainment";
 import { visualLibrary } from "./entertainment-fixtures";
 
 /**
@@ -16,7 +16,8 @@ const hues: Record<string, [number, number]> = {
 const MEDIA = {
   description: null, edition: null, externalRating: null, isbn: null, originalTitle: null, pageCount: null, platforms: [],
   ref: { provider: "fixture", externalId: "1" }, releaseDate: null, runtimeMinutes: null, seasons: [], sourceUrl: null,
-  authors: [], genres: [], stores: [], timeToBeat: { mainStoryMinutes: null, completionMinutes: null }, fetchedAt: "2026-11-30T12:00:00Z",
+  authors: [], genres: [], stores: [], timeToBeat: { mainStoryMinutes: null, completionMinutes: null },
+  bookOffer: { saleability: null, buyUrl: null, viewability: null, readerUrl: null, formats: [] }, fetchedAt: "2026-11-30T12:00:00Z",
 };
 const RECORD = {
   createdAt: "2026-11-30T12:00:00Z", endPage: null, episode: null, fromStatus: null, minutes: null, platform: null,
@@ -126,6 +127,7 @@ const torto: LibraryEntryDetail = {
     ...MEDIA, id: 106, type: "BOOK", title: "Torto Arado", originalTitle: "Torto Arado", releaseDate: "2019-08-01", releaseYear: 2019,
     images: images("torto-arado", false), genres: ["Romance", "Literatura brasileira"], pageCount: 264, isbn: "978-6580309313",
     edition: "Todavia", authors: ["Itamar Vieira Junior"], sourceUrl: "https://books.google.com/books?id=fixture",
+    bookOffer: { ...MEDIA.bookOffer, saleability: "FOR_SALE", buyUrl: "https://play.google.com/store/books/details?id=fixture" },
     description: "No sertão da Chapada Diamantina, as irmãs Bibiana e Belonísia carregam uma ferida de infância que mudará a vida das duas e da fazenda Água Negra.",
   },
   records: [reading("2026-12-05", 80, 112), reading("2026-11-28", 24, 80), reading("2026-11-20", 0, 24)],
@@ -192,6 +194,28 @@ export const crowdedWatch: WatchProviders = {
   ],
 };
 
+/** The prototype's quotes of Torto Arado, with the page and the day the prototype does not draw. */
+export const visualQuotes: BookQuote[] = [
+  { id: 71, version: 0, cycleId: torto.entry.cycle!.id, cycleNumber: 1, text: "“Sem a terra, a gente não é nada.”", page: 96, quotedOn: "2026-12-05" },
+  { id: 72, version: 0, cycleId: torto.entry.cycle!.id, cycleNumber: 1, text: "“Havia coisas que não se podia contar.”", page: null, quotedOn: "2026-11-28" },
+];
+const bookWith = (media: Partial<LibraryEntryDetail["media"]>): LibraryEntryDetail => ({ ...torto, media: { ...torto.media, ...media } });
+/** A book with a sample and both formats, and one Google does not sell. */
+export const readableBook = bookWith({
+  bookOffer: { ...torto.media.bookOffer, viewability: "PARTIAL", readerUrl: "https://play.google.com/books/reader?id=fixture", formats: ["EPUB", "PDF"] },
+});
+export const unsoldBook = bookWith({ bookOffer: { ...MEDIA.bookOffer, saleability: "NOT_FOR_SALE" } });
+/** Torto Arado read again: the 2nd cycle, still on page 0, already holds two quotes. */
+export const rereadBook: LibraryEntryDetail = {
+  ...torto, records: [],
+  entry: {
+    ...torto.entry, progress: { ...torto.entry.progress, currentPage: 0, pagesRead: 0, percent: 0 },
+    cycle: { ...torto.entry.cycle!, id: 526, number: 2, startedOn: "2026-12-07", quotes: 2 },
+  },
+  cycles: [],
+};
+rereadBook.cycles = [{ ...torto.entry.cycle!, status: "COMPLETED", finishedOn: "2026-12-06" }, rereadBook.entry.cycle!];
+
 const gameWith = (media: Partial<LibraryEntryDetail["media"]>): LibraryEntryDetail => ({ ...hades, media: { ...hades.media, ...media } });
 /** Every store, so many platforms that they wrap, one longer than the column, and only the time to 100%. */
 export const crowdedGame = gameWith({
@@ -217,9 +241,12 @@ function bannerSvg([from, to]: [number, number]) {
  * Answers the item page like the API: the entry detail and, for series and anime, the episode guide. `guide: "fail"`
  * answers the guide with 503 (source down, snapshot still readable); `detail: "fail"` the detail itself; `detail:
  * "slow"` never answers, for the loading state. `watch`
- * replaces where every title can be watched; "fail" answers it with 503.
+ * replaces where every title can be watched and `quotes` the quotes of the books; "fail" answers them with 503.
  */
-export async function routeEntertainmentItem(page: Page, { guide = "ok", detail = "ok", watch }: { guide?: "ok" | "fail"; detail?: "ok" | "fail" | "slow"; watch?: WatchProviders | "fail" } = {}) {
+export async function routeEntertainmentItem(page: Page, { guide = "ok", detail = "ok", watch, quotes = visualQuotes }: { guide?: "ok" | "fail"; detail?: "ok" | "fail" | "slow"; watch?: WatchProviders | "fail"; quotes?: BookQuote[] | "fail" } = {}) {
+  await page.route(/\/visual-api\/entertainment\/library\/\d+\/quotes\?/, (route) => (quotes === "fail"
+    ? route.fulfill({ status: 503, json: { code: "TEMPORARILY_UNAVAILABLE" } })
+    : route.fulfill({ json: { content: quotes, number: 0, size: 20, totalElements: quotes.length, totalPages: 1, first: true, last: true } })));
   await page.route("**/visual-api/banners/*.svg", (route) => {
     const id = new URL(route.request().url()).pathname.split("/").pop()?.replace(/\.svg$/, "") ?? "";
     return hues[id] ? route.fulfill({ contentType: "image/svg+xml", body: bannerSvg(hues[id]) }) : route.abort();

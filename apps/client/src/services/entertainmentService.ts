@@ -1,5 +1,6 @@
 import api from './api';
 import type {
+  BookQuote, BookQuoteInput, BookQuotePage,
   CompletionType, ConsumptionStatus, CyclePatch, EpisodeGuide, EpisodeRef, HistoryPage, HistoryRecord, LibraryEntry, LibraryEntryDetail, LibraryPage,
   DiscoverResult, DiscoverSource, LibrarySummary, MediaCollection, MediaCollectionDetail, MediaCollectionInput, MediaCollectionPage, MediaDetail, MediaType, PickPool, PickResult, ReleaseCalendar, ReleaseSource, SearchItem, SearchResult, SummaryPeriod, WatchProviders,
 } from '@/types/entertainment';
@@ -99,7 +100,7 @@ export const entertainmentService = {
   startCycle: async (entry: LibraryEntry): Promise<LibraryEntry> =>
     (await api.post<LibraryEntry>(`${entryPath(entry.id)}/cycles`, null, { headers: ifMatch(entry.version) })).data,
 
-  /** Discards the latest cycle (never the first) and its records; If-Match carries the entry version. */
+  /** Discards the latest cycle (never the first) with its records and quotes; If-Match carries the entry version. */
   discardCycle: async (entry: LibraryEntry, cycleId: number): Promise<LibraryEntry> =>
     (await api.delete<LibraryEntry>(`${entryPath(entry.id)}/cycles/${cycleId}`, { headers: ifMatch(entry.version) })).data,
 
@@ -133,6 +134,21 @@ export const entertainmentService = {
 
   watch: async (entryId: number): Promise<LibraryEntry> =>
     (await api.post<LibraryEntry>(`${entryPath(entryId)}/watch`, {})).data,
+
+  /** The quotes of every cycle of a book, latest cycle first. */
+  quotes: async (entryId: number, page: number, size: number, signal?: AbortSignal): Promise<BookQuotePage> =>
+    (await api.get<BookQuotePage>(`${entryPath(entryId)}/quotes`, { params: { page, size }, signal })).data,
+
+  createQuote: async (entryId: number, cycleId: number, body: BookQuoteInput, key: string): Promise<BookQuote> =>
+    (await api.post<BookQuote>(`${entryPath(entryId)}/cycles/${cycleId}/quotes`, body, { headers: { 'Idempotency-Key': key } })).data,
+
+  /** Text, page and day together; If-Match carries the quote version. */
+  editQuote: async (entryId: number, quote: BookQuote, body: BookQuoteInput): Promise<BookQuote> =>
+    (await api.put<BookQuote>(`${entryPath(entryId)}/quotes/${quote.id}`, body, { headers: ifMatch(quote.version) })).data,
+
+  removeQuote: async (entryId: number, quote: BookQuote): Promise<void> => {
+    await api.delete(`${entryPath(entryId)}/quotes/${quote.id}`, { headers: ifMatch(quote.version) });
+  },
 
   /** Coleções, oldest first, with what each card shows. */
   collections: async (page: number, size: number, signal?: AbortSignal): Promise<MediaCollectionPage> =>
