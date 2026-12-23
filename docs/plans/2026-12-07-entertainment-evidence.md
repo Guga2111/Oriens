@@ -1775,3 +1775,81 @@ São 12 baselines novas (`entertainment-item-stores`, `-stores-focus` e `-stores
 - **Meta Quest.** O endereço em `www.meta.com/experiences/` não diz o aparelho. Um app só de Rift nesse formato apareceria como Meta Quest.
 - **itch.io fica de fora.** Cada estúdio usa um subdomínio próprio, e a lista só aceita hosts exatos.
 - **CI.** Os checks não rodam em PRs para a branch de integração.
+
+## #241 — Livros: onde comprar, acesso e citações
+
+A página de um livro ganhou as seções **Onde comprar** e **Citações e trechos**. Os outros tipos não mudaram.
+
+- **Fonte.** A documentação do Google Books ([volumes](https://developers.google.com/books/docs/v1/reference/volumes) e [uso da API](https://developers.google.com/books/docs/v1/using)) foi lida em 22/12/2026.
+- **Venda.** O adapter lê `saleInfo.saleability` e `saleInfo.buyLink`. O link só é guardado quando o livro está à venda, em pré-venda ou é grátis, e quando a URL é a página do livro em `play.google.com/store/books/details`. O banco repete a regra em `ck_media_item_buy_url`.
+- **Acesso digital.** `accessInfo` informa se há amostra ou o livro inteiro, a página do leitor (`play.google.com/books/reader`) e os formatos EPUB e PDF.
+- **Página da fonte.** “Ver no Google Books” usa `canonicalVolumeLink`, depois `infoLink`, se for `https`, de `books.google.com` e do mesmo volume. Senão, usa o endereço montado com o id, como antes. “powered by Google” fica na seção.
+- **País.** A disponibilidade depende do país do IP do servidor, segundo a documentação. O app mostra o que a fonte respondeu para o servidor, não para o país do leitor.
+- **Snapshot.** A migração `V27` acrescenta `saleability`, `buy_url`, `viewability`, `reader_url` e `ebook_formats` a `media_item`. Os livros já salvos recebem os dados no refresh do detalhe.
+- **Citações.** A tabela `cycle_quote`, também da `V27`, guarda texto puro de até 2.000 caracteres, página opcional (1 a 100.000) e data, por ciclo e por conta.
+
+| Rota em `/entertainment/library/{entryId}` | Uso |
+| --- | --- |
+| `GET /quotes` | Lista paginada de todos os ciclos, do mais recente ao mais antigo |
+| `POST /cycles/{cycleId}/quotes` | Cria, com `Idempotency-Key` |
+| `PUT` e `DELETE /quotes/{quoteId}` | Edita e exclui, com `If-Match` (409 se a versão mudou) |
+
+Decisões:
+
+- **Criar, editar e excluir.** O protótipo só desenha a leitura. O botão “Adicionar citação”, o menu “Ações da citação”, os diálogos e os avisos reusam os componentes do Lazer: `DraftDialog`, que pergunta antes de perder o rascunho, `ConfirmDialog` e o toast.
+- **Nada some sem aviso.** A confirmação de descarte diz quantas citações serão apagadas, na lista de ciclos e no aviso de ciclo novo. O Desfazer de Reler não descarta um ciclo que já tem citações. Remover o livro da lista também avisa.
+- **Citação criada em outra aba.** Criar uma citação muda a versão da entrada. Um descarte ou uma remoção pedidos numa tela antiga recebem 409. O “Tentar de novo” do descarte não aparece se surgirem mais citações do que as avisadas.
+- **Editar e excluir não mudam a versão da entrada**, porque não aumentam o que o descarte apaga.
+- **Livro que não está à venda.** A seção vira “No Google Books”, com a linha “Consultar”, para não chamar outra página de compra.
+- **Dado pessoal.** O texto é sempre renderizado como texto e não vai para log. O [inventário](../data-inventory.md) registra a tabela e a cópia do texto no recibo de idempotência, por 24 h.
+
+| Critério | Evidência |
+| --- | --- |
+| `NOT_FOR_SALE` não mostra link de compra | `GoogleBooksCatalogProviderTest`, `CatalogSanitizerTest.aBookIsBoughtAndReadOnlyOnItsGooglePlayPages`, `EntertainmentLibraryPostgresTest.aBooksOfferArrivesInARefreshAndLeavesWithTheSale`, `entertainment-books.test.tsx` e a baseline `entertainment-item-book-unsold`. |
+| Citação de outra conta responde 404 em todas as rotas | `EntertainmentQuotesPostgresTest`, com duas contas nas quatro rotas. |
+| Idempotência, versão e limites | `EntertainmentQuotesPostgresTest`: repetição da chave, 409, 428, texto vazio, longo ou com caractere nulo, página e data inválidas. |
+| Descartar o ciclo apaga só as citações dele, e excluir a conta apaga todas | `EntertainmentQuotesPostgresTest`. No cliente, `entertainment-books.test.tsx` confere o aviso e que cancelar não chama a API. |
+| Contagem sem N+1 | `LibraryViews.quoted` conta as citações da página inteira em uma consulta. |
+| Paridade pixel perfect com o protótipo | Medidas e capturas abaixo. |
+
+### Comparações visuais de livros
+
+O [protótipo Prateleira](prototypes/lazer.html) está à esquerda e o app à direita, com Torto Arado, os dois no Chromium do Playwright oficial linux/amd64. A barra do protótipo e os selos de fatia foram escondidos na captura.
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+| --- | --- | --- | --- | --- |
+| Livro (Torto Arado) | [PNG](evidence/entertainment-241/torto-desktop-light.png) | [PNG](evidence/entertainment-241/torto-desktop-dark.png) | [PNG](evidence/entertainment-241/torto-mobile-light.png) | [PNG](evidence/entertainment-241/torto-mobile-dark.png) |
+
+- **Onde comprar, desktop.** 674×96 px nos dois lados. Só 31 canais de cor no claro e 24 no escuro passam de 5/255 de diferença, com máximo de 11/255.
+- **Onde comprar, celular.** 358×154 px nos dois lados, com posição e tamanho iguais em título, rótulo, botões e texto. A comparação de pixels não serve de prova ali, porque a seção cai em posição vertical fracionária.
+- **Citações.** Borda, recuo, fonte e espaço entre citações seguem o CSS do protótipo (2 px, 16 px, 14/20 px e 12 px).
+- **Correções durante a medição.** O texto da citação saía com 16 px, e a marca do Google Play com 16 px em vez de 14 px.
+
+Desvios em relação ao protótipo:
+
+- Cada citação tem uma linha com página, data e, quando há mais de um ciclo, o número do ciclo, além do menu de ações. A seção termina com “Adicionar citação”.
+- O itálico pedido no CSS aparece no app. Na captura do protótipo o texto sai reto.
+- As linhas “Ler” e “Formatos” não estão no protótipo e só aparecem quando a fonte informa.
+- “Comprar” vira “Grátis” ou “Pré-venda” conforme a fonte.
+
+### Baselines de livros
+
+- **32 novas**, oito telas nos quatro projetos: `entertainment-item-book`, `-buy-focus`, `-buy-reader`, `-book-unsold`, `-quote-form`, `-quotes-long`, `-quotes-error` e `-discard-quotes`. Todas foram abertas e conferidas.
+- **2 alteradas**, `entertainment-item-6` no desktop claro e no escuro. O título “Onde comprar” passou a aparecer no pé da primeira tela, e o resto da imagem é igual (512 pixels de diferença no claro, todos no título).
+
+### Validação local de livros
+
+- API (JDK 25), suíte completa sem `McpP2`, `McpP3` e `McpP4`: 601 testes, 0 falhas, 5 ignorados.
+- `scripts/postgres-tests.sh EntertainmentQuotesPostgresTest EntertainmentLibraryPostgresTest EntertainmentCyclesPostgresTest OpenApiContractTest ControllerContractTest OpenInViewPostgresTest CyclomaticComplexityTest`: 55 testes verdes. O `openapi.json` mudou só por adição.
+- `npm run lint`: 0 erros e 20 avisos. `npm run build`: concluído.
+- `npm test` com Node 22: 648 testes verdes em 79 arquivos. Uma rodada anterior, ao mesmo tempo que o build e os testes de PostgreSQL, teve 4 falhas em `explore`, `goals-roadmap`, `goals-summary` e `task-row-properties`, três delas por tempo esgotado em 5 s. Sozinha, a suíte passou inteira.
+- Regressão visual completa no contêiner do guia, com os quatro projetos em sequência e sem atualizar baselines: 218 verdes, 14 ignorados e 0 falhas. Nenhum dos testes intermitentes conhecidos falhou.
+- `python3 -B scripts/check-docs-links.py`: 0 erros. `test_check_docs_links.py`: 8 testes verdes.
+
+### Lacunas de livros
+
+- **API real do Google Books.** As três consultas sem chave responderam 429, por cota. As fixtures de venda e de acesso foram escritas à mão a partir dos campos documentados, e a resposta para um servidor no Brasil não foi observada.
+- **Formato do link de compra.** O exemplo da documentação traz `buyLink` em `books.google.com`. Só a página da loja no Google Play é aceita, então um livro com o outro formato fica sem o botão de compra.
+- **Exclusão de conta.** O teste limpa `creation_receipts` antes e prova só o `ON DELETE CASCADE` da `V27`. A exclusão completa ainda esbarra em outras tabelas, dívida já registrada no inventário.
+- **Ciclo só com anotações.** Já era descartado sem confirmação antes desta tarefa, e continua assim.
+- **CI.** Os checks não rodam em PRs para a branch de integração.
