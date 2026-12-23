@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Toaster, clearUndoHistory, toast } from '@/components/ui/sonner';
+import { libraryKey } from '@/hooks/useEntertainment';
 import { discardLoss } from '@/lib/entertainment-item';
 import EntertainmentItemPage from '@/pages/EntertainmentItemPage';
 import api from '@/services/api';
@@ -165,7 +166,8 @@ describe('Citações e trechos', () => {
       show([reading(61, 1, 1)], 6);
       return { data: quotes[0] };
     });
-    renderItem();
+    const { client } = renderItem();
+    client.setQueryData(libraryKey(7, 'list', ''), { pages: [], pageParams: [] });
     (await screen.findByRole('button', { name: 'Adicionar citação' })).focus();
     await user.keyboard('{Enter}');
     const dialog = within(await screen.findByRole('dialog', { name: 'Nova citação' }));
@@ -193,6 +195,8 @@ describe('Citações e trechos', () => {
     expect(firstCall[0]).toBe('/entertainment/library/6/cycles/61/quotes');
     expect(firstCall[1]).toEqual({ text: 'Sem a terra, a gente não é nada.', page: 38, quotedOn: '2026-12-20' });
     expect(secondCall).toEqual(firstCall);
+    // Minha lista holds the version from before the quote: a quick action there must not send it.
+    expect(client.getQueryState(libraryKey(7, 'list', ''))?.isInvalidated).toBe(true);
   });
 
   it('fechar com texto digitado pergunta antes de perder o rascunho', async () => {

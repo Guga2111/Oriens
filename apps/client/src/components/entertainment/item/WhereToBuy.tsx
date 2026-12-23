@@ -33,7 +33,7 @@ export function WhereToBuy({ media }: { media: MediaDetail }) {
       <div className="flex flex-col gap-3">
         {(buyUrl || media.sourceUrl) && (
           <LinkRow label={buyUrl ? (saleability && OFFER_LABEL[saleability]) ?? 'Comprar' : 'Consultar'}>
-            {buyUrl && <PageLink href={buyUrl}><ServiceLogo service="Google Play" />Google Play Livros</PageLink>}
+            {buyUrl && <PageLink href={buyUrl}><ServiceLogo service="Google Play" className="!size-3.5" />Google Play Livros</PageLink>}
             {media.sourceUrl && <PageLink href={media.sourceUrl}>Ver no Google Books</PageLink>}
           </LinkRow>
         )}

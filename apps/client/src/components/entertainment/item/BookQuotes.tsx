@@ -50,7 +50,7 @@ function QuoteList({ entry, cycles }: { entry: LibraryEntry; cycles: number }) {
         return (
           <li key={quote.id} className="flex items-start gap-2">
             <figure className="min-w-0 flex-1 border-l-2 pl-4">
-              <blockquote className="whitespace-pre-line italic [overflow-wrap:anywhere]">{quote.text}</blockquote>
+              <blockquote className="whitespace-pre-line text-sm italic [overflow-wrap:anywhere]">{quote.text}</blockquote>
               <figcaption className="mt-1 text-xs text-muted-foreground">{details}</figcaption>
             </figure>
             <DropdownMenu>

@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/components/ui/sonner';
 import { useAuth } from '@/context/AuthContext';
-import { entryKey, type ActionResult } from '@/hooks/useEntertainment';
+import { entryKey, libraryKey, type ActionResult } from '@/hooks/useEntertainment';
 import { entertainmentService } from '@/services/entertainmentService';
 import type { BookQuote, BookQuoteInput } from '@/types/entertainment';
 
@@ -21,14 +21,14 @@ export function useBookQuotes(entryId: number) {
 }
 
 /**
- * Writes on a book's quotes; the dialogs show the failures and keep the draft. Each write ends with the item page
- * fresh, since a new quote moves the entry's version and the count a discard warns about.
+ * Writes on a book's quotes; the dialogs show the failures and keep the draft. A new quote moves the entry's version
+ * and the count a discard warns about, so each write ends with the item page fresh and every list due for a reload.
  */
 export function useBookQuoteActions(entryId: number) {
   const client = useQueryClient();
   const { userId } = useAuth();
   const run = async (perform: () => Promise<unknown>, success: string): Promise<ActionResult> => {
-    const refresh = () => client.invalidateQueries({ queryKey: entryKey(userId, entryId) });
+    const refresh = () => client.invalidateQueries({ queryKey: libraryKey(userId) });
     try {
       await perform();
       await refresh();
