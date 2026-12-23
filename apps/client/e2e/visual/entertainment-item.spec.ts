@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { routeEntertainment } from "./entertainment-fixtures";
-import { dunaRewatched, routeEntertainmentItem } from "./entertainment-item-fixtures";
+import { crowdedWatch, dunaRewatched, routeEntertainmentItem, visualWatch } from "./entertainment-item-fixtures";
 import { prepareVisualPage } from "./fixtures";
 
 async function waitForRender(page: Page, theme: "light" | "dark") {
@@ -37,6 +37,7 @@ for (const { id, title, ready } of pages) {
     await page.goto(`/entertainment/library/${id}`);
     await expect(page.getByRole("heading", { level: 2, name: title })).toBeVisible();
     await expect(page.getByText(ready).first()).toBeVisible();
+    if (visualWatch[id]) await expect(page.getByRole("heading", { level: 2, name: "Onde assistir" })).toBeVisible();
     await waitForRender(page, theme);
     // The shell scrolls inside main: the capture is the first screen, as the prototype shows it.
     await expect(page).toHaveScreenshot(`entertainment-item-${id}.png`);
@@ -80,6 +81,7 @@ test("ciclos de consumo: comparação, Reassistir e o ciclo novo do zero", async
   await page.goto("/entertainment/library/7");
   const cycles = page.getByRole("heading", { level: 2, name: "Ciclos de consumo" });
   await expect(page.getByRole("table", { name: "Ciclos de consumo" }).getByRole("row")).toHaveCount(3);
+  await expect(page.getByRole("heading", { level: 2, name: "Onde assistir" })).toBeVisible();
   // The shell scrolls inside main: the section starts at the top of the capture.
   await cycles.evaluate((heading) => heading.scrollIntoView({ block: "start" }));
   await waitForRender(page, theme);
@@ -102,5 +104,48 @@ test("ciclos de consumo: comparação, Reassistir e o ciclo novo do zero", async
   await cycles.evaluate((heading) => heading.scrollIntoView({ block: "start" }));
   await waitForRender(page, theme);
   await expect(page).toHaveScreenshot("entertainment-item-rewatch-cycles.png");
+  expect(unexpected).toEqual([]);
+});
+
+test("onde assistir: serviços, nomes longos, teclado, fonte fora do ar e título sem oferta no Brasil", async ({ page, colorScheme }) => {
+  const theme = themeOf(colorScheme);
+  const unexpected = await prepareVisualPage(page, theme, true);
+  await routeEntertainment(page);
+  await routeEntertainmentItem(page);
+  const section = page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: "Onde assistir" }) });
+  const open = async () => {
+    await page.goto("/entertainment/library/7");
+    await expect(page.getByRole("heading", { level: 2, name: "Ciclos de consumo" })).toBeVisible();
+  };
+
+  await open();
+  await expect(page.getByRole("list", { name: "Aluguel" })).toBeVisible();
+  // Only the content scrolls, so the shell stays in the capture.
+  await section.evaluate((element) => {
+    const content = element.closest("[data-page-content]")!;
+    content.scrollTop += element.getBoundingClientRect().top - content.getBoundingClientRect().top - 200;
+  });
+  await waitForRender(page, theme);
+  await expect(page).toHaveScreenshot("entertainment-item-watch.png");
+  await page.getByRole("list", { name: "Assinatura" }).getByRole("link").first().focus();
+  await expect(section).toHaveScreenshot("entertainment-item-watch-focus.png");
+
+  await routeEntertainmentItem(page, { watch: crowdedWatch });
+  await open();
+  await expect(page.getByRole("list", { name: "Compra" })).toBeVisible();
+  await waitForRender(page, theme);
+  await expect(section).toHaveScreenshot("entertainment-item-watch-crowded.png");
+
+  await routeEntertainmentItem(page, { watch: "fail" });
+  await open();
+  await expect(section.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+  await waitForRender(page, theme);
+  await expect(section).toHaveScreenshot("entertainment-item-watch-error.png");
+
+  await routeEntertainmentItem(page, { watch: { url: null, offers: [] } });
+  const answered = page.waitForResponse("**/library/7/watch-providers");
+  await open();
+  await answered;
+  await expect(section).toHaveCount(0);
   expect(unexpected).toEqual([]);
 });

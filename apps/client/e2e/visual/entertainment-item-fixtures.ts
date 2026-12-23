@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { ConsumptionRecord, EpisodeGuide, LibraryEntryDetail } from "../../src/types/entertainment";
+import type { ConsumptionRecord, EpisodeGuide, LibraryEntryDetail, WatchProviders } from "../../src/types/entertainment";
 import { visualLibrary } from "./entertainment-fixtures";
 
 /**
@@ -164,6 +164,28 @@ dunaRewatched.cycles = [...duna.cycles, dunaRewatched.entry.cycle!];
 export const visualItems: Record<number, LibraryEntryDetail> = { 3: ruptura, 4: hades, 5: chainsaw, 6: torto, 7: duna };
 const guides: Record<number, EpisodeGuide> = { 3: rupturaGuide, 5: chainsawGuide };
 
+const watchPage = (path: string) => `https://www.themoviedb.org/${path}/watch?locale=BR`;
+/** The prototype's services (WHERE) under the names TMDB gives them. */
+export const visualWatch: Record<number, WatchProviders> = {
+  3: { url: watchPage("tv/95396-severance"), offers: [{ kind: "SUBSCRIPTION", providers: ["Apple TV Plus"] }] },
+  5: { url: watchPage("tv/114410-chainsaw-man"), offers: [{ kind: "SUBSCRIPTION", providers: ["Netflix"] }] },
+  7: {
+    url: watchPage("movie/693134-dune-part-two"),
+    offers: [{ kind: "SUBSCRIPTION", providers: ["HBO Max", "Amazon Prime Video"] }, { kind: "RENT", providers: ["Apple TV", "Google Play Movies"] }],
+  },
+};
+/** Every kind at once, services without a mark, enough of them to wrap and a name longer than the column. */
+export const crowdedWatch: WatchProviders = {
+  url: watchPage("movie/693134-dune-part-two"),
+  offers: [
+    { kind: "SUBSCRIPTION", providers: ["Netflix", "Netflix Standard with Ads", "Amazon Prime Video", "Globoplay", "Telecine Amazon Channel", "Claro tv+", "Crunchyroll Amazon Channel", "Serviço de streaming com um nome comprido demais para caber numa linha só da coluna do detalhe, que por isso termina em reticências antes da borda"] },
+    { kind: "FREE", providers: ["Libreflix"] },
+    { kind: "ADS", providers: ["Pluto TV", "Mercado Play"] },
+    { kind: "RENT", providers: ["Apple TV", "Amazon Video"] },
+    { kind: "BUY", providers: ["Apple TV", "Google Play Movies"] },
+  ],
+};
+
 /** The backdrop of the prototype's item page: a 200° gradient with two soft glows. */
 function bannerSvg([from, to]: [number, number]) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" preserveAspectRatio="none">
@@ -176,12 +198,19 @@ function bannerSvg([from, to]: [number, number]) {
 /**
  * Answers the item page like the API: the entry detail and, for series and anime, the episode guide. `guide: "fail"`
  * answers the guide with 503 (source down, snapshot still readable); `detail: "fail"` the detail itself; `detail:
- * "slow"` never answers, for the loading state.
+ * "slow"` never answers, for the loading state. `watch`
+ * replaces where every title can be watched; "fail" answers it with 503.
  */
-export async function routeEntertainmentItem(page: Page, { guide = "ok", detail = "ok" }: { guide?: "ok" | "fail"; detail?: "ok" | "fail" | "slow" } = {}) {
+export async function routeEntertainmentItem(page: Page, { guide = "ok", detail = "ok", watch }: { guide?: "ok" | "fail"; detail?: "ok" | "fail" | "slow"; watch?: WatchProviders | "fail" } = {}) {
   await page.route("**/visual-api/banners/*.svg", (route) => {
     const id = new URL(route.request().url()).pathname.split("/").pop()?.replace(/\.svg$/, "") ?? "";
     return hues[id] ? route.fulfill({ contentType: "image/svg+xml", body: bannerSvg(hues[id]) }) : route.abort();
+  });
+  await page.route(/\/visual-api\/entertainment\/library\/\d+\/watch-providers$/, (route) => {
+    if (watch === "fail") return route.fulfill({ status: 503, json: { code: "TEMPORARILY_UNAVAILABLE", message: "A fonte de onde assistir está indisponível no momento. Tente de novo." } });
+    const id = Number(new URL(route.request().url()).pathname.match(/library\/(\d+)/)?.[1]);
+    const found = watch ?? visualWatch[id];
+    return found ? route.fulfill({ json: found }) : route.fulfill({ status: 404, json: { code: "NOT_FOUND" } });
   });
   await page.route(/\/visual-api\/entertainment\/library\/\d+(\/episodes)?$/, (route) => {
     const [, id, sub] = new URL(route.request().url()).pathname.match(/library\/(\d+)(\/episodes)?$/) ?? [];
