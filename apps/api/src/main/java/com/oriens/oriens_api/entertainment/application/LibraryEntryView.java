@@ -23,11 +23,14 @@ public record LibraryEntryView(
                        LocalDate releaseDate, ImageSet images, Integer runtimeMinutes, Integer pageCount,
                        List<String> platforms) {}
 
-    /** One cycle; {@code minutesPlayed} is the game time of this cycle alone (zero for other types). */
+    /**
+     * One cycle; {@code minutesPlayed} is the game time of this cycle alone (zero for other types) and {@code quotes}
+     * how many quotes a reading cycle holds, all erased when the cycle is discarded.
+     */
     @Schema(name = "EntertainmentConsumptionCycle")
     public record Cycle(Long id, long version, int number, ConsumptionStatus status, LocalDate startedOn,
                         LocalDate finishedOn, Integer rating, String notes, String platform,
-                        CompletionType completionType, Integer totalPages, int minutesPlayed) {}
+                        CompletionType completionType, Integer totalPages, int minutesPlayed, int quotes) {}
 
     /**
      * Only the fields of the item's type are set. Series and anime: episodes watched, released and known, specials

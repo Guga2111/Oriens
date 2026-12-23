@@ -23,6 +23,25 @@
       "large": "http://books.google.com/books/content?id=zV4mEAAAQBAJ&printsec=frontcover&img=1&zoom=4&edge=curl&imgtk=AFLRE7&source=gbs_api"
     },
     "language": "pt-BR",
+    "infoLink": "https://play.google.com/store/books/details?id=zV4mEAAAQBAJ&source=gbs_api",
     "canonicalVolumeLink": "https://books.google.com/books/about/Torto_arado.html?hl=&id=zV4mEAAAQBAJ"
+  },
+  "saleInfo": {
+    "country": "BR",
+    "saleability": "FOR_SALE",
+    "isEbook": true,
+    "listPrice": {"amount": 59.9, "currencyCode": "BRL"},
+    "buyLink": "https://play.google.com/store/books/details?id=zV4mEAAAQBAJ&rdid=book-zV4mEAAAQBAJ&rdot=1&source=gbs_api"
+  },
+  "accessInfo": {
+    "country": "BR",
+    "viewability": "PARTIAL",
+    "embeddable": true,
+    "publicDomain": false,
+    "textToSpeechPermission": "ALLOWED",
+    "epub": {"isAvailable": true, "acsTokenLink": "http://books.google.com.br/books/download/Torto_arado-sample-epub.acsm?id=zV4mEAAAQBAJ"},
+    "pdf": {"isAvailable": false},
+    "webReaderLink": "https://play.google.com/books/reader?id=zV4mEAAAQBAJ&hl=&source=gbs_api",
+    "accessViewStatus": "SAMPLE"
   }
 }

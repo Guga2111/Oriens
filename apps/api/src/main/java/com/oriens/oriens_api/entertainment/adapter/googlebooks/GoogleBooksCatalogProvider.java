@@ -8,6 +8,9 @@ import com.oriens.oriens_api.entertainment.application.DiscoverPage;
 import com.oriens.oriens_api.entertainment.application.DiscoverQuery;
 import com.oriens.oriens_api.entertainment.application.DiscoverQuery.Order;
 import com.oriens.oriens_api.entertainment.domain.*;
+import com.oriens.oriens_api.entertainment.domain.BookOffer.EbookFormat;
+import com.oriens.oriens_api.entertainment.domain.BookOffer.Saleability;
+import com.oriens.oriens_api.entertainment.domain.BookOffer.Viewability;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
@@ -17,6 +20,7 @@ import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Books from Google Books, each volume one edition: its id is the external id. Results keep Google's order, as its
@@ -148,8 +152,34 @@ public class GoogleBooksCatalogProvider implements CatalogProvider {
             present(info.categories()),
             null, null, List.of(), List.of(),
             info.pageCount() == null || info.pageCount() <= 0 ? null : info.pageCount(),
-            isbn(info.industryIdentifiers()), blank(info.publisher()) ? null : info.publisher(), false, PAGE + v.id(),
-            present(info.authors()));
+            isbn(info.industryIdentifiers()), blank(info.publisher()) ? null : info.publisher(), false, page(v.id(), info),
+            present(info.authors())).withBookOffer(offer(v.saleInfo(), v.accessInfo()));
+    }
+
+    /** The volume's page as Google gives it, the canonical one first, else its address by id: always HTTPS on Google Books. */
+    private static String page(String id, VolumeInfo info) {
+        Pattern page = Pattern.compile("https://books\\.google\\.com/books(/about/[^/?#]+)?\\?([^#]*&)?id=" + Pattern.quote(id) + "(&[^#]*)?");
+        return Stream.of(Optional.ofNullable(info.canonicalVolumeLink()), Optional.ofNullable(info.infoLink())).flatMap(Optional::stream)
+            .filter(link -> page.matcher(link).matches()).findFirst().orElse(PAGE + id);
+    }
+
+    /** What Google says about buying and reading the edition; what it does not say, or an unknown value, stays absent. */
+    private static BookOffer offer(SaleInfo sale, AccessInfo access) {
+        SaleInfo s = sale == null ? new SaleInfo(null, null) : sale;
+        AccessInfo a = access == null ? new AccessInfo(null, null, null, null) : access;
+        List<EbookFormat> formats = new ArrayList<>(2);
+        if (available(a.epub())) formats.add(EbookFormat.EPUB);
+        if (available(a.pdf())) formats.add(EbookFormat.PDF);
+        return new BookOffer(value(Saleability.values(), s.saleability()), s.buyLink(),
+            value(Viewability.values(), a.viewability()), a.webReaderLink(), formats);
+    }
+
+    private static boolean available(Format format) {
+        return format != null && Boolean.TRUE.equals(format.isAvailable());
+    }
+
+    private static <E extends Enum<E>> E value(E[] known, String name) {
+        return Arrays.stream(known).filter(v -> v.name().equals(name)).findFirst().orElse(null);
     }
 
     /** {@code thumbnail} (else {@code small}) for cards and {@code medium} for the detail, else the card's cover. */

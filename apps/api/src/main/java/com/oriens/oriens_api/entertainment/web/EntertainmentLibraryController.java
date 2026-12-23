@@ -131,7 +131,7 @@ public class EntertainmentLibraryController {
         return WorkHttp.ok(entry, entry.version());
     }
 
-    /** Discards the latest cycle (never cycle 1) and its records. If-Match carries the entry version. */
+    /** Discards the latest cycle (never cycle 1) with its records and quotes. If-Match carries the entry version. */
     @DeleteMapping("/{entryId}/cycles/{cycleId}")
     public ResponseEntity<LibraryEntryView> discardCycle(Authentication auth, @PathVariable Long entryId, @PathVariable Long cycleId,
                                                          @RequestHeader(value = "If-Match", required = false) String match) {

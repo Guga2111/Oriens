@@ -1,5 +1,7 @@
 package com.oriens.oriens_api.entertainment.application;
 
+import com.oriens.oriens_api.entertainment.domain.BookOffer;
+import com.oriens.oriens_api.entertainment.domain.BookOffer.Saleability;
 import com.oriens.oriens_api.entertainment.domain.CatalogItem;
 import com.oriens.oriens_api.entertainment.domain.EpisodeInfo;
 import com.oriens.oriens_api.entertainment.domain.GameStore;
@@ -53,7 +55,19 @@ public final class CatalogSanitizer {
             seasons(item.seasons()), labels(item.platforms()), nonNegative(item.pageCount()),
             clip(text(item.isbn()), 20), clip(text(item.edition()), 200), item.inProduction(),
             url(item.sourceUrl(), PAGE_HOSTS), names(item.authors()), stores(item.stores()),
-            timeToBeat(item.timeToBeat()));
+            timeToBeat(item.timeToBeat()), bookOffer(item.bookOffer()));
+    }
+
+    /**
+     * The buy link stays only for an offered book and on a page that sells it, the reader only when there is something
+     * to read; both are safe HTTPS pages or nothing.
+     */
+    private static BookOffer bookOffer(BookOffer offer) {
+        boolean offered = offer.saleability() != null && offer.saleability() != Saleability.NOT_FOR_SALE;
+        String buy = offered && BookOffer.sells(offer.buyUrl()) ? url(offer.buyUrl(), Set.of(BookOffer.HOST)) : null;
+        String reader = offer.viewability() != null && BookOffer.reads(offer.readerUrl())
+            ? url(offer.readerUrl(), Set.of(BookOffer.HOST)) : null;
+        return new BookOffer(offer.saleability(), buy, offer.viewability(), reader, offer.formats());
     }
 
     /** One link per store, the first the source gives that is a safe HTTPS page of that store, in the stores' order. */

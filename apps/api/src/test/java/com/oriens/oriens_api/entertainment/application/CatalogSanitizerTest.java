@@ -1,6 +1,9 @@
 package com.oriens.oriens_api.entertainment.application;
 
 import com.oriens.oriens_api.entertainment.domain.*;
+import com.oriens.oriens_api.entertainment.domain.BookOffer.EbookFormat;
+import com.oriens.oriens_api.entertainment.domain.BookOffer.Saleability;
+import com.oriens.oriens_api.entertainment.domain.BookOffer.Viewability;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -133,6 +136,31 @@ class CatalogSanitizerTest {
         assertThat(GameStore.of("https://steamcommunity.com/app/1")).isEmpty();
         assertThat(GameStore.of("not a url")).isEmpty();
         assertThat(GameStore.of(null)).isEmpty();
+    }
+
+    @Test
+    void aBookIsBoughtAndReadOnlyOnItsGooglePlayPages() {
+        String store = "https://play.google.com/store/books/details?id=zV4mEAAAQBAJ&rdid=book-zV4mEAAAQBAJ&rdot=1&source=gbs_api";
+        String reader = "https://play.google.com/books/reader?id=zV4mEAAAQBAJ&hl=&source=gbs_api";
+        BookOffer offered = new BookOffer(Saleability.FOR_SALE, store, Viewability.PARTIAL, reader, List.of(EbookFormat.EPUB));
+
+        assertThat(offer(offered)).isEqualTo(offered);
+        assertThat(offer(new BookOffer(Saleability.NOT_FOR_SALE, store, null, reader, null)))
+            .as("not for sale, nothing to read").isEqualTo(new BookOffer(Saleability.NOT_FOR_SALE, null, null, null, List.of()));
+        assertThat(offer(new BookOffer(null, store, null, null, null)).buyUrl()).as("the source did not say it is for sale").isNull();
+        for (String unsafe : List.of(store.replace("https", "http"), store.replace("play.google.com", "play.google.com.evil.example"),
+            store.replace("https://", "https://user@"), store.replace("play.google.com", "play.google.com:8443"),
+            "https://play.google.com/store/apps/details?id=com.supercell.clashofclans", "https://play.google.com/store/books",
+            "https://play.google.com/store/books/details", "https://books.google.com/books?id=zV4mEAAAQBAJ", "javascript:alert(1)",
+            "not a url", store + "a".repeat(2100))) {
+            BookOffer clean = offer(new BookOffer(Saleability.FOR_SALE, unsafe, Viewability.ALL_PAGES, unsafe, List.of()));
+            assertThat(clean).as(unsafe).isEqualTo(new BookOffer(Saleability.FOR_SALE, null, Viewability.ALL_PAGES, null, List.of()));
+        }
+    }
+
+    private static BookOffer offer(BookOffer offer) {
+        return CatalogSanitizer.item(new CatalogItem(new ExternalRef("fake", "1"), MediaType.BOOK, "Livro", null, null, null, null, null,
+            null, null, null, null, null, null, null, null, false, null, List.of()).withBookOffer(offer)).bookOffer();
     }
 
     /** Hosts that also serve official and marketing pages count as the store only on their product paths. */
