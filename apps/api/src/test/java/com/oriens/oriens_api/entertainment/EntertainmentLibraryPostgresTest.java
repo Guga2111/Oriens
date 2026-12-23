@@ -1,6 +1,7 @@
 package com.oriens.oriens_api.entertainment;
 
 import com.oriens.oriens_api.entertainment.application.CatalogRenewal;
+import com.oriens.oriens_api.entertainment.domain.BookOffer;
 import com.oriens.oriens_api.entertainment.domain.CatalogItem;
 import com.oriens.oriens_api.entertainment.domain.EpisodeInfo;
 import com.oriens.oriens_api.entertainment.domain.GameStore;
@@ -541,7 +542,7 @@ class EntertainmentLibraryPostgresTest {
         assertThat(saved.path("stores")).isEmpty();
         assertThat(saved.path("timeToBeat").path("mainStoryMinutes").isNull()).isTrue();
 
-        JsonNode filled = reopened(id, itemId, externalId, now, i -> i.withGameDetails(List.of(
+        JsonNode filled = reopened(MediaType.GAME, id, itemId, externalId, now, i -> i.withGameDetails(List.of(
             new StoreLink(GameStore.GOG, "http://www.gog.com/game/x"), new StoreLink(GameStore.STEAM, steam)), new TimeToBeat(1800, 5700)));
         assertThat(filled.path("stores")).as("plain HTTP is no store").hasSize(1);
         assertThat(filled.path("stores").get(0).path("store").asString()).isEqualTo("STEAM");
@@ -551,7 +552,7 @@ class EntertainmentLibraryPostgresTest {
         assertThat(filled.path("runtimeMinutes").isNull()).as("never a duration").isTrue();
         assertThat(ok(get(path(id, "")), null, owner).path("entry").path("progress").path("percent").isNull()).isTrue();
 
-        JsonNode unknown = reopened(id, itemId, externalId, now, i -> i.withGameDetails(List.of(new StoreLink(GameStore.STEAM, steam)), null));
+        JsonNode unknown = reopened(MediaType.GAME, id, itemId, externalId, now, i -> i.withGameDetails(List.of(new StoreLink(GameStore.STEAM, steam)), null));
         assertThat(unknown.path("timeToBeat").path("mainStoryMinutes").asInt()).as("the extra call failed").isEqualTo(1800);
         assertThat(unknown.path("timeToBeat").path("completionMinutes").asInt()).isEqualTo(5700);
         int calls = media.detailCalls.get();
@@ -559,16 +560,45 @@ class EntertainmentLibraryPostgresTest {
         ok(post("/entertainment/items/resolve"), resolve, owner);
         assertThat(media.detailCalls.get()).as("incomplete details are not cached for 24 h").isEqualTo(calls + 1);
 
-        JsonNode none = reopened(id, itemId, externalId, now, i -> i.withGameDetails(List.of(), new TimeToBeat(null, 5700)));
+        JsonNode none = reopened(MediaType.GAME, id, itemId, externalId, now, i -> i.withGameDetails(List.of(), new TimeToBeat(null, 5700)));
         assertThat(none.path("stores")).as("the source no longer lists any").isEmpty();
         assertThat(none.path("timeToBeat").path("mainStoryMinutes").isNull()).isTrue();
         assertThat(none.path("timeToBeat").path("completionMinutes").asInt()).isEqualTo(5700);
         assertThat(send(get(path(id, "")), null, other).getStatus()).isEqualTo(404);
     }
 
+    /** Task #241: a saved book gets where to buy and read it in a normal refresh, and loses the buy link when Google stops selling it. */
+    @Test
+    void aBooksOfferArrivesInARefreshAndLeavesWithTheSale() throws Exception {
+        Instant now = Instant.parse("2026-03-20T15:00:00Z");
+        String store = "https://play.google.com/store/books/details?id=x";
+        String reader = "https://play.google.com/books/reader?id=x";
+        long id = add(MediaType.BOOK, Function.identity()).path("id").asLong();
+        JsonNode saved = ok(get(path(id, "")), null, owner).path("media");
+        long itemId = saved.path("id").asLong();
+        String externalId = saved.path("ref").path("externalId").asString();
+        assertThat(saved.path("bookOffer").path("saleability").isNull()).as("a snapshot from before V27 says nothing").isTrue();
+        assertThat(saved.path("bookOffer").path("formats")).isEmpty();
+
+        JsonNode offered = reopened(MediaType.BOOK, id, itemId, externalId, now, i -> i.withBookOffer(new BookOffer(
+            BookOffer.Saleability.FOR_SALE, store, BookOffer.Viewability.PARTIAL, reader, List.of(BookOffer.EbookFormat.EPUB)))).path("bookOffer");
+        assertThat(offered.path("saleability").asString()).isEqualTo("FOR_SALE");
+        assertThat(offered.path("buyUrl").asString()).isEqualTo(store);
+        assertThat(offered.path("viewability").asString()).isEqualTo("PARTIAL");
+        assertThat(offered.path("readerUrl").asString()).isEqualTo(reader);
+        assertThat(offered.path("formats").get(0).asString()).isEqualTo("EPUB");
+
+        JsonNode withdrawn = reopened(MediaType.BOOK, id, itemId, externalId, now, i -> i.withBookOffer(new BookOffer(
+            BookOffer.Saleability.NOT_FOR_SALE, store, null, reader, List.of()))).path("bookOffer");
+        assertThat(withdrawn.path("saleability").asString()).isEqualTo("NOT_FOR_SALE");
+        assertThat(withdrawn.path("buyUrl").isNull()).isTrue();
+        assertThat(withdrawn.path("readerUrl").isNull()).isTrue();
+        assertThat(withdrawn.path("formats")).isEmpty();
+    }
+
     /** The media of the entry opened with a snapshot 8 days old, after the source changed. */
-    private JsonNode reopened(long id, long itemId, String externalId, Instant now, Function<CatalogItem, CatalogItem> change) throws Exception {
-        media.with(item("fake-media", externalId, MediaType.GAME, "Hades II", change));
+    private JsonNode reopened(MediaType type, long id, long itemId, String externalId, Instant now, Function<CatalogItem, CatalogItem> change) throws Exception {
+        media.with(item("fake-media", externalId, type, "Obra", change));
         db.update("update media_item set fetched_at = ? where id = ?", java.sql.Timestamp.from(now.minus(Duration.ofDays(8))), itemId);
         return ok(get(path(id, "")), null, owner).path("media");
     }

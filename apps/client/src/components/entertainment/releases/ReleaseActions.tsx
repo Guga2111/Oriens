@@ -57,7 +57,7 @@ export function ReleaseActions({ event }: { event: ReleaseEvent }) {
       </Tooltip>
       <ConfirmDialog open={confirm} onOpenChange={setConfirm} title="Remover da lista?" objectName={release.title}
         confirmLabel="Remover da lista" error={failure}
-        description={<>Remover <strong>{release.title}</strong> e seus registros de consumo da sua lista?</>}
+        description={<>Remover <strong>{release.title}</strong>{entry.item.type === 'BOOK' ? ', seus registros de consumo e suas citações' : ' e seus registros de consumo'} da sua lista?</>}
         onConfirm={async () => {
           const result = await actions.remove(entry);
           if (!result.ok) setFailure(result.error);

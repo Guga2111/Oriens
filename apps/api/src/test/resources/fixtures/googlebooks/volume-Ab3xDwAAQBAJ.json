@@ -7,6 +7,22 @@
     "authors": ["Itamar Vieira Junior"],
     "publishedDate": "2023",
     "printType": "BOOK",
-    "language": "pt-BR"
+    "language": "pt-BR",
+    "infoLink": "http://books.google.com.br/books?id=Ab3xDwAAQBAJ&hl=&source=gbs_api",
+    "canonicalVolumeLink": "https://books.google.com/books/about/Torto_arado.html?hl=&id=OutroVolume"
+  },
+  "saleInfo": {
+    "country": "BR",
+    "saleability": "NOT_FOR_SALE",
+    "isEbook": false,
+    "buyLink": "https://play.google.com/store/books/details?id=Ab3xDwAAQBAJ"
+  },
+  "accessInfo": {
+    "country": "BR",
+    "viewability": "NO_PAGES",
+    "epub": {"isAvailable": false},
+    "pdf": {"isAvailable": false},
+    "webReaderLink": "https://play.google.com/books/reader?id=Ab3xDwAAQBAJ&hl=&source=gbs_api",
+    "accessViewStatus": "NONE"
   }
 }

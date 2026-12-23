@@ -1149,6 +1149,58 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
+    "/entertainment/library/{entryId}/cycles/{cycleId}/quotes" : {
+      "post" : {
+        "operationId" : "EntertainmentQuoteController_create",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "entryId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "cycleId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EntertainmentQuoteInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntertainmentQuote"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "entertainment-quote-controller" ]
+      }
+    },
     "/entertainment/library/{entryId}/episodes" : {
       "get" : {
         "operationId" : "EntertainmentLibraryController_episodes",
@@ -1296,6 +1348,136 @@
           }
         },
         "tags" : [ "entertainment-library-controller" ]
+      }
+    },
+    "/entertainment/library/{entryId}/quotes" : {
+      "get" : {
+        "operationId" : "EntertainmentQuoteController_list",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "entryId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseEntertainmentQuote"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-quote-controller" ]
+      }
+    },
+    "/entertainment/library/{entryId}/quotes/{quoteId}" : {
+      "delete" : {
+        "operationId" : "EntertainmentQuoteController_delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "entryId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "quoteId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-quote-controller" ]
+      },
+      "put" : {
+        "operationId" : "EntertainmentQuoteController_edit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "entryId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "quoteId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EntertainmentQuoteInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntertainmentQuote"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-quote-controller" ]
       }
     },
     "/entertainment/library/{entryId}/reading-sessions" : {
@@ -7910,6 +8092,32 @@
         },
         "required" : [ "mediaItemId" ]
       },
+      "EntertainmentBookOffer" : {
+        "type" : "object",
+        "properties" : {
+          "buyUrl" : {
+            "type" : "string"
+          },
+          "formats" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "EPUB", "PDF" ]
+            }
+          },
+          "readerUrl" : {
+            "type" : "string"
+          },
+          "saleability" : {
+            "type" : "string",
+            "enum" : [ "FOR_SALE", "FREE", "FOR_PREORDER", "NOT_FOR_SALE" ]
+          },
+          "viewability" : {
+            "type" : "string",
+            "enum" : [ "PARTIAL", "ALL_PAGES" ]
+          }
+        }
+      },
       "EntertainmentCollection" : {
         "type" : "object",
         "properties" : {
@@ -8037,6 +8245,10 @@
           },
           "platform" : {
             "type" : "string"
+          },
+          "quotes" : {
+            "type" : "integer",
+            "format" : "int32"
           },
           "rating" : {
             "type" : "integer",
@@ -8698,6 +8910,60 @@
             "format" : "int32"
           }
         }
+      },
+      "EntertainmentQuote" : {
+        "type" : "object",
+        "properties" : {
+          "cycleId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "cycleNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "quotedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "EntertainmentQuoteInput" : {
+        "type" : "object",
+        "properties" : {
+          "page" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100000,
+            "minimum" : 1
+          },
+          "quotedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "text" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "pattern" : "[^\\x00]*"
+          }
+        },
+        "required" : [ "text" ]
       },
       "EntertainmentReadingSessionInput" : {
         "type" : "object",
@@ -10231,6 +10497,9 @@
               "type" : "string"
             }
           },
+          "bookOffer" : {
+            "$ref" : "#/components/schemas/EntertainmentBookOffer"
+          },
           "description" : {
             "type" : "string"
           },
@@ -10964,6 +11233,52 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/EntertainmentLibraryEntry"
+            }
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numberOfElements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageable" : {
+            "$ref" : "#/components/schemas/PageableView"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortView"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PageResponseEntertainmentQuote" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentQuote"
             }
           },
           "empty" : {

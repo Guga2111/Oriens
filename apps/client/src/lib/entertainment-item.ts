@@ -192,3 +192,28 @@ export function cycleProgress(entry: LibraryEntry, records: ConsumptionRecord[])
   }
   return entry.progress.watched ? 'filme assistido' : '';
 }
+
+/** What removing the entry from the list erases; the quotes exist only for books. */
+export const removalLoss = (type: MediaType) => (type === 'BOOK'
+  ? 'Os ciclos, registros, anotações e citações deste item serão apagados.'
+  : 'Os ciclos, registros e anotações deste item serão apagados.');
+
+/** How many quotes a cycle holds, as the entry knows it; only the latest cycle comes with the entry. */
+export const cycleQuotes = (entry: LibraryEntry, cycleId = entry.cycle?.id) =>
+  (entry.cycle && entry.cycle.id === cycleId ? entry.cycle.quotes : 0);
+
+/** “1 citação”, “3 citações”. */
+export const quoteCount = (count: number) => (count === 1 ? '1 citação' : `${count} citações`);
+
+/**
+ * What discarding the latest cycle erases for good: its progress, its quotes or both, said in the given tense. Empty
+ * when the cycle holds neither, so it can go without a confirmation.
+ */
+export function discardLoss(progress: string, quotes: number, tense: 'present' | 'future') {
+  const [one, many] = tense === 'present' ? ['é', 'são'] : ['será', 'serão'];
+  const reading = `O progresso deste ciclo (${progress})`;
+  if (!quotes) return progress && `${reading} ${one} apagado`;
+  const kept = quotes === 1 ? 'a citação guardada' : `as ${quoteCount(quotes)} guardadas`;
+  if (progress) return `${reading} e ${kept} nele ${many} apagados`;
+  return `${kept.charAt(0).toUpperCase()}${kept.slice(1)} neste ciclo ${quotes === 1 ? `${one} apagada` : `${many} apagadas`}`;
+}

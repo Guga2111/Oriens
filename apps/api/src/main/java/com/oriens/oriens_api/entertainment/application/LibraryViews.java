@@ -35,6 +35,7 @@ public class LibraryViews {
     private final MediaItemRepository items;
     private final MediaExternalRefRepository refs;
     private final CollectionRepository collections;
+    private final CycleQuoteRepository quotes;
     private final Clock clock;
 
     public PageResponse<LibraryEntryView> page(Long owner, LibraryFilter filter, int page, int size) {
@@ -53,9 +54,17 @@ public class LibraryViews {
             .map(r -> new ExternalRef(r.getProvider(), r.getExternalId())).orElse(null);
         List<LibraryEntryView.Event> trail = view.cycle() == null ? List.of()
             : records.ofCycle(owner, view.cycle().id()).stream().map(LibraryEntryView.Event::of).toList();
-        List<Cycle> all = view.cycle() == null ? List.of()
-            : cycles.findByEntryIdAndUserIdOrderByNumberAsc(entryId, owner).stream().map(LibraryViews::cycle).toList();
-        return new Detail(view, MediaItemView.of(item, ref), trail, all);
+        List<ConsumptionCycle> all = view.cycle() == null ? List.of() : cycles.findByEntryIdAndUserIdOrderByNumberAsc(entryId, owner);
+        Map<Long, Integer> quoted = item.getType() == MediaType.BOOK ? quoted(owner, all) : Map.of();
+        return new Detail(view, MediaItemView.of(item, ref), trail,
+            all.stream().map(c -> cycle(c, quoted.getOrDefault(c.getId(), 0))).toList());
+    }
+
+    /** How many quotes each of these reading cycles holds, in one query. */
+    private Map<Long, Integer> quoted(Long owner, List<ConsumptionCycle> reading) {
+        if (reading.isEmpty()) return Map.of();
+        return quotes.counts(owner, reading.stream().map(ConsumptionCycle::getId).toList()).stream()
+            .collect(toMap(CycleQuoteRepository.CycleCount::cycleId, c -> Math.toIntExact(c.quotes())));
     }
 
     /** The owner's entries of the items behind these references, keyed by reference; absent when not in the library. */
@@ -130,11 +139,15 @@ public class LibraryViews {
         Map<Long, Set<EpisodeRef>> watched = episodic.isEmpty() ? Map.of() : records.episodes(owner, episodic).stream()
             .collect(groupingBy(WatchedEpisode::cycleId, mapping(w -> new EpisodeRef(w.season(), w.episode()), toSet())));
         Map<Long, Integer> ratings = ratings(owner, latest.values());
+        Map<Long, Integer> quoted = quoted(owner, source.stream()
+            .filter(e -> media.get(e.getMediaItemId()).getType() == MediaType.BOOK && latest.containsKey(e.getId()))
+            .map(e -> latest.get(e.getId())).toList());
         LocalDate today = today(clock);
         return source.stream().map(e -> {
             ConsumptionCycle cycle = latest.get(e.getId());
             return of(e, media.get(e.getMediaItemId()), cycle,
-                cycle == null ? Set.of() : watched.getOrDefault(cycle.getId(), Set.of()), ratings.get(e.getId()), today);
+                cycle == null ? Set.of() : watched.getOrDefault(cycle.getId(), Set.of()), ratings.get(e.getId()),
+                cycle == null ? 0 : quoted.getOrDefault(cycle.getId(), 0), today);
         }).toList();
     }
 
@@ -155,7 +168,7 @@ public class LibraryViews {
     }
 
     static LibraryEntryView of(LibraryEntry entry, MediaItem item, ConsumptionCycle cycle, Set<EpisodeRef> watched,
-                               Integer rating, LocalDate today) {
+                               Integer rating, int quotes, LocalDate today) {
         EpisodeRef next = null;
         boolean awaiting = false;
         Progress progress;
@@ -178,7 +191,7 @@ public class LibraryViews {
             default -> progress = new Progress(null, null, null, null, null, null, null, null, cycle != null && cycle.isWatched());
         }
         return new LibraryEntryView(entry.getId(), entry.getVersion(), summary(item), entry.getStatus(), entry.isFavorite(),
-            entry.getPinnedAt(), entry.getLastActivityAt(), entry.getCreatedAt(), cycle == null ? null : cycle(cycle),
+            entry.getPinnedAt(), entry.getLastActivityAt(), entry.getCreatedAt(), cycle == null ? null : cycle(cycle, quotes),
             progress, next, awaiting, rating);
     }
 
@@ -208,9 +221,9 @@ public class LibraryViews {
             m.images(), m.getRuntimeMinutes(), m.getPageCount(), m.getPlatforms());
     }
 
-    private static Cycle cycle(ConsumptionCycle c) {
+    private static Cycle cycle(ConsumptionCycle c, int quotes) {
         return new Cycle(c.getId(), c.getVersion(), c.getNumber(), c.getStatus(), c.getStartedOn(), c.getFinishedOn(),
-            c.getRating(), c.getNotes(), c.getPlatform(), c.getCompletionType(), c.getTotalPages(), c.getMinutesPlayed());
+            c.getRating(), c.getNotes(), c.getPlatform(), c.getCompletionType(), c.getTotalPages(), c.getMinutesPlayed(), quotes);
     }
 
     static WorkDomainException missing() {

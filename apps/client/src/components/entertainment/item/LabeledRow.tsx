@@ -22,3 +22,13 @@ export function TextRow({ label, children }: { label: string; children: ReactNod
     </p>
   );
 }
+
+/** The same row with links to pages outside the app. */
+export function LinkRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div role="group" aria-label={label} className={ROW}>
+      <span aria-hidden className={LABEL}>{label}</span>
+      {children}
+    </div>
+  );
+}

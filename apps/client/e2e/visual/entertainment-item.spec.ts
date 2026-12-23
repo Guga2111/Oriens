@@ -1,6 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { routeEntertainment } from "./entertainment-fixtures";
-import { crowdedGame, crowdedWatch, dunaRewatched, gameWithoutData, gameWithoutTime, routeEntertainmentItem, visualWatch } from "./entertainment-item-fixtures";
+import {
+  crowdedGame, crowdedWatch, dunaRewatched, gameWithoutData, gameWithoutTime, readableBook, rereadBook, routeEntertainmentItem, unsoldBook, visualQuotes, visualWatch,
+} from "./entertainment-item-fixtures";
 import { prepareVisualPage } from "./fixtures";
 
 async function waitForRender(page: Page, theme: "light" | "dark") {
@@ -184,5 +186,68 @@ test("lojas e tempo para zerar: jogo, teclado, listas longas, sem tempo e sem da
 
   await open(gameWithoutData);
   await expect(section).toHaveCount(0);
+  expect(unexpected).toEqual([]);
+});
+
+test("onde comprar e citações: livro, teclado, sem venda, texto longo, vazio, erro e diálogos", async ({ page, colorScheme }) => {
+  const theme = themeOf(colorScheme);
+  const unexpected = await prepareVisualPage(page, theme, true);
+  await routeEntertainment(page);
+  await routeEntertainmentItem(page);
+  const sectionOf = (name: string) => page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name }) });
+  const buy = sectionOf("Onde comprar");
+  const quotes = sectionOf("Citações e trechos");
+  const open = async (detail?: typeof readableBook) => {
+    if (detail) await page.route("**/visual-api/entertainment/library/6", (route) => route.fulfill({ json: detail }));
+    await page.goto("/entertainment/library/6");
+    await expect(page.getByRole("heading", { level: 2, name: "Ciclos de consumo" })).toBeVisible();
+  };
+
+  await open();
+  await expect(quotes.getByRole("listitem")).toHaveCount(2);
+  await scrollContentTo(buy, 200);
+  await waitForRender(page, theme);
+  await expect(page).toHaveScreenshot("entertainment-item-book.png");
+  await buy.getByRole("link").first().focus();
+  await expect(buy).toHaveScreenshot("entertainment-item-buy-focus.png");
+
+  await quotes.getByRole("button", { name: "Adicionar citação" }).press("Enter");
+  await expect(page.getByLabel("Citação ou trecho")).toBeFocused();
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByText("Escreva a citação.")).toBeVisible();
+  await waitForRender(page, theme);
+  await expect(page).toHaveScreenshot("entertainment-item-quote-form.png");
+
+  await open(readableBook);
+  await expect(buy.getByRole("list", { name: "Formatos" })).toBeVisible();
+  await waitForRender(page, theme);
+  await expect(buy).toHaveScreenshot("entertainment-item-buy-reader.png");
+
+  await routeEntertainmentItem(page, { quotes: [] });
+  await open(unsoldBook);
+  await expect(buy).toHaveCount(0);
+  await expect(quotes.getByText("Nenhuma citação guardada.")).toBeVisible();
+  await scrollContentTo(sectionOf("No Google Books"), 200);
+  await waitForRender(page, theme);
+  await expect(page).toHaveScreenshot("entertainment-item-book-unsold.png");
+
+  await routeEntertainmentItem(page, { quotes: "fail" });
+  await open();
+  await expect(quotes.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+  await waitForRender(page, theme);
+  await expect(quotes).toHaveScreenshot("entertainment-item-quotes-error.png");
+
+  const long = `${"Um trecho comprido que ocupa várias linhas da coluna. ".repeat(6)}\n\nOutro parágrafo com umapalavracompridademais${"semespaços".repeat(16)}.`;
+  await routeEntertainmentItem(page, {
+    quotes: [{ ...visualQuotes[0], cycleId: 526, cycleNumber: 2, text: long }, { ...visualQuotes[1], cycleId: 526, cycleNumber: 2 }],
+  });
+  await open(rereadBook);
+  await expect(quotes.getByText("Página 96, 05/12/2026, 2º ciclo")).toBeVisible();
+  await waitForRender(page, theme);
+  await expect(quotes).toHaveScreenshot("entertainment-item-quotes-long.png");
+  await page.getByRole("button", { name: "Descartar 2º ciclo" }).first().press("Enter");
+  await expect(page.getByRole("alertdialog").getByText(/As 2 citações guardadas neste ciclo serão apagadas/)).toBeVisible();
+  await waitForRender(page, theme);
+  await expect(page).toHaveScreenshot("entertainment-item-discard-quotes.png");
   expect(unexpected).toEqual([]);
 });

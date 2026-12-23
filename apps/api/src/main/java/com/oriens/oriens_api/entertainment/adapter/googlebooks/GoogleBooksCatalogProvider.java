@@ -8,6 +8,9 @@ import com.oriens.oriens_api.entertainment.application.DiscoverPage;
 import com.oriens.oriens_api.entertainment.application.DiscoverQuery;
 import com.oriens.oriens_api.entertainment.application.DiscoverQuery.Order;
 import com.oriens.oriens_api.entertainment.domain.*;
+import com.oriens.oriens_api.entertainment.domain.BookOffer.EbookFormat;
+import com.oriens.oriens_api.entertainment.domain.BookOffer.Saleability;
+import com.oriens.oriens_api.entertainment.domain.BookOffer.Viewability;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
@@ -17,6 +20,7 @@ import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Books from Google Books, each volume one edition: its id is the external id. Results keep Google's order, as its
@@ -148,8 +152,34 @@ public class GoogleBooksCatalogProvider implements CatalogProvider {
             present(info.categories()),
             null, null, List.of(), List.of(),
             info.pageCount() == null || info.pageCount() <= 0 ? null : info.pageCount(),
-            isbn(info.industryIdentifiers()), blank(info.publisher()) ? null : info.publisher(), false, PAGE + v.id(),
-            present(info.authors()));
+            isbn(info.industryIdentifiers()), blank(info.publisher()) ? null : info.publisher(), false, page(v.id(), info),
+            present(info.authors())).withBookOffer(offer(v.saleInfo(), v.accessInfo()));
+    }
+
+    /** The volume's page as Google gives it, the canonical one first, else its address by id: always HTTPS on Google Books. */
+    private static String page(String id, VolumeInfo info) {
+        Pattern page = Pattern.compile("https://books\\.google\\.com/books(/about/[^/?#]+)?\\?([^#]*&)?id=" + Pattern.quote(id) + "(&[^#]*)?");
+        return Stream.of(secure(info.canonicalVolumeLink()), secure(info.infoLink())).filter(Objects::nonNull)
+            .filter(link -> page.matcher(link).matches()).findFirst().orElse(PAGE + id);
+    }
+
+    /** What Google says about buying and reading the edition; what it does not say, or an unknown value, stays absent. */
+    private static BookOffer offer(SaleInfo sale, AccessInfo access) {
+        SaleInfo s = sale == null ? new SaleInfo(null, null) : sale;
+        AccessInfo a = access == null ? new AccessInfo(null, null, null, null) : access;
+        List<EbookFormat> formats = new ArrayList<>(2);
+        if (available(a.epub())) formats.add(EbookFormat.EPUB);
+        if (available(a.pdf())) formats.add(EbookFormat.PDF);
+        return new BookOffer(value(Saleability.values(), s.saleability()), secure(s.buyLink()),
+            value(Viewability.values(), a.viewability()), secure(a.webReaderLink()), formats);
+    }
+
+    private static boolean available(Format format) {
+        return format != null && Boolean.TRUE.equals(format.isAvailable());
+    }
+
+    private static <E extends Enum<E>> E value(E[] known, String name) {
+        return Arrays.stream(known).filter(v -> v.name().equals(name)).findFirst().orElse(null);
     }
 
     /** {@code thumbnail} (else {@code small}) for cards and {@code medium} for the detail, else the card's cover. */
@@ -161,11 +191,15 @@ public class GoogleBooksCatalogProvider implements CatalogProvider {
         return new ImageSet(cover, large == null ? cover : large, null);
     }
 
-    /** Google sends its cover URLs over plain HTTP: only its own hosts move to HTTPS, anything else is no image. */
+    /** Google may send its own addresses over plain HTTP: they move to HTTPS before any check of host and path. */
+    private static String secure(String url) {
+        return url != null && url.startsWith("http://") ? "https://" + url.substring("http://".length()) : url;
+    }
+
+    /** A cover on one of Google's image hosts, over HTTPS; anything else is no image. */
     private static String image(String url) {
-        if (url == null) return null;
-        String secure = url.startsWith("http://") ? "https://" + url.substring("http://".length()) : url;
-        if (!secure.startsWith("https://")) return null;
+        String secure = secure(url);
+        if (secure == null || !secure.startsWith("https://")) return null;
         String rest = secure.substring("https://".length());
         int end = rest.indexOf('/');
         if (end < 0 || !IMAGE_HOSTS.contains(rest.substring(0, end))) return null;

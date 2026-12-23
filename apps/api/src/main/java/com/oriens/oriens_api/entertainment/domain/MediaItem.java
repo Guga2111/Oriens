@@ -42,6 +42,11 @@ public class MediaItem {
     private Integer mainStoryMinutes;
     private Integer completionMinutes;
     @JdbcTypeCode(SqlTypes.JSON) @Column(nullable = false) private List<StoreLink> stores;
+    @Enumerated(EnumType.STRING) @Column(length = 12) private BookOffer.Saleability saleability;
+    @Column(length = 2048) private String buyUrl;
+    @Enumerated(EnumType.STRING) @Column(length = 9) private BookOffer.Viewability viewability;
+    @Column(length = 2048) private String readerUrl;
+    @JdbcTypeCode(SqlTypes.JSON) @Column(nullable = false) private List<BookOffer.EbookFormat> ebookFormats;
     @Column(nullable = false) private Instant fetchedAt;
     @Column(nullable = false) private Instant createdAt;
 
@@ -74,10 +79,17 @@ public class MediaItem {
             mainStoryMinutes = item.timeToBeat().mainStoryMinutes();
             completionMinutes = item.timeToBeat().completionMinutes();
         }
+        saleability = item.bookOffer().saleability();
+        buyUrl = item.bookOffer().buyUrl();
+        viewability = item.bookOffer().viewability();
+        readerUrl = item.bookOffer().readerUrl();
+        ebookFormats = item.bookOffer().formats();
         this.fetchedAt = fetchedAt;
     }
 
     public ImageSet images() { return new ImageSet(coverUrl, coverLargeUrl, bannerUrl); }
 
     public TimeToBeat timeToBeat() { return new TimeToBeat(mainStoryMinutes, completionMinutes); }
+
+    public BookOffer bookOffer() { return new BookOffer(saleability, buyUrl, viewability, readerUrl, ebookFormats); }
 }

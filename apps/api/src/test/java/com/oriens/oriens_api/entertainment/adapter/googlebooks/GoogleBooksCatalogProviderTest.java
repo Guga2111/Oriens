@@ -71,7 +71,7 @@ class GoogleBooksCatalogProviderTest {
         assertThat(first.isbn()).as("ISBN-13 first").isEqualTo("9786580309313");
         assertThat(first.edition()).as("the publisher names the edition").isEqualTo("Todavia");
         assertThat(first.genres()).containsExactly("Fiction");
-        assertThat(first.sourceUrl()).isEqualTo("https://books.google.com/books?id=zV4mEAAAQBAJ");
+        assertThat(first.sourceUrl()).as("Google's canonical page").isEqualTo("https://books.google.com/books/about/Torto_arado.html?hl=&id=zV4mEAAAQBAJ");
         assertThat(first.authors()).containsExactly("Itamar Vieira Junior");
         String thumbnail = "https://books.google.com/books/content?id=zV4mEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api";
         assertThat(first.images()).as("search only has the thumbnail: HTTPS, without the page curl")
@@ -96,7 +96,7 @@ class GoogleBooksCatalogProviderTest {
         assertThat(group.items()).extracting(Item::authors).containsExactly(
             List.of("Itamar Vieira Junior"), List.of("Itamar Vieira Junior"), List.of());
         assertThat(group.items()).extracting(Item::sourceUrl).containsExactly(
-            "https://books.google.com/books?id=zV4mEAAAQBAJ", "https://books.google.com/books?id=Ab3xDwAAQBAJ",
+            "https://books.google.com/books/about/Torto_arado.html?hl=&id=zV4mEAAAQBAJ", "https://books.google.com/books?id=Ab3xDwAAQBAJ",
             "https://books.google.com/books?id=Qq9aBQAAQBAJ");
     }
 
@@ -119,7 +119,11 @@ class GoogleBooksCatalogProviderTest {
             "Nas profundezas do sertão baiano, as irmãs Bibiana e Belonísia encontram uma velha faca.\nVencedor do Prêmio Jabuti & do Oceanos.");
         String base = "https://books.google.com/books/content?id=zV4mEAAAQBAJ&printsec=frontcover&img=1&zoom=";
         assertThat(book.images()).isEqualTo(new ImageSet(base + "1&imgtk=AFLRE7&source=gbs_api", base + "3&imgtk=AFLRE7&source=gbs_api", null));
-        assertThat(book.sourceUrl()).isEqualTo("https://books.google.com/books?id=zV4mEAAAQBAJ");
+        assertThat(book.sourceUrl()).isEqualTo("https://books.google.com/books/about/Torto_arado.html?hl=&id=zV4mEAAAQBAJ");
+        assertThat(book.bookOffer()).isEqualTo(new BookOffer(BookOffer.Saleability.FOR_SALE,
+            "https://play.google.com/store/books/details?id=zV4mEAAAQBAJ&rdid=book-zV4mEAAAQBAJ&rdot=1&source=gbs_api",
+            BookOffer.Viewability.PARTIAL, "https://play.google.com/books/reader?id=zV4mEAAAQBAJ&hl=&source=gbs_api",
+            List.of(BookOffer.EbookFormat.EPUB)));
         assertThat(book.runtimeMinutes()).isNull();
         assertThat(book.externalRating()).isNull();
     }
@@ -139,6 +143,54 @@ class GoogleBooksCatalogProviderTest {
         assertThat(book.isbn()).isNull();
         assertThat(book.releaseDate()).as("a year is not a date").isNull();
         assertThat(book.releaseYear()).isEqualTo(2023);
+        assertThat(book.bookOffer()).as("not for sale and no pages to read: no link to either")
+            .isEqualTo(new BookOffer(BookOffer.Saleability.NOT_FOR_SALE, null, null, null, List.of()));
+        assertThat(book.sourceUrl()).as("neither another volume's page nor another host").isEqualTo("https://books.google.com/books?id=Ab3xDwAAQBAJ");
+    }
+
+    @Test
+    void whatGoogleDoesNotSayAboutBuyingAndReadingStaysAbsent() {
+        String detail = API + "/volumes/zV4mEAAAQBAJ?country=BR";
+        for (String extra : List.of("", ",\"saleInfo\":null,\"accessInfo\":null", ",\"saleInfo\":{},\"accessInfo\":{\"epub\":{},\"pdf\":null}",
+                ",\"saleInfo\":{\"saleability\":\"RENTAL\"},\"accessInfo\":{\"viewability\":\"UNKNOWN\"}"))
+            server.expect(requestTo(detail)).andRespond(withSuccess(
+                "{\"id\":\"zV4mEAAAQBAJ\",\"volumeInfo\":{\"title\":\"Torto arado\"}" + extra + "}", APPLICATION_JSON));
+
+        for (int i = 0; i < 4; i++) {
+            CatalogItem book = CatalogSanitizer.item(books.details(TORTO_ARADO).orElseThrow());
+            assertThat(book.bookOffer()).isEqualTo(BookOffer.NONE);
+            assertThat(book.sourceUrl()).isEqualTo("https://books.google.com/books?id=zV4mEAAAQBAJ");
+        }
+        server.verify();
+    }
+
+    @Test
+    void googlesPlainHttpLinksMoveToHttpsAndStillNeedTheRightHostAndVolume() {
+        String about = "books.google.com/books/about/Torto_arado.html?id=zV4mEAAAQBAJ", info = "books.google.com/books?id=zV4mEAAAQBAJ&hl=";
+        String buy = "play.google.com/store/books/details?id=zV4mEAAAQBAJ", reader = "play.google.com/books/reader?id=zV4mEAAAQBAJ&hl=";
+        linked("http://" + about, "http://" + info, "http://" + buy, "http://" + reader);
+        linked("http://books.google.com/books/about/Outro.html?id=OutroVolume", "http://" + info, "http://" + buy, "http://" + reader);
+        linked("http://books.google.com/books/about/Outro.html?id=OutroVolume", "http://books.example.com/books?id=zV4mEAAAQBAJ",
+            "http://play.example.com/store/books/details?id=zV4mEAAAQBAJ", "http://play.google.com.example.com/books/reader?id=zV4mEAAAQBAJ");
+
+        CatalogItem canonical = CatalogSanitizer.item(books.details(TORTO_ARADO).orElseThrow());
+        assertThat(canonical.sourceUrl()).isEqualTo("https://" + about);
+        assertThat(canonical.bookOffer().buyUrl()).isEqualTo("https://" + buy);
+        assertThat(canonical.bookOffer().readerUrl()).isEqualTo("https://" + reader);
+        CatalogItem byInfo = CatalogSanitizer.item(books.details(TORTO_ARADO).orElseThrow());
+        assertThat(byInfo.sourceUrl()).as("another volume's page gives way to this volume's").isEqualTo("https://" + info);
+        CatalogItem foreign = CatalogSanitizer.item(books.details(TORTO_ARADO).orElseThrow());
+        assertThat(foreign.sourceUrl()).as("the address by id").isEqualTo("https://books.google.com/books?id=zV4mEAAAQBAJ");
+        assertThat(foreign.bookOffer().buyUrl()).isNull();
+        assertThat(foreign.bookOffer().readerUrl()).isNull();
+        server.verify();
+    }
+
+    private void linked(String canonical, String info, String buy, String reader) {
+        server.expect(requestTo(API + "/volumes/zV4mEAAAQBAJ?country=BR")).andRespond(withSuccess("""
+            {"id":"zV4mEAAAQBAJ","volumeInfo":{"title":"Torto arado","canonicalVolumeLink":"%s","infoLink":"%s"},
+             "saleInfo":{"saleability":"FOR_SALE","buyLink":"%s"},"accessInfo":{"viewability":"PARTIAL","webReaderLink":"%s"}}
+            """.formatted(canonical, info, buy, reader), APPLICATION_JSON));
     }
 
     @Test

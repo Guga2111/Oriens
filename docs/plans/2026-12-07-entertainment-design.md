@@ -285,7 +285,7 @@ As demais peças do protótipo são do módulo e ficam com a tela que as usa: ca
   - #228: `authors` (`jsonb`, lista vazia nas outras fontes) e `source_url` em `media_item`.
   - Fatia 3: `collection` e `collection_item`.
   - #240 (`V26`): `main_story_minutes`, `completion_minutes` (anuláveis) e `stores` (`jsonb`, lista vazia por padrão) em `media_item`.
-  - #241: colunas de venda e de acesso digital em `media_item` e a tabela de citações por ciclo, com `ON DELETE CASCADE` para `users` e para o ciclo.
+  - #241 (`V27`): `saleability`, `buy_url`, `viewability`, `reader_url` (anuláveis) e `ebook_formats` (`jsonb`, lista vazia por padrão) em `media_item`, e a tabela `cycle_quote`, de citações por ciclo, com `ON DELETE CASCADE` para `users` e para o ciclo.
   - #242: o vínculo entre a série e os filmes de anime, só se for necessário.
   - As FKs para `users` usam `ON DELETE CASCADE`, para não piorar a exclusão de conta (#206).
   - Rollback: as tabelas são novas e nada existente depende delas. Voltar para a tag anterior basta, e as tabelas ficam órfãs até uma migração de limpeza aprovada.

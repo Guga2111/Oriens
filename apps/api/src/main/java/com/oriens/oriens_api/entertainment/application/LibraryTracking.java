@@ -108,7 +108,7 @@ public class LibraryTracking {
     }
 
     /**
-     * Discards the latest cycle opened by Reassistir, with its records, and the entry goes back to the previous cycle
+     * Discards the latest cycle opened by Reassistir, with its records and quotes, and the entry goes back to the previous cycle
      * as it was. Cycle 1 is never discarded here: removing the entry is the way to start over.
      */
     public LibraryEntryView discardCycle(Long owner, Long entryId, Long cycleId, long expectedVersion) {
@@ -390,7 +390,7 @@ public class LibraryTracking {
         if (!LibraryViews.episodic(item)) throw rule("WRONG_MEDIA_TYPE", "episodes", "Só séries e animes têm episódios.");
     }
 
-    private static void requireType(MediaItem item, MediaType type, String field) {
+    static void requireType(MediaItem item, MediaType type, String field) {
         if (item.getType() != type) throw rule("WRONG_MEDIA_TYPE", field, "Esta ação não vale para este tipo de mídia.");
     }
 
@@ -398,7 +398,7 @@ public class LibraryTracking {
         return LibraryViews.today(clock);
     }
 
-    private static LocalDate date(LocalDate value, LocalDate today, String field) {
+    static LocalDate date(LocalDate value, LocalDate today, String field) {
         return value == null ? today : notFuture(value, today, field);
     }
 
@@ -419,7 +419,7 @@ public class LibraryTracking {
         return value;
     }
 
-    private static void checkVersion(long current, long expected) {
+    static void checkVersion(long current, long expected) {
         if (current != expected) throw new WorkDomainException("VERSION_CONFLICT", "version", "Os dados mudaram. Recarregue antes de salvar.");
     }
 
