@@ -1589,3 +1589,76 @@ O [OpenAPI](../contracts/openapi.json) ganhou `GET /entertainment/discover/sourc
 - Os ids de gênero e plataforma do IGDB e a certificação “L|14” com `|` como OU no TMDB seguem a documentação pública e os ids conhecidos. Eles não foram conferidos contra as APIs reais, porque não há chave neste ambiente. As respostas gravadas cobrem só a tradução.
 - Não há limite de requisições por conta em Descobrir. As chamadas novas à fonte ficam limitadas pelo cache, pelas combinações de filtros, pelo teto de 50 páginas e pelos timeouts. No IGDB, o limitador de 4 por segundo vale para todas as contas.
 - Uma página de séries ou animes pode vir com menos de 20 itens, por causa do recorte depois da resposta do TMDB.
+
+## #239 — Onde assistir
+
+Primeira tarefa do objetivo #31, “Lazer — Fatia 4”, integrada na branch `Guga2111/entertainment-enrichment-main`. O detalhe de filmes, séries e animes ganhou a seção **Onde assistir**, depois de Ciclos de consumo, com os serviços que oferecem o título no Brasil por tipo de oferta.
+
+- **Fonte.** A porta `CatalogProvider` ganhou `watchOptions(ref)`. O adapter do TMDB chama `/movie/{id}/watch/providers` ou `/tv/{id}/watch/providers` e lê só o bloco `BR` da resposta. A documentação do TMDB ([filmes](https://developer.themoviedb.org/reference/movie-watch-providers) e [séries](https://developer.themoviedb.org/reference/tv-series-watch-providers), lidas em 22/12/2026) confirma os dados da JustWatch, a atribuição obrigatória e a ausência de deep link por serviço.
+- **Rota.** `GET /entertainment/library/{entryId}/watch-providers` responde `url` e `offers` (tipo e nomes, na ordem da fonte). A rota é separada para o detalhe não esperar pela fonte. A entrada é buscada com o dono na consulta. Jogos e livros respondem 422 `WRONG_MEDIA_TYPE`, e a fonte fora do ar responde 503.
+- **Cache.** Caffeine de 24 h por referência externa, inclusive para “sem oferta no Brasil”. Falhas não entram. Nada é gravado em `media_item`, e a tarefa não tem migração.
+- **Link.** O `CatalogSanitizer` só aceita `https://www.themoviedb.org`. Sem link válido, os serviços aparecem sem link, e nenhuma URL é montada pelo Oriens. Os nomes viram texto puro, com até 200 caracteres e 20 por tipo.
+- **Tela.** O chip `ServiceChip` usa a marca do `ServiceLogo` ou o marcador neutro do protótipo. `streamingServices.ts` liga os nomes do TMDB às marcas existentes. Nenhum logo vem de outro host.
+- **Atribuição.** “Disponibilidade no Brasil pela JustWatch.” fica no bloco, e “Onde assistir: JustWatch” entrou no rodapé de todas as telas do Lazer.
+
+Decisões:
+
+- **Grátis e com anúncios entram**, cada um na sua linha (“Grátis” e “Com anúncios”), nunca como assinatura. Sem eles, um título disponível só de graça pareceria indisponível no Brasil. A ordem é Assinatura, Grátis, Com anúncios, Aluguel e Compra.
+- **Animes usam a série do TMDB.** O recorte leva ao id da série pelo `AnimeSlices`. O TMDB tem um endpoint por temporada, mas um recorte pode ser só parte de uma temporada do TMDB, como a 2ª de Frieren, e o link devolvido é o da série nos dois casos.
+- **Chips e “Ver no TMDB”.** O chip inteiro é o link para a página do TMDB, sem mudar o visual em repouso. O nome lido é “Netflix: ver no TMDB (abre em nova aba)”. O link “Ver no TMDB” do protótipo continua no texto.
+- **Carregando não mostra nada.** Um esqueleto com o título apareceria e sumiria nos títulos sem oferta, contra o critério de não mostrar o bloco. A seção é a última da coluna e aparece quando a resposta chega.
+- **Falha da fonte.** O bloco mostra “Não foi possível consultar a disponibilidade no Brasil pela JustWatch.” e “Tentar de novo”. O resto do detalhe continua funcionando.
+
+| Critério | Evidência |
+| --- | --- |
+| Um título sem provedores no BR não mostra o bloco | `entertainment-item.test.tsx`, “o bloco não aparece carregando nem quando o título não tem oferta no Brasil”, e a spec visual “onde assistir…”, que confere a seção ausente. No adapter, `aSeriesWithoutBrazilOrUnknownToTmdbHasNoWatchOptions` cobre ofertas só em outros países e o 404 do TMDB. |
+| A atribuição à JustWatch aparece sempre que o bloco aparece | Os testes “lista cada tipo de oferta…”, “sem página segura do TMDB…” e “a falha da fonte fica no bloco…” conferem o texto nos três estados em que o bloco existe. |
+| Entrada de outro usuário responde 404 | `EntertainmentLibraryPostgresTest.anotherAccountGets404OnEveryRouteAndTheOwnersDataStaysIntact`, com a rota nova para uma série e um filme de outra conta. |
+| Cache de 24 h, sem falhas | `WhereToWatchTest` (expira em 24 h; a falha é chamada uma vez e não fica no cache) e `whereToWatchListsTheOffersOfTheSourceAndCachesThemAlsoWhenThereAreNone`. |
+| Link só `https` e de host validado | `CatalogSanitizerTest.watchOptionsKeepOnlyTheTmdbPageAndPlainBoundedNames`. |
+| Paridade pixel perfect com o protótipo | Medidas e capturas abaixo. |
+
+### Comparações visuais
+
+O [protótipo Prateleira](prototypes/lazer.html) está à esquerda e o app à direita, os dois no Chromium do Playwright oficial linux/amd64, com a barra do protótipo e os selos de fatia escondidos. Para comparar os mesmos textos, o protótipo recebeu na captura os nomes que o TMDB dá aos serviços (“HBO Max”, “Amazon Prime Video”, “Google Play Movies” e “Apple TV Plus”). O arquivo versionado não mudou.
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+| --- | --- | --- | --- | --- |
+| Filme (Duna: Parte Dois) | [PNG](evidence/entertainment-239/duna-desktop-light.png) | [PNG](evidence/entertainment-239/duna-desktop-dark.png) | [PNG](evidence/entertainment-239/duna-mobile-light.png) | [PNG](evidence/entertainment-239/duna-mobile-dark.png) |
+| Série (Ruptura) | [PNG](evidence/entertainment-239/ruptura-desktop-light.png) | [PNG](evidence/entertainment-239/ruptura-desktop-dark.png) | [PNG](evidence/entertainment-239/ruptura-mobile-light.png) | [PNG](evidence/entertainment-239/ruptura-mobile-dark.png) |
+
+- **Desktop.** Na seção recortada, de 1 a 6 pixels passam de 5/255 de diferença, com máximo de 13/255.
+- **Celular.** Posição, tamanho, fonte, cor, borda e raio do título, dos chips, das marcas e do link são iguais em Duna. A comparação de pixels não serve de prova ali: a seção cai em outra posição vertical, com 1 px de deslocamento, e o antialiasing do texto muda.
+
+Desvios em relação ao protótipo:
+
+- Os serviços aparecem com o nome que a fonte dá, como “Amazon Prime Video” no lugar de “Prime Video”.
+- As linhas Grátis, Com anúncios e Compra não estão desenhadas no protótipo e seguem o mesmo estilo.
+- O chip ganhou hover e foco visível, porque agora é um link.
+- Um nome mais longo que a coluna termina em reticências. O protótipo não trata esse caso.
+- As outras diferenças nas capturas já existiam (tabela de ciclos com Duração, anotações anteriores) ou são da #242 (Franquia e trailers).
+
+### Baselines alteradas
+
+São 16 baselines novas e 142 alteradas, todas do Lazer.
+
+- **Novas (16).** `entertainment-item-watch`, `-watch-focus`, `-watch-crowded` e `-watch-error`, nos quatro projetos.
+- **Bloco novo na página do item (10).** `item-7` no desktop, `item-cycles` e `item-rewatch-cycles` nos quatro projetos. Nas duas de ciclos no desktop, a página ficou mais alta e a rolagem da captura parou em outro ponto.
+- **Só o crédito no rodapé (132).** Coleções, Descobrir, Buscar, Histórico, Lançamentos, Resumo, Minha lista vazia ou com erro, e o item carregando ou não encontrado. A diferença fica na linha “Onde assistir: JustWatch”. Cinco delas também trazem até 68 pixels de ruído de renderização, abaixo do limiar da suíte.
+
+### Validação local
+
+- `./mvnw` com a suíte completa da API, sem `McpP2`, `McpP3` e `McpP4` (JDK 25): 565 testes, 0 falhas, 5 ignorados. Uma rodada anterior falhou em `everySchemaNameBelongsToOneJavaType`, porque o enum novo estava sem nome de schema. O nome foi declarado.
+- `scripts/postgres-tests.sh EntertainmentLibraryPostgresTest OpenApiContractTest ControllerContractTest OpenInViewPostgresTest CyclomaticComplexityTest`: 33 testes verdes. O `openapi.json` mudou só por adição (56 linhas), e os tipos vieram de `npm run api:types`.
+- `npm run lint`: 0 erros e 20 avisos. `npm test`: 630 testes verdes em 78 arquivos. `npm run build`: concluído.
+- `python3 -B scripts/check-docs-links.py`: 0 erros. `test_check_docs_links.py`: 8 testes verdes.
+- `npm run test:visual` completo no contêiner do guia, sem atualizar baselines: 208 verdes, 14 ignorados e **2 falhas**, nenhuma em tela do Lazer (abaixo).
+
+### Lacunas
+
+- **`goals-roadmap.spec.ts:437` falha de forma intermitente.** A URL mantém `scale=quarter`. O mesmo erro aconteceu na base `fc4e5bb`, em três dos quatro projetos.
+- **`project-board.spec.ts:108` falha de forma intermitente nas rodadas longas.** O filtro perde uma mudança de URL e o teste estoura o tempo. Isolado, com seis repetições em dois projetos, passou 12 de 12 aqui e 12 de 12 na base. A falha não foi reproduzida na base, então a causa segue sem confirmação. Este diff não altera o quadro nem os filtros.
+- **API real do TMDB.** Não há chave neste ambiente. Os blocos de assinatura do BR nas fixtures vêm dos exemplos da documentação. Aluguel, compra, grátis e anúncios de `movie-550` e o bloco US de `tv-209867` foram completados à mão.
+- **Nomes dos serviços.** O mapa cobre os nomes conhecidos das marcas que o app já tem. Um nome novo ou diferente cai no marcador neutro.
+- **Disponibilidade por temporada.** O bloco mostra a oferta da série inteira, que pode não valer para uma temporada específica.
+- **CI.** Os checks não rodam em PRs para a branch de integração.
