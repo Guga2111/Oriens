@@ -28,11 +28,11 @@ registra o comando na tarefa do incidente. Versão nova sempre espera a aprovaç
 
 ## Destinos
 
-- A API usa a imagem local `oriens-api` com tag do commit. O
-  [Compose de produção](../../ops/compose/docker-compose-prod.yml) sobe
-  a imagem do SHA em `~/projects/oriens` no VPS, com uploads persistentes em
-  `/opt/oriens-uploads` e a rede compartilhada `observability`. O Nginx no host
-  alcança a API por `127.0.0.1:${API_PORT}`. O Prometheus acessa `oriens-api:8081`
+- O [Compose de produção](../../ops/compose/docker-compose-prod.yml) sobe a imagem
+  `oriens-api` com tag do commit em `~/projects/oriens`, com limite de 768 MiB de RAM.
+  Os uploads persistem em `/opt/oriens-uploads`, e a API usa a rede compartilhada
+  `observability`. O Nginx no host alcança a API por `127.0.0.1:${API_PORT}`.
+  O Prometheus acessa `oriens-api:8081`
   pela rede Docker, sem publicar a porta de gerenciamento no host.
 - O cliente estático é publicado em `/var/www/oriens`. O Nginx do VPS serve esse
   diretório e encaminha a API e as rotas MCP/OAuth. O operador administra a
