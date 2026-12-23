@@ -21,6 +21,14 @@ gravadas sem o prefixo, e o Vite encaminha os dois caminhos à API em dev.
 [Perfil dev](../../apps/api/src/main/resources/application-dev.properties) ·
 [Perfil prod](../../apps/api/src/main/resources/application-prod.properties)
 
+Os nomes começam com o ID do dono: `<conta>_` no avatar e `<projeto>_` na capa.
+A exclusão da conta registra as imagens em `picture_deletions`, apaga os arquivos
+depois do commit e repete as pendências a cada 5 minutos, por mais 10 minutos, para
+alcançar envios em andamento. Só arquivos regulares com esse prefixo são apagados;
+links simbólicos ficam.
+[Limpeza das imagens](../../apps/api/src/main/java/com/oriens/oriens_api/service/PictureDeletions.java) ·
+[Teste da exclusão](../../apps/api/src/test/java/com/oriens/oriens_api/work/AccountDeletionPostgresTest.java)
+
 Ao alterar formatos, confira a validação no recebimento e a lista permitida
 na leitura de arquivos já armazenados. `ProfilePictureUploadTest` cobre aceitação
 da imagem válida e rejeição de conteúdo disfarçado ou de extensão antiga vedada.

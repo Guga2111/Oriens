@@ -118,7 +118,7 @@ temporária, numa rede sem notificações externas.
    `authenticated`, porque o Oriens não usa a API REST do Supabase. As tabelas de tokens e sessões
    vêm vazias: reautorize as conexões MCP; todos entram de novo. Uploads: `age -d` e `tar -x` numa pasta temporária.
 3. Suba a API do mesmo SHA apontando para o banco e os uploads restaurados. Valide
-   login de teste, quadro, finanças e o download de um anexo.
+   login, quadro, finanças e um anexo. **Antes de liberar**, [refaça as exclusões de conta](guides/database-operations.md#exclusões-de-conta-depois-do-backup).
 4. Registre na tarefa: data, origem do backup, duração de cada passo e resultado.
 
 | Data | Backup usado | Duração | Resultado |

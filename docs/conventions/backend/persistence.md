@@ -127,7 +127,9 @@ long done = taskRepository.findByUserId(owner).stream().filter(t -> t.getStatus(
 3. **Restrições no banco, não só no Java**: `NOT NULL`, `CHECK`, `UNIQUE`, FKs (inclusive compostas com
    `user_id` para garantir que filho e pai têm o mesmo dono).
 4. **Índice** para toda coluna usada em filtro/ordenação de listagem nova.
-5. Antes de aplicar em banco compartilhado: identificar ambiente, conferir backup e restore isolado
+5. **Tabela com dado da conta** entra em `AccountDeletion`, salvo se a FK para `users` cascatear, e em
+   `AccountDeletionPostgresTest`, que lê o catálogo e falha enquanto ela não for coberta.
+6. Antes de aplicar em banco compartilhado: identificar ambiente, conferir backup e restore isolado
    ([inventário, backup e restore](../../guides/database-operations.md)).
 
 ❌ **Antipadrões**

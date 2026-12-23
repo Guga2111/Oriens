@@ -52,7 +52,7 @@ class WorkApiPostgresTest {
     @Configuration(proxyBeanMethods=false) @org.springframework.boot.test.context.TestComponent @EnableAutoConfiguration
     @EntityScan(basePackageClasses=Project.class)
     @EnableJpaRepositories(basePackageClasses=ProjectRepository.class)
-    @Import({UserController.class, UserServiceImpl.class, CustomAuthManager.class, ProjectController.class, PublicImageUrls.class, TaskController.class, StatisticsController.class, WorkExceptionHandler.class,
+    @Import({UserController.class, UserServiceImpl.class, AccountDeletion.class, PictureDeletions.class, CustomAuthManager.class, ProjectController.class, PublicImageUrls.class, TaskController.class, StatisticsController.class, WorkExceptionHandler.class,
         WorkRequestBodyAdvice.class, WorkOwner.class, WorkReadService.class, WorkCreationService.class,
         TaskDescriptionCodec.class, TaskAttachmentService.class, TaskAttachmentController.class,
         TaskLabelController.class, TaskLabelService.class, ProjectWorkService.class, ProjectActivityService.class, StatisticsService.class, StatisticsReadService.class, FinancialStatisticsService.class, TaskReminderService.class, NotificationServiceImpl.class, SecurityConfig.class,

@@ -53,18 +53,19 @@ class McpPostgresTest {
  @Configuration(proxyBeanMethods=false) @EnableAutoConfiguration @EntityScan(basePackageClasses=User.class)
  @EnableJpaRepositories(basePackageClasses=UserRepository.class)
  @Import({com.oriens.oriens_api.CorsConfig.class,McpConfiguration.class,McpSecurity.class,McpTransport.class,McpController.class,McpMaintenance.class,
-     SecurityConfig.class,com.oriens.oriens_api.auth.SessionConfiguration.class,com.oriens.oriens_api.auth.AuthController.class,WorkOwner.class,UserServiceImpl.class,CustomAuthManager.class,
+     SecurityConfig.class,com.oriens.oriens_api.auth.SessionConfiguration.class,com.oriens.oriens_api.auth.AuthController.class,WorkOwner.class,UserServiceImpl.class,AccountDeletion.class,PictureDeletions.class,CustomAuthManager.class,
      WorkExceptionHandler.class,WorkRequestBodyAdvice.class,ProjectWorkService.class,ProjectActivityService.class,WorkReadService.class,
      TaskDescriptionCodec.class,TaskAttachmentService.class,TaskAttachmentController.class,
      WorkCreationService.class,TaskLabelService.class,ScopedWorkReadService.class,ProjectController.class,PublicImageUrls.class,TaskController.class,TagController.class,TagServiceImpl.class,FinancialEntryController.class,FinancialEntryServiceImpl.class,FinancialStatisticsService.class,RecurringFinancialService.class,com.oriens.oriens_api.mapper.FinancialMapper.class})
  static class App {
   @Bean BCryptPasswordEncoder passwordEncoder(){return new BCryptPasswordEncoder();}
   @Bean Clock clock(){return Clock.systemUTC();}
+  @Bean FileStorageService profileFiles(){return org.mockito.Mockito.mock(FileStorageService.class);}
   @Bean FileStorageProjectService projectFiles(){return org.mockito.Mockito.mock(FileStorageProjectService.class);}
  }
  @Autowired MockMvc mvc;@Autowired ObjectMapper json;@Autowired McpStore store;@Autowired UserRepository users;
  @Autowired JdbcTemplate db;@Autowired PlatformTransactionManager manager;
- @Autowired McpAuthorizations authorizations;@Autowired McpProperties properties;@Autowired McpRateLimiter limits;
+ @Autowired McpAuthorizations authorizations;@Autowired McpProperties properties;@Autowired McpRateLimiter limits;@Autowired UserServiceImpl accounts;
  long owner,other;RequestPostProcessor session,otherSession;
  @BeforeEach void fixture(){
   User a=user(),b=user();owner=a.getId();other=b.getId();session=session(a);otherSession=session(b);
@@ -377,7 +378,7 @@ class McpPostgresTest {
   var c=store.create(owner,"oriens-codex","Allowlist",Set.of("mcp:context","projects:read"),Set.of(project),false);
   db.update("delete from project where id=?",project);var after=store.find(c.id(),false);
   assertThat(after.allowedProjectIds()).isEmpty();assertThat(after.policyRevision()).isEqualTo(c.policyRevision());
-  var token=grant(Set.of("mcp:context","offline_access"));db.update("delete from users where id=?",owner);
+  var token=grant(Set.of("mcp:context","offline_access"));accounts.deleteUser(owner);
   assertThat(db.queryForObject("select count(*) from mcp_connections where user_id=?",Long.class,owner)).isZero();
   rpc("Bearer "+token.path("access_token").asText(),"tools/list","{}",401);
  }

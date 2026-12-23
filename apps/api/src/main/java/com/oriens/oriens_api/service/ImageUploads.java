@@ -6,6 +6,11 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryIteratorException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Set;
@@ -37,6 +42,16 @@ public final class ImageUploads {
     /** Whether a stored file may be served; older uploads with any other extension stay hidden. */
     public static boolean servable(String path) {
         return path != null && !path.contains("/") && EXTENSIONS.contains(extensionOf(path));
+    }
+
+    /** Deletes the regular files named "ownerId_…", as the storage services name them. Links are left alone. */
+    static void deleteAllOf(Path directory, long ownerId) throws IOException {
+        try (DirectoryStream<Path> files = Files.newDirectoryStream(directory, ownerId + "_*")) {
+            for (Path file : files)
+                if (Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) Files.deleteIfExists(file);
+        } catch (DirectoryIteratorException e) {
+            throw e.getCause();
+        }
     }
 
     private static String extensionOf(String filename) {
