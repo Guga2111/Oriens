@@ -2,6 +2,8 @@ package com.oriens.oriens_api.entertainment.application;
 
 import com.oriens.oriens_api.entertainment.domain.*;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -131,5 +133,37 @@ class CatalogSanitizerTest {
         assertThat(GameStore.of("https://steamcommunity.com/app/1")).isEmpty();
         assertThat(GameStore.of("not a url")).isEmpty();
         assertThat(GameStore.of(null)).isEmpty();
+    }
+
+    /** Hosts that also serve official and marketing pages count as the store only on their product paths. */
+    @ParameterizedTest
+    @CsvSource({
+        "NINTENDO, https://www.nintendo.com/us/store/products/hades-ii-switch/, https://www.nintendo.com/us/gaming-systems/switch-2/",
+        "NINTENDO, https://www.nintendo.com/pt-br/store/products/hades-ii-switch/, https://www.nintendo.com/us/store/games/best-sellers/",
+        "NINTENDO, https://www.nintendo.com/store/products/hades-switch, https://www.nintendo.com/us/store/products/",
+        "XBOX, https://www.xbox.com/en-us/games/store/hades/9p8dl6w0jbb8, https://www.xbox.com/en-US/games/halo-infinite",
+        "XBOX, https://www.xbox.com/pt-BR/games/store/hades/9P8DL6W0JBB8/0010, https://www.xbox.com/games/halo-infinite",
+        "XBOX, https://www.xbox.com/games/store/hades/9p8dl6w0jbb8, https://marketplace.xbox.com/en-US/Product/Limbo/66acd000-77fe-1000-9115-d80258410a5a",
+        "MICROSOFT, https://www.microsoft.com/en-us/p/hades/9p8dl6w0jbb8, https://www.microsoft.com/en-us/store/games/windows",
+        "MICROSOFT, https://www.microsoft.com/store/apps/9p8dl6w0jbb8, https://www.microsoft.com/games/flight-simulator",
+        "MICROSOFT, https://www.microsoft.com/pt-br/store/p/hades/9p8dl6w0jbb8, https://www.microsoft.com/pt-br/",
+        "MICROSOFT, https://www.microsoft.com/store/productId/9P8DL6W0JBB8, https://www.microsoft.com/store/apps/windows",
+        "EPIC_GAMES, https://www.epicgames.com/store/en-US/p/hades, https://www.epicgames.com/fortnite/en-US/home",
+        "EPIC_GAMES, https://www.epicgames.com/store/product/hades/home, https://www.epicgames.com/site/epic-games-store-faq",
+        "META_QUEST, https://www.meta.com/experiences/beat-saber/2448060205267927/, https://www.meta.com/quest/beat-saber/",
+        "META_QUEST, https://www.meta.com/en-gb/experiences/quest/2448060205267927/, https://www.meta.com/experiences/section/23930060933294191/",
+        "META_QUEST, https://www.oculus.com/experiences/quest/2448060205267927/, https://www.oculus.com/experiences/rift/1304877726278670/",
+        "GOOGLE_PLAY, https://play.google.com/store/apps/details?id=com.supercell.clashofclans, https://play.google.com/store/apps/dev?id=5700313618786177705",
+        "GOG, https://www.gog.com/de/game/the_witcher_3_wild_hunt, https://www.gog.com/dreamlist/game/hades-ii",
+        "GOG, https://gog.com/game/the_witcher_3_wild_hunt, https://www.gog.com/en/games",
+    })
+    void aSharedHostIsTheStoreOnlyOnItsProductPagesAndAnotherPageDoesNotHideOne(GameStore store, String product, String other) {
+        CatalogItem game = new CatalogItem(new ExternalRef("fake", "1"), MediaType.GAME, "Jogo", null, null, null, null, null,
+            null, null, null, null, null, null, null, null, false, null, List.of());
+
+        assertThat(GameStore.of(product)).contains(store);
+        assertThat(GameStore.of(other)).isEmpty();
+        assertThat(CatalogSanitizer.item(game.withGameDetails(List.of(new StoreLink(store, other), new StoreLink(store, product)),
+            TimeToBeat.NONE)).stores()).containsExactly(new StoreLink(store, product));
     }
 }

@@ -169,11 +169,12 @@ class IgdbCatalogProviderTest {
         server.verify();
         assertThat(witcher.timeToBeat()).as("hastily 183 600 s and completely 622 810 s").isEqualTo(new TimeToBeat(3060, 10_380));
         assertThat(witcher.stores()).extracting(StoreLink::store).containsExactly(GameStore.STEAM, GameStore.STEAM,
-            GameStore.PLAYSTATION, GameStore.PLAYSTATION, GameStore.STEAM, GameStore.GOG, GameStore.XBOX);
+            GameStore.PLAYSTATION, GameStore.PLAYSTATION, GameStore.STEAM, GameStore.GOG, GameStore.NINTENDO);
         assertThat(CatalogSanitizer.item(witcher).stores()).as("HTTPS only, one per store, the first safe one").containsExactly(
             new StoreLink(GameStore.STEAM, "https://store.steampowered.com/app/292030"),
             new StoreLink(GameStore.GOG, "https://www.gog.com/en/game/the_witcher_3_wild_hunt"),
-            new StoreLink(GameStore.PLAYSTATION, "https://store.playstation.com/en-us/product/UP4497-CUSA00527_00-0000000000000001"));
+            new StoreLink(GameStore.PLAYSTATION, "https://store.playstation.com/en-us/product/UP4497-CUSA00527_00-0000000000000001"),
+            new StoreLink(GameStore.NINTENDO, "https://www.nintendo.com/us/store/products/the-witcher-3-wild-hunt-switch/"));
     }
 
     @Test

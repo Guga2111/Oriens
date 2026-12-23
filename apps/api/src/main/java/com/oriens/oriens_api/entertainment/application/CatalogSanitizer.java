@@ -56,10 +56,13 @@ public final class CatalogSanitizer {
             timeToBeat(item.timeToBeat()));
     }
 
-    /** One link per store, the first the source gives that is HTTPS on that store's own hosts, in the stores' order. */
+    /** One link per store, the first the source gives that is a safe HTTPS page of that store, in the stores' order. */
     private static List<StoreLink> stores(List<StoreLink> links) {
         Map<GameStore, StoreLink> kept = new EnumMap<>(GameStore.class);
-        for (StoreLink link : links) if (url(link.url(), link.store().hosts()) != null) kept.putIfAbsent(link.store(), link);
+        for (StoreLink link : links) {
+            boolean ofStore = GameStore.of(link.url()).filter(link.store()::equals).isPresent();
+            if (ofStore && url(link.url(), link.store().hosts()) != null) kept.putIfAbsent(link.store(), link);
+        }
         return List.copyOf(kept.values());
     }
 

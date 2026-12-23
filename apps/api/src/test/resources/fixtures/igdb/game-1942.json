@@ -22,7 +22,9 @@
       {"id": 2, "url": "https://store.steampowered.com/app/292030/The_Witcher_3_Wild_Hunt"},
       {"id": 3, "url": "https://www.gog.com/en/game/the_witcher_3_wild_hunt"},
       {"id": 4, "url": "https://store.epicgames.com.evil.example/p/the-witcher-3-wild-hunt"},
-      {"id": 5, "url": "http://www.xbox.com/games/the-witcher-3"}
+      {"id": 5, "url": "http://www.xbox.com/games/the-witcher-3"},
+      {"id": 6, "url": "https://www.nintendo.com/us/gaming-systems/switch-2/"},
+      {"id": 7, "url": "https://www.nintendo.com/us/store/products/the-witcher-3-wild-hunt-switch/"}
     ],
     "aggregated_rating": 92.7,
     "aggregated_rating_count": 33,
