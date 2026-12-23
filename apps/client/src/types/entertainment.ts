@@ -14,8 +14,16 @@ export type LibraryEntry = Omit<Schema<'EntertainmentLibraryEntry'>, 'item' | 'c
 };
 export type LibraryPage = Omit<Schema<'PageResponseEntertainmentLibraryEntry'>, 'content'> & { content: LibraryEntry[] };
 export type SeasonInfo = Schema<'SeasonInfo'>;
+/** A game's page at a store, as IGDB gives it. */
+export type StoreLink = Schema<'EntertainmentStoreLink'>;
+/** A game's average times in minutes, from IGDB; each is null when the source does not have it. */
+export type TimeToBeat = Schema<'EntertainmentTimeToBeat'>;
 /** The full catalog snapshot of an item, with the season structure for the checklist; text fields may be null. */
-export type MediaDetail = Omit<Schema<'MediaItemView'>, 'seasons'> & { seasons: SeasonInfo[] };
+export type MediaDetail = Omit<Schema<'MediaItemView'>, 'seasons' | 'stores' | 'timeToBeat'> & {
+  seasons: SeasonInfo[];
+  stores: StoreLink[];
+  timeToBeat: TimeToBeat;
+};
 export type ConsumptionRecord = Schema<'EntertainmentConsumptionRecord'>;
 /** The item page: the entry, the snapshot, the latest cycle's records and every cycle, oldest first. */
 export type LibraryEntryDetail = { entry: LibraryEntry; media: MediaDetail; records: ConsumptionRecord[]; cycles: LibraryCycle[] };

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { routeEntertainment } from "./entertainment-fixtures";
-import { crowdedWatch, dunaRewatched, routeEntertainmentItem, visualWatch } from "./entertainment-item-fixtures";
+import { crowdedGame, crowdedWatch, dunaRewatched, gameWithoutData, gameWithoutTime, routeEntertainmentItem, visualWatch } from "./entertainment-item-fixtures";
 import { prepareVisualPage } from "./fixtures";
 
 async function waitForRender(page: Page, theme: "light" | "dark") {
@@ -149,6 +149,40 @@ test("onde assistir: serviços, nomes longos, teclado, fonte fora do ar e títul
   const answered = page.waitForResponse("**/library/7/watch-providers");
   await open();
   await answered;
+  await expect(section).toHaveCount(0);
+  expect(unexpected).toEqual([]);
+});
+
+test("lojas e tempo para zerar: jogo, teclado, listas longas, sem tempo e sem dados", async ({ page, colorScheme }) => {
+  const theme = themeOf(colorScheme);
+  const unexpected = await prepareVisualPage(page, theme, true);
+  await routeEntertainment(page);
+  await routeEntertainmentItem(page);
+  const section = page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: "Lojas e tempo para zerar" }) });
+  const open = async (detail?: typeof crowdedGame) => {
+    if (detail) await page.route("**/visual-api/entertainment/library/4", (route) => route.fulfill({ json: detail }));
+    await page.goto("/entertainment/library/4");
+    await expect(page.getByRole("heading", { level: 2, name: "Ciclos de consumo" })).toBeVisible();
+  };
+
+  await open();
+  await expect(section.getByText("30 h na história, 95 h para 100%")).toBeVisible();
+  await scrollContentTo(section, 200);
+  await waitForRender(page, theme);
+  await expect(page).toHaveScreenshot("entertainment-item-stores.png");
+  await page.getByRole("list", { name: "Lojas" }).getByRole("link").first().focus();
+  await expect(section).toHaveScreenshot("entertainment-item-stores-focus.png");
+
+  await open(crowdedGame);
+  await expect(section.getByText("95 h para 100%")).toBeVisible();
+  await waitForRender(page, theme);
+  await expect(section).toHaveScreenshot("entertainment-item-stores-crowded.png");
+
+  await open(gameWithoutTime);
+  await expect(page.getByRole("list", { name: "Lojas" })).toBeVisible();
+  await expect(section.getByText("Para zerar", { exact: true })).toHaveCount(0);
+
+  await open(gameWithoutData);
   await expect(section).toHaveCount(0);
   expect(unexpected).toEqual([]);
 });

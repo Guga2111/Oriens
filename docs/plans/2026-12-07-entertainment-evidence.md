@@ -1669,3 +1669,109 @@ São 16 baselines novas e 142 alteradas, todas do Lazer.
 - **Correção.** A função local `scrollContentTo` rola só o `[data-page-content]`. Os testes “ciclos de consumo” e “onde assistir” usam a mesma função.
 - **Baselines.** Só as 8 de `item-cycles` e `item-rewatch-cycles` foram regeradas. Cada uma foi aberta: a moldura aparece inteira, sem faixa vazia, com a seção Ciclos de consumo na captura.
 - **Validação.** `entertainment-item.spec.ts`, sem atualizar baselines, nos quatro projetos: 32 testes verdes. O resto da suíte visual não foi repetido, porque o ajuste só toca essa spec.
+
+## #240 — Jogos: lojas, plataformas e tempo para zerar
+
+O detalhe de jogos ganhou a seção **Lojas e tempo para zerar**, depois de Ciclos de consumo, com os dados do IGDB gravados no snapshot do item. Os outros tipos não mudaram.
+
+- **Fonte.** A documentação do IGDB ([external games](https://api-docs.igdb.com/#external-game), [website](https://api-docs.igdb.com/#website) e [game time to beat](https://api-docs.igdb.com/#game-time-to-beat)) foi lida em 22/12/2026. O campo `category` está obsoleto em `external_games` (hoje `external_game_source`) e em `websites` (hoje `type`), e os dois novos apontam para tabelas cujos ids e nomes a documentação não lista.
+- **Lojas.** O adapter pede `external_games.url` e `websites.url` na mesma consulta do jogo. A loja sai do host e do caminho da URL, em `GameStore`, sem depender de `category` nem dos ids das tabelas de tipo. O `CatalogSanitizer` usa essa mesma regra, confere o resto da URL (`https`, sem credenciais e sem porta própria) e guarda a primeira página válida de cada loja, com `external_games` antes de `websites`.
+- **Tempo para zerar.** Uma segunda chamada lê `game_time_to_beats`. As duas passam pelo limitador do adapter. Os segundos viram minutos.
+- **Snapshot.** A migração `V26` acrescenta `main_story_minutes`, `completion_minutes` e `stores` a `media_item`. Os itens já salvos recebem os dados no refresh normal do detalhe (mais de 7 dias) ou ao serem resolvidos de novo.
+- **Contrato.** `MediaItemView` ganhou `stores` e `timeToBeat`. Não há rota nova.
+
+| Campo do IGDB | Uso |
+| --- | --- |
+| `hastily`: média até os créditos, sem tempo relevante em extras | “30 h **na história**” |
+| `completely`: média até 100% | “95 h **para 100%**” |
+| `normally`: média com alguns extras | não é lido, porque nenhum dos dois rótulos o descreve |
+
+Decisões:
+
+- **Valor parcial.** Aparece só a parte que existe, como “95 h para 100%”. Um campo ausente nunca é preenchido com outro. Zero, negativo ou menos de 30 segundos conta como ausente.
+- **Arredondamento.** Horas inteiras a partir de 2 h, porque o valor é uma média. Abaixo disso, “1 h 30 min” ou “45 min”.
+- **Falha da chamada extra.** O detalhe é gravado com as lojas, e o tempo salvo antes fica como está. O item incompleto não entra no cache de 24 h, então a próxima resolução consulta a fonte de novo.
+- **Lojas aceitas.** Steam, Epic Games Store, GOG, PlayStation Store, Xbox, Microsoft Store, Nintendo eShop, App Store, Google Play e Meta Quest, cada uma só nas páginas da tabela [Páginas aceitas por loja](#páginas-aceitas-por-loja). URL em `http` é recusada, sem ser convertida para `https`.
+- **Só referência.** O tempo não vira percentual, barra nem duração no Escolher. A barra e o “x de ~30 h” que o protótipo desenha no Resumo (`contCard` e `contCardV2`) não foram feitos, porque a spec proíbe.
+- **Linha compartilhada.** O rótulo com chips saiu de `WhereToWatch.tsx` para `LabeledRow.tsx`, usado pelas duas seções.
+
+| Critério | Evidência |
+| --- | --- |
+| Um jogo sem time-to-beat esconde a linha, e as horas continuam sem percentual | `entertainment-item.test.tsx`, “sem tempo estimado a linha some e as lojas ficam” e “lista as lojas…”, que confere a ausência de barra e de percentual. Na API, `aGamesStoresAndTimeToBeatArriveInARefresh…` confere `percent` e `runtimeMinutes` nulos. |
+| Sem nenhum dado, a seção some | “sem nenhum dado, e nos outros tipos, a seção não aparece” e a spec visual “lojas e tempo para zerar…”. |
+| Links só do IGDB, todos `https`, com host recusado, página institucional recusada e `http` | `CatalogSanitizerTest.keepsOneHttpsPagePerStoreOnlyOnThatStoresHosts`, `CatalogSanitizerTest.aSharedHostIsTheStoreOnlyOnItsProductPagesAndAnotherPageDoesNotHideOne` e `IgdbCatalogProviderTest.detailsBringTheStorePagesOfIgdbAndTheTimeToBeatInMinutes`. |
+| Itens salvos recebem os dados, e a falha da chamada extra não apaga nada | `EntertainmentLibraryPostgresTest.aGamesStoresAndTimeToBeatArriveInARefreshAndAnUnknownTimeKeepsTheSavedOne` e `IgdbCatalogProviderTest.aFailedTimeToBeatIsUnknownAndKeepsTheRestOfTheDetails`. |
+| Paridade pixel perfect com o protótipo | Medidas e capturas abaixo. |
+
+### Páginas aceitas por loja
+
+O IGDB lista o site oficial do jogo em `websites`, e alguns hosts servem a loja e também páginas institucionais. Neles só vale o caminho de produto, com o idioma opcional. Na dúvida, a página é recusada: loja ausente é melhor que loja errada.
+
+| Loja | Só pelo host | Host compartilhado e caminho exigido |
+| --- | --- | --- |
+| Steam | `store.steampowered.com` | |
+| Epic Games Store | `store.epicgames.com` | `www.epicgames.com/store/{idioma}/p/{slug}` ou `/product/{slug}` |
+| GOG | | `www.gog.com` e `gog.com`: `/{idioma}/game/{slug}` |
+| PlayStation Store | `store.playstation.com` | |
+| Xbox | | `www.xbox.com/{idioma}/games/store/{slug}/{id}` |
+| Microsoft Store | `apps.microsoft.com` | `www.microsoft.com/{idioma}`: `/p/{slug}/{id}`, `/store/p/{slug}/{id}`, `/store/apps/{id}` ou `/store/productId/{id}` |
+| Nintendo eShop | | `www.nintendo.com/{idioma}/store/products/{slug}` |
+| App Store | `apps.apple.com`, `itunes.apple.com` | |
+| Google Play | | `play.google.com/store/apps/details` |
+| Meta Quest | | `www.meta.com/{idioma}/experiences/{id}` ou `/{slug}/{id}`; `www.oculus.com/{idioma}/experiences/quest/{id}` |
+
+Os formatos foram conferidos em 22/12/2026:
+
+- **Respostas dos sites.** Páginas da [Nintendo](https://www.nintendo.com/us/store/products/hades-ii-switch/), do [Xbox](https://www.xbox.com/en-us/games/store/hades/9p8dl6w0jbb8), do [GOG](https://www.gog.com/en/game/the_witcher_3_wild_hunt_game_of_the_year_edition) e do Google Play responderam 200 no próprio endereço. Os quatro formatos de `www.microsoft.com` redirecionam para o mesmo produto na loja.
+- **Google Play.** O formato está na [documentação do Android](https://developer.android.com/distribute/marketing-tools/linking-to-google-play). `/store/apps/dev`, a página do estúdio, fica de fora.
+- **Microsoft Store.** `apps.microsoft.com/detail/{id}` é o formato atual da [documentação da Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/link-to-your-app).
+- **Epic.** O site recusa clientes automáticos (403). A [cópia do Internet Archive de 11/11/2026](https://web.archive.org/web/20261111030948/https://www.epicgames.com/store/en-US/p/hades) mostra o redirecionamento 301 de `www.epicgames.com/store/en-US/p/hades` para `store.epicgames.com/en-US/p/hades`.
+- **Meta.** O site também recusa clientes automáticos (400). O formato vem das páginas indexadas na busca, como a de [Beat Saber](https://www.meta.com/experiences/beat-saber/2448060205267927/), e do redirecionamento de `www.oculus.com/experiences/quest/{id}` para `www.meta.com/experiences/{id}`. Seções, listas e páginas do Rift ficam de fora.
+- **Host retirado.** `marketplace.xbox.com` saiu da lista, porque hoje redireciona para o catálogo geral do Xbox.
+
+### Comparações visuais
+
+O [protótipo Prateleira](prototypes/lazer.html) está à esquerda e o app à direita, com Hades II, os dois no Chromium do Playwright oficial linux/amd64. A barra do protótipo e os selos de fatia foram escondidos na captura.
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+| --- | --- | --- | --- | --- |
+| Jogo (Hades II) | [PNG](evidence/entertainment-240/hades-desktop-light.png) | [PNG](evidence/entertainment-240/hades-desktop-dark.png) | [PNG](evidence/entertainment-240/hades-mobile-light.png) | [PNG](evidence/entertainment-240/hades-mobile-dark.png) |
+
+- **Desktop.** A seção tem 674×164 px nos dois lados. Só 5 pixels no claro e 6 no escuro passam de 5/255 de diferença, com máximo de 8/255.
+- **Celular.** A seção tem 358×224 px nos dois lados, e posição e tamanho de título, rótulos, chips, marcas e textos são iguais. A comparação de pixels não serve de prova ali: no protótipo a seção cai em posição vertical fracionária, e o antialiasing do texto muda.
+- **Correção durante a medição.** O valor de “Para zerar” saía com 16 px, e o protótipo usa 14 px.
+
+Desvios em relação ao protótipo:
+
+- A barra e o “x de ~30 h” do Resumo não foram feitos, por decisão da spec.
+- Xbox, Microsoft Store, App Store e Meta Quest usam o marcador neutro, porque o app não tem essas marcas.
+- O chip de loja ganhou hover e foco visível, porque é um link.
+- Um nome de plataforma mais longo que a coluna termina em reticências. O `PropertyChip` não limitava a largura e cortava o texto na borda.
+- As plataformas aparecem com o nome do IGDB, como “PC (Microsoft Windows)”.
+
+### Baselines
+
+São 12 baselines novas (`entertainment-item-stores`, `-stores-focus` e `-stores-crowded`, nos quatro projetos). Nenhuma existente mudou: em `item-4` a seção fica abaixo da primeira tela.
+
+### Validação local
+
+- API (JDK 25), sem `McpP2`, `McpP3` e `McpP4`, em duas partes paralelas que somam a suíte: 252 testes do Lazer e 318 dos demais, 570 no total, 0 falhas, 5 ignorados.
+- `scripts/postgres-tests.sh EntertainmentLibraryPostgresTest EntertainmentCatalogPostgresTest OpenApiContractTest ControllerContractTest OpenInViewPostgresTest CyclomaticComplexityTest`: 41 testes verdes. O `openapi.json` mudou só por adição (34 linhas), e os tipos vieram de `npm run api:types`.
+- Depois da regra por caminho, só na API: `CatalogSanitizerTest`, `IgdbCatalogProviderTest`, `EntertainmentLibraryPostgresTest`, `EntertainmentCatalogPostgresTest`, `OpenApiContractTest` e `CyclomaticComplexityTest`, 76 testes verdes. O contrato e as baselines não mudaram. A suíte completa acima e a regressão visual são anteriores a esse ajuste.
+- `npm run lint`: 0 erros e 20 avisos. `npm run build`: concluído. `npm test` com Node 22: 634 testes verdes em 78 arquivos. Com o Node 26 desta máquina, 23 testes de `auth-session` e `habits-page` falham por causa do `localStorage` global do Node.
+- `python3 -B scripts/check-docs-links.py`: 0 erros. `test_check_docs_links.py`: 8 testes verdes.
+- Regressão visual completa no contêiner do guia, um contêiner por projeto, antes das baselines novas e dos dois ajustes de estilo acima: 208 verdes, 14 ignorados e 6 falhas. Quatro eram o teste novo, ainda sem baseline. As outras duas estão nas lacunas.
+- Todas as specs do Lazer no código final, sem atualizar baselines: 119 verdes e 1 falha, descrita nas lacunas.
+
+### Lacunas
+
+- **Três falhas visuais intermitentes**, todas com os quatro contêineres rodando ao mesmo tempo, em arquivos que este diff não toca. Nenhuma foi reproduzida na base, então a causa segue sem confirmação:
+  - `entertainment-history.spec.ts:29`, desktop claro: 15.621 pixels diferentes em `history-filtered`. Tinha passado na rodada completa e passou 4 de 4 isolada.
+  - `task-description.spec.ts:124`, desktop claro: passou 2 de 2 em seguida.
+  - `project-board.spec.ts:73`, celular claro: passou 2 de 2 em seguida.
+- **API real do IGDB.** Não foi consultada, por falta de chave neste ambiente. As lojas e os tempos das fixtures foram escritos à mão a partir dos campos documentados.
+- **Tempo ausente por até 7 dias.** Se a chamada extra falhar, o snapshot é gravado sem o tempo novo e só volta a ser consultado no próximo refresh ou quando o item for resolvido de novo.
+- **Lojas que podem faltar.** Uma página em formato fora da tabela é recusada, mesmo que seja de loja. É o caso de `www.nintendo.com/sg/games/detail.html?id=…`, do formato antigo `/games/detail/…` e de slugs com caracteres codificados.
+- **Meta Quest.** O endereço em `www.meta.com/experiences/` não diz o aparelho. Um app só de Rift nesse formato apareceria como Meta Quest.
+- **itch.io fica de fora.** Cada estúdio usa um subdomínio próprio, e a lista só aceita hosts exatos.
+- **CI.** Os checks não rodam em PRs para a branch de integração.

@@ -12,7 +12,13 @@ final class IgdbJson {
     /** A game; {@code firstReleaseDate} is a Unix timestamp in seconds and {@code aggregatedRating} is 0–100. */
     record Game(Long id, String name, String summary, Long firstReleaseDate, Image cover, List<Image> screenshots,
                 List<Image> artworks, List<Named> genres, List<Named> platforms, Double aggregatedRating,
-                Integer aggregatedRatingCount) {}
+                Integer aggregatedRatingCount, List<Page> externalGames, List<Page> websites) {}
+
+    /** A page about the game elsewhere: its listing at another service or a website. */
+    record Page(String url) {}
+
+    /** Average times in seconds: {@code hastily} reaches the credits without extras, {@code completely} is 100%. */
+    record GameTime(Long hastily, Long completely) {}
 
     record Image(String imageId) {}
 

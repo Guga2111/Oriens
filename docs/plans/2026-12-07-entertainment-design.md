@@ -284,6 +284,9 @@ As demais peças do protótipo são do módulo e ficam com a tela que as usa: ca
   - #224: `library_entry`, `consumption_cycle` e `consumption_record`, com `CHECK` por tipo de registro e índice único parcial para episódios.
   - #228: `authors` (`jsonb`, lista vazia nas outras fontes) e `source_url` em `media_item`.
   - Fatia 3: `collection` e `collection_item`.
+  - #240 (`V26`): `main_story_minutes`, `completion_minutes` (anuláveis) e `stores` (`jsonb`, lista vazia por padrão) em `media_item`.
+  - #241: colunas de venda e de acesso digital em `media_item` e a tabela de citações por ciclo, com `ON DELETE CASCADE` para `users` e para o ciclo.
+  - #242: o vínculo entre a série e os filmes de anime, só se for necessário.
   - As FKs para `users` usam `ON DELETE CASCADE`, para não piorar a exclusão de conta (#206).
   - Rollback: as tabelas são novas e nada existente depende delas. Voltar para a tag anterior basta, e as tabelas ficam órfãs até uma migração de limpeza aprovada.
 - **Segredos.**
@@ -312,6 +315,9 @@ As demais peças do protótipo são do módulo e ficam com a tela que as usa: ca
 | --- | --- | --- |
 | Estrutura da API | Pacote `entertainment/` por funcionalidade (ports e adapters), registrado em ADR na #223 | aprovada pelo dono em 08/12/2026 |
 | Schema | Tabelas novas em migrações aditivas na #223, #224 e #237, com FKs `ON DELETE CASCADE` para `users` | aprovada pelo dono em 08/12/2026 |
+| Schema da #240 | Migração aditiva, a partir da V26, com as colunas de tempo para zerar (anuláveis) e as lojas do IGDB (`jsonb`, lista vazia por padrão) em `media_item` | aprovada pelo dono em 22/12/2026 |
+| Schema da #241 | Colunas de venda e de acesso digital em `media_item` e a tabela de citações por ciclo, com `ON DELETE CASCADE` para `users` e para o ciclo. Condição: a confirmação de descarte do ciclo avisa que as citações dele também serão apagadas | aprovada pelo dono em 22/12/2026 |
+| Schema da #242 | Vínculo entre a série e os filmes de anime, somente se for necessário, com a justificativa no PR | aprovada pelo dono em 22/12/2026 |
 | Nova dependência | `com.github.ben-manes.caffeine:caffeine`, versão gerenciada pelo Spring Boot | aprovada pelo dono em 08/12/2026 |
 | Auth das fontes | TMDB Read Access Token, um app novo “Oriens” na Twitch para o IGDB e uma chave do Google Books; a API sobe sem elas | aceita na sabatina em 07/12/2026 |
 | Contrato público | Rotas novas `/entertainment/**`, no prefixo vigente da API quando a #223 começar (a #178 pode introduzir `/api/v1`) | aprovada pelo dono em 08/12/2026 |

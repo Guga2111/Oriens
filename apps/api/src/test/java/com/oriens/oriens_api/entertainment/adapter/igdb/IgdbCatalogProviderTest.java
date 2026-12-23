@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.entertainment.adapter.igdb;
 
+import com.oriens.oriens_api.entertainment.application.CatalogSanitizer;
 import com.oriens.oriens_api.entertainment.application.CatalogSourceException;
 import com.oriens.oriens_api.entertainment.domain.*;
 import com.sun.net.httpserver.HttpServer;
@@ -12,6 +13,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.ResponseActions;
 import org.springframework.test.web.client.ResponseCreator;
 import org.springframework.web.client.RestClient;
 
@@ -43,6 +45,7 @@ class IgdbCatalogProviderTest {
     private static final String TWITCH = "https://id.twitch.tv/oauth2/token";
     private static final String FIELDS = "fields name,summary,first_release_date,cover.image_id,screenshots.image_id,"
         + "artworks.image_id,genres.name,platforms.name,aggregated_rating,aggregated_rating_count;";
+    private static final String DETAIL_FIELDS = FIELDS.replace(";", ",external_games.url,websites.url;");
     private static final ExternalRef WITCHER = new ExternalRef("igdb", "1942");
 
     private final MutableClock clock = new MutableClock(Instant.parse("2026-03-20T15:00:00Z"));
@@ -135,9 +138,10 @@ class IgdbCatalogProviderTest {
     @Test
     void detailsReadOneGameByIdWithPlatformsGenresRatingAndDate() {
         expectToken();
-        server.expect(requestTo(API + "/games")).andExpect(content().string(FIELDS + " where id = 1942; limit 1;"))
+        server.expect(requestTo(API + "/games")).andExpect(content().string(DETAIL_FIELDS + " where id = 1942; limit 1;"))
             .andRespond(json("game-1942.json"));
-        server.expect(requestTo(API + "/games")).andExpect(content().string(FIELDS + " where id = 404; limit 1;"))
+        expectTime().andRespond(json("game-time-1942.json"));
+        server.expect(requestTo(API + "/games")).andExpect(content().string(DETAIL_FIELDS + " where id = 404; limit 1;"))
             .andRespond(withSuccess("[]", APPLICATION_JSON));
 
         CatalogItem witcher = igdb.details(WITCHER).orElseThrow();
@@ -151,6 +155,60 @@ class IgdbCatalogProviderTest {
         assertThat(witcher.runtimeMinutes()).as("hours played never come from the source").isNull();
         assertThat(igdb.details(new ExternalRef("igdb", "404"))).isEmpty();
         server.verify();
+    }
+
+    /** Task #240: the store is the one that serves the page; other sites are left out and nothing is built from an id. */
+    @Test
+    void detailsBringTheStorePagesOfIgdbAndTheTimeToBeatInMinutes() {
+        expectToken();
+        server.expect(requestTo(API + "/games")).andRespond(json("game-1942.json"));
+        expectTime().andRespond(json("game-time-1942.json"));
+
+        CatalogItem witcher = igdb.details(WITCHER).orElseThrow();
+
+        server.verify();
+        assertThat(witcher.timeToBeat()).as("hastily 183 600 s and completely 622 810 s").isEqualTo(new TimeToBeat(3060, 10_380));
+        assertThat(witcher.stores()).extracting(StoreLink::store).containsExactly(GameStore.STEAM, GameStore.STEAM,
+            GameStore.PLAYSTATION, GameStore.PLAYSTATION, GameStore.STEAM, GameStore.GOG, GameStore.NINTENDO);
+        assertThat(CatalogSanitizer.item(witcher).stores()).as("HTTPS only, one per store, the first safe one").containsExactly(
+            new StoreLink(GameStore.STEAM, "https://store.steampowered.com/app/292030"),
+            new StoreLink(GameStore.GOG, "https://www.gog.com/en/game/the_witcher_3_wild_hunt"),
+            new StoreLink(GameStore.PLAYSTATION, "https://store.playstation.com/en-us/product/UP4497-CUSA00527_00-0000000000000001"),
+            new StoreLink(GameStore.NINTENDO, "https://www.nintendo.com/us/store/products/the-witcher-3-wild-hunt-switch/"));
+    }
+
+    @Test
+    void aMissingOrPartialTimeToBeatIsNeverFilledFromAnotherField() {
+        expectToken();
+        String game = "[{\"id\":1942,\"name\":\"The Witcher 3: Wild Hunt\"}]";
+        for (String time : List.of("[]", "[{\"id\":1,\"normally\":7200}]", "[{\"id\":1,\"hastily\":0,\"completely\":5400}]",
+            "[{\"id\":1,\"hastily\":20,\"completely\":-1}]")) {
+            server.expect(requestTo(API + "/games")).andRespond(withSuccess(game, APPLICATION_JSON));
+            expectTime().andRespond(withSuccess(time, APPLICATION_JSON));
+        }
+
+        CatalogItem none = igdb.details(WITCHER).orElseThrow();
+        assertThat(none.timeToBeat()).isEqualTo(TimeToBeat.NONE);
+        assertThat(none.stores()).isEmpty();
+        assertThat(igdb.details(WITCHER).orElseThrow().timeToBeat()).as("normally mixes in extras").isEqualTo(TimeToBeat.NONE);
+        assertThat(igdb.details(WITCHER).orElseThrow().timeToBeat()).isEqualTo(new TimeToBeat(null, 90));
+        assertThat(CatalogSanitizer.item(igdb.details(WITCHER).orElseThrow()).timeToBeat()).as("under a minute").isEqualTo(TimeToBeat.NONE);
+        server.verify();
+    }
+
+    @Test
+    void aFailedTimeToBeatIsUnknownAndKeepsTheRestOfTheDetails(CapturedOutput output) {
+        expectToken();
+        server.expect(requestTo(API + "/games")).andRespond(json("game-1942.json"));
+        expectTime().andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
+
+        CatalogItem witcher = igdb.details(WITCHER).orElseThrow();
+
+        server.verify();
+        assertThat(witcher.timeToBeat()).as("null, not NONE: the snapshot keeps what it has").isNull();
+        assertThat(witcher.title()).isEqualTo("The Witcher 3: Wild Hunt");
+        assertThat(witcher.stores()).isNotEmpty();
+        assertThat(output.getAll()).contains("IGDB time to beat unavailable").doesNotContain(TOKEN, SECRET);
     }
 
     @Test
@@ -284,6 +342,11 @@ class IgdbCatalogProviderTest {
         exchange.sendResponseHeaders(200, body.length);
         exchange.getResponseBody().write(body);
         exchange.close();
+    }
+
+    private ResponseActions expectTime() {
+        return server.expect(requestTo(API + "/game_time_to_beats")).andExpect(method(HttpMethod.POST))
+            .andExpect(content().string("fields hastily,completely; where game_id = 1942; limit 1;"));
     }
 
     private void expectToken() {

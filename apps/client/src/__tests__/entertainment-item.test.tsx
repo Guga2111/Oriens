@@ -4,7 +4,7 @@ import { AxiosError, AxiosHeaders } from 'axios';
 import { Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Toaster } from '@/components/ui/sonner';
-import { checklist, factRows, initialSeason, releasedCount, remainingMinutes, upTo, watchedEpisodes, wholeSeason } from '@/lib/entertainment-item';
+import { checklist, factRows, initialSeason, releasedCount, remainingMinutes, timeToBeatText, upTo, watchedEpisodes, wholeSeason } from '@/lib/entertainment-item';
 import EntertainmentItemPage from '@/pages/EntertainmentItemPage';
 import api from '@/services/api';
 import type { ConsumptionRecord, EpisodeGuide, LibraryEntry, LibraryEntryDetail, MediaDetail, WatchProviders } from '@/types/entertainment';
@@ -271,5 +271,69 @@ describe('onde assistir', () => {
     renderItem();
     await screen.findByRole('heading', { level: 2, name: 'Ciclos de consumo' });
     expect(get).not.toHaveBeenCalledWith('/entertainment/library/2/watch-providers', expect.anything());
+  });
+});
+
+describe('lojas e tempo para zerar', () => {
+  const title = 'Lojas e tempo para zerar';
+  const game = (media: Partial<MediaDetail>): LibraryEntryDetail => ({
+    entry: {
+      ...ENTRY, nextEpisode: null, item: { ...ENTRY.item, type: 'GAME', title: 'Hades II' },
+      progress: { ...ENTRY.progress, watchedEpisodes: null, totalEpisodes: null, releasedEpisodes: null, percent: null, minutesPlayed: 1120 },
+    },
+    media: { ...MEDIA, type: 'GAME', title: 'Hades II', seasons: [], platforms: [], stores: [], timeToBeat: { mainStoryMinutes: null, completionMinutes: null }, ...media },
+    records: [], cycles: ENTRY.cycle ? [ENTRY.cycle] : [],
+  });
+  const heading = () => screen.queryByRole('heading', { level: 2, name: title });
+
+  it('escreve só a parte que a fonte conhece, em horas inteiras a partir de 2 h', () => {
+    expect(timeToBeatText({ mainStoryMinutes: 1800, completionMinutes: 5700 })).toBe('30 h na história, 95 h para 100%');
+    expect(timeToBeatText({ mainStoryMinutes: 1829, completionMinutes: null })).toBe('30 h na história');
+    expect(timeToBeatText({ mainStoryMinutes: null, completionMinutes: 90 })).toBe('1 h 30 min para 100%');
+    expect(timeToBeatText({ mainStoryMinutes: 45, completionMinutes: 120 })).toBe('45 min na história, 2 h para 100%');
+    expect(timeToBeatText({ mainStoryMinutes: null, completionMinutes: null })).toBeNull();
+    expect(timeToBeatText(undefined)).toBeNull();
+  });
+
+  it('lista as lojas com o link do IGDB, as plataformas e o tempo, sem percentual das horas', async () => {
+    const steam = 'https://store.steampowered.com/app/1145350';
+    detail = game({
+      platforms: ['PC', 'Nintendo Switch 2'], timeToBeat: { mainStoryMinutes: 1800, completionMinutes: 5700 },
+      stores: [{ store: 'STEAM', url: steam }, { store: 'XBOX', url: 'https://www.xbox.com/games/hades-2' }],
+    });
+    renderItem();
+
+    const stores = within(await screen.findByRole('list', { name: 'Lojas' }));
+    const link = stores.getByRole('link', { name: 'Steam, abre em nova aba' });
+    expect(link).toHaveAttribute('href', steam);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(stores.getByRole('link', { name: 'Xbox, abre em nova aba' })).toHaveAttribute('href', 'https://www.xbox.com/games/hades-2');
+    expect(within(screen.getByRole('list', { name: 'Plataformas' })).getAllByRole('listitem').map(item => item.textContent)).toEqual(['PC', 'Nintendo Switch 2']);
+    expect(screen.getByText('30 h na história, 95 h para 100%')).toBeInTheDocument();
+    expect(screen.getByText('Dados do IGDB.')).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(screen.queryByText(/de ~|\d ?% d/)).not.toBeInTheDocument();
+  });
+
+  it('sem tempo estimado a linha some e as lojas ficam', async () => {
+    detail = game({ stores: [{ store: 'GOG', url: 'https://www.gog.com/en/game/hades_ii' }] });
+    renderItem();
+    expect(await screen.findByRole('list', { name: 'Lojas' })).toBeInTheDocument();
+    expect(screen.queryByText('Para zerar')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Plataformas' })).not.toBeInTheDocument();
+  });
+
+  it('sem nenhum dado, e nos outros tipos, a seção não aparece', async () => {
+    detail = game({});
+    const { unmount } = renderItem();
+    await screen.findByRole('heading', { level: 2, name: 'Ciclos de consumo' });
+    expect(heading()).not.toBeInTheDocument();
+    unmount();
+
+    detail = { entry: ENTRY, media: { ...MEDIA, platforms: ['PC'] }, records: [], cycles: [] };
+    renderItem();
+    await screen.findByRole('heading', { level: 2, name: 'Ciclos de consumo' });
+    expect(heading()).not.toBeInTheDocument();
   });
 });

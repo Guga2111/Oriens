@@ -2726,6 +2726,11 @@ export interface components {
         EntertainmentSearchResult: {
             groups?: components["schemas"]["EntertainmentSearchGroup"][];
         };
+        EntertainmentStoreLink: {
+            /** @enum {string} */
+            store?: "STEAM" | "EPIC_GAMES" | "GOG" | "PLAYSTATION" | "XBOX" | "MICROSOFT" | "NINTENDO" | "APP_STORE" | "GOOGLE_PLAY" | "META_QUEST";
+            url?: string;
+        };
         EntertainmentSummary: {
             activity?: components["schemas"]["EntertainmentActivity"][];
             /** Format: int32 */
@@ -2822,6 +2827,12 @@ export interface components {
             count?: number;
             /** @enum {string} */
             type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
+        };
+        EntertainmentTimeToBeat: {
+            /** Format: int32 */
+            completionMinutes?: number | null;
+            /** Format: int32 */
+            mainStoryMinutes?: number | null;
         };
         EntertainmentUpcoming: {
             /** Format: date */
@@ -3296,6 +3307,8 @@ export interface components {
             runtimeMinutes?: number;
             seasons?: components["schemas"]["SeasonInfo"][];
             sourceUrl?: string;
+            stores?: components["schemas"]["EntertainmentStoreLink"][];
+            timeToBeat?: components["schemas"]["EntertainmentTimeToBeat"];
             title?: string;
             /** @enum {string} */
             type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
