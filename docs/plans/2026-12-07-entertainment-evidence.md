@@ -1643,7 +1643,7 @@ Desvios em relação ao protótipo:
 São 16 baselines novas e 142 alteradas, todas do Lazer.
 
 - **Novas (16).** `entertainment-item-watch`, `-watch-focus`, `-watch-crowded` e `-watch-error`, nos quatro projetos.
-- **Bloco novo na página do item (10).** `item-7` no desktop, `item-cycles` e `item-rewatch-cycles` nos quatro projetos. Nas duas de ciclos no desktop, a página ficou mais alta e a rolagem da captura parou em outro ponto.
+- **Bloco novo na página do item (10).** `item-7` no desktop, `item-cycles` e `item-rewatch-cycles` nos quatro projetos. As oito de ciclos também mudaram porque o teste passou a rolar só o conteúdo da página (ajuste da revisão, abaixo).
 - **Só o crédito no rodapé (132).** Coleções, Descobrir, Buscar, Histórico, Lançamentos, Resumo, Minha lista vazia ou com erro, e o item carregando ou não encontrado. A diferença fica na linha “Onde assistir: JustWatch”. Cinco delas também trazem até 68 pixels de ruído de renderização, abaixo do limiar da suíte.
 
 ### Validação local
@@ -1662,3 +1662,10 @@ São 16 baselines novas e 142 alteradas, todas do Lazer.
 - **Nomes dos serviços.** O mapa cobre os nomes conhecidos das marcas que o app já tem. Um nome novo ou diferente cai no marcador neutro.
 - **Disponibilidade por temporada.** O bloco mostra a oferta da série inteira, que pode não valer para uma temporada específica.
 - **CI.** Os checks não rodam em PRs para a branch de integração.
+
+### Ajuste da revisão do PR #199
+
+- **Achado.** Com o bloco novo, a página ficou mais alta, e o `scrollIntoView` do teste “ciclos de consumo” passou a rolar também os ancestrais da moldura. Nas baselines `item-cycles` e `item-rewatch-cycles` do desktop, a barra do topo e o cabeçalho saíram da captura e sobrou uma faixa vazia embaixo. No celular, a mesma faixa já existia na base. O defeito era só do teste.
+- **Correção.** A função local `scrollContentTo` rola só o `[data-page-content]`. Os testes “ciclos de consumo” e “onde assistir” usam a mesma função.
+- **Baselines.** Só as 8 de `item-cycles` e `item-rewatch-cycles` foram regeradas. Cada uma foi aberta: a moldura aparece inteira, sem faixa vazia, com a seção Ciclos de consumo na captura.
+- **Validação.** `entertainment-item.spec.ts`, sem atualizar baselines, nos quatro projetos: 32 testes verdes. O resto da suíte visual não foi repetido, porque o ajuste só toca essa spec.

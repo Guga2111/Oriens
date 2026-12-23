@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { routeEntertainment } from "./entertainment-fixtures";
 import { crowdedWatch, dunaRewatched, routeEntertainmentItem, visualWatch } from "./entertainment-item-fixtures";
 import { prepareVisualPage } from "./fixtures";
@@ -15,6 +15,14 @@ async function waitForRender(page: Page, theme: "light" | "dark") {
     await page.evaluate(() => document.documentElement.clientWidth),
   );
   await page.mouse.move(-1, -1);
+}
+
+/** Scrolls only the page content, leaving `target` `offset` px below its top: scrollIntoView would also move the shell. */
+async function scrollContentTo(target: Locator, offset = 0) {
+  await target.evaluate((element, offset) => {
+    const content = element.closest("[data-page-content]")!;
+    content.scrollTop += element.getBoundingClientRect().top - content.getBoundingClientRect().top - offset;
+  }, offset);
 }
 
 const themeOf = (colorScheme: string | null | undefined) => (colorScheme === "dark" ? "dark" : "light");
@@ -82,8 +90,7 @@ test("ciclos de consumo: comparação, Reassistir e o ciclo novo do zero", async
   const cycles = page.getByRole("heading", { level: 2, name: "Ciclos de consumo" });
   await expect(page.getByRole("table", { name: "Ciclos de consumo" }).getByRole("row")).toHaveCount(3);
   await expect(page.getByRole("heading", { level: 2, name: "Onde assistir" })).toBeVisible();
-  // The shell scrolls inside main: the section starts at the top of the capture.
-  await cycles.evaluate((heading) => heading.scrollIntoView({ block: "start" }));
+  await scrollContentTo(cycles);
   await waitForRender(page, theme);
   await expect(page).toHaveScreenshot("entertainment-item-cycles.png");
 
@@ -101,7 +108,7 @@ test("ciclos de consumo: comparação, Reassistir e o ciclo novo do zero", async
   await waitForRender(page, theme);
   await expect(page).toHaveScreenshot("entertainment-item-rewatch.png");
 
-  await cycles.evaluate((heading) => heading.scrollIntoView({ block: "start" }));
+  await scrollContentTo(cycles);
   await waitForRender(page, theme);
   await expect(page).toHaveScreenshot("entertainment-item-rewatch-cycles.png");
   expect(unexpected).toEqual([]);
@@ -120,11 +127,7 @@ test("onde assistir: serviços, nomes longos, teclado, fonte fora do ar e títul
 
   await open();
   await expect(page.getByRole("list", { name: "Aluguel" })).toBeVisible();
-  // Only the content scrolls, so the shell stays in the capture.
-  await section.evaluate((element) => {
-    const content = element.closest("[data-page-content]")!;
-    content.scrollTop += element.getBoundingClientRect().top - content.getBoundingClientRect().top - 200;
-  });
+  await scrollContentTo(section, 200);
   await waitForRender(page, theme);
   await expect(page).toHaveScreenshot("entertainment-item-watch.png");
   await page.getByRole("list", { name: "Assinatura" }).getByRole("link").first().focus();
