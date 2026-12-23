@@ -56,7 +56,7 @@ class McpPostgresTest {
      SecurityConfig.class,com.oriens.oriens_api.auth.SessionConfiguration.class,com.oriens.oriens_api.auth.AuthController.class,WorkOwner.class,UserServiceImpl.class,CustomAuthManager.class,
      WorkExceptionHandler.class,WorkRequestBodyAdvice.class,ProjectWorkService.class,ProjectActivityService.class,WorkReadService.class,
      TaskDescriptionCodec.class,TaskAttachmentService.class,TaskAttachmentController.class,
-     WorkCreationService.class,TaskLabelService.class,ScopedWorkReadService.class,ProjectController.class,TaskController.class,TagController.class,TagServiceImpl.class,FinancialEntryController.class,FinancialEntryServiceImpl.class,FinancialStatisticsService.class,RecurringFinancialService.class,com.oriens.oriens_api.mapper.FinancialMapper.class})
+     WorkCreationService.class,TaskLabelService.class,ScopedWorkReadService.class,ProjectController.class,PublicImageUrls.class,TaskController.class,TagController.class,TagServiceImpl.class,FinancialEntryController.class,FinancialEntryServiceImpl.class,FinancialStatisticsService.class,RecurringFinancialService.class,com.oriens.oriens_api.mapper.FinancialMapper.class})
  static class App {
   @Bean BCryptPasswordEncoder passwordEncoder(){return new BCryptPasswordEncoder();}
   @Bean Clock clock(){return Clock.systemUTC();}

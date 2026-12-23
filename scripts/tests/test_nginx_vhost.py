@@ -94,6 +94,18 @@ class NginxVhostSecurityTest(unittest.TestCase):
             self.assertTrue(locations[route]["proxy_pass"], route)
             self.assertTrue(any(zone in directive for directive in locations[route]["limit_req"]), route)
 
+    def test_picture_urls_stored_without_the_api_prefix_redirect_to_the_api(self):
+        # Oriens #185: rows saved before the fix point at /projects-pictures/, which the SPA fallback answered.
+        vhost = (ROOT / "ops/nginx/oriens.conf").read_text(encoding="utf-8")
+        self.assertRegex(vhost, r"location ~ \^/\(profile\|projects\)-pictures/ \{\s+return 308 /api\$request_uri;\s+\}")
+
+    def test_picture_uploads_accept_the_size_the_api_accepts(self):
+        # Nginx refuses bodies over 1 MB unless the location says otherwise; the API takes 2 MB images.
+        vhost = (ROOT / "ops/nginx/oriens.conf").read_text(encoding="utf-8")
+        route = "location ~ ^/api/(project/[0-9]+/picture|user/[0-9]+/avatar)$ {"
+        self.assertIn(route, vhost)
+        self.assertIn("client_max_body_size 3m;", vhost.split(route)[1].split("}")[0])
+
     def test_compose_files_drop_jwt_secret_and_keep_safe_auth_defaults(self):
         for rel in ("ops/compose/docker-compose-prod.yml", "ops/compose/docker-compose.dev.yml"):
             text = (ROOT / rel).read_text(encoding="utf-8")

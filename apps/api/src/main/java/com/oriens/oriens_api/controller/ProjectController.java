@@ -20,7 +20,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.time.LocalDate;
 import java.util.Set;
 
@@ -38,6 +37,7 @@ public class ProjectController {
     private final ProjectColumnRepository columns;
     private final TaskRepository tasks;
     private final FileStorageProjectService files;
+    private final PublicImageUrls imageUrls;
 
     public record ModeChange(Long version, ProjectMode mode) {}
     public record FavoriteChange(Long version, Boolean favorite) {}
@@ -197,8 +197,7 @@ public class ProjectController {
         Long user = owner.id(auth); read.project(user, id); Long version = WorkHttp.version(match);
         String filename = files.storeFile(file, id);
         try {
-            String url = ServletUriComponentsBuilder.fromCurrentContextPath().path("/projects-pictures/").path(filename).toUriString();
-            return project(work.setImage(user, id, version, url));
+            return project(work.setImage(user, id, version, imageUrls.projectPicture(filename)));
         } catch (RuntimeException e) { files.discard(filename); throw e; }
     }
     // Retired routes answer 410 Gone and stay out of the contract.

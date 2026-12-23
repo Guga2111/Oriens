@@ -21,11 +21,8 @@ public class FileStorageService {
         Files.createDirectories(this.fileStorageLocation);
     }
 
-    /** Same limit as spring.servlet.multipart.max-file-size. */
-    private static final long MAX_BYTES = 2 * 1024 * 1024;
-
     public String storeFile (MultipartFile file, Long userId) throws IOException {
-        String fileExtension = ImageUploads.extension(file, MAX_BYTES, "profileImage");
+        String fileExtension = ImageUploads.extension(file, ImageUploads.MAX_BYTES, "profileImage");
         String fileName = userId + "_" + UUID.randomUUID().toString() + fileExtension;
 
         Path targetLocation = this.fileStorageLocation.resolve(fileName);

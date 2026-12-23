@@ -180,28 +180,31 @@ class ProdSecurityBaselinePostgresTest {
 
         assertThat(remoteIpValve.getInternalProxies()).contains("127.0.0.1/32", "::1/128", "172.16.0.0/12");
         assertThat(remoteIpValve.getInternalProxies()).doesNotContain("10.0.0.0", "192.168.0.0");
+    }
 
-        // End-to-end proof over real Tomcat: X-Forwarded-Proto: https from trusted loopback produces an https:// URL.
+    /** Oriens #185: the vhost serves the API under /api, so a picture URL without that prefix reaches the SPA. */
+    @Test
+    void uploadedPicturesGetHttpsUrlsUnderThePublicApiPrefix() throws Exception {
         User owner = createUser(UserRole.USER);
-        when(profileFiles.storeFile(any(), eq(owner.getId()))).thenReturn(owner.getId() + "_avatar.png");
-        String boundary = "----oriensProdBoundary";
-        String multipart = "--" + boundary + "\r\n"
-            + "Content-Disposition: form-data; name=\"profileImage\"; filename=\"avatar.png\"\r\n"
-            + "Content-Type: image/png\r\n\r\n"
-            + "PNG\r\n"
-            + "--" + boundary + "--\r\n";
+        when(profileFiles.storeFile(any(), eq(owner.getId()))).thenReturn("avatar.png");
+        HttpResponse<String> avatar = upload(owner, "/user/" + owner.getId() + "/avatar", "profileImage", 3);
+        assertThat(avatar.statusCode()).isEqualTo(200);
+        assertThat(avatar.body()).contains("\"https://127.0.0.1/api/profile-pictures/avatar.png\"");
+        assertThat(users.findById(owner.getId()).orElseThrow().getProfileImageUrl())
+            .isEqualTo("https://127.0.0.1/api/profile-pictures/avatar.png");
 
-        HttpResponse<String> upload = http.send(
-            signIn(owner).apply(HttpRequest.newBuilder(uri("/user/" + owner.getId() + "/avatar")))
-                .header("X-Forwarded-Proto", "https")
-                .header("X-Forwarded-For", "198.51.100.9, 203.0.113.10")
-                .header("Content-Type", "multipart/form-data; boundary=" + boundary)
-                .PUT(HttpRequest.BodyPublishers.ofString(multipart))
-                .build(),
-            HttpResponse.BodyHandlers.ofString());
+        long project = createProject(owner);
+        when(projectFiles.storeFile(any(), eq(project))).thenReturn("cover.png");
+        HttpResponse<String> cover = upload(owner, "/project/" + project + "/picture", "projectImage", 3);
+        assertThat(cover.statusCode()).isEqualTo(200);
+        assertThat(cover.body()).contains("\"imageUrl\":\"https://127.0.0.1/api/projects-pictures/cover.png\"");
+    }
 
-        assertThat(upload.statusCode()).isEqualTo(200);
-        assertThat(upload.body()).contains("\"https://127.0.0.1/profile-pictures/" + owner.getId() + "_avatar.png\"");
+    @Test
+    void aPictureOfExactlyTheAdvertisedLimitFitsTheMultipartRequest() throws Exception {
+        User owner = createUser(UserRole.USER);
+        when(profileFiles.storeFile(any(), eq(owner.getId()))).thenReturn("avatar.png");
+        assertThat(upload(owner, "/user/" + owner.getId() + "/avatar", "profileImage", 2 * 1024 * 1024).statusCode()).isEqualTo(200);
     }
 
     @Test
@@ -221,6 +224,25 @@ class ProdSecurityBaselinePostgresTest {
             HttpResponse.BodyHandlers.ofString());
         assertThat(tokenLogin.statusCode()).isEqualTo(401);
         assertThat(tokenLogin.headers().firstValue("Authorization")).isEmpty();
+    }
+
+    /** A multipart PUT as Nginx forwards it: X-Forwarded-Proto from the trusted loopback proxy. */
+    private HttpResponse<String> upload(User owner, String path, String field, int bytes) throws Exception {
+        String boundary = "----oriensProdBoundary";
+        String multipart = "--" + boundary + "\r\n"
+            + "Content-Disposition: form-data; name=\"" + field + "\"; filename=\"picture.png\"\r\n"
+            + "Content-Type: image/png\r\n\r\n"
+            + "P".repeat(bytes) + "\r\n"
+            + "--" + boundary + "--\r\n";
+        return http.send(
+            signIn(owner).apply(HttpRequest.newBuilder(uri(path)))
+                .header("X-Forwarded-Proto", "https")
+                .header("X-Forwarded-For", "198.51.100.9, 203.0.113.10")
+                .header("If-Match", "\"0\"")
+                .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                .PUT(HttpRequest.BodyPublishers.ofString(multipart))
+                .build(),
+            HttpResponse.BodyHandlers.ofString());
     }
 
     private HttpResponse<String> preflight(String origin, String requestHeaders) throws Exception {
@@ -244,6 +266,18 @@ class ProdSecurityBaselinePostgresTest {
 
     private HttpLogin signIn(User user) throws Exception {
         return HttpLogin.signIn(http, base(), user.getEmail(), PASSWORD);
+    }
+
+    private long createProject(User owner) throws Exception {
+        HttpResponse<String> created = http.send(
+            signIn(owner).apply(HttpRequest.newBuilder(uri("/project/user/" + owner.getId())))
+                .header("Content-Type", "application/json")
+                .header("Idempotency-Key", UUID.randomUUID().toString())
+                .POST(HttpRequest.BodyPublishers.ofString("{\"title\":\"Capa\",\"mode\":\"SIMPLE\"}"))
+                .build(),
+            HttpResponse.BodyHandlers.ofString());
+        assertThat(created.statusCode()).isEqualTo(201);
+        return db.queryForObject("select id from project where user_id = ?", Long.class, owner.getId());
     }
 
     private User createUser(UserRole role) {
