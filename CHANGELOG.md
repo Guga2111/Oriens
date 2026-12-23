@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/Guga2111/Oriens/compare/v1.6.0...v1.7.0) (2026-12-23)
+
+
+### Features
+
+* **entertainment:** Lazer slice 4 — where to consume and enrichment ([#203](https://github.com/Guga2111/Oriens/issues/203)) ([618d776](https://github.com/Guga2111/Oriens/commit/618d7763c5be12ebb46c6fb9445158067b95cc9c))
+
 ## [1.6.0](https://github.com/Guga2111/Oriens/compare/v1.5.0...v1.6.0) (2026-12-22)
 
 
