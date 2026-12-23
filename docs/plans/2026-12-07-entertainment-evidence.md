@@ -1703,3 +1703,47 @@ Decisões:
 | Itens salvos recebem os dados, e a falha da chamada extra não apaga nada | `EntertainmentLibraryPostgresTest.aGamesStoresAndTimeToBeatArriveInARefreshAndAnUnknownTimeKeepsTheSavedOne` e `IgdbCatalogProviderTest.aFailedTimeToBeatIsUnknownAndKeepsTheRestOfTheDetails`. |
 | Paridade pixel perfect com o protótipo | Medidas e capturas abaixo. |
 
+### Comparações visuais
+
+O [protótipo Prateleira](prototypes/lazer.html) está à esquerda e o app à direita, com Hades II, os dois no Chromium do Playwright oficial linux/amd64. A barra do protótipo e os selos de fatia foram escondidos na captura.
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+| --- | --- | --- | --- | --- |
+| Jogo (Hades II) | [PNG](evidence/entertainment-240/hades-desktop-light.png) | [PNG](evidence/entertainment-240/hades-desktop-dark.png) | [PNG](evidence/entertainment-240/hades-mobile-light.png) | [PNG](evidence/entertainment-240/hades-mobile-dark.png) |
+
+- **Desktop.** A seção tem 674×164 px nos dois lados. Só 5 pixels no claro e 6 no escuro passam de 5/255 de diferença, com máximo de 8/255.
+- **Celular.** A seção tem 358×224 px nos dois lados, e posição e tamanho de título, rótulos, chips, marcas e textos são iguais. A comparação de pixels não serve de prova ali: no protótipo a seção cai em posição vertical fracionária, e o antialiasing do texto muda.
+- **Correção durante a medição.** O valor de “Para zerar” saía com 16 px, e o protótipo usa 14 px.
+
+Desvios em relação ao protótipo:
+
+- A barra e o “x de ~30 h” do Resumo não foram feitos, por decisão da spec.
+- Xbox, Microsoft Store, App Store e Meta Quest usam o marcador neutro, porque o app não tem essas marcas.
+- O chip de loja ganhou hover e foco visível, porque é um link.
+- Um nome de plataforma mais longo que a coluna termina em reticências. O `PropertyChip` não limitava a largura e cortava o texto na borda.
+- As plataformas aparecem com o nome do IGDB, como “PC (Microsoft Windows)”.
+
+### Baselines
+
+São 12 baselines novas (`entertainment-item-stores`, `-stores-focus` e `-stores-crowded`, nos quatro projetos). Nenhuma existente mudou: em `item-4` a seção fica abaixo da primeira tela.
+
+### Validação local
+
+- API (JDK 25), sem `McpP2`, `McpP3` e `McpP4`, em duas partes paralelas que somam a suíte: 252 testes do Lazer e 318 dos demais, 570 no total, 0 falhas, 5 ignorados.
+- `scripts/postgres-tests.sh EntertainmentLibraryPostgresTest EntertainmentCatalogPostgresTest OpenApiContractTest ControllerContractTest OpenInViewPostgresTest CyclomaticComplexityTest`: 41 testes verdes. O `openapi.json` mudou só por adição (34 linhas), e os tipos vieram de `npm run api:types`.
+- `npm run lint`: 0 erros e 20 avisos. `npm run build`: concluído. `npm test` com Node 22: 634 testes verdes em 78 arquivos. Com o Node 26 desta máquina, 23 testes de `auth-session` e `habits-page` falham por causa do `localStorage` global do Node.
+- `python3 -B scripts/check-docs-links.py`: 0 erros. `test_check_docs_links.py`: 8 testes verdes.
+- Regressão visual completa no contêiner do guia, um contêiner por projeto, antes das baselines novas e dos dois ajustes de estilo acima: 208 verdes, 14 ignorados e 6 falhas. Quatro eram o teste novo, ainda sem baseline. As outras duas estão nas lacunas.
+- Todas as specs do Lazer no código final, sem atualizar baselines: 119 verdes e 1 falha, descrita nas lacunas.
+
+### Lacunas
+
+- **Três falhas visuais intermitentes**, todas com os quatro contêineres rodando ao mesmo tempo, em arquivos que este diff não toca. Nenhuma foi reproduzida na base, então a causa segue sem confirmação:
+  - `entertainment-history.spec.ts:29`, desktop claro: 15.621 pixels diferentes em `history-filtered`. Tinha passado na rodada completa e passou 4 de 4 isolada.
+  - `task-description.spec.ts:124`, desktop claro: passou 2 de 2 em seguida.
+  - `project-board.spec.ts:73`, celular claro: passou 2 de 2 em seguida.
+- **API real do IGDB.** Não foi consultada, por falta de chave neste ambiente. As lojas e os tempos das fixtures foram escritos à mão a partir dos campos documentados.
+- **Tempo ausente por até 7 dias.** Se a chamada extra falhar, o snapshot é gravado sem o tempo novo e só volta a ser consultado no próximo refresh ou quando o item for resolvido de novo.
+- **Hosts com outras páginas.** `www.xbox.com`, `www.nintendo.com`, `www.microsoft.com`, `www.epicgames.com` e `www.meta.com` também hospedam páginas que não são de loja. Se o IGDB só tiver uma dessas, ela aparece com o nome da loja.
+- **itch.io fica de fora.** Cada estúdio usa um subdomínio próprio, e a lista só aceita hosts exatos.
+- **CI.** Os checks não rodam em PRs para a branch de integração.
