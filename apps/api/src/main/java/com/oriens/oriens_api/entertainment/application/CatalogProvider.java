@@ -35,6 +35,11 @@ public interface CatalogProvider {
         return WatchOptions.NONE;
     }
 
+    /** The works related to an item and its trailers; {@link RelatedContent#NONE} when the source does not tell. */
+    default RelatedContent related(ExternalRef ref) {
+        return RelatedContent.NONE;
+    }
+
     /** The filters and orders this source discovers {@code type} with; empty when it cannot discover that type. */
     default Optional<DiscoverCapabilities> discovery(MediaType type) {
         return Optional.empty();

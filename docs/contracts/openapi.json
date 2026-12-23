@@ -1559,6 +1559,33 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
+    "/entertainment/library/{entryId}/related" : {
+      "get" : {
+        "operationId" : "EntertainmentLibraryController_related",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "entryId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntertainmentRelated"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entertainment-library-controller" ]
+      }
+    },
     "/entertainment/library/{entryId}/watch" : {
       "post" : {
         "operationId" : "EntertainmentLibraryController_watch",
@@ -8997,6 +9024,38 @@
         },
         "required" : [ "occurredOn" ]
       },
+      "EntertainmentRelated" : {
+        "type" : "object",
+        "properties" : {
+          "trailers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentTrailer"
+            }
+          },
+          "works" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentRelatedWork"
+            }
+          }
+        }
+      },
+      "EntertainmentRelatedWork" : {
+        "type" : "object",
+        "properties" : {
+          "current" : {
+            "type" : "boolean"
+          },
+          "item" : {
+            "$ref" : "#/components/schemas/EntertainmentSearchItem"
+          },
+          "relation" : {
+            "type" : "string",
+            "enum" : [ "FRANCHISE", "PREVIOUS_SEASON", "NEXT_SEASON", "ANIME_MOVIE", "RECOMMENDATION" ]
+          }
+        }
+      },
       "EntertainmentReleaseCalendar" : {
         "type" : "object",
         "properties" : {
@@ -9366,6 +9425,17 @@
           "mainStoryMinutes" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
+          }
+        }
+      },
+      "EntertainmentTrailer" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
           }
         }
       },

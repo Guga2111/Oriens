@@ -449,6 +449,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/entertainment/library/{entryId}/related": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EntertainmentLibraryController_related"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/entertainment/library/{entryId}/watch": {
         parameters: {
             query?: never;
@@ -2774,6 +2790,16 @@ export interface components {
             /** Format: date */
             occurredOn: string;
         };
+        EntertainmentRelated: {
+            trailers?: components["schemas"]["EntertainmentTrailer"][];
+            works?: components["schemas"]["EntertainmentRelatedWork"][];
+        };
+        EntertainmentRelatedWork: {
+            current?: boolean;
+            item?: components["schemas"]["EntertainmentSearchItem"];
+            /** @enum {string} */
+            relation?: "FRANCHISE" | "PREVIOUS_SEASON" | "NEXT_SEASON" | "ANIME_MOVIE" | "RECOMMENDATION";
+        };
         EntertainmentReleaseCalendar: {
             events?: components["schemas"]["EntertainmentReleaseEvent"][];
             failedTypes?: ("MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK")[];
@@ -2914,6 +2940,10 @@ export interface components {
             completionMinutes?: number | null;
             /** Format: int32 */
             mainStoryMinutes?: number | null;
+        };
+        EntertainmentTrailer: {
+            title?: string;
+            url?: string;
         };
         EntertainmentUpcoming: {
             /** Format: date */
@@ -5386,6 +5416,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["EntertainmentLibraryEntry"];
+                };
+            };
+        };
+    };
+    EntertainmentLibraryController_related: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentRelated"];
                 };
             };
         };

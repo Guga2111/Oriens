@@ -38,6 +38,37 @@ class CatalogSanitizerTest {
     }
 
     @Test
+    void trailersKeepOnlyTheExactPageOfAYouTubeVideoAndPlainTitles() {
+        String page = "https://www.youtube.com/watch?v=Way9Dexny3w";
+        assertThat(CatalogSanitizer.related(new RelatedContent(List.of(), List.of(new Trailer("<b>Trailer</b> oficial", page),
+            new Trailer("<i></i>", page), new Trailer("x".repeat(300), page)))).trailers())
+            .containsExactly(new Trailer("Trailer oficial", page), new Trailer("x".repeat(200), page));
+        for (String unsafe : new String[] {null, "http://www.youtube.com/watch?v=Way9Dexny3w", "https://youtu.be/Way9Dexny3w",
+            "https://www.youtube.com.evil.example/watch?v=Way9Dexny3w", "https://user@www.youtube.com/watch?v=Way9Dexny3w",
+            "https://www.youtube.com/redirect?q=Way9Dexny3w", page + "&list=x", page + "\n", page.replace("Way9", "Wa9"), "javascript:alert(1)"})
+            assertThat(CatalogSanitizer.related(new RelatedContent(List.of(), List.of(new Trailer("Trailer", unsafe)))).trailers())
+                .as("%s", unsafe).isEmpty();
+    }
+
+    @Test
+    void relatedWorksWithoutATitleAreDroppedAndTheirImagesFollowTheAllowlist() {
+        ExternalRef ref = new ExternalRef("tmdb", "movie:1");
+        List<RelatedWork> clean = CatalogSanitizer.related(new RelatedContent(List.of(
+            new RelatedWork(RelatedWork.Relation.FRANCHISE, work(ref, "<b>Duna</b>", "http://image.tmdb.org/t/p/w342/a.jpg")),
+            new RelatedWork(RelatedWork.Relation.FRANCHISE, work(ref, " ", null))), List.of())).works();
+
+        assertThat(clean).singleElement().satisfies(work -> {
+            assertThat(work.item().title()).isEqualTo("Duna");
+            assertThat(work.item().images().cover()).as("plain HTTP").isNull();
+        });
+    }
+
+    private static CatalogItem work(ExternalRef ref, String title, String cover) {
+        return new CatalogItem(ref, MediaType.MOVIE, title, null, null, null, null, new ImageSet(cover, null, null), List.of(),
+            null, null, List.of(), List.of(), null, null, null, false, null, List.of());
+    }
+
+    @Test
     void dropsImagesOutsideTheAllowlist() {
         assertThat(CatalogSanitizer.image("http://image.tmdb.org/t/p/w342/x.jpg")).as("plain HTTP").isNull();
         assertThat(CatalogSanitizer.image("https://evil.example/x.jpg")).isNull();

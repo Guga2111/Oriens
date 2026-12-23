@@ -3,6 +3,7 @@ package com.oriens.oriens_api.entertainment.adapter.animelists;
 import com.oriens.oriens_api.entertainment.application.AnimeSliceSource;
 import com.oriens.oriens_api.entertainment.application.CatalogSourceException;
 import com.oriens.oriens_api.entertainment.domain.AnimeSeasonSlice;
+import com.oriens.oriens_api.entertainment.domain.AnimeSeriesMovie;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
@@ -16,7 +17,9 @@ import java.util.*;
  * Reads {@code anime-list-mini.json} from anime-lists with a conditional GET ({@code If-None-Match}). Only entries
  * with a TMDB series ({@code themoviedb_id.tv}) and a TMDB season of 1 or more become slices: season 0 holds
  * specials, OVAs and movies, and an entry without season (One Piece) leaves its series as TMDB has it. The key is the
- * AniDB id; of two entries on the same series, season and offset, the first one in the file is kept. A malformed
+ * AniDB id; of two entries on the same series, season and offset, the first one in the file is kept. An entry with TMDB
+ * movies ({@code themoviedb_id.movie}) never names a TMDB series: it is a movie of the TMDB series whose own entries
+ * share its {@code tvdb_id}, the only link the file has. A movie without one belongs to no series. A malformed
  * entry is skipped; a list that is unreadable, too big or without any slice fails the whole read.
  */
 class AnimeListsSliceSource implements AnimeSliceSource {
@@ -41,7 +44,7 @@ class AnimeListsSliceSource implements AnimeSliceSource {
                     int status = response.getStatusCode().value();
                     if (status == 304) return Optional.empty();
                     if (status < 200 || status > 299) throw new CatalogSourceException("anime-lists status " + status);
-                    return Optional.of(new Download(response.getHeaders().getETag(), slices(body(response.getBody()))));
+                    return Optional.of(read(response.getHeaders().getETag(), body(response.getBody())));
                 });
         } catch (CatalogSourceException e) {
             throw e;
@@ -57,7 +60,7 @@ class AnimeListsSliceSource implements AnimeSliceSource {
         return bytes;
     }
 
-    static List<AnimeSeasonSlice> slices(byte[] body) {
+    static Download read(String version, byte[] body) {
         JsonNode root;
         try {
             root = JSON.readTree(body);
@@ -65,6 +68,10 @@ class AnimeListsSliceSource implements AnimeSliceSource {
             throw new CatalogSourceException("anime-lists list unreadable: " + e.getClass().getSimpleName());
         }
         if (root == null || !root.isArray()) throw new CatalogSourceException("anime-lists list is not an array");
+        return new Download(version, slices(root), movies(root));
+    }
+
+    private static List<AnimeSeasonSlice> slices(JsonNode root) {
         Map<String, AnimeSeasonSlice> byPlace = new LinkedHashMap<>();
         Set<String> keys = new HashSet<>();
         for (JsonNode entry : root) {
@@ -74,6 +81,24 @@ class AnimeListsSliceSource implements AnimeSliceSource {
         }
         if (byPlace.isEmpty()) throw new CatalogSourceException("anime-lists list without slices");
         return List.copyOf(byPlace.values());
+    }
+
+    private static List<AnimeSeriesMovie> movies(JsonNode root) {
+        Map<Integer, Set<Integer>> seriesByTvdb = new HashMap<>();
+        for (JsonNode entry : root) {
+            Integer tvdb = positive(entry.path("tvdb_id"));
+            Integer tv = positive(entry.path("themoviedb_id").path("tv"));
+            if (tvdb != null && tv != null) seriesByTvdb.computeIfAbsent(tvdb, k -> new LinkedHashSet<>()).add(tv);
+        }
+        Set<AnimeSeriesMovie> movies = new LinkedHashSet<>();
+        for (JsonNode entry : root) {
+            Set<Integer> series = seriesByTvdb.getOrDefault(positive(entry.path("tvdb_id")), Set.of());
+            for (JsonNode node : entry.path("themoviedb_id").path("movie")) {
+                Integer movie = positive(node);
+                if (movie != null) series.forEach(tv -> movies.add(new AnimeSeriesMovie(tv, movie)));
+            }
+        }
+        return List.copyOf(movies);
     }
 
     /** The entry's slice, or null when it has no TMDB series, no season from 1 on, or a malformed field. */

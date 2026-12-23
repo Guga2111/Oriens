@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { BookQuote, ConsumptionRecord, EpisodeGuide, LibraryEntryDetail, WatchProviders } from "../../src/types/entertainment";
+import type { BookQuote, ConsumptionRecord, EpisodeGuide, LibraryEntryDetail, RelatedContent, RelatedWork, WatchProviders } from "../../src/types/entertainment";
 import { visualLibrary } from "./entertainment-fixtures";
 
 /**
@@ -182,6 +182,39 @@ export const visualWatch: Record<number, WatchProviders> = {
     offers: [{ kind: "SUBSCRIPTION", providers: ["HBO Max", "Amazon Prime Video"] }, { kind: "RENT", providers: ["Apple TV", "Google Play Movies"] }],
   },
 };
+const relatedWork = (relation: RelatedWork["relation"], type: RelatedWork["item"]["type"], title: string, releaseYear: number | null, cover: string | null, entryId?: number, current = false): RelatedWork => ({
+  relation, current,
+  item: {
+    ref: { provider: "tmdb", externalId: `${type}:${title}` }, type, title, originalTitle: null, releaseYear, authors: [], sourceUrl: null, externalRating: null,
+    images: cover ? { cover: `${ORIGIN}/covers/${cover}.svg` } : {}, entry: entryId ? entryOf(entryId) : null,
+  } as RelatedWork["item"],
+});
+const trailers = (...titles: string[]) => titles.map((title, i) => ({ title, url: `https://www.youtube.com/watch?v=fixture-${String(i).padStart(3, "0")}` }));
+/** The prototype's franchise and related works, with its trailers. */
+export const visualRelated: Record<number, RelatedContent> = {
+  3: {
+    works: [relatedWork("RECOMMENDATION", "SERIES", "O Urso", 2022, "the-bear", 12), relatedWork("RECOMMENDATION", "SERIES", "Xógum: A Gloriosa Saga do Japão", 2024, "shogun", 10)],
+    trailers: trailers("Trailer da temporada 2", "Trailer da temporada 1"),
+  },
+  7: {
+    works: [
+      relatedWork("FRANCHISE", "MOVIE", "Duna", 2021, "duna-1"), relatedWork("FRANCHISE", "MOVIE", "Duna: Parte Dois", 2024, "duna-2", 7, true),
+      relatedWork("FRANCHISE", "MOVIE", "Duna: Messias", 2026, "duna-messias"),
+    ],
+    trailers: trailers("Trailer oficial 3", "Trailer oficial 2", "Teaser"),
+  },
+};
+/** An anime's relations: a season under way, one outside the list, long titles without cover or year and a long trailer. */
+export const crowdedRelated: RelatedContent = {
+  works: [
+    relatedWork("PREVIOUS_SEASON", "ANIME", "Frieren e a Jornada para o Além — 2ª temporada", 2026, "frieren-2", 2),
+    relatedWork("NEXT_SEASON", "ANIME", "Frieren e a Jornada para o Além — 3ª temporada", 2027, "frieren-1"),
+    relatedWork("ANIME_MOVIE", "MOVIE", "Um filme com o título comprido demais para caber em duas linhas do cartão, que por isso termina em reticências antes de empurrar o estado da obra", null, null),
+    relatedWork("ANIME_MOVIE", "MOVIE", "Umtítulosemespaçosquenãoteriaondequebraralinhadocartãodaobrarelacionada", 2025, null),
+  ],
+  trailers: trailers("Trailer oficial da segunda temporada com um título comprido, dublado e legendado em português do Brasil", "Teaser"),
+};
+
 /** Every kind at once, services without a mark, enough of them to wrap and a name longer than the column. */
 export const crowdedWatch: WatchProviders = {
   url: watchPage("movie/693134-dune-part-two"),
@@ -241,9 +274,9 @@ function bannerSvg([from, to]: [number, number]) {
  * Answers the item page like the API: the entry detail and, for series and anime, the episode guide. `guide: "fail"`
  * answers the guide with 503 (source down, snapshot still readable); `detail: "fail"` the detail itself; `detail:
  * "slow"` never answers, for the loading state. `watch`
- * replaces where every title can be watched and `quotes` the quotes of the books; "fail" answers them with 503.
+ * replaces where every title can be watched, `related` its franchise and trailers and `quotes` the quotes of the books; "fail" answers them with 503.
  */
-export async function routeEntertainmentItem(page: Page, { guide = "ok", detail = "ok", watch, quotes = visualQuotes }: { guide?: "ok" | "fail"; detail?: "ok" | "fail" | "slow"; watch?: WatchProviders | "fail"; quotes?: BookQuote[] | "fail" } = {}) {
+export async function routeEntertainmentItem(page: Page, { guide = "ok", detail = "ok", watch, related, quotes = visualQuotes }: { guide?: "ok" | "fail"; detail?: "ok" | "fail" | "slow"; watch?: WatchProviders | "fail"; related?: RelatedContent | "fail"; quotes?: BookQuote[] | "fail" } = {}) {
   await page.route(/\/visual-api\/entertainment\/library\/\d+\/quotes\?/, (route) => (quotes === "fail"
     ? route.fulfill({ status: 503, json: { code: "TEMPORARILY_UNAVAILABLE" } })
     : route.fulfill({ json: { content: quotes, number: 0, size: 20, totalElements: quotes.length, totalPages: 1, first: true, last: true } })));
@@ -256,6 +289,11 @@ export async function routeEntertainmentItem(page: Page, { guide = "ok", detail 
     const id = Number(new URL(route.request().url()).pathname.match(/library\/(\d+)/)?.[1]);
     const found = watch ?? visualWatch[id];
     return found ? route.fulfill({ json: found }) : route.fulfill({ status: 404, json: { code: "NOT_FOUND" } });
+  });
+  await page.route(/\/visual-api\/entertainment\/library\/\d+\/related$/, (route) => {
+    if (related === "fail") return route.fulfill({ status: 503, json: { code: "TEMPORARILY_UNAVAILABLE", message: "A fonte da franquia e dos trailers está indisponível no momento. Tente de novo." } });
+    const id = Number(new URL(route.request().url()).pathname.match(/library\/(\d+)/)?.[1]);
+    return route.fulfill({ json: related ?? visualRelated[id] ?? { works: [], trailers: [] } });
   });
   await page.route(/\/visual-api\/entertainment\/library\/\d+(\/episodes)?$/, (route) => {
     const [, id, sub] = new URL(route.request().url()).pathname.match(/library\/(\d+)(\/episodes)?$/) ?? [];

@@ -20,6 +20,8 @@ const badgeVariants = cva(
         service: "h-7 max-w-full gap-1.5 whitespace-nowrap rounded-md border-border bg-transparent py-0 pl-[0.4375rem] pr-2 text-[0.8125rem] font-normal leading-4 text-foreground",
         // Over a cover: translucent black pill with an 8px blur and white text, such as the personal rating.
         overlay: "h-6 gap-1 border-transparent bg-black/55 px-2 py-0 text-xs font-semibold tabular-nums text-white backdrop-blur-[8px] [&_svg]:size-[0.8125rem]",
+        // Over a video's image: the round play mark, white on translucent black.
+        play: "size-10 justify-center border-transparent bg-black/60 p-0 text-white [&_svg]:size-4",
         streak: "border-streak/20 bg-streak/10 text-streak",
         "label-red": "border-transparent bg-label-red text-label-red-foreground",
         "label-orange": "border-transparent bg-label-orange text-label-orange-foreground",

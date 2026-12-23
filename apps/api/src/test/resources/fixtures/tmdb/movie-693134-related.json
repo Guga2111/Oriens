@@ -1,0 +1,164 @@
+{
+  "adult": false,
+  "backdrop_path": "/duna2Backdrop.jpg",
+  "belongs_to_collection": {
+    "id": 726871,
+    "name": "Duna: Coleção",
+    "poster_path": "/dunaCol.jpg",
+    "backdrop_path": null
+  },
+  "id": 693134,
+  "original_language": "en",
+  "original_title": "Dune: Part Two",
+  "title": "Duna: Parte Dois",
+  "release_date": "2024-02-27",
+  "videos": {
+    "results": [
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Official Teaser",
+        "key": "teaserEN_01",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Teaser",
+        "official": true,
+        "published_at": "2024-01-01T12:00:00.000Z",
+        "id": "v-teaserEN_01"
+      },
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Official Trailer 3",
+        "key": "trailerEN-3",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": true,
+        "published_at": "2024-01-01T12:00:00.000Z",
+        "id": "v-trailerEN-3"
+      },
+      {
+        "iso_639_1": "pt",
+        "iso_3166_1": "BR",
+        "name": "Trailer oficial 2 (Dublado)",
+        "key": "trailerPT_2",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": true,
+        "published_at": "2024-01-01T12:00:00.000Z",
+        "id": "v-trailerPT_2"
+      },
+      {
+        "iso_639_1": "pt",
+        "iso_3166_1": "BR",
+        "name": "Trailer oficial 2, de novo",
+        "key": "trailerPT_2",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": true,
+        "published_at": "2024-01-01T12:00:00.000Z",
+        "id": "v-trailerPT_2"
+      },
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Behind the Frame",
+        "key": "featurette1",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Featurette",
+        "official": true,
+        "published_at": "2024-01-01T12:00:00.000Z",
+        "id": "v-featurette1"
+      },
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Um tipo que o TMDB ainda não documentou",
+        "key": "unknownType",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Hologram",
+        "official": true,
+        "published_at": "2024-01-01T12:00:00.000Z",
+        "id": "v-unknownType"
+      },
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Trailer no Vimeo",
+        "key": "123456789",
+        "site": "Vimeo",
+        "size": 1080,
+        "type": "Trailer",
+        "official": true,
+        "published_at": "2024-01-01T12:00:00.000Z",
+        "id": "v-123456789"
+      },
+      {
+        "iso_639_1": "ja",
+        "iso_3166_1": "US",
+        "name": "日本版予告",
+        "key": "trailerJA_1",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": true,
+        "published_at": "2024-01-01T12:00:00.000Z",
+        "id": "v-trailerJA_1"
+      },
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Endereço no lugar do id",
+        "key": "http://www.youtube.com/watch?v=trailerEN-3",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": true,
+        "published_at": "2024-01-01T12:00:00.000Z",
+        "id": "v-http://www."
+      },
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Id com parâmetro",
+        "key": "abc&list=xy",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": true,
+        "published_at": "2024-01-01T12:00:00.000Z",
+        "id": "v-abc&list=xy"
+      },
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "Sem id",
+        "key": null,
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": true,
+        "published_at": "2024-01-01T12:00:00.000Z",
+        "id": "v-none"
+      },
+      {
+        "iso_639_1": "en",
+        "iso_3166_1": "US",
+        "name": "",
+        "key": "trailerEN_1",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": true,
+        "published_at": "2024-01-01T12:00:00.000Z",
+        "id": "v-trailerEN_1"
+      },
+      null
+    ]
+  }
+}
