@@ -5,6 +5,7 @@ import type { LibraryEntry, WatchOffer } from '@/types/entertainment';
 import { ServiceChip } from '../ServiceChip';
 import { streamingService } from '../streamingServices';
 import { ItemSection } from './ItemSection';
+import { ChipRow } from './LabeledRow';
 
 const KIND_LABEL: Record<WatchOffer['kind'], string> = {
   SUBSCRIPTION: 'Assinatura', FREE: 'Grátis', ADS: 'Com anúncios', RENT: 'Aluguel', BUY: 'Compra',
@@ -26,14 +27,11 @@ export function WhereToWatch({ entry }: { entry: LibraryEntry }) {
       <ItemSection title="Onde assistir">
         <div className="flex flex-col gap-3">
           {offers.map(({ kind, providers }) => (
-            <div key={kind} className="flex flex-wrap items-center gap-1.5">
-              <span aria-hidden className="w-24 text-sm text-muted-foreground">{KIND_LABEL[kind]}</span>
-              <ul aria-label={KIND_LABEL[kind]} className="flex min-w-0 max-w-full flex-wrap gap-1.5">
-                {providers.map(name => (
-                  <ServiceChip key={name} name={name} service={streamingService(name)} href={url} hint=": ver no TMDB (abre em nova aba)" />
-                ))}
-              </ul>
-            </div>
+            <ChipRow key={kind} label={KIND_LABEL[kind]}>
+              {providers.map(name => (
+                <ServiceChip key={name} name={name} service={streamingService(name)} href={url} hint=": ver no TMDB (abre em nova aba)" />
+              ))}
+            </ChipRow>
           ))}
         </div>
         <p className="mt-3 text-xs leading-5 text-muted-foreground">

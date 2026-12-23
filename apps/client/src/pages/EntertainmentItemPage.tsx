@@ -6,6 +6,7 @@ import { EntertainmentPage } from '@/components/entertainment/EntertainmentPage'
 import { FreshCycleAlert } from '@/components/entertainment/item/FreshCycleAlert';
 import { CycleSection } from '@/components/entertainment/item/CycleSection';
 import { EpisodeChecklist } from '@/components/entertainment/item/EpisodeChecklist';
+import { GameStores } from '@/components/entertainment/item/GameStores';
 import { ItemFacts, NotesCard } from '@/components/entertainment/item/ItemCards';
 import { ItemHeaderActions } from '@/components/entertainment/item/ItemHeaderActions';
 import { ItemSection } from '@/components/entertainment/item/ItemSection';
@@ -105,6 +106,7 @@ function ItemDetail({ detail }: { detail: LibraryEntryDetail }) {
           <ItemSection title={PROGRESS_TITLE[media.type]}><FreshCycleAlert entry={entry} records={records} />{progress}</ItemSection>
           <ItemSection title="Ciclos de consumo"><CycleSection entry={entry} cycles={cycles} records={records} /></ItemSection>
           <WhereToWatch entry={entry} />
+          <GameStores media={media} />
         </div>
         <aside aria-label="Sobre o item" className="flex min-w-0 flex-col gap-3">
           {banner && (

@@ -106,4 +106,30 @@ class CatalogSanitizerTest {
             assertThat(CatalogSanitizer.item(new CatalogItem(page.ref(), page.type(), "Livro", null, null, null, null, null, null,
                 null, null, null, null, null, null, null, false, url, List.of())).sourceUrl()).as(url).isNull();
     }
+
+    @Test
+    void keepsOneHttpsPagePerStoreOnlyOnThatStoresHosts() {
+        CatalogItem game = new CatalogItem(new ExternalRef("fake", "1"), MediaType.GAME, "Jogo", null, null, null, null, null,
+            null, null, null, null, null, null, null, null, false, null, List.of());
+        String steam = "https://store.steampowered.com/app/292030";
+
+        CatalogItem clean = CatalogSanitizer.item(game.withGameDetails(List.of(
+            new StoreLink(GameStore.NINTENDO, "https://www.nintendo.com/us/store/products/x/"),
+            new StoreLink(GameStore.STEAM, "http://store.steampowered.com/app/1"),
+            new StoreLink(GameStore.STEAM, steam),
+            new StoreLink(GameStore.STEAM, "https://store.steampowered.com/app/2")), new TimeToBeat(0, 60)));
+        assertThat(clean.stores()).containsExactly(new StoreLink(GameStore.STEAM, steam),
+            new StoreLink(GameStore.NINTENDO, "https://www.nintendo.com/us/store/products/x/"));
+        assertThat(clean.timeToBeat()).isEqualTo(new TimeToBeat(null, 60));
+        assertThat(CatalogSanitizer.item(game.withGameDetails(List.of(), null)).timeToBeat()).as("unknown stays unknown").isNull();
+
+        for (String unsafe : List.of("http://store.steampowered.com/app/1", "https://store.steampowered.com.evil.example/app/1",
+            "https://user@store.steampowered.com/app/1", "https://store.steampowered.com:8443/app/1", "https://www.gog.com/game/x",
+            "//store.steampowered.com/app/1", "javascript:alert(1)", steam + "/" + "a".repeat(2100)))
+            assertThat(CatalogSanitizer.item(game.withGameDetails(List.of(new StoreLink(GameStore.STEAM, unsafe)), TimeToBeat.NONE)).stores())
+                .as(unsafe).isEmpty();
+        assertThat(GameStore.of("https://steamcommunity.com/app/1")).isEmpty();
+        assertThat(GameStore.of("not a url")).isEmpty();
+        assertThat(GameStore.of(null)).isEmpty();
+    }
 }

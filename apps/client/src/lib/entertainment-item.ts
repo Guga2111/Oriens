@@ -1,6 +1,6 @@
 import { formatMinutes, isEpisodic } from '@/lib/entertainment';
 import type {
-  ConsumptionRecord, EpisodeGuide, EpisodeRef, LibraryCycle, LibraryEntry, MediaDetail, MediaType, SeasonInfo,
+  ConsumptionRecord, EpisodeGuide, EpisodeRef, LibraryCycle, LibraryEntry, MediaDetail, MediaType, SeasonInfo, TimeToBeat,
 } from '@/types/entertainment';
 
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -45,6 +45,17 @@ export function factRows(media: MediaDetail): [string, string][] {
     ['Autoria', listed(media.authors)], ['Páginas', orDash(media.pageCount)], ['Editora', orDash(media.edition)], ['ISBN', orDash(media.isbn)],
   );
   return rows;
+}
+
+/** An average time in whole hours from 2 h on, since the source only estimates it. */
+const estimated = (minutes: number) => (minutes < 120 ? formatMinutes(minutes) : `${Math.round(minutes / 60)} h`);
+
+/** “30 h na história, 95 h para 100%”, only the part the source knows, or null when it knows neither. */
+export function timeToBeatText(time: TimeToBeat | null | undefined) {
+  const parts = [];
+  if (time?.mainStoryMinutes) parts.push(`${estimated(time.mainStoryMinutes)} na história`);
+  if (time?.completionMinutes) parts.push(`${estimated(time.completionMinutes)} para 100%`);
+  return parts.length ? parts.join(', ') : null;
 }
 
 export interface ChecklistEpisode {

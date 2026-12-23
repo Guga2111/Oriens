@@ -9,6 +9,21 @@
     "artworks": [{"id": 1000, "image_id": "ar5l8"}],
     "genres": [{"id": 12, "name": "Role-playing (RPG)"}, {"id": 31, "name": "Adventure"}],
     "platforms": [{"id": 6, "name": "PC (Microsoft Windows)"}, {"id": 48, "name": "PlayStation 4"}, {"id": 49, "name": "Xbox One"}, {"id": 130, "name": "Nintendo Switch"}],
+    "external_games": [
+      {"id": 15080, "url": "http://store.steampowered.com/app/292030"},
+      {"id": 15081, "url": "https://store.steampowered.com/app/292030"},
+      {"id": 47022, "url": "https://www.twitch.tv/directory/game/The%20Witcher%203"},
+      {"id": 189301},
+      {"id": 246010, "url": "https://store.playstation.com/en-us/product/UP4497-CUSA00527_00-0000000000000001"},
+      {"id": 246011, "url": "https://store.playstation.com/en-us/concept/203715"}
+    ],
+    "websites": [
+      {"id": 1, "url": "https://www.thewitcher.com/en/witcher3"},
+      {"id": 2, "url": "https://store.steampowered.com/app/292030/The_Witcher_3_Wild_Hunt"},
+      {"id": 3, "url": "https://www.gog.com/en/game/the_witcher_3_wild_hunt"},
+      {"id": 4, "url": "https://store.epicgames.com.evil.example/p/the-witcher-3-wild-hunt"},
+      {"id": 5, "url": "http://www.xbox.com/games/the-witcher-3"}
+    ],
     "aggregated_rating": 92.7,
     "aggregated_rating_count": 33,
     "involved_companies": [101, 102]

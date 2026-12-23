@@ -1669,3 +1669,37 @@ São 16 baselines novas e 142 alteradas, todas do Lazer.
 - **Correção.** A função local `scrollContentTo` rola só o `[data-page-content]`. Os testes “ciclos de consumo” e “onde assistir” usam a mesma função.
 - **Baselines.** Só as 8 de `item-cycles` e `item-rewatch-cycles` foram regeradas. Cada uma foi aberta: a moldura aparece inteira, sem faixa vazia, com a seção Ciclos de consumo na captura.
 - **Validação.** `entertainment-item.spec.ts`, sem atualizar baselines, nos quatro projetos: 32 testes verdes. O resto da suíte visual não foi repetido, porque o ajuste só toca essa spec.
+
+## #240 — Jogos: lojas, plataformas e tempo para zerar
+
+O detalhe de jogos ganhou a seção **Lojas e tempo para zerar**, depois de Ciclos de consumo, com os dados do IGDB gravados no snapshot do item. Os outros tipos não mudaram.
+
+- **Fonte.** A documentação do IGDB ([external games](https://api-docs.igdb.com/#external-game), [website](https://api-docs.igdb.com/#website) e [game time to beat](https://api-docs.igdb.com/#game-time-to-beat)) foi lida em 22/12/2026. O campo `category` está obsoleto em `external_games` (hoje `external_game_source`) e em `websites` (hoje `type`), e os dois novos apontam para tabelas cujos ids e nomes a documentação não lista.
+- **Lojas.** O adapter pede `external_games.url` e `websites.url` na mesma consulta do jogo. A loja sai do host da URL, em `GameStore`, sem depender de `category` nem dos ids das tabelas de tipo. O `CatalogSanitizer` valida a URL (`https`, host da própria loja, sem credenciais e sem porta própria) e guarda uma por loja, com `external_games` antes de `websites`.
+- **Tempo para zerar.** Uma segunda chamada lê `game_time_to_beats`. As duas passam pelo limitador do adapter. Os segundos viram minutos.
+- **Snapshot.** A migração `V26` acrescenta `main_story_minutes`, `completion_minutes` e `stores` a `media_item`. Os itens já salvos recebem os dados no refresh normal do detalhe (mais de 7 dias) ou ao serem resolvidos de novo.
+- **Contrato.** `MediaItemView` ganhou `stores` e `timeToBeat`. Não há rota nova.
+
+| Campo do IGDB | Uso |
+| --- | --- |
+| `hastily`: média até os créditos, sem tempo relevante em extras | “30 h **na história**” |
+| `completely`: média até 100% | “95 h **para 100%**” |
+| `normally`: média com alguns extras | não é lido, porque nenhum dos dois rótulos o descreve |
+
+Decisões:
+
+- **Valor parcial.** Aparece só a parte que existe, como “95 h para 100%”. Um campo ausente nunca é preenchido com outro. Zero, negativo ou menos de 30 segundos conta como ausente.
+- **Arredondamento.** Horas inteiras a partir de 2 h, porque o valor é uma média. Abaixo disso, “1 h 30 min” ou “45 min”.
+- **Falha da chamada extra.** O detalhe é gravado com as lojas, e o tempo salvo antes fica como está. O item incompleto não entra no cache de 24 h, então a próxima resolução consulta a fonte de novo.
+- **Lojas aceitas.** Steam, Epic Games Store, GOG, PlayStation Store, Xbox, Microsoft Store, Nintendo eShop, App Store, Google Play e Meta Quest, cada uma com os próprios hosts. URL em `http` é recusada, sem ser convertida para `https`.
+- **Só referência.** O tempo não vira percentual, barra nem duração no Escolher. A barra e o “x de ~30 h” que o protótipo desenha no Resumo (`contCard` e `contCardV2`) não foram feitos, porque a spec proíbe.
+- **Linha compartilhada.** O rótulo com chips saiu de `WhereToWatch.tsx` para `LabeledRow.tsx`, usado pelas duas seções.
+
+| Critério | Evidência |
+| --- | --- |
+| Um jogo sem time-to-beat esconde a linha, e as horas continuam sem percentual | `entertainment-item.test.tsx`, “sem tempo estimado a linha some e as lojas ficam” e “lista as lojas…”, que confere a ausência de barra e de percentual. Na API, `aGamesStoresAndTimeToBeatArriveInARefresh…` confere `percent` e `runtimeMinutes` nulos. |
+| Sem nenhum dado, a seção some | “sem nenhum dado, e nos outros tipos, a seção não aparece” e a spec visual “lojas e tempo para zerar…”. |
+| Links só do IGDB, todos `https`, com host recusado e `http` | `CatalogSanitizerTest.keepsOneHttpsPagePerStoreOnlyOnThatStoresHosts` e `IgdbCatalogProviderTest.detailsBringTheStorePagesOfIgdbAndTheTimeToBeatInMinutes`. |
+| Itens salvos recebem os dados, e a falha da chamada extra não apaga nada | `EntertainmentLibraryPostgresTest.aGamesStoresAndTimeToBeatArriveInARefreshAndAnUnknownTimeKeepsTheSavedOne` e `IgdbCatalogProviderTest.aFailedTimeToBeatIsUnknownAndKeepsTheRestOfTheDetails`. |
+| Paridade pixel perfect com o protótipo | Medidas e capturas abaixo. |
+

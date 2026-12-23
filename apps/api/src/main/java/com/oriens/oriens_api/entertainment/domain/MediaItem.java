@@ -39,12 +39,15 @@ public class MediaItem {
     @Column(nullable = false) private boolean inProduction;
     @JdbcTypeCode(SqlTypes.JSON) @Column(nullable = false) private List<String> authors;
     @Column(length = 2048) private String sourceUrl;
+    private Integer mainStoryMinutes;
+    private Integer completionMinutes;
+    @JdbcTypeCode(SqlTypes.JSON) @Column(nullable = false) private List<StoreLink> stores;
     @Column(nullable = false) private Instant fetchedAt;
     @Column(nullable = false) private Instant createdAt;
 
     public MediaItem(Instant createdAt) { this.createdAt = createdAt; }
 
-    /** Replaces the whole snapshot with a sanitized source item. */
+    /** Replaces the whole snapshot with a sanitized source item; a time to beat the source could not tell stays as it was. */
     public void refresh(CatalogItem item, Instant fetchedAt) {
         type = item.type();
         title = item.title();
@@ -66,8 +69,15 @@ public class MediaItem {
         inProduction = item.inProduction();
         authors = item.authors();
         sourceUrl = item.sourceUrl();
+        stores = item.stores();
+        if (item.timeToBeat() != null) {
+            mainStoryMinutes = item.timeToBeat().mainStoryMinutes();
+            completionMinutes = item.timeToBeat().completionMinutes();
+        }
         this.fetchedAt = fetchedAt;
     }
 
     public ImageSet images() { return new ImageSet(coverUrl, coverLargeUrl, bannerUrl); }
+
+    public TimeToBeat timeToBeat() { return new TimeToBeat(mainStoryMinutes, completionMinutes); }
 }

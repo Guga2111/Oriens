@@ -3,9 +3,12 @@ package com.oriens.oriens_api.entertainment;
 import com.oriens.oriens_api.entertainment.application.CatalogRenewal;
 import com.oriens.oriens_api.entertainment.domain.CatalogItem;
 import com.oriens.oriens_api.entertainment.domain.EpisodeInfo;
+import com.oriens.oriens_api.entertainment.domain.GameStore;
 import com.oriens.oriens_api.entertainment.domain.ImageSet;
 import com.oriens.oriens_api.entertainment.domain.MediaType;
 import com.oriens.oriens_api.entertainment.domain.SeasonInfo;
+import com.oriens.oriens_api.entertainment.domain.StoreLink;
+import com.oriens.oriens_api.entertainment.domain.TimeToBeat;
 import com.oriens.oriens_api.entertainment.domain.WatchOffer;
 import com.oriens.oriens_api.entertainment.domain.WatchOptions;
 import com.oriens.oriens_api.entity.User;
@@ -524,6 +527,50 @@ class EntertainmentLibraryPostgresTest {
         assertThat(refreshed.path("media").path("title").asString()).as("one day old, with a passed air date").isEqualTo("Renovada");
         assertThat(refreshed.path("media").path("seasons").get(0).path("nextEpisodeDate").asString()).isEqualTo("2026-03-25");
         assertThat(refreshed.path("entry").path("progress").path("releasedEpisodes").asInt()).isEqualTo(9);
+    }
+
+    /** Task #240: a saved game gets its stores and time to beat in a normal refresh; a source that cannot tell the time keeps it. */
+    @Test
+    void aGamesStoresAndTimeToBeatArriveInARefreshAndAnUnknownTimeKeepsTheSavedOne() throws Exception {
+        Instant now = Instant.parse("2026-03-20T15:00:00Z");
+        String steam = "https://store.steampowered.com/app/1145350";
+        long id = add(MediaType.GAME, Function.identity()).path("id").asLong();
+        JsonNode saved = ok(get(path(id, "")), null, owner).path("media");
+        long itemId = saved.path("id").asLong();
+        String externalId = saved.path("ref").path("externalId").asString();
+        assertThat(saved.path("stores")).isEmpty();
+        assertThat(saved.path("timeToBeat").path("mainStoryMinutes").isNull()).isTrue();
+
+        JsonNode filled = reopened(id, itemId, externalId, now, i -> i.withGameDetails(List.of(
+            new StoreLink(GameStore.GOG, "http://www.gog.com/game/x"), new StoreLink(GameStore.STEAM, steam)), new TimeToBeat(1800, 5700)));
+        assertThat(filled.path("stores")).as("plain HTTP is no store").hasSize(1);
+        assertThat(filled.path("stores").get(0).path("store").asString()).isEqualTo("STEAM");
+        assertThat(filled.path("stores").get(0).path("url").asString()).isEqualTo(steam);
+        assertThat(filled.path("timeToBeat").path("mainStoryMinutes").asInt()).isEqualTo(1800);
+        assertThat(filled.path("timeToBeat").path("completionMinutes").asInt()).isEqualTo(5700);
+        assertThat(filled.path("runtimeMinutes").isNull()).as("never a duration").isTrue();
+        assertThat(ok(get(path(id, "")), null, owner).path("entry").path("progress").path("percent").isNull()).isTrue();
+
+        JsonNode unknown = reopened(id, itemId, externalId, now, i -> i.withGameDetails(List.of(new StoreLink(GameStore.STEAM, steam)), null));
+        assertThat(unknown.path("timeToBeat").path("mainStoryMinutes").asInt()).as("the extra call failed").isEqualTo(1800);
+        assertThat(unknown.path("timeToBeat").path("completionMinutes").asInt()).isEqualTo(5700);
+        int calls = media.detailCalls.get();
+        String resolve = "{\"type\":\"GAME\",\"provider\":\"fake-media\",\"externalId\":\"" + externalId + "\"}";
+        ok(post("/entertainment/items/resolve"), resolve, owner);
+        assertThat(media.detailCalls.get()).as("incomplete details are not cached for 24 h").isEqualTo(calls + 1);
+
+        JsonNode none = reopened(id, itemId, externalId, now, i -> i.withGameDetails(List.of(), new TimeToBeat(null, 5700)));
+        assertThat(none.path("stores")).as("the source no longer lists any").isEmpty();
+        assertThat(none.path("timeToBeat").path("mainStoryMinutes").isNull()).isTrue();
+        assertThat(none.path("timeToBeat").path("completionMinutes").asInt()).isEqualTo(5700);
+        assertThat(send(get(path(id, "")), null, other).getStatus()).isEqualTo(404);
+    }
+
+    /** The media of the entry opened with a snapshot 8 days old, after the source changed. */
+    private JsonNode reopened(long id, long itemId, String externalId, Instant now, Function<CatalogItem, CatalogItem> change) throws Exception {
+        media.with(item("fake-media", externalId, MediaType.GAME, "Hades II", change));
+        db.update("update media_item set fetched_at = ? where id = ?", java.sql.Timestamp.from(now.minus(Duration.ofDays(8))), itemId);
+        return ok(get(path(id, "")), null, owner).path("media");
     }
 
     /** Task #228: a book's authors and source page live in the snapshot, sanitized, and every refresh rewrites them. */

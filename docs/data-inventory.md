@@ -32,7 +32,7 @@ são lançamentos digitados pelo usuário.
 | Idempotência | resposta guardada de criações, com chave e `expires_at` | `creation_receipts` (V1) | média; `response_body` repete o dado criado |
 | MCP | conexões, escopos, projetos autorizados, tokens e auditoria | `mcp_connections`, `mcp_connection_scopes`, `mcp_connection_projects`, `mcp_oauth_authorizations`, `mcp_oauth_token_lookup`, `mcp_authorization_flows`, `mcp_audit_events`, `mcp_rate_windows` (V4) | alta |
 
-Fonte: migrations V1 a V25, as [entidades JPA](../apps/api/src/main/java/com/oriens/oriens_api/entity) e as do [Lazer](../apps/api/src/main/java/com/oriens/oriens_api/entertainment/domain). `statistics_coverage` (V3), `shedlock` (V17) e o catálogo compartilhado do Lazer (`media_item`, `media_external_ref` e `anime_season_slice`, V21) ficam fora: guardam uma data global, as travas dos agendamentos e dados públicos das fontes, sem dono nem dado pessoal.
+Fonte: migrations V1 a V26, as [entidades JPA](../apps/api/src/main/java/com/oriens/oriens_api/entity) e as do [Lazer](../apps/api/src/main/java/com/oriens/oriens_api/entertainment/domain). `statistics_coverage` (V3), `shedlock` (V17) e o catálogo compartilhado do Lazer (`media_item`, `media_external_ref` e `anime_season_slice`, V21) ficam fora: guardam uma data global, as travas dos agendamentos e dados públicos das fontes, sem dono nem dado pessoal.
 
 ## 2. Armazenamento
 

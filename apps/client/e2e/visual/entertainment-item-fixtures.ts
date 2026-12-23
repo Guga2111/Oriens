@@ -16,7 +16,7 @@ const hues: Record<string, [number, number]> = {
 const MEDIA = {
   description: null, edition: null, externalRating: null, isbn: null, originalTitle: null, pageCount: null, platforms: [],
   ref: { provider: "fixture", externalId: "1" }, releaseDate: null, runtimeMinutes: null, seasons: [], sourceUrl: null,
-  authors: [], genres: [], fetchedAt: "2026-11-30T12:00:00Z",
+  authors: [], genres: [], stores: [], timeToBeat: { mainStoryMinutes: null, completionMinutes: null }, fetchedAt: "2026-11-30T12:00:00Z",
 };
 const RECORD = {
   createdAt: "2026-11-30T12:00:00Z", endPage: null, episode: null, fromStatus: null, minutes: null, platform: null,
@@ -105,6 +105,12 @@ const hades: LibraryEntryDetail = {
   media: {
     ...MEDIA, id: 104, type: "GAME", title: "Hades II", originalTitle: "Hades II", releaseDate: "2025-09-25", releaseYear: 2025,
     images: images("hades-2"), genres: ["Roguelike", "Ação", "RPG"], externalRating: 9.0, platforms: ["PC", "Nintendo Switch 2"],
+    stores: [
+      { store: "STEAM", url: "https://store.steampowered.com/app/1145350" },
+      { store: "EPIC_GAMES", url: "https://store.epicgames.com/p/hades-ii" },
+      { store: "NINTENDO", url: "https://www.nintendo.com/us/store/products/hades-ii-switch-2/" },
+    ],
+    timeToBeat: { mainStoryMinutes: 1800, completionMinutes: 5700 },
     description: "Melinoë, princesa do Submundo, enfrenta Cronos, o Titã do Tempo, com a ajuda da bruxaria e dos deuses do Olimpo.",
   },
   records: [session("2026-12-06", 90, "PC"), session("2026-12-03", 45, "PC"), session("2026-11-29", 120, "Nintendo Switch 2"), session("2026-11-22", 75, "PC")],
@@ -185,6 +191,18 @@ export const crowdedWatch: WatchProviders = {
     { kind: "BUY", providers: ["Apple TV", "Google Play Movies"] },
   ],
 };
+
+const gameWith = (media: Partial<LibraryEntryDetail["media"]>): LibraryEntryDetail => ({ ...hades, media: { ...hades.media, ...media } });
+/** Every store, so many platforms that they wrap, one longer than the column, and only the time to 100%. */
+export const crowdedGame = gameWith({
+  stores: (["STEAM", "EPIC_GAMES", "GOG", "PLAYSTATION", "XBOX", "MICROSOFT", "NINTENDO", "APP_STORE", "GOOGLE_PLAY", "META_QUEST"] as const)
+    .map((store) => ({ store, url: `https://store.example/${store}` })),
+  platforms: ["PC (Microsoft Windows)", "Mac", "Linux", "PlayStation 5", "Xbox Series X|S", "Nintendo Switch 2", "Plataforma com um nome comprido demais para caber numa linha só da coluna do detalhe, que por isso termina em reticências antes da borda"],
+  timeToBeat: { mainStoryMinutes: null, completionMinutes: 5700 },
+});
+/** Without a time to beat, and without anything to show. */
+export const gameWithoutTime = gameWith({ timeToBeat: { mainStoryMinutes: null, completionMinutes: null } });
+export const gameWithoutData = gameWith({ stores: [], platforms: [], timeToBeat: { mainStoryMinutes: null, completionMinutes: null } });
 
 /** The backdrop of the prototype's item page: a 200° gradient with two soft glows. */
 function bannerSvg([from, to]: [number, number]) {

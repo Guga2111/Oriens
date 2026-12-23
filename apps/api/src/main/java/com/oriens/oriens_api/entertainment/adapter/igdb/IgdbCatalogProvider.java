@@ -9,6 +9,8 @@ import com.oriens.oriens_api.entertainment.application.DiscoverQuery;
 import com.oriens.oriens_api.entertainment.application.DiscoverQuery.Order;
 import com.oriens.oriens_api.entertainment.application.DiscoverQuery.Platform;
 import com.oriens.oriens_api.entertainment.domain.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.DeserializationFeature;
@@ -23,6 +25,7 @@ import java.time.ZoneOffset;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Games from IGDB (Apicalypse queries over POST), behind the Twitch app token and IGDB's 4/s and 8-open limits.
@@ -31,6 +34,7 @@ import java.util.stream.Collectors;
  * {@link CatalogSourceException}, never retried here.
  */
 public class IgdbCatalogProvider implements CatalogProvider {
+    private static final Logger log = LoggerFactory.getLogger(IgdbCatalogProvider.class);
     public static final String ID = "igdb";
     static final String IMAGES = "https://images.igdb.com/igdb/image/upload/";
     static final int SEARCH_LIMIT = 20;
@@ -48,6 +52,8 @@ public class IgdbCatalogProvider implements CatalogProvider {
         Platform.XBOX_SERIES, 169, Platform.NINTENDO_SWITCH_2, 508);
     private static final String FIELDS = "fields name,summary,first_release_date,cover.image_id,screenshots.image_id,"
         + "artworks.image_id,genres.name,platforms.name,aggregated_rating,aggregated_rating_count;";
+    /** The details also bring the game's pages elsewhere. The page's host names the store: IGDB deprecated its category enums. */
+    private static final String DETAIL_FIELDS = FIELDS.replace(";", ",external_games.url,websites.url;");
     private static final Pattern GAME_ID = Pattern.compile("[1-9][0-9]{0,17}");
     private static final Pattern IMAGE_ID = Pattern.compile("[a-z0-9]{1,40}");
     /** Characters that could close or escape the quoted Apicalypse search term. */
@@ -86,8 +92,34 @@ public class IgdbCatalogProvider implements CatalogProvider {
     public Optional<CatalogItem> details(ExternalRef ref) {
         if (ref == null || !ID.equals(ref.provider()) || ref.externalId() == null || !GAME_ID.matcher(ref.externalId()).matches())
             return Optional.empty();
-        return post("games", FIELDS + " where id = " + ref.externalId() + "; limit 1;", Game[].class).stream()
-            .map(IgdbCatalogProvider::item).filter(Objects::nonNull).findFirst();
+        return post("games", DETAIL_FIELDS + " where id = " + ref.externalId() + "; limit 1;", Game[].class).stream()
+            .filter(g -> item(g) != null).findFirst()
+            .map(g -> item(g).withGameDetails(stores(g), timeToBeat(g.id())));
+    }
+
+    /** Every page of the game at a known store: its listings at other services first, then its websites. */
+    private static List<StoreLink> stores(Game g) {
+        return Stream.of(g.externalGames(), g.websites()).filter(Objects::nonNull).flatMap(List::stream)
+            .filter(Objects::nonNull).map(Page::url)
+            .flatMap(url -> GameStore.of(url).map(store -> new StoreLink(store, url)).stream()).toList();
+    }
+
+    /**
+     * The game's average times. The main story is IGDB's {@code hastily}; {@code normally} mixes in extras and is left
+     * out. A failure here answers null, "could not tell", and never costs the rest of the details.
+     */
+    private TimeToBeat timeToBeat(long gameId) {
+        try {
+            return post("game_time_to_beats", "fields hastily,completely; where game_id = " + gameId + "; limit 1;", GameTime[].class)
+                .stream().findFirst().map(t -> new TimeToBeat(minutes(t.hastily()), minutes(t.completely()))).orElse(TimeToBeat.NONE);
+        } catch (CatalogSourceException e) {
+            log.warn("IGDB time to beat unavailable: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    private static Integer minutes(Long seconds) {
+        return seconds == null || seconds <= 0 || seconds > Integer.MAX_VALUE ? null : Math.toIntExact(Math.round(seconds / 60.0));
     }
 
     @Override

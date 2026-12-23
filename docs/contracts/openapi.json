@@ -8833,6 +8833,18 @@
           }
         }
       },
+      "EntertainmentStoreLink" : {
+        "type" : "object",
+        "properties" : {
+          "store" : {
+            "type" : "string",
+            "enum" : [ "STEAM", "EPIC_GAMES", "GOG", "PLAYSTATION", "XBOX", "MICROSOFT", "NINTENDO", "APP_STORE", "GOOGLE_PLAY", "META_QUEST" ]
+          },
+          "url" : {
+            "type" : "string"
+          }
+        }
+      },
       "EntertainmentSummary" : {
         "type" : "object",
         "properties" : {
@@ -9075,6 +9087,19 @@
           "type" : {
             "type" : "string",
             "enum" : [ "MOVIE", "SERIES", "ANIME", "GAME", "BOOK" ]
+          }
+        }
+      },
+      "EntertainmentTimeToBeat" : {
+        "type" : "object",
+        "properties" : {
+          "completionMinutes" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "mainStoryMinutes" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         }
       },
@@ -10271,6 +10296,15 @@
           },
           "sourceUrl" : {
             "type" : "string"
+          },
+          "stores" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntertainmentStoreLink"
+            }
+          },
+          "timeToBeat" : {
+            "$ref" : "#/components/schemas/EntertainmentTimeToBeat"
           },
           "title" : {
             "type" : "string"

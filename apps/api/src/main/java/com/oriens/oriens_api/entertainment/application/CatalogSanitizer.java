@@ -2,9 +2,12 @@ package com.oriens.oriens_api.entertainment.application;
 
 import com.oriens.oriens_api.entertainment.domain.CatalogItem;
 import com.oriens.oriens_api.entertainment.domain.EpisodeInfo;
+import com.oriens.oriens_api.entertainment.domain.GameStore;
 import com.oriens.oriens_api.entertainment.domain.ImageSet;
 import com.oriens.oriens_api.entertainment.domain.ReleaseInfo;
 import com.oriens.oriens_api.entertainment.domain.SeasonInfo;
+import com.oriens.oriens_api.entertainment.domain.StoreLink;
+import com.oriens.oriens_api.entertainment.domain.TimeToBeat;
 import com.oriens.oriens_api.entertainment.domain.WatchOffer;
 import com.oriens.oriens_api.entertainment.domain.WatchOptions;
 import org.springframework.web.util.HtmlUtils;
@@ -13,7 +16,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -47,7 +52,23 @@ public final class CatalogSanitizer {
             labels(item.genres()), rating(item.externalRating()), nonNegative(item.runtimeMinutes()),
             seasons(item.seasons()), labels(item.platforms()), nonNegative(item.pageCount()),
             clip(text(item.isbn()), 20), clip(text(item.edition()), 200), item.inProduction(),
-            url(item.sourceUrl(), PAGE_HOSTS), names(item.authors()));
+            url(item.sourceUrl(), PAGE_HOSTS), names(item.authors()), stores(item.stores()),
+            timeToBeat(item.timeToBeat()));
+    }
+
+    /** One link per store, the first the source gives that is HTTPS on that store's own hosts, in the stores' order. */
+    private static List<StoreLink> stores(List<StoreLink> links) {
+        Map<GameStore, StoreLink> kept = new EnumMap<>(GameStore.class);
+        for (StoreLink link : links) if (url(link.url(), link.store().hosts()) != null) kept.putIfAbsent(link.store(), link);
+        return List.copyOf(kept.values());
+    }
+
+    private static TimeToBeat timeToBeat(TimeToBeat time) {
+        return time == null ? null : new TimeToBeat(positive(time.mainStoryMinutes()), positive(time.completionMinutes()));
+    }
+
+    private static Integer positive(Integer value) {
+        return value == null || value <= 0 ? null : value;
     }
 
     /** An episode with its title as plain text, bounded, and a runtime that is never negative. */
