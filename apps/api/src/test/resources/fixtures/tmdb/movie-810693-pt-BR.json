@@ -1,0 +1,21 @@
+{
+  "adult": false,
+  "backdrop_path": null,
+  "belongs_to_collection": null,
+  "genres": [
+    {
+      "id": 16,
+      "name": "Animação"
+    }
+  ],
+  "id": 810693,
+  "original_language": "ja",
+  "original_title": "劇場版 呪術廻戦 0",
+  "overview": "Yuta Okkotsu entra na escola de feiticeiros.",
+  "poster_path": "/jjk0.jpg",
+  "release_date": "2021-12-24",
+  "runtime": 105,
+  "title": "Jujutsu Kaisen 0",
+  "vote_average": 8.1,
+  "vote_count": 1900
+}

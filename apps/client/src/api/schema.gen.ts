@@ -321,6 +321,22 @@ export interface paths {
         patch: operations["EntertainmentLibraryController_patchCycle"];
         trace?: never;
     };
+    "/entertainment/library/{entryId}/cycles/{cycleId}/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EntertainmentQuoteController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/entertainment/library/{entryId}/episodes": {
         parameters: {
             query?: never;
@@ -369,6 +385,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/entertainment/library/{entryId}/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EntertainmentQuoteController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entertainment/library/{entryId}/quotes/{quoteId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["EntertainmentQuoteController_edit"];
+        post?: never;
+        delete: operations["EntertainmentQuoteController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/entertainment/library/{entryId}/reading-sessions": {
         parameters: {
             query?: never;
@@ -401,6 +449,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/entertainment/library/{entryId}/related": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EntertainmentLibraryController_related"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/entertainment/library/{entryId}/watch": {
         parameters: {
             query?: never;
@@ -411,6 +475,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["EntertainmentLibraryController_watch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entertainment/library/{entryId}/watch-providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EntertainmentLibraryController_watchProviders"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2365,6 +2445,15 @@ export interface components {
             /** Format: int64 */
             mediaItemId: number;
         };
+        EntertainmentBookOffer: {
+            buyUrl?: string;
+            formats?: ("EPUB" | "PDF")[];
+            readerUrl?: string;
+            /** @enum {string} */
+            saleability?: "FOR_SALE" | "FREE" | "FOR_PREORDER" | "NOT_FOR_SALE";
+            /** @enum {string} */
+            viewability?: "PARTIAL" | "ALL_PAGES";
+        };
         EntertainmentCollection: {
             covers?: components["schemas"]["EntertainmentLibraryItem"][];
             /** Format: date-time */
@@ -2409,6 +2498,8 @@ export interface components {
             /** Format: int32 */
             number?: number;
             platform?: string;
+            /** Format: int32 */
+            quotes?: number;
             /** Format: int32 */
             rating?: number;
             /** Format: date */
@@ -2665,6 +2756,28 @@ export interface components {
             /** Format: int32 */
             watchedEpisodes?: number;
         };
+        EntertainmentQuote: {
+            /** Format: int64 */
+            cycleId?: number;
+            /** Format: int32 */
+            cycleNumber?: number;
+            /** Format: int64 */
+            id?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: date */
+            quotedOn?: string;
+            text?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        EntertainmentQuoteInput: {
+            /** Format: int32 */
+            page?: number;
+            /** Format: date */
+            quotedOn?: string;
+            text: string;
+        };
         EntertainmentReadingSessionInput: {
             /** Format: int32 */
             endPage: number;
@@ -2676,6 +2789,16 @@ export interface components {
         EntertainmentRedateRecord: {
             /** Format: date */
             occurredOn: string;
+        };
+        EntertainmentRelated: {
+            trailers?: components["schemas"]["EntertainmentTrailer"][];
+            works?: components["schemas"]["EntertainmentRelatedWork"][];
+        };
+        EntertainmentRelatedWork: {
+            current?: boolean;
+            item?: components["schemas"]["EntertainmentSearchItem"];
+            /** @enum {string} */
+            relation?: "FRANCHISE" | "PREVIOUS_SEASON" | "NEXT_SEASON" | "ANIME_MOVIE" | "RECOMMENDATION";
         };
         EntertainmentReleaseCalendar: {
             events?: components["schemas"]["EntertainmentReleaseEvent"][];
@@ -2709,6 +2832,11 @@ export interface components {
         };
         EntertainmentSearchResult: {
             groups?: components["schemas"]["EntertainmentSearchGroup"][];
+        };
+        EntertainmentStoreLink: {
+            /** @enum {string} */
+            store?: "STEAM" | "EPIC_GAMES" | "GOG" | "PLAYSTATION" | "XBOX" | "MICROSOFT" | "NINTENDO" | "APP_STORE" | "GOOGLE_PLAY" | "META_QUEST";
+            url?: string;
         };
         EntertainmentSummary: {
             activity?: components["schemas"]["EntertainmentActivity"][];
@@ -2807,6 +2935,16 @@ export interface components {
             /** @enum {string} */
             type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
         };
+        EntertainmentTimeToBeat: {
+            /** Format: int32 */
+            completionMinutes?: number | null;
+            /** Format: int32 */
+            mainStoryMinutes?: number | null;
+        };
+        EntertainmentTrailer: {
+            title?: string;
+            url?: string;
+        };
         EntertainmentUpcoming: {
             /** Format: date */
             date?: string;
@@ -2818,6 +2956,15 @@ export interface components {
         EntertainmentWatchInput: {
             /** Format: date */
             watchedOn?: string;
+        };
+        EntertainmentWatchOffer: {
+            /** @enum {string} */
+            kind?: "SUBSCRIPTION" | "FREE" | "ADS" | "RENT" | "BUY";
+            providers?: string[];
+        };
+        EntertainmentWatchProviders: {
+            offers?: components["schemas"]["EntertainmentWatchOffer"][];
+            url?: string | null;
         };
         EntryDTO: {
             amount?: number;
@@ -3248,6 +3395,7 @@ export interface components {
         };
         MediaItemView: {
             authors?: string[];
+            bookOffer?: components["schemas"]["EntertainmentBookOffer"];
             description?: string;
             edition?: string;
             externalRating?: number;
@@ -3271,6 +3419,8 @@ export interface components {
             runtimeMinutes?: number;
             seasons?: components["schemas"]["SeasonInfo"][];
             sourceUrl?: string;
+            stores?: components["schemas"]["EntertainmentStoreLink"][];
+            timeToBeat?: components["schemas"]["EntertainmentTimeToBeat"];
             title?: string;
             /** @enum {string} */
             type?: "MOVIE" | "SERIES" | "ANIME" | "GAME" | "BOOK";
@@ -3546,6 +3696,24 @@ export interface components {
         };
         PageResponseEntertainmentLibraryEntry: {
             content?: components["schemas"]["EntertainmentLibraryEntry"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PageResponseEntertainmentQuote: {
+            content?: components["schemas"]["EntertainmentQuote"][];
             empty?: boolean;
             first?: boolean;
             last?: boolean;
@@ -4995,6 +5163,35 @@ export interface operations {
             };
         };
     };
+    EntertainmentQuoteController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                entryId: number;
+                cycleId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntertainmentQuoteInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentQuote"];
+                };
+            };
+        };
+    };
     EntertainmentLibraryController_episodes: {
         parameters: {
             query?: never;
@@ -5095,6 +5292,83 @@ export interface operations {
             };
         };
     };
+    EntertainmentQuoteController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                entryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseEntertainmentQuote"];
+                };
+            };
+        };
+    };
+    EntertainmentQuoteController_edit: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                entryId: number;
+                quoteId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntertainmentQuoteInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentQuote"];
+                };
+            };
+        };
+    };
+    EntertainmentQuoteController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                entryId: number;
+                quoteId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     EntertainmentLibraryController_addReadingSession: {
         parameters: {
             query?: never;
@@ -5146,6 +5420,28 @@ export interface operations {
             };
         };
     };
+    EntertainmentLibraryController_related: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentRelated"];
+                };
+            };
+        };
+    };
     EntertainmentLibraryController_watch: {
         parameters: {
             query?: never;
@@ -5168,6 +5464,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["EntertainmentLibraryEntry"];
+                };
+            };
+        };
+    };
+    EntertainmentLibraryController_watchProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentWatchProviders"];
                 };
             };
         };

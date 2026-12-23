@@ -35,6 +35,8 @@ public class EntertainmentLibraryController {
 
     private final LibraryViews views;
     private final EpisodeGuide guide;
+    private final WhereToWatch whereToWatch;
+    private final RelatedWorks relatedWorks;
     private final LibraryTracking tracking;
     private final CatalogResolver resolver;
     private final WorkCreationService creation;
@@ -95,6 +97,24 @@ public class EntertainmentLibraryController {
         return guide.guide(owner.id(auth), entryId);
     }
 
+    /**
+     * Where to watch a movie, series or anime in Brazil, from JustWatch through the source. No offers when it is not
+     * available there; 503 when the source does not answer.
+     */
+    @GetMapping("/{entryId}/watch-providers")
+    public WhereToWatch.View watchProviders(Authentication auth, @PathVariable Long entryId) {
+        return whereToWatch.of(owner.id(auth), entryId);
+    }
+
+    /**
+     * Franquia e trailers of a movie, series or anime: the related works, each with the account's own entry when it has
+     * one, and the trailers on YouTube. Both empty when the source has none; 503 when it does not answer.
+     */
+    @GetMapping("/{entryId}/related")
+    public RelatedWorks.View related(Authentication auth, @PathVariable Long entryId) {
+        return relatedWorks.of(owner.id(auth), entryId);
+    }
+
     @PatchMapping("/{entryId}")
     public ResponseEntity<LibraryEntryView> patch(Authentication auth, @PathVariable Long entryId,
                                                   @RequestHeader(value = "If-Match", required = false) String match,
@@ -121,7 +141,7 @@ public class EntertainmentLibraryController {
         return WorkHttp.ok(entry, entry.version());
     }
 
-    /** Discards the latest cycle (never cycle 1) and its records. If-Match carries the entry version. */
+    /** Discards the latest cycle (never cycle 1) with its records and quotes. If-Match carries the entry version. */
     @DeleteMapping("/{entryId}/cycles/{cycleId}")
     public ResponseEntity<LibraryEntryView> discardCycle(Authentication auth, @PathVariable Long entryId, @PathVariable Long cycleId,
                                                          @RequestHeader(value = "If-Match", required = false) String match) {

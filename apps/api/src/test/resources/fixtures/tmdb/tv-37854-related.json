@@ -1,0 +1,156 @@
+{
+  "id": 37854,
+  "name": "One Piece",
+  "original_language": "ja",
+  "original_name": "ワンピース",
+  "recommendations": {
+    "page": 1,
+    "results": [
+      {
+        "adult": false,
+        "backdrop_path": null,
+        "id": 95479,
+        "name": "Jujutsu Kaisen",
+        "original_name": "Jujutsu Kaisen",
+        "original_language": "en",
+        "overview": "",
+        "poster_path": "/rec95479.jpg",
+        "media_type": "tv",
+        "genre_ids": [
+          18
+        ],
+        "popularity": 99.1,
+        "first_air_date": "2020-10-03",
+        "vote_average": 8.1,
+        "vote_count": 5000,
+        "origin_country": [
+          "US"
+        ]
+      },
+      {
+        "adult": false,
+        "backdrop_path": null,
+        "id": 1396,
+        "name": "Breaking Bad",
+        "original_name": "Breaking Bad",
+        "original_language": "en",
+        "overview": "",
+        "poster_path": "/rec1396.jpg",
+        "media_type": "tv",
+        "genre_ids": [
+          18
+        ],
+        "popularity": 99.1,
+        "first_air_date": "2008-01-20",
+        "vote_average": 8.1,
+        "vote_count": 5000,
+        "origin_country": [
+          "US"
+        ]
+      },
+      null,
+      {
+        "adult": false,
+        "backdrop_path": null,
+        "id": 1402,
+        "name": "",
+        "original_name": "",
+        "original_language": "en",
+        "overview": "",
+        "poster_path": "/rec1402.jpg",
+        "media_type": "tv",
+        "genre_ids": [
+          18
+        ],
+        "popularity": 99.1,
+        "first_air_date": "2010-10-31",
+        "vote_average": 8.1,
+        "vote_count": 5000,
+        "origin_country": [
+          "US"
+        ]
+      },
+      {
+        "adult": false,
+        "backdrop_path": null,
+        "id": 44217,
+        "name": "Vikings",
+        "original_name": "Vikings",
+        "original_language": "en",
+        "overview": "",
+        "poster_path": "/rec44217.jpg",
+        "media_type": "tv",
+        "genre_ids": [
+          18
+        ],
+        "popularity": 99.1,
+        "first_air_date": "2013-03-03",
+        "vote_average": 8.1,
+        "vote_count": 5000,
+        "origin_country": [
+          "US"
+        ]
+      },
+      {
+        "adult": false,
+        "backdrop_path": null,
+        "id": 66732,
+        "name": "Stranger Things",
+        "original_name": "Stranger Things",
+        "original_language": "en",
+        "overview": "",
+        "poster_path": "/rec66732.jpg",
+        "media_type": "tv",
+        "genre_ids": [
+          18
+        ],
+        "popularity": 99.1,
+        "first_air_date": "2016-07-15",
+        "vote_average": 8.1,
+        "vote_count": 5000,
+        "origin_country": [
+          "US"
+        ]
+      },
+      {
+        "adult": false,
+        "backdrop_path": null,
+        "id": 94997,
+        "name": "A Casa do Dragão",
+        "original_name": "A Casa do Dragão",
+        "original_language": "en",
+        "overview": "",
+        "poster_path": "/rec94997.jpg",
+        "media_type": "tv",
+        "genre_ids": [
+          18
+        ],
+        "popularity": 99.1,
+        "first_air_date": "2022-08-21",
+        "vote_average": 8.1,
+        "vote_count": 5000,
+        "origin_country": [
+          "US"
+        ]
+      }
+    ],
+    "total_pages": 2,
+    "total_results": 40
+  },
+  "videos": {
+    "results": [
+      {
+        "iso_639_1": "ja",
+        "iso_3166_1": "US",
+        "name": "『ONE PIECE』PV",
+        "key": "onepieceJA1",
+        "site": "YouTube",
+        "size": 1080,
+        "type": "Trailer",
+        "official": true,
+        "published_at": "2024-01-01T12:00:00.000Z",
+        "id": "v-onepieceJA1"
+      }
+    ]
+  }
+}

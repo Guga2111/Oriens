@@ -1,11 +1,20 @@
 package com.oriens.oriens_api.entertainment;
 
 import com.oriens.oriens_api.entertainment.application.CatalogRenewal;
+import com.oriens.oriens_api.entertainment.domain.BookOffer;
 import com.oriens.oriens_api.entertainment.domain.CatalogItem;
 import com.oriens.oriens_api.entertainment.domain.EpisodeInfo;
+import com.oriens.oriens_api.entertainment.domain.GameStore;
 import com.oriens.oriens_api.entertainment.domain.ImageSet;
 import com.oriens.oriens_api.entertainment.domain.MediaType;
+import com.oriens.oriens_api.entertainment.domain.RelatedContent;
+import com.oriens.oriens_api.entertainment.domain.RelatedWork;
 import com.oriens.oriens_api.entertainment.domain.SeasonInfo;
+import com.oriens.oriens_api.entertainment.domain.StoreLink;
+import com.oriens.oriens_api.entertainment.domain.TimeToBeat;
+import com.oriens.oriens_api.entertainment.domain.Trailer;
+import com.oriens.oriens_api.entertainment.domain.WatchOffer;
+import com.oriens.oriens_api.entertainment.domain.WatchOptions;
 import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.repository.UserRepository;
 import com.oriens.oriens_api.service.FileStorageProjectService;
@@ -41,6 +50,7 @@ import java.time.ZoneOffset;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import static com.oriens.oriens_api.entertainment.FakeCatalogProvider.item;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -413,7 +423,11 @@ class EntertainmentLibraryPostgresTest {
             send(post(path(game, "/game-sessions")).header("Idempotency-Key", key), "{\"minutes\":10}", other),
             send(post(path(book, "/reading-sessions")).header("Idempotency-Key", key), "{\"startPage\":0,\"endPage\":10}", other),
             send(post(path(movie, "/watch")), "{}", other),
-            send(get(path(id, "/episodes")), null, other));
+            send(get(path(id, "/episodes")), null, other),
+            send(get(path(id, "/watch-providers")), null, other),
+            send(get(path(movie, "/watch-providers")), null, other),
+            send(get(path(id, "/related")), null, other),
+            send(get(path(movie, "/related")), null, other));
         assertThat(attempts).extracting(MockHttpServletResponse::getStatus).containsOnly(404);
 
         long foreign = add(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 5, 5, null)), other).path("id").asLong();
@@ -520,6 +534,79 @@ class EntertainmentLibraryPostgresTest {
         assertThat(refreshed.path("media").path("title").asString()).as("one day old, with a passed air date").isEqualTo("Renovada");
         assertThat(refreshed.path("media").path("seasons").get(0).path("nextEpisodeDate").asString()).isEqualTo("2026-03-25");
         assertThat(refreshed.path("entry").path("progress").path("releasedEpisodes").asInt()).isEqualTo(9);
+    }
+
+    /** Task #240: a saved game gets its stores and time to beat in a normal refresh; a source that cannot tell the time keeps it. */
+    @Test
+    void aGamesStoresAndTimeToBeatArriveInARefreshAndAnUnknownTimeKeepsTheSavedOne() throws Exception {
+        Instant now = Instant.parse("2026-03-20T15:00:00Z");
+        String steam = "https://store.steampowered.com/app/1145350";
+        long id = add(MediaType.GAME, Function.identity()).path("id").asLong();
+        JsonNode saved = ok(get(path(id, "")), null, owner).path("media");
+        long itemId = saved.path("id").asLong();
+        String externalId = saved.path("ref").path("externalId").asString();
+        assertThat(saved.path("stores")).isEmpty();
+        assertThat(saved.path("timeToBeat").path("mainStoryMinutes").isNull()).isTrue();
+
+        JsonNode filled = reopened(MediaType.GAME, id, itemId, externalId, now, i -> i.withGameDetails(List.of(
+            new StoreLink(GameStore.GOG, "http://www.gog.com/game/x"), new StoreLink(GameStore.STEAM, steam)), new TimeToBeat(1800, 5700)));
+        assertThat(filled.path("stores")).as("plain HTTP is no store").hasSize(1);
+        assertThat(filled.path("stores").get(0).path("store").asString()).isEqualTo("STEAM");
+        assertThat(filled.path("stores").get(0).path("url").asString()).isEqualTo(steam);
+        assertThat(filled.path("timeToBeat").path("mainStoryMinutes").asInt()).isEqualTo(1800);
+        assertThat(filled.path("timeToBeat").path("completionMinutes").asInt()).isEqualTo(5700);
+        assertThat(filled.path("runtimeMinutes").isNull()).as("never a duration").isTrue();
+        assertThat(ok(get(path(id, "")), null, owner).path("entry").path("progress").path("percent").isNull()).isTrue();
+
+        JsonNode unknown = reopened(MediaType.GAME, id, itemId, externalId, now, i -> i.withGameDetails(List.of(new StoreLink(GameStore.STEAM, steam)), null));
+        assertThat(unknown.path("timeToBeat").path("mainStoryMinutes").asInt()).as("the extra call failed").isEqualTo(1800);
+        assertThat(unknown.path("timeToBeat").path("completionMinutes").asInt()).isEqualTo(5700);
+        int calls = media.detailCalls.get();
+        String resolve = "{\"type\":\"GAME\",\"provider\":\"fake-media\",\"externalId\":\"" + externalId + "\"}";
+        ok(post("/entertainment/items/resolve"), resolve, owner);
+        assertThat(media.detailCalls.get()).as("incomplete details are not cached for 24 h").isEqualTo(calls + 1);
+
+        JsonNode none = reopened(MediaType.GAME, id, itemId, externalId, now, i -> i.withGameDetails(List.of(), new TimeToBeat(null, 5700)));
+        assertThat(none.path("stores")).as("the source no longer lists any").isEmpty();
+        assertThat(none.path("timeToBeat").path("mainStoryMinutes").isNull()).isTrue();
+        assertThat(none.path("timeToBeat").path("completionMinutes").asInt()).isEqualTo(5700);
+        assertThat(send(get(path(id, "")), null, other).getStatus()).isEqualTo(404);
+    }
+
+    /** Task #241: a saved book gets where to buy and read it in a normal refresh, and loses the buy link when Google stops selling it. */
+    @Test
+    void aBooksOfferArrivesInARefreshAndLeavesWithTheSale() throws Exception {
+        Instant now = Instant.parse("2026-03-20T15:00:00Z");
+        String store = "https://play.google.com/store/books/details?id=x";
+        String reader = "https://play.google.com/books/reader?id=x";
+        long id = add(MediaType.BOOK, Function.identity()).path("id").asLong();
+        JsonNode saved = ok(get(path(id, "")), null, owner).path("media");
+        long itemId = saved.path("id").asLong();
+        String externalId = saved.path("ref").path("externalId").asString();
+        assertThat(saved.path("bookOffer").path("saleability").isNull()).as("a snapshot from before V27 says nothing").isTrue();
+        assertThat(saved.path("bookOffer").path("formats")).isEmpty();
+
+        JsonNode offered = reopened(MediaType.BOOK, id, itemId, externalId, now, i -> i.withBookOffer(new BookOffer(
+            BookOffer.Saleability.FOR_SALE, store, BookOffer.Viewability.PARTIAL, reader, List.of(BookOffer.EbookFormat.EPUB)))).path("bookOffer");
+        assertThat(offered.path("saleability").asString()).isEqualTo("FOR_SALE");
+        assertThat(offered.path("buyUrl").asString()).isEqualTo(store);
+        assertThat(offered.path("viewability").asString()).isEqualTo("PARTIAL");
+        assertThat(offered.path("readerUrl").asString()).isEqualTo(reader);
+        assertThat(offered.path("formats").get(0).asString()).isEqualTo("EPUB");
+
+        JsonNode withdrawn = reopened(MediaType.BOOK, id, itemId, externalId, now, i -> i.withBookOffer(new BookOffer(
+            BookOffer.Saleability.NOT_FOR_SALE, store, null, reader, List.of()))).path("bookOffer");
+        assertThat(withdrawn.path("saleability").asString()).isEqualTo("NOT_FOR_SALE");
+        assertThat(withdrawn.path("buyUrl").isNull()).isTrue();
+        assertThat(withdrawn.path("readerUrl").isNull()).isTrue();
+        assertThat(withdrawn.path("formats")).isEmpty();
+    }
+
+    /** The media of the entry opened with a snapshot 8 days old, after the source changed. */
+    private JsonNode reopened(MediaType type, long id, long itemId, String externalId, Instant now, Function<CatalogItem, CatalogItem> change) throws Exception {
+        media.with(item("fake-media", externalId, type, "Obra", change));
+        db.update("update media_item set fetched_at = ? where id = ?", java.sql.Timestamp.from(now.minus(Duration.ofDays(8))), itemId);
+        return ok(get(path(id, "")), null, owner).path("media");
     }
 
     /** Task #228: a book's authors and source page live in the snapshot, sanitized, and every refresh rewrites them. */
@@ -654,6 +741,105 @@ class EntertainmentLibraryPostgresTest {
     }
 
     @Test
+    void whereToWatchListsTheOffersOfTheSourceAndCachesThemAlsoWhenThereAreNone() throws Exception {
+        long movie = add(MediaType.MOVIE, Function.identity()).path("id").asLong();
+        media.withWatchOptions(externalId(movie), new WatchOptions("https://www.themoviedb.org/movie/550-fight-club/watch?locale=BR",
+            List.of(new WatchOffer(WatchOffer.Kind.SUBSCRIPTION, List.of("<b>Netflix</b>", "Globoplay")),
+                new WatchOffer(WatchOffer.Kind.RENT, List.of("Apple TV")))));
+        long nowhere = add(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 3, 3, null))).path("id").asLong();
+        int calls = media.watchCalls.get();
+
+        JsonNode found = ok(get(path(movie, "/watch-providers")), null, owner);
+
+        assertThat(found.path("url").asString()).isEqualTo("https://www.themoviedb.org/movie/550-fight-club/watch?locale=BR");
+        assertThat(found.path("offers")).extracting(o -> o.path("kind").asString()).containsExactly("SUBSCRIPTION", "RENT");
+        assertThat(found.path("offers").get(0).path("providers")).extracting(JsonNode::asString).as("plain text").containsExactly("Netflix", "Globoplay");
+        assertThat(ok(get(path(nowhere, "/watch-providers")), null, owner).path("offers")).isEmpty();
+        assertThat(media.watchCalls.get() - calls).isEqualTo(2);
+
+        ok(get(path(movie, "/watch-providers")), null, owner);
+        ok(get(path(nowhere, "/watch-providers")), null, owner);
+        assertThat(media.watchCalls.get() - calls).as("both answers are cached").isEqualTo(2);
+        for (MediaType other : List.of(MediaType.GAME, MediaType.BOOK))
+            assertThat(code(send(get(path(add(other, Function.identity()).path("id").asLong(), "/watch-providers")), null, owner)))
+                .isEqualTo("WRONG_MEDIA_TYPE");
+    }
+
+    @Test
+    void whereToWatchAnswers503WhileTheSourceIsDownAndTheEntryStaysReadable() throws Exception {
+        long id = add(MediaType.MOVIE, Function.identity()).path("id").asLong();
+        media.failing(FakeCatalogProvider.down());
+        try {
+            MockHttpServletResponse down = send(get(path(id, "/watch-providers")), null, owner);
+            assertThat(down.getStatus()).isEqualTo(503);
+            assertThat(code(down)).isEqualTo("TEMPORARILY_UNAVAILABLE");
+            assertThat(ok(get(path(id, "")), null, owner).path("entry").path("id").asLong()).isEqualTo(id);
+        } finally {
+            media.failing(null);
+        }
+        assertThat(ok(get(path(id, "/watch-providers")), null, owner).path("offers")).as("a failure is not cached").isEmpty();
+    }
+
+    @Test
+    void relatedWorksCarryOnlyTheCallersOwnEntriesOverASharedCacheInConstantQueries() throws Exception {
+        long mine = add(MediaType.MOVIE, Function.identity()).path("id").asLong();
+        String current = externalId(mine);
+        long shared = db.queryForObject("select media_item_id from library_entry where id = ?", Long.class, mine);
+        long theirs = created(post("/entertainment/library"), "{\"mediaItemId\":" + shared + "}", UUID.randomUUID().toString(), other).path("id").asLong();
+        String myPart = externalId(add(MediaType.MOVIE, Function.identity()).path("id").asLong());
+        String theirPart = externalId(add(MediaType.MOVIE, Function.identity(), other).path("id").asLong());
+        media.withRelated(current, new RelatedContent(Stream.of(myPart, current, theirPart)
+            .map(id -> new RelatedWork(RelatedWork.Relation.FRANCHISE, item("fake-media", id, MediaType.MOVIE, "<b>Parte</b> " + id))).toList(),
+            List.of(Trailer.onYouTube("Trailer <i>oficial</i>", "Way9Dexny3w"), new Trailer("Outro host", "https://evil.example/watch?v=Way9Dexny3w"))));
+        int calls = media.relatedCalls.get();
+
+        JsonNode found = ok(get(path(mine, "/related")), null, owner);
+        JsonNode foundByOther = ok(get(path(theirs, "/related")), null, other);
+
+        assertThat(media.relatedCalls.get() - calls).as("one cache for both accounts").isEqualTo(1);
+        assertThat(found.path("works")).extracting(w -> w.path("current").asBoolean()).containsExactly(false, true, false);
+        assertThat(found.path("works").get(0).path("relation").asString()).isEqualTo("FRANCHISE");
+        assertThat(found.path("works").get(0).path("item").path("title").asString()).isEqualTo("Parte " + myPart);
+        assertThat(found.path("trailers")).singleElement().satisfies(t -> {
+            assertThat(t.path("title").asString()).isEqualTo("Trailer oficial");
+            assertThat(t.path("url").asString()).isEqualTo("https://www.youtube.com/watch?v=Way9Dexny3w");
+        });
+        assertThat(found.path("works")).extracting(w -> w.path("item").path("entry").isNull()).containsExactly(false, false, true);
+        assertThat(found.path("works").get(1).path("item").path("entry").path("id").asLong()).isEqualTo(mine);
+        assertThat(foundByOther.path("works")).extracting(w -> w.path("item").path("entry").isNull()).containsExactly(true, false, false);
+        assertThat(foundByOther.path("works").get(1).path("item").path("entry").path("id").asLong()).isEqualTo(theirs);
+
+        Statistics stats = emf.unwrap(SessionFactory.class).getStatistics();
+        long three = queries(stats, get(path(mine, "/related")));
+        List<RelatedWork> many = new ArrayList<>();
+        long crowded = add(MediaType.MOVIE, Function.identity()).path("id").asLong();
+        for (int i = 0; i < 10; i++) many.add(new RelatedWork(RelatedWork.Relation.FRANCHISE,
+            item("fake-media", externalId(add(MediaType.MOVIE, Function.identity()).path("id").asLong()), MediaType.MOVIE, "Parte " + i)));
+        media.withRelated(externalId(crowded), new RelatedContent(many, List.of()));
+        assertThat(queries(stats, get(path(crowded, "/related")))).isEqualTo(three);
+    }
+
+    @Test
+    void relatedWorksAreEmptyWithoutAnyRefusedForGamesAndBooksAnd503WhileTheSourceIsDown() throws Exception {
+        long id = add(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 3, 3, null))).path("id").asLong();
+        for (MediaType type : List.of(MediaType.GAME, MediaType.BOOK))
+            assertThat(code(send(get(path(add(type, Function.identity()).path("id").asLong(), "/related")), null, owner))).isEqualTo("WRONG_MEDIA_TYPE");
+        media.failing(FakeCatalogProvider.down());
+        try {
+            MockHttpServletResponse down = send(get(path(id, "/related")), null, owner);
+            assertThat(down.getStatus()).isEqualTo(503);
+            assertThat(code(down)).isEqualTo("TEMPORARILY_UNAVAILABLE");
+            assertThat(ok(get(path(id, "")), null, owner).path("entry").path("id").asLong()).isEqualTo(id);
+        } finally {
+            media.failing(null);
+        }
+        JsonNode empty = ok(get(path(id, "/related")), null, owner);
+        assertThat(empty.path("works").isArray()).isTrue();
+        assertThat(empty.path("works")).isEmpty();
+        assertThat(empty.path("trailers")).isEmpty();
+    }
+
+    @Test
     void searchShowsOnlyTheCallersOwnEntriesWithTheExternalRatingInConstantQueries() throws Exception {
         Statistics stats = emf.unwrap(SessionFactory.class).getStatistics();
         JsonNode mine = add(MediaType.MOVIE, i -> rated(i, "8.7"));
@@ -675,6 +861,11 @@ class EntertainmentLibraryPostgresTest {
         for (int i = 0; i < 4; i++) add(MediaType.MOVIE, c -> c);
         long many = queries(stats, get("/entertainment/search").param("q", "obra").param("types", "MOVIE"));
         assertThat(many).isEqualTo(one);
+    }
+
+    private String externalId(long entry) {
+        return db.queryForObject("select r.external_id from media_external_ref r join library_entry e on e.media_item_id = r.media_item_id "
+            + "where e.id = ?", String.class, entry);
     }
 
     private JsonNode searchItems(RequestPostProcessor as) throws Exception {

@@ -1,6 +1,6 @@
 import { formatMinutes, isEpisodic } from '@/lib/entertainment';
 import type {
-  ConsumptionRecord, EpisodeGuide, EpisodeRef, LibraryCycle, LibraryEntry, MediaDetail, MediaType, SeasonInfo,
+  ConsumptionRecord, EpisodeGuide, EpisodeRef, LibraryCycle, LibraryEntry, MediaDetail, MediaType, SeasonInfo, TimeToBeat, RelatedWork,
 } from '@/types/entertainment';
 
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -45,6 +45,17 @@ export function factRows(media: MediaDetail): [string, string][] {
     ['Autoria', listed(media.authors)], ['Páginas', orDash(media.pageCount)], ['Editora', orDash(media.edition)], ['ISBN', orDash(media.isbn)],
   );
   return rows;
+}
+
+/** An average time in whole hours from 2 h on, since the source only estimates it. */
+const estimated = (minutes: number) => (minutes < 120 ? formatMinutes(minutes) : `${Math.round(minutes / 60)} h`);
+
+/** “30 h na história, 95 h para 100%”, only the part the source knows, or null when it knows neither. */
+export function timeToBeatText(time: TimeToBeat | null | undefined) {
+  const parts = [];
+  if (time?.mainStoryMinutes) parts.push(`${estimated(time.mainStoryMinutes)} na história`);
+  if (time?.completionMinutes) parts.push(`${estimated(time.completionMinutes)} para 100%`);
+  return parts.length ? parts.join(', ') : null;
 }
 
 export interface ChecklistEpisode {
@@ -180,4 +191,38 @@ export function cycleProgress(entry: LibraryEntry, records: ConsumptionRecord[])
     return sessions === 1 ? '1 sessão' : `${sessions} sessões`;
   }
   return entry.progress.watched ? 'filme assistido' : '';
+}
+
+/** What removing the entry from the list erases; the quotes exist only for books. */
+export const removalLoss = (type: MediaType) => (type === 'BOOK'
+  ? 'Os ciclos, registros, anotações e citações deste item serão apagados.'
+  : 'Os ciclos, registros e anotações deste item serão apagados.');
+
+/** How many quotes a cycle holds, as the entry knows it; only the latest cycle comes with the entry. */
+export const cycleQuotes = (entry: LibraryEntry, cycleId = entry.cycle?.id) =>
+  (entry.cycle && entry.cycle.id === cycleId ? entry.cycle.quotes : 0);
+
+/** “1 citação”, “3 citações”. */
+export const quoteCount = (count: number) => (count === 1 ? '1 citação' : `${count} citações`);
+
+/**
+ * What discarding the latest cycle erases for good: its progress, its quotes or both, said in the given tense. Empty
+ * when the cycle holds neither, so it can go without a confirmation.
+ */
+export function discardLoss(progress: string, quotes: number, tense: 'present' | 'future') {
+  const [one, many] = tense === 'present' ? ['é', 'são'] : ['será', 'serão'];
+  const reading = `O progresso deste ciclo (${progress})`;
+  if (!quotes) return progress && `${reading} ${one} apagado`;
+  const kept = quotes === 1 ? 'a citação guardada' : `as ${quoteCount(quotes)} guardadas`;
+  if (progress) return `${reading} e ${kept} nele ${many} apagados`;
+  return `${kept.charAt(0).toUpperCase()}${kept.slice(1)} neste ciclo ${quotes === 1 ? `${one} apagada` : `${many} apagadas`}`;
+}
+
+const RELATION_LABEL = {
+  PREVIOUS_SEASON: 'Temporada anterior', NEXT_SEASON: 'Próxima temporada', ANIME_MOVIE: 'Mesma franquia', RECOMMENDATION: 'Recomendado pelo TMDB',
+} as const;
+
+/** How a work relates to the item; the movies of a franchise count from its first release. */
+export function relationLabel(relation: RelatedWork['relation'], position: number) {
+  return relation === 'FRANCHISE' ? `Parte ${position}` : RELATION_LABEL[relation];
 }

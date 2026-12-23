@@ -29,6 +29,7 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Movies and series from TMDB, in pt-BR with an en-US fallback for an empty title or synopsis. External ids carry
@@ -67,6 +68,18 @@ public class TmdbCatalogProvider implements CatalogProvider {
     private static final List<MediaGenre> ANIME_GENRES = List.of(MediaGenre.ACTION, MediaGenre.ADVENTURE, MediaGenre.COMEDY,
         MediaGenre.CRIME, MediaGenre.DRAMA, MediaGenre.FANTASY, MediaGenre.MYSTERY, MediaGenre.SCIENCE_FICTION);
     private static final String ANIMATION_GENRE = "16";
+    private static final String TV_WATCH = "/tv/{id}/watch/providers";
+    private static final String RELATED = "?language={language}&append_to_response={append}&include_video_language={videos}";
+    /** TMDB only lists the videos of the languages asked for: Portuguese, English and, for anime, Japanese. */
+    private static final String VIDEO_LANGUAGES = "pt,en,ja";
+    /** The kinds of video shown as trailers, in the order they are shown. */
+    private static final List<String> VIDEO_TYPES = List.of("Trailer", "Teaser");
+    static final int TRAILERS_MAX = 6;
+    static final int RECOMMENDED_MAX = 4;
+    /** anime-lists ties at most 19 movies to one series today (One Piece). */
+    static final int ANIME_MOVIES_MAX = 20;
+    private static final Comparator<CatalogItem> BY_RELEASE =
+        Comparator.comparing(CatalogItem::releaseDate, Comparator.nullsLast(Comparator.naturalOrder()));
     private static final Pattern REF = Pattern.compile("(movie|tv|anime):([1-9][0-9]{0,9})");
     private static final Pattern IMAGE_PATH = Pattern.compile("/[A-Za-z0-9_-]{1,100}\\.(jpg|jpeg|png|webp)");
     private static final JsonMapper JSON = JsonMapper.builder()
@@ -141,6 +154,141 @@ public class TmdbCatalogProvider implements CatalogProvider {
         return get("/tv/{id}/season/{season}?language={language}",
             Map.of("id", id.group(2), "season", season, "language", PT), Season.class)
             .map(s -> episodes(season, s)).orElse(List.of());
+    }
+
+    /**
+     * The JustWatch offers in Brazil, linked to TMDB's own watch page: TMDB gives no deep link per service. A Japanese
+     * season answers with its whole series, because a slice may be only part of a TMDB season.
+     */
+    @Override
+    public WatchOptions watchOptions(ExternalRef ref) {
+        Matcher id = parse(ref);
+        if (id == null) return WatchOptions.NONE;
+        return switch (id.group(1)) {
+            case "movie" -> watchOptions("/movie/{id}/watch/providers", id.group(2));
+            case "tv" -> watchOptions(TV_WATCH, id.group(2));
+            default -> animeSlices.find(id.group(2)).map(slice -> watchOptions(TV_WATCH, slice.tmdbTvId())).orElse(WatchOptions.NONE);
+        };
+    }
+
+    private WatchOptions watchOptions(String path, Object id) {
+        WatchRegion brazil = get(path, Map.of("id", id), WatchProviders.class)
+            .map(WatchProviders::results).map(WatchRegions::br).orElse(null);
+        if (brazil == null) return WatchOptions.NONE;
+        return new WatchOptions(brazil.link(), Stream.of(
+            offer(WatchOffer.Kind.SUBSCRIPTION, brazil.flatrate()), offer(WatchOffer.Kind.FREE, brazil.free()),
+            offer(WatchOffer.Kind.ADS, brazil.ads()), offer(WatchOffer.Kind.RENT, brazil.rent()),
+            offer(WatchOffer.Kind.BUY, brazil.buy())).filter(offer -> !offer.providers().isEmpty()).toList());
+    }
+
+    private static WatchOffer offer(WatchOffer.Kind kind, List<WatchProvider> listed) {
+        return new WatchOffer(kind, listed == null ? List.of() : listed.stream().filter(Objects::nonNull)
+            .map(WatchProvider::providerName).filter(name -> !blank(name)).toList());
+    }
+
+    /**
+     * A movie's collection in release order, itself included; a Japanese season's neighbours and the movies anime-lists
+     * ties to its series; a series' own anime movies and TMDB's recommendations. The videos of a season are its series'.
+     */
+    @Override
+    public RelatedContent related(ExternalRef ref) {
+        Matcher id = parse(ref);
+        if (id == null) return RelatedContent.NONE;
+        return switch (id.group(1)) {
+            case "movie" -> relatedToMovie(ref, id.group(2));
+            case "tv" -> relatedToSeries(id.group(2));
+            default -> animeSlices.find(id.group(2)).map(this::relatedToSeason).orElse(RelatedContent.NONE);
+        };
+    }
+
+    private RelatedContent relatedToMovie(ExternalRef ref, String id) {
+        Related movie = get("/movie/{id}" + RELATED, relatedVariables(id, "videos"), Related.class).orElse(null);
+        if (movie == null) return RelatedContent.NONE;
+        CollectionRef collection = movie.belongsToCollection();
+        List<CatalogItem> parts = collection == null || collection.id() == null ? List.of()
+            : get("/collection/{id}?language={language}", Map.of("id", collection.id(), "language", PT), MovieCollection.class)
+                .map(MovieCollection::parts).orElse(List.of()).stream().filter(Objects::nonNull)
+                .map(part -> summary(part, MediaType.MOVIE)).filter(Objects::nonNull).sorted(BY_RELEASE).toList();
+        boolean alone = parts.stream().allMatch(part -> part.ref().equals(ref));
+        return new RelatedContent(alone ? List.of() : works(RelatedWork.Relation.FRANCHISE, parts), trailers(movie));
+    }
+
+    private RelatedContent relatedToSeries(String id) {
+        Related series = get("/tv/{id}" + RELATED, relatedVariables(id, "recommendations,videos"), Related.class).orElse(null);
+        if (series == null) return RelatedContent.NONE;
+        Map<Integer, List<AnimeSeasonSlice>> sliced = releaseSlices(series.recommendations());
+        List<CatalogItem> recommended = results(series.recommendations()).stream().map(r -> {
+            // A sliced series is never a SERIES result: it is recommended by its first Japanese season.
+            List<AnimeSeasonSlice> slices = tvId(r.id()) == null ? null : sliced.get(tvId(r.id()));
+            return slices == null ? summary(r, MediaType.SERIES)
+                : animeSummary(r, Collections.min(slices, AnimeSeasonSlice.JAPANESE_ORDER));
+        }).filter(Objects::nonNull).limit(RECOMMENDED_MAX).toList();
+        Integer tv = tvId(Long.valueOf(id));
+        List<RelatedWork> works = new ArrayList<>(tv == null ? List.of() : animeMovies(tv));
+        works.addAll(works(RelatedWork.Relation.RECOMMENDATION, recommended));
+        return new RelatedContent(works, trailers(series));
+    }
+
+    private RelatedContent relatedToSeason(AnimeSeasonSlice slice) {
+        List<AnimeSeasonSlice> seasons = animeSlices.forSeries(List.of(slice.tmdbTvId())).getOrDefault(slice.tmdbTvId(), List.of())
+            .stream().sorted(AnimeSeasonSlice.JAPANESE_ORDER).toList();
+        int at = seasons.indexOf(slice);
+        AnimeSeasonSlice previous = at > 0 ? seasons.get(at - 1) : null;
+        AnimeSeasonSlice next = at >= 0 && at < seasons.size() - 1 ? seasons.get(at + 1) : null;
+        String append = Stream.concat(Stream.of("videos"), Stream.of(previous, next).filter(Objects::nonNull)
+            .map(neighbour -> "season/" + neighbour.tmdbSeason()).distinct()).collect(Collectors.joining(","));
+        JsonNode body = get("/tv/{id}" + RELATED, relatedVariables(slice.tmdbTvId(), append), JsonNode.class).orElse(null);
+        if (body == null) return RelatedContent.NONE;
+        List<RelatedWork> works = new ArrayList<>();
+        neighbour(body, previous).ifPresent(item -> works.add(new RelatedWork(RelatedWork.Relation.PREVIOUS_SEASON, item)));
+        neighbour(body, next).ifPresent(item -> works.add(new RelatedWork(RelatedWork.Relation.NEXT_SEASON, item)));
+        works.addAll(animeMovies(slice.tmdbTvId()));
+        return new RelatedContent(works, trailers(read(body, Related.class)));
+    }
+
+    /** A Japanese season beside the item's, with its own poster and premiere when TMDB has them. */
+    private static Optional<CatalogItem> neighbour(JsonNode body, AnimeSeasonSlice slice) {
+        if (slice == null) return Optional.empty();
+        Tv tv = read(body, Tv.class);
+        if (blank(tv.name())) return Optional.empty();
+        JsonNode node = body.get("season/" + slice.tmdbSeason());
+        Season season = node == null || !node.isObject() ? null : read(node, Season.class);
+        LocalDate premiere = premiere(season, slice);
+        String poster = season == null ? tv.posterPath() : seasonPoster(season, tv.posterPath());
+        return Optional.of(new CatalogItem(animeRef(slice), MediaType.ANIME, slice.title(tv.name()), tv.originalName(),
+            tv.overview(), premiere, year(premiere), images(poster, tv.backdropPath()), genres(tv.genres()),
+            rating(tv.voteAverage(), tv.voteCount()), null, List.of(), List.of(), null, null, null, false, null, List.of()));
+    }
+
+    /** The movies anime-lists ties to a series, in release order; TMDB has no batch, so they are asked in parallel. */
+    private List<RelatedWork> animeMovies(int tvId) {
+        List<CatalogItem> movies = inParallel(animeSlices.movies(tvId).stream().limit(ANIME_MOVIES_MAX).toList(),
+            id -> movie(new ExternalRef(ID, "movie:" + id), id));
+        return works(RelatedWork.Relation.ANIME_MOVIE, movies.stream().filter(m -> !blank(m.title())).sorted(BY_RELEASE).toList());
+    }
+
+    private static Map<String, Object> relatedVariables(Object id, String append) {
+        return Map.of("id", id, "language", PT, "append", append, "videos", VIDEO_LANGUAGES);
+    }
+
+    private static List<RelatedWork> works(RelatedWork.Relation relation, List<CatalogItem> items) {
+        return items.stream().map(item -> new RelatedWork(relation, item)).toList();
+    }
+
+    /**
+     * The trailers, then the teasers, that TMDB lists on YouTube: Portuguese first, then English, then the original
+     * language. Another site, kind of video or language is left out, and so is an id that is not a YouTube one.
+     */
+    private static List<Trailer> trailers(Related related) {
+        if (related.videos() == null || related.videos().results() == null) return List.of();
+        List<String> languages = Stream.of("pt", "en", related.originalLanguage()).filter(Objects::nonNull).distinct().toList();
+        Set<String> listed = new HashSet<>();
+        return related.videos().results().stream()
+            .filter(v -> v != null && "YouTube".equals(v.site()) && v.type() != null && VIDEO_TYPES.contains(v.type())
+                && v.language() != null && languages.contains(v.language()))
+            .sorted(Comparator.comparingInt((Video v) -> VIDEO_TYPES.indexOf(v.type())).thenComparingInt(v -> languages.indexOf(v.language())))
+            .map(v -> Trailer.onYouTube(blank(v.name()) ? v.type() : v.name(), v.key()))
+            .filter(trailer -> Trailer.plays(trailer.url()) && listed.add(trailer.url())).limit(TRAILERS_MAX).toList();
     }
 
     /** Popular premieres of the period: movies by primary release date, series by first air date. */
@@ -278,13 +426,18 @@ public class TmdbCatalogProvider implements CatalogProvider {
     private List<ReleaseInfo> animeReleases(Page page, LocalDate from, LocalDate to) {
         Map<Integer, List<AnimeSeasonSlice>> bySeries = releaseSlices(page);
         if (bySeries.isEmpty()) return List.of();
+        return inParallel(results(page).stream()
+                .filter(result -> !blank(result.name()) && tvId(result.id()) != null && bySeries.containsKey(tvId(result.id()))).toList(),
+            result -> Optional.of(animePremieres(result, bySeries.get(tvId(result.id())), from, to)))
+            .stream().flatMap(List::stream).toList();
+    }
+
+    /** One source call per input at the same time, the answers in the inputs' order; one failure fails them all. */
+    private static <T, R> List<R> inParallel(List<T> inputs, Function<T, Optional<R>> call) {
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            List<CompletableFuture<List<ReleaseInfo>>> pending = results(page).stream()
-                .filter(result -> !blank(result.name()) && tvId(result.id()) != null && bySeries.containsKey(tvId(result.id())))
-                .map(result -> CompletableFuture.supplyAsync(
-                    () -> animePremieres(result, bySeries.get(tvId(result.id())), from, to), executor))
-                .toList();
-            return pending.stream().flatMap(future -> future.join().stream()).toList();
+            List<CompletableFuture<Optional<R>>> pending = inputs.stream()
+                .map(input -> CompletableFuture.supplyAsync(() -> call.apply(input), executor)).toList();
+            return pending.stream().map(CompletableFuture::join).flatMap(Optional::stream).toList();
         } catch (CompletionException e) {
             if (e.getCause() instanceof CatalogSourceException failure) throw failure;
             throw e;
@@ -300,15 +453,20 @@ public class TmdbCatalogProvider implements CatalogProvider {
         List<ReleaseInfo> premieres = new ArrayList<>();
         for (AnimeSeasonSlice slice : slices) {
             Season season = seasons.get(slice.tmdbSeason());
-            if (season == null || season.episodes() == null) continue;
-            LocalDate date = season.episodes().stream().filter(Objects::nonNull)
-                .filter(episode -> Objects.equals(episode.episodeNumber(), slice.episodeOffset() + 1))
-                .map(episode -> date(episode.airDate())).filter(Objects::nonNull).findFirst().orElse(null);
+            LocalDate date = premiere(season, slice);
             if (date == null || date.isBefore(from) || date.isAfter(to)) continue;
             premieres.add(new ReleaseInfo(animeRef(slice), MediaType.ANIME, slice.title(result.name()),
                 images(seasonPoster(season, result.posterPath()), result.backdropPath()), date, null, null));
         }
         return premieres;
+    }
+
+    /** The air date of the slice's first episode, or null when the season does not date it. */
+    private static LocalDate premiere(Season season, AnimeSeasonSlice slice) {
+        if (season == null || season.episodes() == null) return null;
+        return season.episodes().stream().filter(Objects::nonNull)
+            .filter(episode -> Objects.equals(episode.episodeNumber(), slice.episodeOffset() + 1))
+            .map(episode -> date(episode.airDate())).filter(Objects::nonNull).findFirst().orElse(null);
     }
 
     private Optional<CatalogItem> movie(ExternalRef ref, long id) {
@@ -464,7 +622,7 @@ public class TmdbCatalogProvider implements CatalogProvider {
     private static CatalogItem summary(Result r, MediaType type) {
         if (type == null || r.id() == null || r.id() <= 0) return null;
         boolean movie = type == MediaType.MOVIE;
-        String title = movie ? r.title() : r.name();
+        String title = movie && !blank(r.title()) ? r.title() : r.name();
         if (blank(title)) return null;
         LocalDate released = date(movie ? r.releaseDate() : r.firstAirDate());
         return new CatalogItem(new ExternalRef(ID, (movie ? "movie:" : "tv:") + r.id()), type, title,

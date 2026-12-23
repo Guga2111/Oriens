@@ -26,13 +26,13 @@ são lançamentos digitados pelo usuário.
 | Projetos | título, descrição, capa, objetivos, atividade | `project`, `project_objectives`, `project_columns`, `project_activity` (V1, V10, V16) | média |
 | Hábitos | nome, agenda, pausas e execuções | `habits`, `habit_schedules`, `habit_pauses`, `habit_executions` (V3, V7) | média |
 | Anexos | imagem ou vídeo de tarefa (metadados no banco, arquivo em disco) | `task_attachments` (V14), disco | alta |
-| Lazer | itens da biblioteca com estado, favorito e fixação; ciclos de consumo com datas, nota, anotações, plataforma e total de páginas; histórico de consumo (episódios, sessões de jogo e de leitura, filmes assistidos, mudanças de estado e de nota); coleções com nome, descrição e a ordem dos itens | `library_entry`, `consumption_cycle`, `consumption_record` (V22), `collection`, `collection_item` (V25) | média; as anotações e a descrição das coleções são texto livre e o histórico revela hábitos |
+| Lazer | itens da biblioteca com estado, favorito e fixação; ciclos de consumo com datas, nota, anotações, plataforma e total de páginas; histórico de consumo (episódios, sessões de jogo e de leitura, filmes assistidos, mudanças de estado e de nota); coleções com nome, descrição e a ordem dos itens; citações e trechos de livros por ciclo, com página e data | `library_entry`, `consumption_cycle`, `consumption_record` (V22), `collection`, `collection_item` (V25), `cycle_quote` (V27) | média; as anotações, as citações e a descrição das coleções são texto livre e o histórico revela hábitos |
 | Uso do app | visitas recentes, links rápidos, notificações, estatísticas | `work_recent_visits`, `work_quick_links`, `notifications` (V11, V1) | baixa |
 | Suporte | assunto, mensagem e e-mail do chamado | `support_tickets` (V1) | média |
-| Idempotência | resposta guardada de criações, com chave e `expires_at` | `creation_receipts` (V1) | média; `response_body` repete o dado criado |
+| Idempotência | resposta guardada de criações, com chave e `expires_at` | `creation_receipts` (V1) | média; `response_body` repete o dado criado, inclusive o texto de uma citação, por 24 h |
 | MCP | conexões, escopos, projetos autorizados, tokens e auditoria | `mcp_connections`, `mcp_connection_scopes`, `mcp_connection_projects`, `mcp_oauth_authorizations`, `mcp_oauth_token_lookup`, `mcp_authorization_flows`, `mcp_audit_events`, `mcp_rate_windows` (V4) | alta |
 
-Fonte: migrations V1 a V25, as [entidades JPA](../apps/api/src/main/java/com/oriens/oriens_api/entity) e as do [Lazer](../apps/api/src/main/java/com/oriens/oriens_api/entertainment/domain). `statistics_coverage` (V3), `shedlock` (V17) e o catálogo compartilhado do Lazer (`media_item`, `media_external_ref` e `anime_season_slice`, V21) ficam fora: guardam uma data global, as travas dos agendamentos e dados públicos das fontes, sem dono nem dado pessoal.
+Fonte: migrations V1 a V28, as [entidades JPA](../apps/api/src/main/java/com/oriens/oriens_api/entity) e as do [Lazer](../apps/api/src/main/java/com/oriens/oriens_api/entertainment/domain). `statistics_coverage` (V3), `shedlock` (V17) e o catálogo compartilhado do Lazer (`media_item`, `media_external_ref` e `anime_season_slice`, V21, e `anime_series_movie`, V28) ficam fora: guardam uma data global, as travas dos agendamentos e dados públicos das fontes, sem dono nem dado pessoal.
 
 ## 2. Armazenamento
 
@@ -85,7 +85,7 @@ pelo Oriens, exceto pelo MCP quando o usuário autoriza.
 | Dado | Retenção | Fonte |
 | --- | --- | --- |
 | Conta e dados de uso | enquanto a conta existir; exclusão em `DELETE /user/{id}` | `UserServiceImpl.deleteUser` |
-| Lazer | enquanto a entrada existir; remover a entrada apaga os ciclos, o histórico e a presença dela nas coleções; excluir uma coleção ou tirar um item dela não toca na entrada; a exclusão da conta apaga tudo (`ON DELETE CASCADE` para `users`, V22 e V25) | `LibraryTracking.deleteEntry`, `LibraryCollections` · V22, V25 |
+| Lazer | enquanto a entrada existir; remover a entrada apaga os ciclos, o histórico, as citações e a presença dela nas coleções; descartar um ciclo apaga os registros e as citações dele; excluir uma coleção ou tirar um item dela não toca na entrada; a exclusão da conta apaga tudo (`ON DELETE CASCADE` para `users`, V22, V25 e V27) | `LibraryTracking.deleteEntry` e `discardCycle`, `LibraryCollections`, `LibraryQuotes` · V22, V25, V27 |
 | Auditoria do MCP | 90 dias, apagada a cada 5 minutos em lotes de 1.000; a exclusão da conta apaga a auditoria na hora (`ON DELETE CASCADE`, V4), antes dos 90 dias, junto com conexões e fluxos | `McpMaintenance` · V4 |
 | Fluxo de consentimento MCP | 10 minutos | `McpFlows` |
 | Autorização e tokens MCP | até `expires_at`; apagados depois | `McpMaintenance` |

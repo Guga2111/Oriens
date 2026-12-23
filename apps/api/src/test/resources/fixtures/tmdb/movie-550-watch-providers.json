@@ -1,0 +1,95 @@
+{
+  "id": 550,
+  "results": {
+    "AR": {
+      "link": "https://www.themoviedb.org/movie/550-fight-club/watch?locale=AR",
+      "flatrate": [
+        {
+          "logo_path": "/hR9vWd8hWEVQKD6eOnBneKRFEW3.jpg",
+          "provider_id": 619,
+          "provider_name": "Star Plus",
+          "display_priority": 4
+        }
+      ]
+    },
+    "BR": {
+      "link": "https://www.themoviedb.org/movie/550-fight-club/watch?locale=BR",
+      "flatrate": [
+        {
+          "logo_path": "/emthp39XA2YScoYL1p0sdbAH2WA.jpg",
+          "provider_id": 119,
+          "provider_name": "Amazon Prime Video",
+          "display_priority": 2
+        },
+        {
+          "logo_path": "/hR9vWd8hWEVQKD6eOnBneKRFEW3.jpg",
+          "provider_id": 619,
+          "provider_name": "Star Plus",
+          "display_priority": 3
+        },
+        {
+          "logo_path": "/Ajqyt5aNxNGjmF9uOfxArGrdf3X.jpg",
+          "provider_id": 384,
+          "provider_name": "HBO Max",
+          "display_priority": 7
+        },
+        {
+          "logo_path": "/oBoWstXQFHAlPApyxIQ31CIbNQk.jpg",
+          "provider_id": 307,
+          "provider_name": "Globoplay",
+          "display_priority": 10
+        },
+        {
+          "logo_path": "/cQQYtdaCg7vDo28JPru4v8Ypi8x.jpg",
+          "provider_id": 484,
+          "provider_name": "NOW",
+          "display_priority": 29
+        },
+        {
+          "logo_path": "/5jdN9E9Ftxxbg711crjOyCagTy8.jpg",
+          "provider_id": 227,
+          "provider_name": "Telecine Play",
+          "display_priority": 1000
+        }
+      ],
+      "rent": [
+        {
+          "logo_path": "/tbEdFQDwx5LEVr8WpSeXQSIirVq.jpg",
+          "provider_id": 3,
+          "provider_name": "Google Play Movies",
+          "display_priority": 8
+        },
+        {
+          "logo_path": "/5NyLm42TmCqCMOZFvH4fcoSNKEW.jpg",
+          "provider_id": 10,
+          "provider_name": "Amazon Video",
+          "display_priority": 58
+        }
+      ],
+      "buy": [
+        {
+          "logo_path": "/peURlLlr8jggOwK53fJ5wdQl05y.jpg",
+          "provider_id": 2,
+          "provider_name": "Apple TV",
+          "display_priority": 6
+        }
+      ],
+      "free": [
+        {
+          "logo_path": null,
+          "provider_id": 0,
+          "provider_name": "Libreflix",
+          "display_priority": 60
+        }
+      ],
+      "ads": [
+        {
+          "logo_path": null,
+          "provider_id": 300,
+          "provider_name": "Pluto TV",
+          "display_priority": 30
+        }
+      ]
+    }
+  }
+}

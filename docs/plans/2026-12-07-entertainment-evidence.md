@@ -1589,3 +1589,354 @@ O [OpenAPI](../contracts/openapi.json) ganhou `GET /entertainment/discover/sourc
 - Os ids de gênero e plataforma do IGDB e a certificação “L|14” com `|` como OU no TMDB seguem a documentação pública e os ids conhecidos. Eles não foram conferidos contra as APIs reais, porque não há chave neste ambiente. As respostas gravadas cobrem só a tradução.
 - Não há limite de requisições por conta em Descobrir. As chamadas novas à fonte ficam limitadas pelo cache, pelas combinações de filtros, pelo teto de 50 páginas e pelos timeouts. No IGDB, o limitador de 4 por segundo vale para todas as contas.
 - Uma página de séries ou animes pode vir com menos de 20 itens, por causa do recorte depois da resposta do TMDB.
+
+## #239 — Onde assistir
+
+Primeira tarefa do objetivo #31, “Lazer — Fatia 4”, integrada na branch `Guga2111/entertainment-enrichment-main`. O detalhe de filmes, séries e animes ganhou a seção **Onde assistir**, depois de Ciclos de consumo, com os serviços que oferecem o título no Brasil por tipo de oferta.
+
+- **Fonte.** A porta `CatalogProvider` ganhou `watchOptions(ref)`. O adapter do TMDB chama `/movie/{id}/watch/providers` ou `/tv/{id}/watch/providers` e lê só o bloco `BR` da resposta. A documentação do TMDB ([filmes](https://developer.themoviedb.org/reference/movie-watch-providers) e [séries](https://developer.themoviedb.org/reference/tv-series-watch-providers), lidas em 22/12/2026) confirma os dados da JustWatch, a atribuição obrigatória e a ausência de deep link por serviço.
+- **Rota.** `GET /entertainment/library/{entryId}/watch-providers` responde `url` e `offers` (tipo e nomes, na ordem da fonte). A rota é separada para o detalhe não esperar pela fonte. A entrada é buscada com o dono na consulta. Jogos e livros respondem 422 `WRONG_MEDIA_TYPE`, e a fonte fora do ar responde 503.
+- **Cache.** Caffeine de 24 h por referência externa, inclusive para “sem oferta no Brasil”. Falhas não entram. Nada é gravado em `media_item`, e a tarefa não tem migração.
+- **Link.** O `CatalogSanitizer` só aceita `https://www.themoviedb.org`. Sem link válido, os serviços aparecem sem link, e nenhuma URL é montada pelo Oriens. Os nomes viram texto puro, com até 200 caracteres e 20 por tipo.
+- **Tela.** O chip `ServiceChip` usa a marca do `ServiceLogo` ou o marcador neutro do protótipo. `streamingServices.ts` liga os nomes do TMDB às marcas existentes. Nenhum logo vem de outro host.
+- **Atribuição.** “Disponibilidade no Brasil pela JustWatch.” fica no bloco, e “Onde assistir: JustWatch” entrou no rodapé de todas as telas do Lazer.
+
+Decisões:
+
+- **Grátis e com anúncios entram**, cada um na sua linha (“Grátis” e “Com anúncios”), nunca como assinatura. Sem eles, um título disponível só de graça pareceria indisponível no Brasil. A ordem é Assinatura, Grátis, Com anúncios, Aluguel e Compra.
+- **Animes usam a série do TMDB.** O recorte leva ao id da série pelo `AnimeSlices`. O TMDB tem um endpoint por temporada, mas um recorte pode ser só parte de uma temporada do TMDB, como a 2ª de Frieren, e o link devolvido é o da série nos dois casos.
+- **Chips e “Ver no TMDB”.** O chip inteiro é o link para a página do TMDB, sem mudar o visual em repouso. O nome lido é “Netflix: ver no TMDB (abre em nova aba)”. O link “Ver no TMDB” do protótipo continua no texto.
+- **Carregando não mostra nada.** Um esqueleto com o título apareceria e sumiria nos títulos sem oferta, contra o critério de não mostrar o bloco. A seção é a última da coluna e aparece quando a resposta chega.
+- **Falha da fonte.** O bloco mostra “Não foi possível consultar a disponibilidade no Brasil pela JustWatch.” e “Tentar de novo”. O resto do detalhe continua funcionando.
+
+| Critério | Evidência |
+| --- | --- |
+| Um título sem provedores no BR não mostra o bloco | `entertainment-item.test.tsx`, “o bloco não aparece carregando nem quando o título não tem oferta no Brasil”, e a spec visual “onde assistir…”, que confere a seção ausente. No adapter, `aSeriesWithoutBrazilOrUnknownToTmdbHasNoWatchOptions` cobre ofertas só em outros países e o 404 do TMDB. |
+| A atribuição à JustWatch aparece sempre que o bloco aparece | Os testes “lista cada tipo de oferta…”, “sem página segura do TMDB…” e “a falha da fonte fica no bloco…” conferem o texto nos três estados em que o bloco existe. |
+| Entrada de outro usuário responde 404 | `EntertainmentLibraryPostgresTest.anotherAccountGets404OnEveryRouteAndTheOwnersDataStaysIntact`, com a rota nova para uma série e um filme de outra conta. |
+| Cache de 24 h, sem falhas | `WhereToWatchTest` (expira em 24 h; a falha é chamada uma vez e não fica no cache) e `whereToWatchListsTheOffersOfTheSourceAndCachesThemAlsoWhenThereAreNone`. |
+| Link só `https` e de host validado | `CatalogSanitizerTest.watchOptionsKeepOnlyTheTmdbPageAndPlainBoundedNames`. |
+| Paridade pixel perfect com o protótipo | Medidas e capturas abaixo. |
+
+### Comparações visuais
+
+O [protótipo Prateleira](prototypes/lazer.html) está à esquerda e o app à direita, os dois no Chromium do Playwright oficial linux/amd64, com a barra do protótipo e os selos de fatia escondidos. Para comparar os mesmos textos, o protótipo recebeu na captura os nomes que o TMDB dá aos serviços (“HBO Max”, “Amazon Prime Video”, “Google Play Movies” e “Apple TV Plus”). O arquivo versionado não mudou.
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+| --- | --- | --- | --- | --- |
+| Filme (Duna: Parte Dois) | [PNG](evidence/entertainment-239/duna-desktop-light.png) | [PNG](evidence/entertainment-239/duna-desktop-dark.png) | [PNG](evidence/entertainment-239/duna-mobile-light.png) | [PNG](evidence/entertainment-239/duna-mobile-dark.png) |
+| Série (Ruptura) | [PNG](evidence/entertainment-239/ruptura-desktop-light.png) | [PNG](evidence/entertainment-239/ruptura-desktop-dark.png) | [PNG](evidence/entertainment-239/ruptura-mobile-light.png) | [PNG](evidence/entertainment-239/ruptura-mobile-dark.png) |
+
+- **Desktop.** Na seção recortada, de 1 a 6 pixels passam de 5/255 de diferença, com máximo de 13/255.
+- **Celular.** Posição, tamanho, fonte, cor, borda e raio do título, dos chips, das marcas e do link são iguais em Duna. A comparação de pixels não serve de prova ali: a seção cai em outra posição vertical, com 1 px de deslocamento, e o antialiasing do texto muda.
+
+Desvios em relação ao protótipo:
+
+- Os serviços aparecem com o nome que a fonte dá, como “Amazon Prime Video” no lugar de “Prime Video”.
+- As linhas Grátis, Com anúncios e Compra não estão desenhadas no protótipo e seguem o mesmo estilo.
+- O chip ganhou hover e foco visível, porque agora é um link.
+- Um nome mais longo que a coluna termina em reticências. O protótipo não trata esse caso.
+- As outras diferenças nas capturas já existiam (tabela de ciclos com Duração, anotações anteriores) ou são da #242 (Franquia e trailers).
+
+### Baselines alteradas
+
+São 16 baselines novas e 142 alteradas, todas do Lazer.
+
+- **Novas (16).** `entertainment-item-watch`, `-watch-focus`, `-watch-crowded` e `-watch-error`, nos quatro projetos.
+- **Bloco novo na página do item (10).** `item-7` no desktop, `item-cycles` e `item-rewatch-cycles` nos quatro projetos. As oito de ciclos também mudaram porque o teste passou a rolar só o conteúdo da página (ajuste da revisão, abaixo).
+- **Só o crédito no rodapé (132).** Coleções, Descobrir, Buscar, Histórico, Lançamentos, Resumo, Minha lista vazia ou com erro, e o item carregando ou não encontrado. A diferença fica na linha “Onde assistir: JustWatch”. Cinco delas também trazem até 68 pixels de ruído de renderização, abaixo do limiar da suíte.
+
+### Validação local
+
+- `./mvnw` com a suíte completa da API, sem `McpP2`, `McpP3` e `McpP4` (JDK 25): 565 testes, 0 falhas, 5 ignorados. Uma rodada anterior falhou em `everySchemaNameBelongsToOneJavaType`, porque o enum novo estava sem nome de schema. O nome foi declarado.
+- `scripts/postgres-tests.sh EntertainmentLibraryPostgresTest OpenApiContractTest ControllerContractTest OpenInViewPostgresTest CyclomaticComplexityTest`: 33 testes verdes. O `openapi.json` mudou só por adição (56 linhas), e os tipos vieram de `npm run api:types`.
+- `npm run lint`: 0 erros e 20 avisos. `npm test`: 630 testes verdes em 78 arquivos. `npm run build`: concluído.
+- `python3 -B scripts/check-docs-links.py`: 0 erros. `test_check_docs_links.py`: 8 testes verdes.
+- `npm run test:visual` completo no contêiner do guia, sem atualizar baselines: 208 verdes, 14 ignorados e **2 falhas**, nenhuma em tela do Lazer (abaixo).
+
+### Lacunas
+
+- **`goals-roadmap.spec.ts:437` falha de forma intermitente.** A URL mantém `scale=quarter`. O mesmo erro aconteceu na base `fc4e5bb`, em três dos quatro projetos.
+- **`project-board.spec.ts:108` falha de forma intermitente nas rodadas longas.** O filtro perde uma mudança de URL e o teste estoura o tempo. Isolado, com seis repetições em dois projetos, passou 12 de 12 aqui e 12 de 12 na base. A falha não foi reproduzida na base, então a causa segue sem confirmação. Este diff não altera o quadro nem os filtros.
+- **API real do TMDB.** Não há chave neste ambiente. Os blocos de assinatura do BR nas fixtures vêm dos exemplos da documentação. Aluguel, compra, grátis e anúncios de `movie-550` e o bloco US de `tv-209867` foram completados à mão.
+- **Nomes dos serviços.** O mapa cobre os nomes conhecidos das marcas que o app já tem. Um nome novo ou diferente cai no marcador neutro.
+- **Disponibilidade por temporada.** O bloco mostra a oferta da série inteira, que pode não valer para uma temporada específica.
+- **CI.** Os checks não rodam em PRs para a branch de integração.
+
+### Ajuste da revisão do PR #199
+
+- **Achado.** Com o bloco novo, a página ficou mais alta, e o `scrollIntoView` do teste “ciclos de consumo” passou a rolar também os ancestrais da moldura. Nas baselines `item-cycles` e `item-rewatch-cycles` do desktop, a barra do topo e o cabeçalho saíram da captura e sobrou uma faixa vazia embaixo. No celular, a mesma faixa já existia na base. O defeito era só do teste.
+- **Correção.** A função local `scrollContentTo` rola só o `[data-page-content]`. Os testes “ciclos de consumo” e “onde assistir” usam a mesma função.
+- **Baselines.** Só as 8 de `item-cycles` e `item-rewatch-cycles` foram regeradas. Cada uma foi aberta: a moldura aparece inteira, sem faixa vazia, com a seção Ciclos de consumo na captura.
+- **Validação.** `entertainment-item.spec.ts`, sem atualizar baselines, nos quatro projetos: 32 testes verdes. O resto da suíte visual não foi repetido, porque o ajuste só toca essa spec.
+
+## #240 — Jogos: lojas, plataformas e tempo para zerar
+
+O detalhe de jogos ganhou a seção **Lojas e tempo para zerar**, depois de Ciclos de consumo, com os dados do IGDB gravados no snapshot do item. Os outros tipos não mudaram.
+
+- **Fonte.** A documentação do IGDB ([external games](https://api-docs.igdb.com/#external-game), [website](https://api-docs.igdb.com/#website) e [game time to beat](https://api-docs.igdb.com/#game-time-to-beat)) foi lida em 22/12/2026. O campo `category` está obsoleto em `external_games` (hoje `external_game_source`) e em `websites` (hoje `type`), e os dois novos apontam para tabelas cujos ids e nomes a documentação não lista.
+- **Lojas.** O adapter pede `external_games.url` e `websites.url` na mesma consulta do jogo. A loja sai do host e do caminho da URL, em `GameStore`, sem depender de `category` nem dos ids das tabelas de tipo. O `CatalogSanitizer` usa essa mesma regra, confere o resto da URL (`https`, sem credenciais e sem porta própria) e guarda a primeira página válida de cada loja, com `external_games` antes de `websites`.
+- **Tempo para zerar.** Uma segunda chamada lê `game_time_to_beats`. As duas passam pelo limitador do adapter. Os segundos viram minutos.
+- **Snapshot.** A migração `V26` acrescenta `main_story_minutes`, `completion_minutes` e `stores` a `media_item`. Os itens já salvos recebem os dados no refresh normal do detalhe (mais de 7 dias) ou ao serem resolvidos de novo.
+- **Contrato.** `MediaItemView` ganhou `stores` e `timeToBeat`. Não há rota nova.
+
+| Campo do IGDB | Uso |
+| --- | --- |
+| `hastily`: média até os créditos, sem tempo relevante em extras | “30 h **na história**” |
+| `completely`: média até 100% | “95 h **para 100%**” |
+| `normally`: média com alguns extras | não é lido, porque nenhum dos dois rótulos o descreve |
+
+Decisões:
+
+- **Valor parcial.** Aparece só a parte que existe, como “95 h para 100%”. Um campo ausente nunca é preenchido com outro. Zero, negativo ou menos de 30 segundos conta como ausente.
+- **Arredondamento.** Horas inteiras a partir de 2 h, porque o valor é uma média. Abaixo disso, “1 h 30 min” ou “45 min”.
+- **Falha da chamada extra.** O detalhe é gravado com as lojas, e o tempo salvo antes fica como está. O item incompleto não entra no cache de 24 h, então a próxima resolução consulta a fonte de novo.
+- **Lojas aceitas.** Steam, Epic Games Store, GOG, PlayStation Store, Xbox, Microsoft Store, Nintendo eShop, App Store, Google Play e Meta Quest, cada uma só nas páginas da tabela [Páginas aceitas por loja](#páginas-aceitas-por-loja). URL em `http` é recusada, sem ser convertida para `https`.
+- **Só referência.** O tempo não vira percentual, barra nem duração no Escolher. A barra e o “x de ~30 h” que o protótipo desenha no Resumo (`contCard` e `contCardV2`) não foram feitos, porque a spec proíbe.
+- **Linha compartilhada.** O rótulo com chips saiu de `WhereToWatch.tsx` para `LabeledRow.tsx`, usado pelas duas seções.
+
+| Critério | Evidência |
+| --- | --- |
+| Um jogo sem time-to-beat esconde a linha, e as horas continuam sem percentual | `entertainment-item.test.tsx`, “sem tempo estimado a linha some e as lojas ficam” e “lista as lojas…”, que confere a ausência de barra e de percentual. Na API, `aGamesStoresAndTimeToBeatArriveInARefresh…` confere `percent` e `runtimeMinutes` nulos. |
+| Sem nenhum dado, a seção some | “sem nenhum dado, e nos outros tipos, a seção não aparece” e a spec visual “lojas e tempo para zerar…”. |
+| Links só do IGDB, todos `https`, com host recusado, página institucional recusada e `http` | `CatalogSanitizerTest.keepsOneHttpsPagePerStoreOnlyOnThatStoresHosts`, `CatalogSanitizerTest.aSharedHostIsTheStoreOnlyOnItsProductPagesAndAnotherPageDoesNotHideOne` e `IgdbCatalogProviderTest.detailsBringTheStorePagesOfIgdbAndTheTimeToBeatInMinutes`. |
+| Itens salvos recebem os dados, e a falha da chamada extra não apaga nada | `EntertainmentLibraryPostgresTest.aGamesStoresAndTimeToBeatArriveInARefreshAndAnUnknownTimeKeepsTheSavedOne` e `IgdbCatalogProviderTest.aFailedTimeToBeatIsUnknownAndKeepsTheRestOfTheDetails`. |
+| Paridade pixel perfect com o protótipo | Medidas e capturas abaixo. |
+
+### Páginas aceitas por loja
+
+O IGDB lista o site oficial do jogo em `websites`, e alguns hosts servem a loja e também páginas institucionais. Neles só vale o caminho de produto, com o idioma opcional. Na dúvida, a página é recusada: loja ausente é melhor que loja errada.
+
+| Loja | Só pelo host | Host compartilhado e caminho exigido |
+| --- | --- | --- |
+| Steam | `store.steampowered.com` | |
+| Epic Games Store | `store.epicgames.com` | `www.epicgames.com/store/{idioma}/p/{slug}` ou `/product/{slug}` |
+| GOG | | `www.gog.com` e `gog.com`: `/{idioma}/game/{slug}` |
+| PlayStation Store | `store.playstation.com` | |
+| Xbox | | `www.xbox.com/{idioma}/games/store/{slug}/{id}` |
+| Microsoft Store | `apps.microsoft.com` | `www.microsoft.com/{idioma}`: `/p/{slug}/{id}`, `/store/p/{slug}/{id}`, `/store/apps/{id}` ou `/store/productId/{id}` |
+| Nintendo eShop | | `www.nintendo.com/{idioma}/store/products/{slug}` |
+| App Store | `apps.apple.com`, `itunes.apple.com` | |
+| Google Play | | `play.google.com/store/apps/details` |
+| Meta Quest | | `www.meta.com/{idioma}/experiences/{id}` ou `/{slug}/{id}`; `www.oculus.com/{idioma}/experiences/quest/{id}` |
+
+Os formatos foram conferidos em 22/12/2026:
+
+- **Respostas dos sites.** Páginas da [Nintendo](https://www.nintendo.com/us/store/products/hades-ii-switch/), do [Xbox](https://www.xbox.com/en-us/games/store/hades/9p8dl6w0jbb8), do [GOG](https://www.gog.com/en/game/the_witcher_3_wild_hunt_game_of_the_year_edition) e do Google Play responderam 200 no próprio endereço. Os quatro formatos de `www.microsoft.com` redirecionam para o mesmo produto na loja.
+- **Google Play.** O formato está na [documentação do Android](https://developer.android.com/distribute/marketing-tools/linking-to-google-play). `/store/apps/dev`, a página do estúdio, fica de fora.
+- **Microsoft Store.** `apps.microsoft.com/detail/{id}` é o formato atual da [documentação da Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/link-to-your-app).
+- **Epic.** O site recusa clientes automáticos (403). A [cópia do Internet Archive de 11/11/2026](https://web.archive.org/web/20261111030948/https://www.epicgames.com/store/en-US/p/hades) mostra o redirecionamento 301 de `www.epicgames.com/store/en-US/p/hades` para `store.epicgames.com/en-US/p/hades`.
+- **Meta.** O site também recusa clientes automáticos (400). O formato vem das páginas indexadas na busca, como a de [Beat Saber](https://www.meta.com/experiences/beat-saber/2448060205267927/), e do redirecionamento de `www.oculus.com/experiences/quest/{id}` para `www.meta.com/experiences/{id}`. Seções, listas e páginas do Rift ficam de fora.
+- **Host retirado.** `marketplace.xbox.com` saiu da lista, porque hoje redireciona para o catálogo geral do Xbox.
+
+### Comparações visuais
+
+O [protótipo Prateleira](prototypes/lazer.html) está à esquerda e o app à direita, com Hades II, os dois no Chromium do Playwright oficial linux/amd64. A barra do protótipo e os selos de fatia foram escondidos na captura.
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+| --- | --- | --- | --- | --- |
+| Jogo (Hades II) | [PNG](evidence/entertainment-240/hades-desktop-light.png) | [PNG](evidence/entertainment-240/hades-desktop-dark.png) | [PNG](evidence/entertainment-240/hades-mobile-light.png) | [PNG](evidence/entertainment-240/hades-mobile-dark.png) |
+
+- **Desktop.** A seção tem 674×164 px nos dois lados. Só 5 pixels no claro e 6 no escuro passam de 5/255 de diferença, com máximo de 8/255.
+- **Celular.** A seção tem 358×224 px nos dois lados, e posição e tamanho de título, rótulos, chips, marcas e textos são iguais. A comparação de pixels não serve de prova ali: no protótipo a seção cai em posição vertical fracionária, e o antialiasing do texto muda.
+- **Correção durante a medição.** O valor de “Para zerar” saía com 16 px, e o protótipo usa 14 px.
+
+Desvios em relação ao protótipo:
+
+- A barra e o “x de ~30 h” do Resumo não foram feitos, por decisão da spec.
+- Xbox, Microsoft Store, App Store e Meta Quest usam o marcador neutro, porque o app não tem essas marcas.
+- O chip de loja ganhou hover e foco visível, porque é um link.
+- Um nome de plataforma mais longo que a coluna termina em reticências. O `PropertyChip` não limitava a largura e cortava o texto na borda.
+- As plataformas aparecem com o nome do IGDB, como “PC (Microsoft Windows)”.
+
+### Baselines
+
+São 12 baselines novas (`entertainment-item-stores`, `-stores-focus` e `-stores-crowded`, nos quatro projetos). Nenhuma existente mudou: em `item-4` a seção fica abaixo da primeira tela.
+
+### Validação local
+
+- API (JDK 25), sem `McpP2`, `McpP3` e `McpP4`, em duas partes paralelas que somam a suíte: 252 testes do Lazer e 318 dos demais, 570 no total, 0 falhas, 5 ignorados.
+- `scripts/postgres-tests.sh EntertainmentLibraryPostgresTest EntertainmentCatalogPostgresTest OpenApiContractTest ControllerContractTest OpenInViewPostgresTest CyclomaticComplexityTest`: 41 testes verdes. O `openapi.json` mudou só por adição (34 linhas), e os tipos vieram de `npm run api:types`.
+- Depois da regra por caminho, só na API: `CatalogSanitizerTest`, `IgdbCatalogProviderTest`, `EntertainmentLibraryPostgresTest`, `EntertainmentCatalogPostgresTest`, `OpenApiContractTest` e `CyclomaticComplexityTest`, 76 testes verdes. O contrato e as baselines não mudaram. A suíte completa acima e a regressão visual são anteriores a esse ajuste.
+- `npm run lint`: 0 erros e 20 avisos. `npm run build`: concluído. `npm test` com Node 22: 634 testes verdes em 78 arquivos. Com o Node 26 desta máquina, 23 testes de `auth-session` e `habits-page` falham por causa do `localStorage` global do Node.
+- `python3 -B scripts/check-docs-links.py`: 0 erros. `test_check_docs_links.py`: 8 testes verdes.
+- Regressão visual completa no contêiner do guia, um contêiner por projeto, antes das baselines novas e dos dois ajustes de estilo acima: 208 verdes, 14 ignorados e 6 falhas. Quatro eram o teste novo, ainda sem baseline. As outras duas estão nas lacunas.
+- Todas as specs do Lazer no código final, sem atualizar baselines: 119 verdes e 1 falha, descrita nas lacunas.
+
+### Lacunas
+
+- **Três falhas visuais intermitentes**, todas com os quatro contêineres rodando ao mesmo tempo, em arquivos que este diff não toca. Nenhuma foi reproduzida na base, então a causa segue sem confirmação:
+  - `entertainment-history.spec.ts:29`, desktop claro: 15.621 pixels diferentes em `history-filtered`. Tinha passado na rodada completa e passou 4 de 4 isolada.
+  - `task-description.spec.ts:124`, desktop claro: passou 2 de 2 em seguida.
+  - `project-board.spec.ts:73`, celular claro: passou 2 de 2 em seguida.
+- **API real do IGDB.** Não foi consultada, por falta de chave neste ambiente. As lojas e os tempos das fixtures foram escritos à mão a partir dos campos documentados.
+- **Tempo ausente por até 7 dias.** Se a chamada extra falhar, o snapshot é gravado sem o tempo novo e só volta a ser consultado no próximo refresh ou quando o item for resolvido de novo.
+- **Lojas que podem faltar.** Uma página em formato fora da tabela é recusada, mesmo que seja de loja. É o caso de `www.nintendo.com/sg/games/detail.html?id=…`, do formato antigo `/games/detail/…` e de slugs com caracteres codificados.
+- **Meta Quest.** O endereço em `www.meta.com/experiences/` não diz o aparelho. Um app só de Rift nesse formato apareceria como Meta Quest.
+- **itch.io fica de fora.** Cada estúdio usa um subdomínio próprio, e a lista só aceita hosts exatos.
+- **CI.** Os checks não rodam em PRs para a branch de integração.
+
+## #241 — Livros: onde comprar, acesso e citações
+
+A página de um livro ganhou as seções **Onde comprar** e **Citações e trechos**. Os outros tipos não mudaram.
+
+- **Fonte.** A documentação do Google Books ([volumes](https://developers.google.com/books/docs/v1/reference/volumes) e [uso da API](https://developers.google.com/books/docs/v1/using)) foi lida em 22/12/2026.
+- **Venda.** O adapter lê `saleInfo.saleability` e `saleInfo.buyLink`. O link só é guardado quando o livro está à venda, em pré-venda ou é grátis, e quando a URL é a página do livro em `play.google.com/store/books/details`. O banco repete a regra em `ck_media_item_buy_url`.
+- **Acesso digital.** `accessInfo` informa se há amostra ou o livro inteiro, a página do leitor (`play.google.com/books/reader`) e os formatos EPUB e PDF.
+- **Página da fonte.** “Ver no Google Books” usa `canonicalVolumeLink`, depois `infoLink`, se for de `books.google.com` e do mesmo volume. Senão, usa o endereço montado com o id, como antes. “powered by Google” fica na seção.
+- **`http` e `https`.** O Google Books pode devolver os próprios endereços em `http`, como faz nas capas. O adapter troca para `https` os links de compra, do leitor e da página da fonte, e só depois confere host, caminho e volume. O `CatalogSanitizer` continua recusando `http`.
+- **País.** O adapter pede o Brasil, com `country=BR`. A documentação diz que a disponibilidade depende do IP do servidor, e o efeito desse parâmetro na resposta de venda não foi observado na API real.
+- **Snapshot.** A migração `V27` acrescenta `saleability`, `buy_url`, `viewability`, `reader_url` e `ebook_formats` a `media_item`. Os livros já salvos recebem os dados no refresh do detalhe.
+- **Citações.** A tabela `cycle_quote`, também da `V27`, guarda texto puro de até 2.000 caracteres, página opcional (1 a 100.000) e data, por ciclo e por conta.
+
+| Rota em `/entertainment/library/{entryId}` | Uso |
+| --- | --- |
+| `GET /quotes` | Lista paginada de todos os ciclos, do mais recente ao mais antigo |
+| `POST /cycles/{cycleId}/quotes` | Cria, com `Idempotency-Key` |
+| `PUT` e `DELETE /quotes/{quoteId}` | Edita e exclui, com `If-Match` (409 se a versão mudou) |
+
+Decisões:
+
+- **Criar, editar e excluir.** O protótipo só desenha a leitura. O botão “Adicionar citação”, o menu “Ações da citação”, os diálogos e os avisos reusam os componentes do Lazer: `DraftDialog`, que pergunta antes de perder o rascunho, `ConfirmDialog` e o toast.
+- **Nada some sem aviso.** A confirmação de descarte diz quantas citações serão apagadas, na lista de ciclos e no aviso de ciclo novo. O Desfazer de Reler não descarta um ciclo que já tem citações. Remover o livro da lista também avisa.
+- **Citação criada em outra aba.** Criar uma citação muda a versão da entrada. Um descarte ou uma remoção pedidos numa tela antiga recebem 409. O “Tentar de novo” do descarte não aparece se surgirem mais citações do que as avisadas.
+- **Editar e excluir não mudam a versão da entrada**, porque não aumentam o que o descarte apaga.
+- **Livro que não está à venda.** A seção vira “No Google Books”, com a linha “Consultar”, para não chamar outra página de compra.
+- **Dado pessoal.** O texto é sempre renderizado como texto e não vai para log. O [inventário](../data-inventory.md) registra a tabela e a cópia do texto no recibo de idempotência, por 24 h.
+
+| Critério | Evidência |
+| --- | --- |
+| `NOT_FOR_SALE` não mostra link de compra | `GoogleBooksCatalogProviderTest`, `CatalogSanitizerTest.aBookIsBoughtAndReadOnlyOnItsGooglePlayPages`, `EntertainmentLibraryPostgresTest.aBooksOfferArrivesInARefreshAndLeavesWithTheSale`, `entertainment-books.test.tsx` e a baseline `entertainment-item-book-unsold`. |
+| Link em `http` da própria fonte vira `https`, e outro host ou outro volume continua recusado | `GoogleBooksCatalogProviderTest.googlesPlainHttpLinksMoveToHttpsAndStillNeedTheRightHostAndVolume`, que falhava antes da correção. |
+| Citação de outra conta responde 404 em todas as rotas | `EntertainmentQuotesPostgresTest`, com duas contas nas quatro rotas. |
+| Idempotência, versão e limites | `EntertainmentQuotesPostgresTest`: repetição da chave, 409, 428, texto vazio, longo ou com caractere nulo, página e data inválidas. |
+| Descartar o ciclo apaga só as citações dele, e excluir a conta apaga todas | `EntertainmentQuotesPostgresTest`. No cliente, `entertainment-books.test.tsx` confere o aviso e que cancelar não chama a API. |
+| Contagem sem N+1 | `LibraryViews.quoted` conta as citações da página inteira em uma consulta. |
+| Paridade pixel perfect com o protótipo | Medidas e capturas abaixo. |
+
+### Comparações visuais de livros
+
+O [protótipo Prateleira](prototypes/lazer.html) está à esquerda e o app à direita, com Torto Arado, os dois no Chromium do Playwright oficial linux/amd64. A barra do protótipo e os selos de fatia foram escondidos na captura.
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+| --- | --- | --- | --- | --- |
+| Livro (Torto Arado) | [PNG](evidence/entertainment-241/torto-desktop-light.png) | [PNG](evidence/entertainment-241/torto-desktop-dark.png) | [PNG](evidence/entertainment-241/torto-mobile-light.png) | [PNG](evidence/entertainment-241/torto-mobile-dark.png) |
+
+- **Onde comprar, desktop.** 674×96 px nos dois lados. Só 31 canais de cor no claro e 24 no escuro passam de 5/255 de diferença, com máximo de 11/255.
+- **Onde comprar, celular.** 358×154 px nos dois lados, com posição e tamanho iguais em título, rótulo, botões e texto. A comparação de pixels não serve de prova ali, porque a seção cai em posição vertical fracionária.
+- **Citações.** Borda, recuo, fonte e espaço entre citações seguem o CSS do protótipo (2 px, 16 px, 14/20 px e 12 px).
+- **Correções durante a medição.** O texto da citação saía com 16 px, e a marca do Google Play com 16 px em vez de 14 px.
+
+Desvios em relação ao protótipo:
+
+- Cada citação tem uma linha com página, data e, quando há mais de um ciclo, o número do ciclo, além do menu de ações. A seção termina com “Adicionar citação”.
+- O itálico pedido no CSS aparece no app. Na captura do protótipo o texto sai reto.
+- As linhas “Ler” e “Formatos” não estão no protótipo e só aparecem quando a fonte informa.
+- “Comprar” vira “Grátis” ou “Pré-venda” conforme a fonte.
+
+### Baselines de livros
+
+- **32 novas**, oito telas nos quatro projetos: `entertainment-item-book`, `-buy-focus`, `-buy-reader`, `-book-unsold`, `-quote-form`, `-quotes-long`, `-quotes-error` e `-discard-quotes`. Todas foram abertas e conferidas.
+- **2 alteradas**, `entertainment-item-6` no desktop claro e no escuro. O título “Onde comprar” passou a aparecer no pé da primeira tela, e o resto da imagem é igual (512 pixels de diferença no claro, todos no título).
+
+### Validação local de livros
+
+- API (JDK 25), suíte completa sem `McpP2`, `McpP3` e `McpP4`: 602 testes, 0 falhas, 5 ignorados, em duas partes paralelas (284 do Lazer e 318 dos demais), no código final.
+- `scripts/postgres-tests.sh EntertainmentQuotesPostgresTest EntertainmentLibraryPostgresTest EntertainmentCyclesPostgresTest OpenApiContractTest ControllerContractTest OpenInViewPostgresTest CyclomaticComplexityTest`: 55 testes verdes. O `openapi.json` mudou só por adição.
+- Depois da troca de `http` por `https`, só na API: `scripts/postgres-tests.sh GoogleBooksCatalogProviderTest CatalogSanitizerTest EntertainmentLibraryPostgresTest EntertainmentQuotesPostgresTest OpenApiContractTest`, 75 testes verdes. As 55 provas acima, o cliente e a regressão visual são anteriores a esse ajuste, que não muda o cliente nem o contrato.
+- `npm run lint`: 0 erros e 20 avisos. `npm run build`: concluído.
+- `npm test` com Node 22: 648 testes verdes em 79 arquivos. Uma rodada anterior, ao mesmo tempo que o build e os testes de PostgreSQL, teve 4 falhas em `explore`, `goals-roadmap`, `goals-summary` e `task-row-properties`, três delas por tempo esgotado em 5 s. Sozinha, a suíte passou inteira.
+- Regressão visual completa no contêiner do guia, com os quatro projetos em sequência e sem atualizar baselines: 218 verdes, 14 ignorados e 0 falhas. Nenhum dos testes intermitentes conhecidos falhou.
+- `python3 -B scripts/check-docs-links.py`: 0 erros. `test_check_docs_links.py`: 8 testes verdes.
+
+### Lacunas de livros
+
+- **API real do Google Books.** As três consultas sem chave responderam 429, por cota. As fixtures de venda e de acesso foram escritas à mão a partir dos campos documentados, e nenhuma resposta real com `country=BR` foi observada.
+- **`http` ou `https`.** Não se sabe em qual dos dois a API real devolve `buyLink`, `webReaderLink`, `canonicalVolumeLink` e `infoLink`. O app aceita os dois e guarda sempre `https`.
+- **Formato do link de compra.** O exemplo da documentação traz `buyLink` em `books.google.com`. Só a página da loja no Google Play é aceita, então um livro com o outro formato fica sem o botão de compra.
+- **Exclusão de conta.** O teste limpa `creation_receipts` antes e prova só o `ON DELETE CASCADE` da `V27`. A exclusão completa ainda esbarra em outras tabelas, dívida já registrada no inventário.
+- **Ciclo só com anotações.** Já era descartado sem confirmação antes desta tarefa, e continua assim.
+- **CI.** Os checks não rodam em PRs para a branch de integração.
+
+## #242 — Filmes, séries e animes: franquia, obras relacionadas e trailers
+
+A página de um filme, série ou anime ganhou a seção **Franquia e trailers**. Jogos e livros não mudaram.
+
+- **Rota.** `GET /entertainment/library/{entryId}/related`, só de leitura. Responde 404 para entrada de outra conta, 422 `WRONG_MEDIA_TYPE` para jogo e livro e 503 `TEMPORARILY_UNAVAILABLE` quando a fonte falha.
+- **Filme.** `belongs_to_collection` leva à coleção do TMDB. As partes vêm em ordem de lançamento, com as sem data no fim, e a obra atual aparece como “Você está aqui”.
+- **Anime.** Temporada japonesa anterior e próxima, pelo recorte do anime-lists, e depois os filmes do anime.
+- **Série.** Até quatro recomendações do TMDB. Uma série recortada aparece como a primeira temporada japonesa dela, nunca como série. Um anime sem recorte (One Piece) também mostra os filmes.
+- **Trailers.** Só vídeos `Trailer` e `Teaser` do YouTube, em português, inglês ou no idioma original, até seis, com os em português primeiro. O link é sempre `https://www.youtube.com/watch?v=` mais um id de 11 caracteres validado no adapter e no `CatalogSanitizer`. Abre em nova aba, sem player embutido.
+- **Cache.** 24 h por referência externa, só com dados públicos. O estado da biblioteca é lido por conta, em lote, a cada resposta. Falha não entra no cache e não é repetida.
+
+### Por que a migração V28
+
+No arquivo real do anime-lists, as entradas com `themoviedb_id.movie` não trazem a série do TMDB. O único vínculo é o `tvdb_id` que o filme e a série compartilham, e o banco não guardava esse campo nem o arquivo. Das 1.395 entradas de filme, 243 se ligam a 130 séries.
+
+A `V28` cria `anime_series_movie` (série, filme e data), sem dono e só aditiva. O job semanal grava a tabela na mesma transação de `anime_season_slice`. A carga da inicialização também roda quando só essa tabela está vazia, então os filmes chegam logo depois do deploy. Nenhum vínculo é deduzido pelo título.
+
+### Decisões
+
+- **Obra fora da lista.** Segue Buscar, Descobrir e Lançamentos: o título não é link e o botão “Adicionar à lista” usa o mesmo fluxo, com `Idempotency-Key`. Depois de adicionar, o título abre a página da obra. O protótipo desenha o link também nesse caso, mas não existe página para um item fora da biblioteca.
+- **Temporadas de uma série.** Não viram cartões. A mesma página já tem o seletor de temporadas com o progresso de cada uma, e uma temporada não é um item que se possa abrir ou adicionar. **Ponto para o revisor confirmar**, porque o escopo cita “as temporadas”.
+- **Coleção só com o próprio filme.** O bloco Franquia não aparece.
+- **Filme de anime.** Mostra a coleção do TMDB, quando há, e não a série de origem.
+
+| Critério | Evidência |
+| --- | --- |
+| Frieren T2 mostra a T1 como anterior | `TmdbRelatedTest.frierenSecondSeasonHasTheFirstAsThePreviousOne` |
+| Filme sem coleção não mostra a franquia | `TmdbRelatedTest.aMovieWithoutACollectionOrAloneInItHasNoFranchise` e `entertainment-item.test.tsx` |
+| Sem trailer, o bloco some; sem nada, a seção some | `entertainment-item.test.tsx` e o último passo do teste visual “franquia e trailers” |
+| Entrada de outra conta responde 404 | `EntertainmentLibraryPostgresTest`, com duas contas |
+| O estado de uma conta não aparece na outra, com cache compartilhado e consultas constantes | `EntertainmentLibraryPostgresTest.relatedWorksCarryOnlyTheCallersOwnEntriesOverASharedCacheInConstantQueries` |
+| `http` e valor desconhecido na fonte | `TmdbRelatedTest` (capa e id de vídeo em `http`, site, tipo e idioma desconhecidos) e `CatalogSanitizerTest` |
+| Ordem japonesa, filmes do anime e recomendações | `TmdbRelatedTest`, `AnimeListsSliceSourceTest`, `AnimeListsSyncPostgresTest` |
+| Cache de 24 h, uma chamada por falha | `RelatedWorksTest` |
+| Paridade com o protótipo | Medidas e capturas abaixo |
+
+### Comparações visuais da franquia
+
+O [protótipo Prateleira](prototypes/lazer.html) está à esquerda e o app à direita, os dois no Chromium do Playwright oficial linux/amd64, com os selos de fatia escondidos. Em Ruptura, a captura do protótipo ficou com as duas primeiras obras, as mesmas da fixture.
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+| --- | --- | --- | --- | --- |
+| Filme (Duna: Parte Dois) | [PNG](evidence/entertainment-242/duna-desktop-light.png) | [PNG](evidence/entertainment-242/duna-desktop-dark.png) | [PNG](evidence/entertainment-242/duna-mobile-light.png) | [PNG](evidence/entertainment-242/duna-mobile-dark.png) |
+| Série (Ruptura) | [PNG](evidence/entertainment-242/ruptura-desktop-light.png) | [PNG](evidence/entertainment-242/ruptura-desktop-dark.png) | [PNG](evidence/entertainment-242/ruptura-mobile-light.png) | [PNG](evidence/entertainment-242/ruptura-mobile-dark.png) |
+
+- **Medidas.** Cartões, textos, botões e trailers têm a mesma posição e o mesmo tamanho nos dois lados.
+- **Desktop.** Fora das capas e dos banners, 84 de 344.414 pixels passam de 5/255 em Duna e 4 de 264.208 em Ruptura. Em Duna, a sobra é a cor do ícone de adicionar.
+- **Celular.** A comparação de pixels não serve de prova: a seção cai 1 px abaixo no app e o antialiasing muda. A conferência ali é pelas medidas.
+- **Correções durante a medição.** As linhas de texto tinham 18 e 21 px em vez de 20 px, a linha de estado era 7 px mais baixa e a capa não acompanhava a altura do cartão.
+
+Desvios em relação ao protótipo:
+
+- O título de uma obra fora da lista não é link (decisão acima).
+- O ícone de adicionar usa a cor do Button `ghost` do app, mais clara que a do protótipo.
+- O fundo da marca de play é preto a 60%, como as outras sobreposições do app, no lugar do `--scrim` do protótipo.
+- Capas e banners das fixtures são SVG e não reproduzem os gradientes em CSS pixel a pixel.
+- Sem banner, o cartão do trailer usa o fundo `muted`.
+- O cartão ganhou hover, e a falha da fonte tem mensagem com “Tentar de novo”. O protótipo não desenha esses estados.
+
+### Baselines da franquia
+
+- **24 novas**, seis telas nos quatro projetos: `entertainment-item-related`, `-related-focus`, `-related-series` (com o cartão focado), `-related-crowded`, `-related-crowded-trailers` e `-related-error`. Todas foram abertas.
+- **12 alteradas**: `entertainment-item-cycles`, `-rewatch-cycles` e `-watch`, nos quatro projetos. Cada uma foi comparada com a base. A causa é a seção nova: ela aparece no pé da tela e, no desktop, a página mais alta deixa o conteúdo rolar até a posição pedida pelo teste.
+- **Defeitos achados nas primeiras capturas.** O anel de foco do cartão saía com cantos retos e com um risco ao lado do título, e as capturas da seção no celular saíam cortadas. O anel foi corrigido no componente, e o teste passou a capturar a tela.
+
+### Validação local da franquia
+
+- API (JDK 25), suíte completa sem `McpP2`, `McpP3` e `McpP4`: 617 testes, 0 falhas, 5 ignorados, no código final.
+- `scripts/postgres-tests.sh EntertainmentLibraryPostgresTest AnimeListsSyncPostgresTest OpenApiContractTest ControllerContractTest OpenInViewPostgresTest CyclomaticComplexityTest`: 43 testes verdes. O `openapi.json` mudou só por adição (70 linhas), e os tipos vieram de `npm run api:types`.
+- `npm run lint`: 0 erros e 20 avisos. `npm run build`: concluído.
+- `npm test` com Node 22, sozinho: 655 testes verdes em 79 arquivos.
+- Regressão visual completa no contêiner do guia, com os quatro projetos em sequência e sem atualizar baselines: 222 verdes, 14 ignorados e 0 falhas. Nenhum dos testes intermitentes conhecidos falhou.
+- `python3 -B scripts/check-docs-links.py`: 0 erros. `test_check_docs_links.py`: 8 testes verdes.
+
+### Lacunas da franquia
+
+- **API real do TMDB.** Não há chave neste ambiente. As fixtures de coleção, vídeos e recomendações foram escritas à mão a partir da documentação.
+- **`include_video_language`.** A documentação descreve o parâmetro para séries, e não na página de vídeos de filmes. Se o TMDB o ignorar em filmes, só virão os trailers do idioma pedido (pt-BR).
+- **Nome das partes da coleção.** A documentação atual mostra `name` onde o restante da API usa `title`. O adapter aceita os dois.
+- **Vídeos de anime.** O TMDB lista os vídeos da série inteira, então a página de uma temporada pode mostrar o trailer de outra.
+- **Primeiras 24 h após o deploy.** Um anime aberto antes de a carga da inicialização terminar fica sem os filmes até o cache expirar.
+- **CI.** Os checks não rodam em PRs para a branch de integração.

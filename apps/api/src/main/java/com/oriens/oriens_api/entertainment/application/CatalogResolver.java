@@ -60,7 +60,9 @@ public class CatalogResolver {
         CatalogItem item = cached ? details.getIfPresent(ref) : null;
         if (item == null) {
             item = fetch(provider, ref);
-            details.put(ref, item);
+            // Without its time to beat the item is incomplete: the next resolution asks the source again.
+            if (item.timeToBeat() == null) details.invalidate(ref);
+            else details.put(ref, item);
         }
         try {
             return catalog.upsert(ref, item);

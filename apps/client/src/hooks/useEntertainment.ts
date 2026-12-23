@@ -6,11 +6,12 @@ import { workKey } from '@/hooks/useWork';
 import { SEARCH_MIN_LENGTH, entryPath, formatMinutes, libraryApiParams, statusLabel, type LibraryState } from '@/lib/entertainment';
 import { historyApiParams, type HistoryState } from '@/lib/entertainment-history';
 import { apiError } from '@/lib/api-error';
+import { cycleQuotes, quoteCount } from '@/lib/entertainment-item';
 import { isWorkVersionConflict, workError } from '@/lib/work-form';
 import { entertainmentService, type EntryPatch } from '@/services/entertainmentService';
 import type {
   ConsumptionStatus, CyclePatch, DiscoverResult, EpisodeRef, HistoryPage, HistoryRecord, LibraryCycle, LibraryEntry, LibraryEntryDetail, LibraryPage, MediaType, SearchItem, SearchResult,
-  ReleaseCalendar, ReleaseSource, SummaryPeriod,
+  RelatedContent, ReleaseCalendar, ReleaseSource, SummaryPeriod,
 } from '@/types/entertainment';
 
 const LIBRARY = 'entertainment/library';
@@ -139,7 +140,7 @@ export function useDrawPick() {
   });
 }
 
-const entryKey = (user: number | null, id: number) => libraryKey(user, 'entry', id);
+export const entryKey = (user: number | null, id: number) => libraryKey(user, 'entry', id);
 
 /** The item page: entry, snapshot and the latest cycle's records. */
 export function useLibraryEntry(id: number) {
@@ -160,6 +161,36 @@ export function useEpisodeGuide(id: number, enabled: boolean) {
     enabled: enabled && userId !== null,
     queryFn: ({ signal }) => entertainmentService.episodes(id, signal),
     staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+}
+
+/**
+ * Where a title can be watched in Brazil. The API caches it for 24 h, and tracking never changes it, so its key stays
+ * outside the library's, which every write invalidates.
+ */
+export function useWatchProviders(id: number, enabled: boolean) {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: workKey(userId, 'entertainment/watch-providers', id),
+    enabled: enabled && userId !== null,
+    queryFn: ({ signal }) => entertainmentService.watchProviders(id, signal),
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+}
+
+/**
+ * Franquia e trailers of an item. The works carry the account's entries, so the key is the library's and every write
+ * refreshes them; the API keeps the source's part for 24 h. No polling, which would insist on a source that is down.
+ */
+export function useRelatedWorks(id: number, enabled: boolean) {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: libraryKey(userId, 'related', id),
+    enabled: enabled && userId !== null,
+    queryFn: ({ signal }) => entertainmentService.related(id, signal),
+    refetchInterval: false,
     retry: false,
   });
 }
@@ -203,7 +234,13 @@ type EntryAction = {
   quiet?: boolean;
   /** The entry no longer exists afterwards: nothing to put back in the cache. */
   removes?: boolean;
+  /** After a conflict, why the same change must not be repeated over the current version; null when it may. */
+  refuse?: (current: LibraryEntry) => string | null;
 };
+
+/** Why a cycle was kept instead of discarded unseen. */
+const keepsQuotes = (entry: LibraryEntry) =>
+  `Ele guarda ${quoteCount(cycleQuotes(entry))}, que o descarte apagaria. Para continuar, use Descartar ciclo na página do item.`;
 
 const ACTION_KEY = ['entertainment', 'entry-action'] as const;
 
@@ -215,6 +252,7 @@ async function runAction(client: QueryClient, user: number | null, action: Entry
     if (action.pins) void client.invalidateQueries({ queryKey: libraryKey(user, 'pinned') });
     void client.invalidateQueries({ queryKey: libraryKey(user, 'summary') });
     void client.invalidateQueries({ queryKey: libraryKey(user, 'releases') });
+    void client.invalidateQueries({ queryKey: libraryKey(user, 'related') });
     if (!action.removes) {
       replaceEntry(client, user, after);
       // The item page lists the cycle's records (episodes, sessions): the action ends once they are fresh.
@@ -232,7 +270,13 @@ async function runAction(client: QueryClient, user: number | null, action: Entry
     if (current) replaceEntry(client, user, current);
     void client.invalidateQueries({ queryKey: entryKey(user, action.entry.id) });
     void client.invalidateQueries({ queryKey: libraryKey(user, 'releases') });
+    void client.invalidateQueries({ queryKey: libraryKey(user, 'related') });
     if (action.quiet) return { ok: false, error };
+    const refused = current && action.refuse?.(current);
+    if (refused) {
+      toast.error('Este item mudou em outra sessão.', { description: refused });
+      return { ok: false, error };
+    }
     toast.error('Este item mudou em outra sessão.', {
       description: current ? 'A lista mostra a versão atual. Tente de novo para aplicar a sua alteração.' : 'Recarregue a lista para ver a versão atual.',
       action: current ? { label: 'Tentar de novo', onClick: () => void runAction(client, user, { ...action, entry: current }) } : undefined,
@@ -258,6 +302,15 @@ export function useLibraryActions() {
   const latest = (entry: LibraryEntry) => cachedEntry(client, userId, entry.id) ?? entry;
   const patch = (body: EntryPatch) => (entry: LibraryEntry) => entertainmentService.patchEntry(entry, body);
   const title = (entry: LibraryEntry) => entry.item.title;
+
+  /**
+   * Discards that cycle, never another one. Its quotes leave with it, so only the ones the reader was warned about may
+   * go: when a conflict brings more, the discard is not offered again without a new warning.
+   */
+  const discard = (entry: LibraryEntry, cycleId: number, warned: number, done?: EntryAction['done']) => run({
+    entry, done, perform: current => entertainmentService.discardCycle(current, cycleId),
+    refuse: current => (cycleQuotes(current, cycleId) > warned ? keepsQuotes(current) : null),
+  });
 
   const setStatus = (entry: LibraryEntry, status: ConsumptionStatus, completionType?: 'MAIN' | 'FULL') => run({
     entry, perform: patch(completionType ? { status, completionType } : { status }),
@@ -303,26 +356,23 @@ export function useLibraryActions() {
       entry, perform: current => entertainmentService.patchCycle(current, patch,
         cycle && cycle.id !== current.cycle?.id ? cachedCycle(client, userId, current.id, cycle.id) ?? cycle : current.cycle),
     }),
-    /** Reassistir, Rejogar or Reler; Desfazer discards the cycle it opened. */
+    /** Reassistir, Rejogar or Reler; Desfazer discards the cycle it opened, unless it already holds quotes. */
     startCycle: (entry: LibraryEntry) => run({
       entry, perform: current => entertainmentService.startCycle(current),
       done: after => undoToast(`${after.cycle?.number ?? ''}º ciclo de ${title(after)} iniciado do zero`, () => {
         const opened = after.cycle;
-        if (opened) void run({ entry: latest(after), perform: current => entertainmentService.discardCycle(current, opened.id) });
+        if (!opened) return;
+        const now = latest(after);
+        if (cycleQuotes(now, opened.id)) toast.error(`O ${opened.number}º ciclo de ${title(after)} não foi descartado.`, { description: keepsQuotes(now) });
+        else void discard(now, opened.id, 0);
       }),
     }),
     /**
      * Discards the cycle opened by Reassistir: the entry goes back to the previous cycle as it was. The cycle is the
-     * one shown when asked, so a retry after a conflict never discards another one.
+     * one shown when asked, so a retry after a conflict never discards another one. Ask first when it has quotes.
      */
-    discardCycle: (entry: LibraryEntry) => run({
-      entry, perform: current => {
-        if (!entry.cycle) throw new Error('Este item não tem ciclo para descartar.');
-        return entertainmentService.discardCycle(current, entry.cycle.id);
-      },
-      done: (after, before) => toast.success(
-        `${before.cycle?.number ?? ''}º ciclo descartado. ${title(after)} voltou para ${statusLabel(after.status, after.item.type)}`),
-    }),
+    discardCycle: (entry: LibraryEntry, cycle: LibraryCycle) => discard(entry, cycle.id, cycle.quotes, after => toast.success(
+      `${cycle.number}º ciclo descartado. ${title(after)} voltou para ${statusLabel(after.status, after.item.type)}`)),
     remove: (entry: LibraryEntry) => run({
       entry, pins: true, removes: true,
       perform: async current => { await entertainmentService.removeEntry(current); return current; },
@@ -444,6 +494,9 @@ export function useAddFromCatalog(open: (path: string) => void) {
         ...data, events: data.events.map(event =>
           (event.release.ref && sameRef(event.release.ref, item.ref) ? { ...event, entry } : event)),
       });
+      client.setQueriesData<RelatedContent>({ queryKey: libraryKey(userId, 'related') }, data => data && {
+        ...data, works: data.works.map(work => (sameRef(work.item.ref, item.ref) ? { ...work, item: { ...work.item, entry } } : work)),
+      });
       void client.invalidateQueries({ queryKey: libraryKey(userId) });
       toast.success(`${entry.item.title} adicionado à sua lista`, { action: { label: 'Abrir', onClick: () => open(entryPath(entry)) } });
       return { ok: true };
@@ -453,6 +506,7 @@ export function useAddFromCatalog(open: (path: string) => void) {
           client.invalidateQueries({ queryKey: searchKey(userId) }),
           client.invalidateQueries({ queryKey: discoverKey(userId, 'page') }),
           client.invalidateQueries({ queryKey: libraryKey(userId, 'releases') }),
+          client.invalidateQueries({ queryKey: libraryKey(userId, 'related') }),
         ]);
         toast.info(`${item.title} já está na sua lista`);
         return { ok: true };

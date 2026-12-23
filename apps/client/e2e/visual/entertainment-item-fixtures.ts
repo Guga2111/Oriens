@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { ConsumptionRecord, EpisodeGuide, LibraryEntryDetail } from "../../src/types/entertainment";
+import type { BookQuote, ConsumptionRecord, EpisodeGuide, LibraryEntryDetail, RelatedContent, RelatedWork, WatchProviders } from "../../src/types/entertainment";
 import { visualLibrary } from "./entertainment-fixtures";
 
 /**
@@ -16,7 +16,8 @@ const hues: Record<string, [number, number]> = {
 const MEDIA = {
   description: null, edition: null, externalRating: null, isbn: null, originalTitle: null, pageCount: null, platforms: [],
   ref: { provider: "fixture", externalId: "1" }, releaseDate: null, runtimeMinutes: null, seasons: [], sourceUrl: null,
-  authors: [], genres: [], fetchedAt: "2026-11-30T12:00:00Z",
+  authors: [], genres: [], stores: [], timeToBeat: { mainStoryMinutes: null, completionMinutes: null },
+  bookOffer: { saleability: null, buyUrl: null, viewability: null, readerUrl: null, formats: [] }, fetchedAt: "2026-11-30T12:00:00Z",
 };
 const RECORD = {
   createdAt: "2026-11-30T12:00:00Z", endPage: null, episode: null, fromStatus: null, minutes: null, platform: null,
@@ -105,6 +106,12 @@ const hades: LibraryEntryDetail = {
   media: {
     ...MEDIA, id: 104, type: "GAME", title: "Hades II", originalTitle: "Hades II", releaseDate: "2025-09-25", releaseYear: 2025,
     images: images("hades-2"), genres: ["Roguelike", "Ação", "RPG"], externalRating: 9.0, platforms: ["PC", "Nintendo Switch 2"],
+    stores: [
+      { store: "STEAM", url: "https://store.steampowered.com/app/1145350" },
+      { store: "EPIC_GAMES", url: "https://store.epicgames.com/p/hades-ii" },
+      { store: "NINTENDO", url: "https://www.nintendo.com/us/store/products/hades-ii-switch-2/" },
+    ],
+    timeToBeat: { mainStoryMinutes: 1800, completionMinutes: 5700 },
     description: "Melinoë, princesa do Submundo, enfrenta Cronos, o Titã do Tempo, com a ajuda da bruxaria e dos deuses do Olimpo.",
   },
   records: [session("2026-12-06", 90, "PC"), session("2026-12-03", 45, "PC"), session("2026-11-29", 120, "Nintendo Switch 2"), session("2026-11-22", 75, "PC")],
@@ -120,6 +127,7 @@ const torto: LibraryEntryDetail = {
     ...MEDIA, id: 106, type: "BOOK", title: "Torto Arado", originalTitle: "Torto Arado", releaseDate: "2019-08-01", releaseYear: 2019,
     images: images("torto-arado", false), genres: ["Romance", "Literatura brasileira"], pageCount: 264, isbn: "978-6580309313",
     edition: "Todavia", authors: ["Itamar Vieira Junior"], sourceUrl: "https://books.google.com/books?id=fixture",
+    bookOffer: { ...MEDIA.bookOffer, saleability: "FOR_SALE", buyUrl: "https://play.google.com/store/books/details?id=fixture" },
     description: "No sertão da Chapada Diamantina, as irmãs Bibiana e Belonísia carregam uma ferida de infância que mudará a vida das duas e da fazenda Água Negra.",
   },
   records: [reading("2026-12-05", 80, 112), reading("2026-11-28", 24, 80), reading("2026-11-20", 0, 24)],
@@ -164,6 +172,95 @@ dunaRewatched.cycles = [...duna.cycles, dunaRewatched.entry.cycle!];
 export const visualItems: Record<number, LibraryEntryDetail> = { 3: ruptura, 4: hades, 5: chainsaw, 6: torto, 7: duna };
 const guides: Record<number, EpisodeGuide> = { 3: rupturaGuide, 5: chainsawGuide };
 
+const watchPage = (path: string) => `https://www.themoviedb.org/${path}/watch?locale=BR`;
+/** The prototype's services (WHERE) under the names TMDB gives them. */
+export const visualWatch: Record<number, WatchProviders> = {
+  3: { url: watchPage("tv/95396-severance"), offers: [{ kind: "SUBSCRIPTION", providers: ["Apple TV Plus"] }] },
+  5: { url: watchPage("tv/114410-chainsaw-man"), offers: [{ kind: "SUBSCRIPTION", providers: ["Netflix"] }] },
+  7: {
+    url: watchPage("movie/693134-dune-part-two"),
+    offers: [{ kind: "SUBSCRIPTION", providers: ["HBO Max", "Amazon Prime Video"] }, { kind: "RENT", providers: ["Apple TV", "Google Play Movies"] }],
+  },
+};
+const relatedWork = (relation: RelatedWork["relation"], type: RelatedWork["item"]["type"], title: string, releaseYear: number | null, cover: string | null, entryId?: number, current = false): RelatedWork => ({
+  relation, current,
+  item: {
+    ref: { provider: "tmdb", externalId: `${type}:${title}` }, type, title, originalTitle: null, releaseYear, authors: [], sourceUrl: null, externalRating: null,
+    images: cover ? { cover: `${ORIGIN}/covers/${cover}.svg` } : {}, entry: entryId ? entryOf(entryId) : null,
+  } as RelatedWork["item"],
+});
+const trailers = (...titles: string[]) => titles.map((title, i) => ({ title, url: `https://www.youtube.com/watch?v=fixture-${String(i).padStart(3, "0")}` }));
+/** The prototype's franchise and related works, with its trailers. */
+export const visualRelated: Record<number, RelatedContent> = {
+  3: {
+    works: [relatedWork("RECOMMENDATION", "SERIES", "O Urso", 2022, "the-bear", 12), relatedWork("RECOMMENDATION", "SERIES", "Xógum: A Gloriosa Saga do Japão", 2024, "shogun", 10)],
+    trailers: trailers("Trailer da temporada 2", "Trailer da temporada 1"),
+  },
+  7: {
+    works: [
+      relatedWork("FRANCHISE", "MOVIE", "Duna", 2021, "duna-1"), relatedWork("FRANCHISE", "MOVIE", "Duna: Parte Dois", 2024, "duna-2", 7, true),
+      relatedWork("FRANCHISE", "MOVIE", "Duna: Messias", 2026, "duna-messias"),
+    ],
+    trailers: trailers("Trailer oficial 3", "Trailer oficial 2", "Teaser"),
+  },
+};
+/** An anime's relations: a season under way, one outside the list, long titles without cover or year and a long trailer. */
+export const crowdedRelated: RelatedContent = {
+  works: [
+    relatedWork("PREVIOUS_SEASON", "ANIME", "Frieren e a Jornada para o Além — 2ª temporada", 2026, "frieren-2", 2),
+    relatedWork("NEXT_SEASON", "ANIME", "Frieren e a Jornada para o Além — 3ª temporada", 2027, "frieren-1"),
+    relatedWork("ANIME_MOVIE", "MOVIE", "Um filme com o título comprido demais para caber em duas linhas do cartão, que por isso termina em reticências antes de empurrar o estado da obra", null, null),
+    relatedWork("ANIME_MOVIE", "MOVIE", "Umtítulosemespaçosquenãoteriaondequebraralinhadocartãodaobrarelacionada", 2025, null),
+  ],
+  trailers: trailers("Trailer oficial da segunda temporada com um título comprido, dublado e legendado em português do Brasil", "Teaser"),
+};
+
+/** Every kind at once, services without a mark, enough of them to wrap and a name longer than the column. */
+export const crowdedWatch: WatchProviders = {
+  url: watchPage("movie/693134-dune-part-two"),
+  offers: [
+    { kind: "SUBSCRIPTION", providers: ["Netflix", "Netflix Standard with Ads", "Amazon Prime Video", "Globoplay", "Telecine Amazon Channel", "Claro tv+", "Crunchyroll Amazon Channel", "Serviço de streaming com um nome comprido demais para caber numa linha só da coluna do detalhe, que por isso termina em reticências antes da borda"] },
+    { kind: "FREE", providers: ["Libreflix"] },
+    { kind: "ADS", providers: ["Pluto TV", "Mercado Play"] },
+    { kind: "RENT", providers: ["Apple TV", "Amazon Video"] },
+    { kind: "BUY", providers: ["Apple TV", "Google Play Movies"] },
+  ],
+};
+
+/** The prototype's quotes of Torto Arado, with the page and the day the prototype does not draw. */
+export const visualQuotes: BookQuote[] = [
+  { id: 71, version: 0, cycleId: torto.entry.cycle!.id, cycleNumber: 1, text: "“Sem a terra, a gente não é nada.”", page: 96, quotedOn: "2026-12-05" },
+  { id: 72, version: 0, cycleId: torto.entry.cycle!.id, cycleNumber: 1, text: "“Havia coisas que não se podia contar.”", page: null, quotedOn: "2026-11-28" },
+];
+const bookWith = (media: Partial<LibraryEntryDetail["media"]>): LibraryEntryDetail => ({ ...torto, media: { ...torto.media, ...media } });
+/** A book with a sample and both formats, and one Google does not sell. */
+export const readableBook = bookWith({
+  bookOffer: { ...torto.media.bookOffer, viewability: "PARTIAL", readerUrl: "https://play.google.com/books/reader?id=fixture", formats: ["EPUB", "PDF"] },
+});
+export const unsoldBook = bookWith({ bookOffer: { ...MEDIA.bookOffer, saleability: "NOT_FOR_SALE" } });
+/** Torto Arado read again: the 2nd cycle, still on page 0, already holds two quotes. */
+export const rereadBook: LibraryEntryDetail = {
+  ...torto, records: [],
+  entry: {
+    ...torto.entry, progress: { ...torto.entry.progress, currentPage: 0, pagesRead: 0, percent: 0 },
+    cycle: { ...torto.entry.cycle!, id: 526, number: 2, startedOn: "2026-12-07", quotes: 2 },
+  },
+  cycles: [],
+};
+rereadBook.cycles = [{ ...torto.entry.cycle!, status: "COMPLETED", finishedOn: "2026-12-06" }, rereadBook.entry.cycle!];
+
+const gameWith = (media: Partial<LibraryEntryDetail["media"]>): LibraryEntryDetail => ({ ...hades, media: { ...hades.media, ...media } });
+/** Every store, so many platforms that they wrap, one longer than the column, and only the time to 100%. */
+export const crowdedGame = gameWith({
+  stores: (["STEAM", "EPIC_GAMES", "GOG", "PLAYSTATION", "XBOX", "MICROSOFT", "NINTENDO", "APP_STORE", "GOOGLE_PLAY", "META_QUEST"] as const)
+    .map((store) => ({ store, url: `https://store.example/${store}` })),
+  platforms: ["PC (Microsoft Windows)", "Mac", "Linux", "PlayStation 5", "Xbox Series X|S", "Nintendo Switch 2", "Plataforma com um nome comprido demais para caber numa linha só da coluna do detalhe, que por isso termina em reticências antes da borda"],
+  timeToBeat: { mainStoryMinutes: null, completionMinutes: 5700 },
+});
+/** Without a time to beat, and without anything to show. */
+export const gameWithoutTime = gameWith({ timeToBeat: { mainStoryMinutes: null, completionMinutes: null } });
+export const gameWithoutData = gameWith({ stores: [], platforms: [], timeToBeat: { mainStoryMinutes: null, completionMinutes: null } });
+
 /** The backdrop of the prototype's item page: a 200° gradient with two soft glows. */
 function bannerSvg([from, to]: [number, number]) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" preserveAspectRatio="none">
@@ -176,12 +273,27 @@ function bannerSvg([from, to]: [number, number]) {
 /**
  * Answers the item page like the API: the entry detail and, for series and anime, the episode guide. `guide: "fail"`
  * answers the guide with 503 (source down, snapshot still readable); `detail: "fail"` the detail itself; `detail:
- * "slow"` never answers, for the loading state.
+ * "slow"` never answers, for the loading state. `watch`
+ * replaces where every title can be watched, `related` its franchise and trailers and `quotes` the quotes of the books; "fail" answers them with 503.
  */
-export async function routeEntertainmentItem(page: Page, { guide = "ok", detail = "ok" }: { guide?: "ok" | "fail"; detail?: "ok" | "fail" | "slow" } = {}) {
+export async function routeEntertainmentItem(page: Page, { guide = "ok", detail = "ok", watch, related, quotes = visualQuotes }: { guide?: "ok" | "fail"; detail?: "ok" | "fail" | "slow"; watch?: WatchProviders | "fail"; related?: RelatedContent | "fail"; quotes?: BookQuote[] | "fail" } = {}) {
+  await page.route(/\/visual-api\/entertainment\/library\/\d+\/quotes\?/, (route) => (quotes === "fail"
+    ? route.fulfill({ status: 503, json: { code: "TEMPORARILY_UNAVAILABLE" } })
+    : route.fulfill({ json: { content: quotes, number: 0, size: 20, totalElements: quotes.length, totalPages: 1, first: true, last: true } })));
   await page.route("**/visual-api/banners/*.svg", (route) => {
     const id = new URL(route.request().url()).pathname.split("/").pop()?.replace(/\.svg$/, "") ?? "";
     return hues[id] ? route.fulfill({ contentType: "image/svg+xml", body: bannerSvg(hues[id]) }) : route.abort();
+  });
+  await page.route(/\/visual-api\/entertainment\/library\/\d+\/watch-providers$/, (route) => {
+    if (watch === "fail") return route.fulfill({ status: 503, json: { code: "TEMPORARILY_UNAVAILABLE", message: "A fonte de onde assistir está indisponível no momento. Tente de novo." } });
+    const id = Number(new URL(route.request().url()).pathname.match(/library\/(\d+)/)?.[1]);
+    const found = watch ?? visualWatch[id];
+    return found ? route.fulfill({ json: found }) : route.fulfill({ status: 404, json: { code: "NOT_FOUND" } });
+  });
+  await page.route(/\/visual-api\/entertainment\/library\/\d+\/related$/, (route) => {
+    if (related === "fail") return route.fulfill({ status: 503, json: { code: "TEMPORARILY_UNAVAILABLE", message: "A fonte da franquia e dos trailers está indisponível no momento. Tente de novo." } });
+    const id = Number(new URL(route.request().url()).pathname.match(/library\/(\d+)/)?.[1]);
+    return route.fulfill({ json: related ?? visualRelated[id] ?? { works: [], trailers: [] } });
   });
   await page.route(/\/visual-api\/entertainment\/library\/\d+(\/episodes)?$/, (route) => {
     const [, id, sub] = new URL(route.request().url()).pathname.match(/library\/(\d+)(\/episodes)?$/) ?? [];

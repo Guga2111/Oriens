@@ -209,6 +209,46 @@ class TmdbCatalogProviderTest {
     }
 
     @Test
+    void watchOptionsReadOnlyBrazilAndKeepEachKindApart() {
+        server.expect(requestTo(API + "/movie/550/watch/providers")).andExpect(method(HttpMethod.GET))
+            .andRespond(json("movie-550-watch-providers.json"));
+
+        WatchOptions options = tmdb.watchOptions(new ExternalRef("tmdb", "movie:550"));
+
+        server.verify();
+        assertThat(options.url()).isEqualTo("https://www.themoviedb.org/movie/550-fight-club/watch?locale=BR");
+        assertThat(options.offers()).containsExactly(
+            new WatchOffer(WatchOffer.Kind.SUBSCRIPTION, List.of("Amazon Prime Video", "Star Plus", "HBO Max", "Globoplay", "NOW", "Telecine Play")),
+            new WatchOffer(WatchOffer.Kind.FREE, List.of("Libreflix")),
+            new WatchOffer(WatchOffer.Kind.ADS, List.of("Pluto TV")),
+            new WatchOffer(WatchOffer.Kind.RENT, List.of("Google Play Movies", "Amazon Video")),
+            new WatchOffer(WatchOffer.Kind.BUY, List.of("Apple TV")));
+    }
+
+    @Test
+    void aSeriesWithoutBrazilOrUnknownToTmdbHasNoWatchOptions() {
+        server.expect(requestTo(API + "/tv/1399/watch/providers")).andRespond(json("tv-1399-watch-providers.json"));
+        server.expect(requestTo(API + "/tv/209867/watch/providers")).andRespond(json("tv-209867-watch-providers.json"));
+        server.expect(requestTo(API + "/tv/999001/watch/providers")).andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+        assertThat(tmdb.watchOptions(new ExternalRef("tmdb", "tv:1399")).offers())
+            .containsExactly(new WatchOffer(WatchOffer.Kind.SUBSCRIPTION, List.of("HBO Max", "NOW", "Oi Play")));
+        assertThat(tmdb.watchOptions(FRIEREN)).as("offers in other countries only").isEqualTo(WatchOptions.NONE);
+        assertThat(tmdb.watchOptions(new ExternalRef("tmdb", "tv:999001"))).isEqualTo(WatchOptions.NONE);
+        assertThat(tmdb.watchOptions(new ExternalRef("igdb", "550"))).isEqualTo(WatchOptions.NONE);
+        server.verify();
+    }
+
+    @Test
+    void watchOptionsFailAsASourceFailure() {
+        server.expect(requestTo(API + "/movie/550/watch/providers")).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
+
+        assertThatThrownBy(() -> tmdb.watchOptions(new ExternalRef("tmdb", "movie:550")))
+            .isInstanceOf(CatalogSourceException.class).hasMessageContaining("429");
+        server.verify();
+    }
+
+    @Test
     void rateLimitAndErrorsAreSourceFailuresWithoutTheToken(CapturedOutput output) {
         server.expect(requestTo(API + "/movie/550?language=pt-BR")).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
         server.expect(requestTo(API + "/movie/550?language=pt-BR")).andRespond(withServerError());

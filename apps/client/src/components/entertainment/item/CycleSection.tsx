@@ -68,7 +68,7 @@ export function CycleSection({ entry, cycles, records }: { entry: LibraryEntry; 
         <Undo2 aria-hidden />Descartar {current.number}º ciclo
       </Button>
       <span className="flex-[1_1_14rem] text-xs text-muted-foreground">
-        Volta ao {current.number - 1}º ciclo como estava{discard.progress ? `. O progresso deste ciclo (${discard.progress}) é apagado` : ''}.
+        Volta ao {current.number - 1}º ciclo como estava{discard.loss && `. ${discard.loss}`}.
       </span>
     </div>
   );

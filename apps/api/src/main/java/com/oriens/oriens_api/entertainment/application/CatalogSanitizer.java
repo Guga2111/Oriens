@@ -1,17 +1,29 @@
 package com.oriens.oriens_api.entertainment.application;
 
+import com.oriens.oriens_api.entertainment.domain.BookOffer;
+import com.oriens.oriens_api.entertainment.domain.BookOffer.Saleability;
 import com.oriens.oriens_api.entertainment.domain.CatalogItem;
 import com.oriens.oriens_api.entertainment.domain.EpisodeInfo;
+import com.oriens.oriens_api.entertainment.domain.GameStore;
 import com.oriens.oriens_api.entertainment.domain.ImageSet;
+import com.oriens.oriens_api.entertainment.domain.RelatedContent;
+import com.oriens.oriens_api.entertainment.domain.RelatedWork;
 import com.oriens.oriens_api.entertainment.domain.ReleaseInfo;
 import com.oriens.oriens_api.entertainment.domain.SeasonInfo;
+import com.oriens.oriens_api.entertainment.domain.StoreLink;
+import com.oriens.oriens_api.entertainment.domain.TimeToBeat;
+import com.oriens.oriens_api.entertainment.domain.Trailer;
+import com.oriens.oriens_api.entertainment.domain.WatchOffer;
+import com.oriens.oriens_api.entertainment.domain.WatchOptions;
 import org.springframework.web.util.HtmlUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -25,6 +37,8 @@ public final class CatalogSanitizer {
         "image.tmdb.org", "images.igdb.com", "books.google.com", "books.googleusercontent.com");
     /** Hosts of the source pages an item may link to. */
     static final Set<String> PAGE_HOSTS = Set.of("books.google.com");
+    /** Hosts of the pages that list where to watch a title. */
+    static final Set<String> WATCH_HOSTS = Set.of("www.themoviedb.org");
     private static final int URL_MAX = 2048;
     static final int NAME_MAX = 200;
     static final int NAMES_MAX = 20;
@@ -43,13 +57,61 @@ public final class CatalogSanitizer {
             labels(item.genres()), rating(item.externalRating()), nonNegative(item.runtimeMinutes()),
             seasons(item.seasons()), labels(item.platforms()), nonNegative(item.pageCount()),
             clip(text(item.isbn()), 20), clip(text(item.edition()), 200), item.inProduction(),
-            url(item.sourceUrl(), PAGE_HOSTS), names(item.authors()));
+            url(item.sourceUrl(), PAGE_HOSTS), names(item.authors()), stores(item.stores()),
+            timeToBeat(item.timeToBeat()), bookOffer(item.bookOffer()));
+    }
+
+    /**
+     * The buy link stays only for an offered book and on a page that sells it, the reader only when there is something
+     * to read; both are safe HTTPS pages or nothing.
+     */
+    private static BookOffer bookOffer(BookOffer offer) {
+        boolean offered = offer.saleability() != null && offer.saleability() != Saleability.NOT_FOR_SALE;
+        String buy = offered && BookOffer.sells(offer.buyUrl()) ? url(offer.buyUrl(), Set.of(BookOffer.HOST)) : null;
+        String reader = offer.viewability() != null && BookOffer.reads(offer.readerUrl())
+            ? url(offer.readerUrl(), Set.of(BookOffer.HOST)) : null;
+        return new BookOffer(offer.saleability(), buy, offer.viewability(), reader, offer.formats());
+    }
+
+    /** One link per store, the first the source gives that is a safe HTTPS page of that store, in the stores' order. */
+    private static List<StoreLink> stores(List<StoreLink> links) {
+        Map<GameStore, StoreLink> kept = new EnumMap<>(GameStore.class);
+        for (StoreLink link : links) {
+            boolean ofStore = GameStore.of(link.url()).filter(link.store()::equals).isPresent();
+            if (ofStore && url(link.url(), link.store().hosts()) != null) kept.putIfAbsent(link.store(), link);
+        }
+        return List.copyOf(kept.values());
+    }
+
+    private static TimeToBeat timeToBeat(TimeToBeat time) {
+        return time == null ? null : new TimeToBeat(positive(time.mainStoryMinutes()), positive(time.completionMinutes()));
+    }
+
+    private static Integer positive(Integer value) {
+        return value == null || value <= 0 ? null : value;
     }
 
     /** An episode with its title as plain text, bounded, and a runtime that is never negative. */
     public static EpisodeInfo episode(EpisodeInfo episode) {
         return new EpisodeInfo(episode.season(), episode.number(), clip(text(episode.title()), NAME_MAX), episode.airDate(),
             nonNegative(episode.runtimeMinutes()));
+    }
+
+    /** Service names as plain text, bounded; a kind left without names is dropped and a link off the allowlist is none. */
+    static WatchOptions watch(WatchOptions options) {
+        return new WatchOptions(url(options.url(), WATCH_HOSTS), options.offers().stream()
+            .map(offer -> new WatchOffer(offer.kind(), names(offer.providers())))
+            .filter(offer -> !offer.providers().isEmpty()).toList());
+    }
+
+    /** Works without a title are dropped; a trailer keeps a plain title and only the exact page of a YouTube video. */
+    static RelatedContent related(RelatedContent content) {
+        return new RelatedContent(
+            content.works().stream().map(work -> new RelatedWork(work.relation(), item(work.item())))
+                .filter(work -> work.item().title() != null).toList(),
+            content.trailers().stream().filter(trailer -> Trailer.plays(trailer.url()))
+                .map(trailer -> new Trailer(clip(text(trailer.title()), NAME_MAX), trailer.url()))
+                .filter(trailer -> trailer.title() != null).toList());
     }
 
     static ReleaseInfo release(ReleaseInfo release) {

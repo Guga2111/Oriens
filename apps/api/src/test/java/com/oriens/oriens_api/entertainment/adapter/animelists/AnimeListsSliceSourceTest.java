@@ -3,6 +3,7 @@ package com.oriens.oriens_api.entertainment.adapter.animelists;
 import com.oriens.oriens_api.entertainment.application.AnimeSliceSource.Download;
 import com.oriens.oriens_api.entertainment.application.CatalogSourceException;
 import com.oriens.oriens_api.entertainment.domain.AnimeSeasonSlice;
+import com.oriens.oriens_api.entertainment.domain.AnimeSeriesMovie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
@@ -58,6 +59,9 @@ class AnimeListsSliceSourceTest {
             new AnimeSeasonSlice("17617", 209867, 1, 0, 1),   // Frieren (MAL 52991)
             new AnimeSeasonSlice("18363", 95479, 1, 47, 3),   // Jujutsu Kaisen: Culling Game (MAL 57658)
             new AnimeSeasonSlice("18886", 209867, 1, 28, 2)); // Frieren T2 (MAL 59978): offset 28
+        assertThat(download.movies()).as("tied by the shared tvdb_id; Princess Mononoke has none").containsExactlyInAnyOrder(
+            new AnimeSeriesMovie(95479, 810693),  // Jujutsu Kaisen 0, on tvdb 377543 like the three seasons
+            new AnimeSeriesMovie(37854, 19576), new AnimeSeriesMovie(37854, 23446)); // One Piece movies 1 and 2, on tvdb 81797
         assertThat(download.slices()).as("One Piece (no season), a season-0 special, a movie and an entry without TMDB")
             .noneMatch(s -> s.tmdbTvId() == 37854 || s.tmdbTvId() == 26209);
     }
@@ -83,8 +87,27 @@ class AnimeListsSliceSourceTest {
              {"anidb_id": 5, "themoviedb_id": {"tv": 10}, "season": {"tmdb": 3}}]
             """;
 
-        assertThat(AnimeListsSliceSource.slices(list.getBytes(StandardCharsets.UTF_8)))
+        assertThat(AnimeListsSliceSource.read("v1", list.getBytes(StandardCharsets.UTF_8)).slices())
             .as("the repeated AniDB id keeps its first entry").containsExactly(new AnimeSeasonSlice("5", 10, 2, 12, null));
+    }
+
+    @Test
+    void aMovieBelongsToEverySeriesOfItsTvdbIdOnceAndMalformedOnesAreSkipped() {
+        String list = """
+            [{"tvdb_id": 7, "themoviedb_id": {"movie": [100, 101, "102", -1]}},
+             {"anidb_id": 1, "tvdb_id": 7, "themoviedb_id": {"tv": 10}, "season": {"tmdb": 1}},
+             {"anidb_id": 2, "tvdb_id": 7, "themoviedb_id": {"tv": 11}, "season": {"tmdb": 0}},
+             {"tvdb_id": 7, "themoviedb_id": {"movie": [100]}},
+             {"tvdb_id": 7, "themoviedb_id": {"movie": 103}},
+             {"tvdb_id": 8, "themoviedb_id": {"movie": [104]}},
+             {"tvdb_id": "7", "themoviedb_id": {"movie": [105]}},
+             {"themoviedb_id": {"movie": [106]}},
+             {"anidb_id": 3, "themoviedb_id": {"tv": 12}, "season": {"tmdb": 1}},
+             null, "not an entry"]
+            """;
+
+        assertThat(AnimeListsSliceSource.read("v1", list.getBytes(StandardCharsets.UTF_8)).movies()).containsExactlyInAnyOrder(
+            new AnimeSeriesMovie(10, 100), new AnimeSeriesMovie(11, 100), new AnimeSeriesMovie(10, 101), new AnimeSeriesMovie(11, 101));
     }
 
     @Test

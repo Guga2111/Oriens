@@ -15,6 +15,7 @@ export function EntertainmentAttribution() {
       <span>Jogos: dados do IGDB.</span>
       <span>Recorte de animes: anime-lists.</span>
       <span>Livros: powered by Google.</span>
+      <span>Onde assistir: JustWatch</span>
     </footer>
   );
 }

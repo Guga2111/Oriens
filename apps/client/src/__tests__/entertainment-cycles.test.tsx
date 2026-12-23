@@ -54,6 +54,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   get.mockImplementation(async url => {
     if (url === '/entertainment/library/3') return { data: detail };
+    if (url === '/entertainment/library/3/watch-providers') return { data: { url: null, offers: [] } };
+    if (url === '/entertainment/library/3/related') return { data: { works: [], trailers: [] } };
     throw new Error(`unexpected GET ${url}`);
   });
 });

@@ -29,6 +29,10 @@ public class FakeCatalogProvider implements CatalogProvider {
     public volatile boolean discoverHasMore;
     private final Map<MediaType, DiscoverCapabilities> discovery = new ConcurrentHashMap<>();
     private final Map<String, List<EpisodeInfo>> episodes = new ConcurrentHashMap<>();
+    public final AtomicInteger watchCalls = new AtomicInteger();
+    private final Map<String, WatchOptions> watch = new ConcurrentHashMap<>();
+    public final AtomicInteger relatedCalls = new AtomicInteger();
+    private final Map<String, RelatedContent> related = new ConcurrentHashMap<>();
     private volatile RuntimeException failure;
     private volatile long delayMillis;
 
@@ -46,6 +50,18 @@ public class FakeCatalogProvider implements CatalogProvider {
         return this;
     }
 
+    /** Where the source says an item can be watched. */
+    public FakeCatalogProvider withWatchOptions(String externalId, WatchOptions options) {
+        watch.put(externalId, options);
+        return this;
+    }
+
+    /** What the source relates to an item. */
+    public FakeCatalogProvider withRelated(String externalId, RelatedContent content) {
+        related.put(externalId, content);
+        return this;
+    }
+
     /** The type discovers with these capabilities; its items answer every page, with no next one. */
     public FakeCatalogProvider discovering(MediaType type, DiscoverCapabilities capabilities) {
         discovery.put(type, capabilities);
@@ -58,7 +74,7 @@ public class FakeCatalogProvider implements CatalogProvider {
 
     public void reset() {
         items.clear(); byExternalId.clear(); episodes.clear(); searches.set(0); detailCalls.set(0); episodeCalls.set(0); releaseCalls.set(0);
-        discoverCalls.set(0); discovered.clear();
+        discoverCalls.set(0); discovered.clear(); watchCalls.set(0); watch.clear(); relatedCalls.set(0); related.clear();
         discoverHasMore = false; discovery.clear();
         failure = null; delayMillis = 0;
     }
@@ -89,6 +105,18 @@ public class FakeCatalogProvider implements CatalogProvider {
         return items.stream().filter(i -> types.contains(i.type()) && i.releaseDate() != null
                 && !i.releaseDate().isBefore(from) && !i.releaseDate().isAfter(to))
             .map(i -> new ReleaseInfo(i.ref(), i.type(), i.title(), i.images(), i.releaseDate(), null, null)).toList();
+    }
+
+    @Override public WatchOptions watchOptions(ExternalRef ref) {
+        watchCalls.incrementAndGet();
+        act();
+        return watch.getOrDefault(ref.externalId(), WatchOptions.NONE);
+    }
+
+    @Override public RelatedContent related(ExternalRef ref) {
+        relatedCalls.incrementAndGet();
+        act();
+        return related.getOrDefault(ref.externalId(), RelatedContent.NONE);
     }
 
     @Override public Optional<DiscoverCapabilities> discovery(MediaType type) {

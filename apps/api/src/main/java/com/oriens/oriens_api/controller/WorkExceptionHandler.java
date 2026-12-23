@@ -20,6 +20,7 @@ import java.util.*;
     com.oriens.oriens_api.auth.AuthController.class,
     com.oriens.oriens_api.entertainment.web.EntertainmentCatalogController.class,
     com.oriens.oriens_api.entertainment.web.EntertainmentCollectionController.class,
+    com.oriens.oriens_api.entertainment.web.EntertainmentQuoteController.class,
     com.oriens.oriens_api.entertainment.web.EntertainmentHistoryController.class,
     com.oriens.oriens_api.entertainment.web.EntertainmentLibraryController.class,
     com.oriens.oriens_api.entertainment.web.EntertainmentPickController.class

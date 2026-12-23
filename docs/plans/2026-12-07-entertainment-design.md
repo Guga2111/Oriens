@@ -252,6 +252,7 @@ O protótipo usa peças que o design system do app ainda não tem. Elas entram n
 | --- | --- | --- |
 | Button ghost | `ui/button.tsx`, variante `ghost` | O hover não tem fundo. Com texto, o rótulo fica na cor do texto e ganha sublinhado de 1 px, 4 px abaixo. Só com ícone, o ícone passa de `muted-foreground` para `foreground`. O estado aberto (`aria-expanded`) segue o hover. |
 | Button sobre imagem | `ui/button.tsx`, variante nova | Botão de ícone de 32 px sobre capas: fundo preto a 50% com desfoque de 8 px, ícone branco, ativo (`aria-pressed`) na cor primária e hover a 70%. Usado em Favoritar e Fixar no card de pôster. |
+| Marca de vídeo | `ui/badge.tsx`, variante `play` | Círculo de 40 px sobre a imagem de um trailer: fundo preto a 60% e ícone branco de 16 px (#242). |
 | Chip de propriedade editável | `ui/badge.tsx` e `ui/dropdown-menu.tsx` | Chip compacto (h-6) que abre um menu: ícone, rótulo e chevron, hover em `accent` e anel de foco. Substitui o seletor de estado no cabeçalho do item. |
 | Toast com Desfazer | `ui/sonner.tsx` e `ui/kbd.tsx` (novo, do shadcn) | Largura de 26rem. O botão Desfazer mostra o atalho ⌘Z ou Ctrl+Z num `Kbd`. Avisos com Desfazer ficam 10 segundos e pausam com ponteiro ou foco. |
 | Tabela | `ui/table.tsx` e as tabelas do Explorar | Cabeçalho com cantos arredondados sem cortar menus e dicas que saem da tabela. Tabelas dentro de cards rolam na horizontal, com largura mínima de 32rem. |
@@ -268,7 +269,7 @@ As demais peças do protótipo são do módulo e ficam com a tela que as usa: ca
   - Uma entrada, ciclo, registro ou coleção de outro usuário responde **404**.
   - Ids de vínculo enviados pelo cliente (item do catálogo, ciclo, coleção) são validados na consulta.
   - Os testes cobrem 404 entre dois usuários em cada rota.
-- **Catálogo compartilhado.** `media_item`, `media_external_ref` e `anime_season_slice` não têm dono: são dados públicos.
+- **Catálogo compartilhado.** `media_item`, `media_external_ref`, `anime_season_slice` e `anime_series_movie` não têm dono: são dados públicos.
   - Qualquer usuário autenticado pode **resolver** um item pela referência externa. O servidor busca na fonte e cria ou atualiza o snapshot.
   - O cliente nunca grava campos do catálogo.
 - **Consultas em lote.** A biblioteca, o Resumo e o calendário carregam itens, ciclos e agregados em consultas por tipo de vínculo, sem N+1. As agregações do Resumo são SQL com `GROUP BY` por período.
@@ -284,6 +285,9 @@ As demais peças do protótipo são do módulo e ficam com a tela que as usa: ca
   - #224: `library_entry`, `consumption_cycle` e `consumption_record`, com `CHECK` por tipo de registro e índice único parcial para episódios.
   - #228: `authors` (`jsonb`, lista vazia nas outras fontes) e `source_url` em `media_item`.
   - Fatia 3: `collection` e `collection_item`.
+  - #240 (`V26`): `main_story_minutes`, `completion_minutes` (anuláveis) e `stores` (`jsonb`, lista vazia por padrão) em `media_item`.
+  - #241 (`V27`): `saleability`, `buy_url`, `viewability`, `reader_url` (anuláveis) e `ebook_formats` (`jsonb`, lista vazia por padrão) em `media_item`, e a tabela `cycle_quote`, de citações por ciclo, com `ON DELETE CASCADE` para `users` e para o ciclo.
+  - #242 (`V28`): `anime_series_movie`, o vínculo entre a série do TMDB e os filmes do anime, sem dono e gravado pelo mesmo job semanal de `anime_season_slice`. O anime-lists só liga os dois pelo `tvdb_id`, que o banco não guardava.
   - As FKs para `users` usam `ON DELETE CASCADE`, para não piorar a exclusão de conta (#206).
   - Rollback: as tabelas são novas e nada existente depende delas. Voltar para a tag anterior basta, e as tabelas ficam órfãs até uma migração de limpeza aprovada.
 - **Segredos.**
@@ -312,6 +316,9 @@ As demais peças do protótipo são do módulo e ficam com a tela que as usa: ca
 | --- | --- | --- |
 | Estrutura da API | Pacote `entertainment/` por funcionalidade (ports e adapters), registrado em ADR na #223 | aprovada pelo dono em 08/12/2026 |
 | Schema | Tabelas novas em migrações aditivas na #223, #224 e #237, com FKs `ON DELETE CASCADE` para `users` | aprovada pelo dono em 08/12/2026 |
+| Schema da #240 | Migração aditiva, a partir da V26, com as colunas de tempo para zerar (anuláveis) e as lojas do IGDB (`jsonb`, lista vazia por padrão) em `media_item` | aprovada pelo dono em 22/12/2026 |
+| Schema da #241 | Colunas de venda e de acesso digital em `media_item` e a tabela de citações por ciclo, com `ON DELETE CASCADE` para `users` e para o ciclo. Condição: a confirmação de descarte do ciclo avisa que as citações dele também serão apagadas | aprovada pelo dono em 22/12/2026 |
+| Schema da #242 | Vínculo entre a série e os filmes de anime, somente se for necessário, com a justificativa no PR | aprovada pelo dono em 22/12/2026 |
 | Nova dependência | `com.github.ben-manes.caffeine:caffeine`, versão gerenciada pelo Spring Boot | aprovada pelo dono em 08/12/2026 |
 | Auth das fontes | TMDB Read Access Token, um app novo “Oriens” na Twitch para o IGDB e uma chave do Google Books; a API sobe sem elas | aceita na sabatina em 07/12/2026 |
 | Contrato público | Rotas novas `/entertainment/**`, no prefixo vigente da API quando a #223 começar (a #178 pode introduzir `/api/v1`) | aprovada pelo dono em 08/12/2026 |
