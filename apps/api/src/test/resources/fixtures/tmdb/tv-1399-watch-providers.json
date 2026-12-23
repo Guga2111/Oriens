@@ -1,0 +1,28 @@
+{
+  "id": 1399,
+  "results": {
+    "BR": {
+      "link": "https://www.themoviedb.org/tv/1399-game-of-thrones/watch?locale=BR",
+      "flatrate": [
+        {
+          "logo_path": "/Ajqyt5aNxNGjmF9uOfxArGrdf3X.jpg",
+          "provider_id": 384,
+          "provider_name": "HBO Max",
+          "display_priority": 7
+        },
+        {
+          "logo_path": "/cQQYtdaCg7vDo28JPru4v8Ypi8x.jpg",
+          "provider_id": 484,
+          "provider_name": "NOW",
+          "display_priority": 29
+        },
+        {
+          "logo_path": "/xbdgLcQ6kRrcVe1uJAG9lzlkSbY.jpg",
+          "provider_id": 574,
+          "provider_name": "Oi Play",
+          "display_priority": 44
+        }
+      ]
+    }
+  }
+}

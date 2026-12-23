@@ -8,6 +8,8 @@ import { CycleSection } from '@/components/entertainment/item/CycleSection';
 import { EpisodeChecklist } from '@/components/entertainment/item/EpisodeChecklist';
 import { ItemFacts, NotesCard } from '@/components/entertainment/item/ItemCards';
 import { ItemHeaderActions } from '@/components/entertainment/item/ItemHeaderActions';
+import { ItemSection } from '@/components/entertainment/item/ItemSection';
+import { WhereToWatch } from '@/components/entertainment/item/WhereToWatch';
 import { BookProgress, GameProgress, MovieProgress } from '@/components/entertainment/item/ItemProgress';
 import { ExternalRatingChip } from '@/components/entertainment/ExternalRatingChip';
 import { MediaCover } from '@/components/entertainment/MediaCover';
@@ -25,15 +27,6 @@ import { checklist, ratingSource, watchedEpisodes } from '@/lib/entertainment-it
 import type { LibraryEntryDetail } from '@/types/entertainment';
 
 const PROGRESS_TITLE = { SERIES: 'Episódios', ANIME: 'Episódios', GAME: 'Sessões de jogo', BOOK: 'Leitura', MOVIE: 'Assistir' } as const;
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="mt-8 first:mt-0">
-      <h2 className="mb-3 text-base font-semibold leading-6 tracking-[-0.01em]">{title}</h2>
-      {children}
-    </section>
-  );
-}
 
 function ItemLoading() {
   return (
@@ -109,8 +102,9 @@ function ItemDetail({ detail }: { detail: LibraryEntryDetail }) {
       )}
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-6 max-md:grid-cols-1">
         <div className="min-w-0">
-          <Section title={PROGRESS_TITLE[media.type]}><FreshCycleAlert entry={entry} records={records} />{progress}</Section>
-          <Section title="Ciclos de consumo"><CycleSection entry={entry} cycles={cycles} records={records} /></Section>
+          <ItemSection title={PROGRESS_TITLE[media.type]}><FreshCycleAlert entry={entry} records={records} />{progress}</ItemSection>
+          <ItemSection title="Ciclos de consumo"><CycleSection entry={entry} cycles={cycles} records={records} /></ItemSection>
+          <WhereToWatch entry={entry} />
         </div>
         <aside aria-label="Sobre o item" className="flex min-w-0 flex-col gap-3">
           {banner && (

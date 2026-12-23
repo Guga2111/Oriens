@@ -18,6 +18,21 @@ class CatalogSanitizerTest {
     }
 
     @Test
+    void watchOptionsKeepOnlyTheTmdbPageAndPlainBoundedNames() {
+        String page = "https://www.themoviedb.org/movie/550-fight-club/watch?locale=BR";
+        WatchOptions clean = CatalogSanitizer.watch(new WatchOptions(page, List.of(
+            new WatchOffer(WatchOffer.Kind.SUBSCRIPTION, List.of("<i>Netflix</i>", "HBO Max  Amazon Channel", "Netflix", "x".repeat(300))),
+            new WatchOffer(WatchOffer.Kind.RENT, List.of(" ")))));
+
+        assertThat(clean.url()).isEqualTo(page);
+        assertThat(clean.offers()).as("a kind without names is dropped").containsExactly(
+            new WatchOffer(WatchOffer.Kind.SUBSCRIPTION, List.of("Netflix", "HBO Max Amazon Channel", "x".repeat(200))));
+        for (String unsafe : new String[] {null, "http://www.themoviedb.org/movie/550/watch", "https://www.themoviedb.org.evil.example/watch",
+            "https://user@www.themoviedb.org/watch", "https://www.justwatch.com/br", "javascript:alert(1)"})
+            assertThat(CatalogSanitizer.watch(new WatchOptions(unsafe, List.of())).url()).as("%s", unsafe).isNull();
+    }
+
+    @Test
     void dropsImagesOutsideTheAllowlist() {
         assertThat(CatalogSanitizer.image("http://image.tmdb.org/t/p/w342/x.jpg")).as("plain HTTP").isNull();
         assertThat(CatalogSanitizer.image("https://evil.example/x.jpg")).isNull();

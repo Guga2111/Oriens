@@ -1,7 +1,7 @@
 import api from './api';
 import type {
   CompletionType, ConsumptionStatus, CyclePatch, EpisodeGuide, EpisodeRef, HistoryPage, HistoryRecord, LibraryEntry, LibraryEntryDetail, LibraryPage,
-  DiscoverResult, DiscoverSource, LibrarySummary, MediaCollection, MediaCollectionDetail, MediaCollectionInput, MediaCollectionPage, MediaDetail, MediaType, PickPool, PickResult, ReleaseCalendar, ReleaseSource, SearchItem, SearchResult, SummaryPeriod,
+  DiscoverResult, DiscoverSource, LibrarySummary, MediaCollection, MediaCollectionDetail, MediaCollectionInput, MediaCollectionPage, MediaDetail, MediaType, PickPool, PickResult, ReleaseCalendar, ReleaseSource, SearchItem, SearchResult, SummaryPeriod, WatchProviders,
 } from '@/types/entertainment';
 
 const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
@@ -110,6 +110,10 @@ export const entertainmentService = {
   /** Every season of a series or anime with its episodes from the source; 503 while the source is down. */
   episodes: async (entryId: number, signal?: AbortSignal): Promise<EpisodeGuide> =>
     (await api.get<EpisodeGuide>(`${entryPath(entryId)}/episodes`, { signal })).data,
+
+  /** The JustWatch offers in Brazil of a movie, series or anime; 503 while the source is down. */
+  watchProviders: async (entryId: number, signal?: AbortSignal): Promise<WatchProviders> =>
+    (await api.get<WatchProviders>(`${entryPath(entryId)}/watch-providers`, { signal })).data,
 
   markEpisode: async (entryId: number, season: number, episode: number): Promise<LibraryEntry> =>
     entertainmentService.markEpisodes(entryId, [{ season, episode }]),

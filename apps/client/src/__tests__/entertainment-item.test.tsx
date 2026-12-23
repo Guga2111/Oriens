@@ -7,7 +7,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { checklist, factRows, initialSeason, releasedCount, remainingMinutes, upTo, watchedEpisodes, wholeSeason } from '@/lib/entertainment-item';
 import EntertainmentItemPage from '@/pages/EntertainmentItemPage';
 import api from '@/services/api';
-import type { ConsumptionRecord, EpisodeGuide, LibraryEntry, LibraryEntryDetail, MediaDetail } from '@/types/entertainment';
+import type { ConsumptionRecord, EpisodeGuide, LibraryEntry, LibraryEntryDetail, MediaDetail, WatchProviders } from '@/types/entertainment';
 import { renderWork } from './work-fixtures';
 
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ userId: 7 }) }));
@@ -102,6 +102,7 @@ const ENTRY: LibraryEntry = {
 
 let detail: LibraryEntryDetail;
 let guide: () => Promise<{ data: EpisodeGuide }>;
+let watch: () => Promise<{ data: WatchProviders }>;
 
 function renderItem(id = 2) {
   return renderWork(<><Routes><Route path="/entertainment/library/:entryId" element={<EntertainmentItemPage />} /></Routes><Toaster /></>, `/entertainment/library/${id}`);
@@ -115,9 +116,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   detail = { entry: ENTRY, media: MEDIA, records: episodeRecords(1, [1, 2, 3, 4]), cycles: ENTRY.cycle ? [ENTRY.cycle] : [] };
   guide = async () => ({ data: GUIDE });
+  watch = async () => ({ data: { url: null, offers: [] } });
   get.mockImplementation(async url => {
     if (url === '/entertainment/library/2') return { data: detail };
     if (url === '/entertainment/library/2/episodes') return guide();
+    if (url === '/entertainment/library/2/watch-providers') return watch();
     if (url === '/entertainment/library/9') throw notFound();
     throw new Error(`unexpected GET ${url}`);
   });
@@ -193,5 +196,80 @@ describe('página do item', () => {
     renderItem(9);
     expect(await screen.findByText('Item não encontrado')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Buscar títulos' })).toHaveAttribute('href', '/entertainment/search');
+  });
+});
+
+describe('onde assistir', () => {
+  const PAGE = 'https://www.themoviedb.org/tv/209867-sousou-no-frieren/watch?locale=BR';
+  const heading = () => screen.queryByRole('heading', { level: 2, name: 'Onde assistir' });
+
+  it('lista cada tipo de oferta, com a JustWatch e a página do TMDB em cada serviço', async () => {
+    watch = async () => ({ data: { url: PAGE, offers: [
+      { kind: 'SUBSCRIPTION', providers: ['Crunchyroll', 'Amazon Prime Video', 'Serviço sem marca'] },
+      { kind: 'ADS', providers: ['Pluto TV'] },
+      { kind: 'BUY', providers: ['Apple TV'] },
+    ] } });
+    renderItem();
+
+    const subscription = within(await screen.findByRole('list', { name: 'Assinatura' }));
+    const links = subscription.getAllByRole('link');
+    expect(links.map(link => link.textContent)).toEqual([
+      'Crunchyroll: ver no TMDB (abre em nova aba)', 'Amazon Prime Video: ver no TMDB (abre em nova aba)', 'Serviço sem marca: ver no TMDB (abre em nova aba)',
+    ]);
+    for (const link of [...links, screen.getByRole('link', { name: /^Ver no TMDB/ })]) {
+      expect(link).toHaveAttribute('href', PAGE);
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    }
+    expect(links.map(link => link.querySelector('svg')?.getAttribute('data-service') ?? null)).toEqual(['Crunchyroll', 'Prime Video', null]);
+    expect(within(screen.getByRole('list', { name: 'Com anúncios' })).getByRole('link', { name: /^Pluto TV/ })).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Aluguel' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Disponibilidade no Brasil pela JustWatch\./)).toBeInTheDocument();
+    expect(screen.getByText('Onde assistir: JustWatch')).toBeInTheDocument();
+  });
+
+  it('sem página segura do TMDB, os serviços aparecem sem link', async () => {
+    watch = async () => ({ data: { url: null, offers: [{ kind: 'SUBSCRIPTION', providers: ['Netflix'] }] } });
+    renderItem();
+    const list = within(await screen.findByRole('list', { name: 'Assinatura' }));
+    expect(list.getByText('Netflix')).toBeInTheDocument();
+    expect(list.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Ver no TMDB/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/pela JustWatch\./)).toBeInTheDocument();
+  });
+
+  it('o bloco não aparece carregando nem quando o título não tem oferta no Brasil', async () => {
+    let answer: (value: { data: WatchProviders }) => void = () => undefined;
+    watch = () => new Promise(resolve => { answer = resolve; });
+    renderItem();
+    await screen.findByRole('heading', { level: 2, name: 'Ciclos de consumo' });
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/entertainment/library/2/watch-providers', expect.anything()));
+    expect(heading()).not.toBeInTheDocument();
+    answer({ data: { url: PAGE, offers: [] } });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(heading()).not.toBeInTheDocument();
+    expect(screen.queryByText(/pela JustWatch/)).not.toBeInTheDocument();
+  });
+
+  it('a falha da fonte fica no bloco, com nova tentativa, e o resto do item funciona', async () => {
+    const user = userEvent.setup();
+    watch = async () => { throw new Error('503'); };
+    renderItem();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Não foi possível consultar a disponibilidade no Brasil pela JustWatch.');
+    expect(heading()).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Episódios de Temporada 1' })).toBeInTheDocument();
+
+    watch = async () => ({ data: { url: PAGE, offers: [{ kind: 'SUBSCRIPTION', providers: ['Netflix'] }] } });
+    within(alert).getByRole('button', { name: 'Tentar de novo' }).focus();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('list', { name: 'Assinatura' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('jogos e livros não consultam onde assistir', async () => {
+    detail = { ...detail, entry: { ...ENTRY, item: { ...ENTRY.item, type: 'BOOK' } }, media: { ...MEDIA, type: 'BOOK' } };
+    renderItem();
+    await screen.findByRole('heading', { level: 2, name: 'Ciclos de consumo' });
+    expect(get).not.toHaveBeenCalledWith('/entertainment/library/2/watch-providers', expect.anything());
   });
 });

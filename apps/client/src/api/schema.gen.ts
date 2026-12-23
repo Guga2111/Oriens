@@ -417,6 +417,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/entertainment/library/{entryId}/watch-providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EntertainmentLibraryController_watchProviders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/entertainment/pick": {
         parameters: {
             query?: never;
@@ -2819,6 +2835,15 @@ export interface components {
             /** Format: date */
             watchedOn?: string;
         };
+        EntertainmentWatchOffer: {
+            /** @enum {string} */
+            kind?: "SUBSCRIPTION" | "FREE" | "ADS" | "RENT" | "BUY";
+            providers?: string[];
+        };
+        EntertainmentWatchProviders: {
+            offers?: components["schemas"]["EntertainmentWatchOffer"][];
+            url?: string | null;
+        };
         EntryDTO: {
             amount?: number;
             /** Format: date-time */
@@ -5168,6 +5193,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["EntertainmentLibraryEntry"];
+                };
+            };
+        };
+    };
+    EntertainmentLibraryController_watchProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntertainmentWatchProviders"];
                 };
             };
         };
