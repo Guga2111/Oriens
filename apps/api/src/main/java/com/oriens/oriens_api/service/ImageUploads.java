@@ -16,6 +16,8 @@ import java.util.Set;
  */
 public final class ImageUploads {
     public static final Set<String> EXTENSIONS = Set.of(".jpg", ".jpeg", ".png", ".gif", ".webp");
+    /** Same limit as spring.servlet.multipart.max-file-size. */
+    public static final long MAX_BYTES = 2 * 1024 * 1024;
     private static final String TYPES = "Use uma imagem JPG, PNG, GIF ou WebP.";
 
     private ImageUploads() {}

@@ -14,6 +14,9 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       proxy: {
         "/api": apiProxy(api, { rewrite: (url: string) => url.replace(/^\/api/, "") }),
+        // Picture URLs without /api: the dev API's own and old production ones (nginx redirects these).
+        "/profile-pictures": api,
+        "/projects-pictures": api,
         "/oauth2": apiProxy(api),
         "/.well-known": api,
         "^/mcp(/|$)": api,

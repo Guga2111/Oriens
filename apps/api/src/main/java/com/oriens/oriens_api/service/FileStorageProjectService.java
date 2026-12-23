@@ -28,7 +28,7 @@ public class FileStorageProjectService {
     }
 
     public String storeFile (MultipartFile file, Long userId) throws IOException {
-        String fileExtension = ImageUploads.extension(file, 5 * 1024 * 1024, "projectImage");
+        String fileExtension = ImageUploads.extension(file, ImageUploads.MAX_BYTES, "projectImage");
         String fileName = userId + "_" + UUID.randomUUID().toString() + fileExtension;
 
         Path targetLocation = this.fileStorageLocation.resolve(fileName);

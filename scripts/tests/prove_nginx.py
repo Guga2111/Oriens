@@ -39,6 +39,8 @@ PROXIED_PATHS = (
     ("POST", "/api/user/register", "/user/register", "api"),
     ("POST", "/api/task/42/attachments", "/task/42/attachments", "api"),
     ("GET", "/api/task/attachments/content/1/file", "/task/attachments/content/1/file", "api"),
+    ("PUT", "/api/project/42/picture", "/project/42/picture", "api"),
+    ("PUT", "/api/user/42/avatar", "/user/42/avatar", "api"),
     ("GET", "/api/integrations/mcp/ping", "/integrations/mcp/ping", "api"),
     ("GET", "/oauth2/authorize", "/oauth2/authorize", "oauth"),
     ("GET", "/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server", "oauth"),
@@ -84,7 +86,7 @@ def mount(path, destination):
 def verify_proxy_security(request_fn):
     """Prove anti-spoofing headers across every proxy_pass block and 429 burst limits."""
     for method, public_path, expected_uri, kind in PROXIED_PATHS:
-        data = b"{}" if method == "POST" else None
+        data = b"{}" if method in ("POST", "PUT") else None
         status, headers, body = request_fn(public_path, method=method, data=data, headers=SPOOF_HEADERS)
         assert status == 200, (public_path, status, body)
         assert headers.get_all("X-Robots-Tag") == ["noindex"], (public_path, headers.get_all("X-Robots-Tag"))
@@ -102,6 +104,17 @@ def verify_proxy_security(request_fn):
             assert seen["conn"] == "", (public_path, seen)
         else:
             assert seen["conn"].lower() != "upgrade", (public_path, seen)
+
+    # Picture URLs stored before the /api prefix reach the API instead of the SPA fallback (#185).
+    for picture in ("/profile-pictures/7_a.png", "/projects-pictures/9_b.webp"):
+        status, headers, _ = request_fn(picture)
+        assert status == 308 and urlsplit(headers["Location"]).path == "/api" + picture, (picture, status)
+        assert headers.get_all("X-Robots-Tag") == ["noindex"], picture
+    for path, size, expected in (("/api/project/42/picture", 2 * 1024 * 1024 + 512, 200),
+                                 ("/api/user/42/avatar", 2 * 1024 * 1024 + 512, 200),
+                                 ("/api/user/42/avatar", 3 * 1024 * 1024 + 1, 413)):
+        status, _, _ = request_fn(path, method="PUT", data=b"x" * size)
+        assert status == expected, (path, size, status)
 
     # Burst on login routes (shared oriens_auth zone: rate=10r/m burst=5 nodelay).
     login_statuses = []

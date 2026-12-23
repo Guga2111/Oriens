@@ -21,7 +21,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -37,18 +36,21 @@ public class UserController {
     private final WorkOwner owner;
     private final boolean registrationEnabled;
     private final WebSessions webSessions;
+    private final PublicImageUrls imageUrls;
 
     public UserController(
             UserServiceImpl userService,
             FileStorageService fileStorageService,
             WorkOwner owner,
             @Value("${oriens.auth.registration-enabled:true}") boolean registrationEnabled,
-            WebSessions webSessions) {
+            WebSessions webSessions,
+            PublicImageUrls imageUrls) {
         this.userService = userService;
         this.fileStorageService = fileStorageService;
         this.owner = owner;
         this.registrationEnabled = registrationEnabled;
         this.webSessions = webSessions;
+        this.imageUrls = imageUrls;
     }
 
     @GetMapping("/{id}")
@@ -114,10 +116,7 @@ public class UserController {
         try {
             String fileName = fileStorageService.storeFile(file, ownerId);
 
-            String fileUrl = ServletUriComponentsBuilder.fromCurrentContextPath()
-                    .path("/profile-pictures/")
-                    .path(fileName)
-                    .toUriString();
+            String fileUrl = imageUrls.profilePicture(fileName);
 
             userService.updateProfileImageUrl(ownerId, fileUrl);
 
