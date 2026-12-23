@@ -17,10 +17,10 @@ final class GoogleBooksJson {
                       List<Identifier> industryIdentifiers, Integer pageCount, List<String> categories,
                       ImageLinks imageLinks, String infoLink, String canonicalVolumeLink) {}
 
-    /** {@code saleability} is FOR_SALE, FREE, FOR_PREORDER or NOT_FOR_SALE, for the country of the request's IP. */
+    /** {@code saleability} is FOR_SALE, FREE, FOR_PREORDER or NOT_FOR_SALE. The request asks for Brazil with {@code country=BR}. */
     record SaleInfo(String saleability, String buyLink) {}
 
-    /** {@code viewability} is PARTIAL, ALL_PAGES, NO_PAGES or UNKNOWN, for the country of the request's IP. */
+    /** {@code viewability} is PARTIAL, ALL_PAGES, NO_PAGES or UNKNOWN. The request asks for Brazil with {@code country=BR}. */
     record AccessInfo(String viewability, Format epub, Format pdf, String webReaderLink) {}
 
     record Format(Boolean isAvailable) {}

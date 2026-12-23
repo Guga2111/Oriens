@@ -8,8 +8,9 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 /**
- * Where a book can be bought and read at Google, as Google Books answers for the country of the server's IP. Anything
- * the source does not say stays null or empty: {@code buyUrl} exists only when the edition is offered, {@code
+ * Where a book can be bought and read at Google, as Google Books answers a request for Brazil ({@code country=BR}).
+ * Google documents availability by the server's IP, and the parameter's effect on it was never observed on the real API.
+ * Anything the source does not say stays null or empty: {@code buyUrl} exists only when the edition is offered, {@code
  * viewability} only when some of it can be read online, and {@code readerUrl} is the page that opens it.
  */
 @Schema(name = "EntertainmentBookOffer")

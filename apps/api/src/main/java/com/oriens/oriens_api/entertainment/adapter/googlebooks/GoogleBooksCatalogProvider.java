@@ -159,7 +159,7 @@ public class GoogleBooksCatalogProvider implements CatalogProvider {
     /** The volume's page as Google gives it, the canonical one first, else its address by id: always HTTPS on Google Books. */
     private static String page(String id, VolumeInfo info) {
         Pattern page = Pattern.compile("https://books\\.google\\.com/books(/about/[^/?#]+)?\\?([^#]*&)?id=" + Pattern.quote(id) + "(&[^#]*)?");
-        return Stream.of(Optional.ofNullable(info.canonicalVolumeLink()), Optional.ofNullable(info.infoLink())).flatMap(Optional::stream)
+        return Stream.of(secure(info.canonicalVolumeLink()), secure(info.infoLink())).filter(Objects::nonNull)
             .filter(link -> page.matcher(link).matches()).findFirst().orElse(PAGE + id);
     }
 
@@ -170,8 +170,8 @@ public class GoogleBooksCatalogProvider implements CatalogProvider {
         List<EbookFormat> formats = new ArrayList<>(2);
         if (available(a.epub())) formats.add(EbookFormat.EPUB);
         if (available(a.pdf())) formats.add(EbookFormat.PDF);
-        return new BookOffer(value(Saleability.values(), s.saleability()), s.buyLink(),
-            value(Viewability.values(), a.viewability()), a.webReaderLink(), formats);
+        return new BookOffer(value(Saleability.values(), s.saleability()), secure(s.buyLink()),
+            value(Viewability.values(), a.viewability()), secure(a.webReaderLink()), formats);
     }
 
     private static boolean available(Format format) {
@@ -191,11 +191,15 @@ public class GoogleBooksCatalogProvider implements CatalogProvider {
         return new ImageSet(cover, large == null ? cover : large, null);
     }
 
-    /** Google sends its cover URLs over plain HTTP: only its own hosts move to HTTPS, anything else is no image. */
+    /** Google may send its own addresses over plain HTTP: they move to HTTPS before any check of host and path. */
+    private static String secure(String url) {
+        return url != null && url.startsWith("http://") ? "https://" + url.substring("http://".length()) : url;
+    }
+
+    /** A cover on one of Google's image hosts, over HTTPS; anything else is no image. */
     private static String image(String url) {
-        if (url == null) return null;
-        String secure = url.startsWith("http://") ? "https://" + url.substring("http://".length()) : url;
-        if (!secure.startsWith("https://")) return null;
+        String secure = secure(url);
+        if (secure == null || !secure.startsWith("https://")) return null;
         String rest = secure.substring("https://".length());
         int end = rest.indexOf('/');
         if (end < 0 || !IMAGE_HOSTS.contains(rest.substring(0, end))) return null;

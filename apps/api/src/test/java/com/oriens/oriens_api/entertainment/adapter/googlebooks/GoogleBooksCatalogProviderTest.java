@@ -145,7 +145,7 @@ class GoogleBooksCatalogProviderTest {
         assertThat(book.releaseYear()).isEqualTo(2023);
         assertThat(book.bookOffer()).as("not for sale and no pages to read: no link to either")
             .isEqualTo(new BookOffer(BookOffer.Saleability.NOT_FOR_SALE, null, null, null, List.of()));
-        assertThat(book.sourceUrl()).as("neither plain HTTP nor another volume's page").isEqualTo("https://books.google.com/books?id=Ab3xDwAAQBAJ");
+        assertThat(book.sourceUrl()).as("neither another volume's page nor another host").isEqualTo("https://books.google.com/books?id=Ab3xDwAAQBAJ");
     }
 
     @Test
@@ -162,6 +162,35 @@ class GoogleBooksCatalogProviderTest {
             assertThat(book.sourceUrl()).isEqualTo("https://books.google.com/books?id=zV4mEAAAQBAJ");
         }
         server.verify();
+    }
+
+    @Test
+    void googlesPlainHttpLinksMoveToHttpsAndStillNeedTheRightHostAndVolume() {
+        String about = "books.google.com/books/about/Torto_arado.html?id=zV4mEAAAQBAJ", info = "books.google.com/books?id=zV4mEAAAQBAJ&hl=";
+        String buy = "play.google.com/store/books/details?id=zV4mEAAAQBAJ", reader = "play.google.com/books/reader?id=zV4mEAAAQBAJ&hl=";
+        linked("http://" + about, "http://" + info, "http://" + buy, "http://" + reader);
+        linked("http://books.google.com/books/about/Outro.html?id=OutroVolume", "http://" + info, "http://" + buy, "http://" + reader);
+        linked("http://books.google.com/books/about/Outro.html?id=OutroVolume", "http://books.example.com/books?id=zV4mEAAAQBAJ",
+            "http://play.example.com/store/books/details?id=zV4mEAAAQBAJ", "http://play.google.com.example.com/books/reader?id=zV4mEAAAQBAJ");
+
+        CatalogItem canonical = CatalogSanitizer.item(books.details(TORTO_ARADO).orElseThrow());
+        assertThat(canonical.sourceUrl()).isEqualTo("https://" + about);
+        assertThat(canonical.bookOffer().buyUrl()).isEqualTo("https://" + buy);
+        assertThat(canonical.bookOffer().readerUrl()).isEqualTo("https://" + reader);
+        CatalogItem byInfo = CatalogSanitizer.item(books.details(TORTO_ARADO).orElseThrow());
+        assertThat(byInfo.sourceUrl()).as("another volume's page gives way to this volume's").isEqualTo("https://" + info);
+        CatalogItem foreign = CatalogSanitizer.item(books.details(TORTO_ARADO).orElseThrow());
+        assertThat(foreign.sourceUrl()).as("the address by id").isEqualTo("https://books.google.com/books?id=zV4mEAAAQBAJ");
+        assertThat(foreign.bookOffer().buyUrl()).isNull();
+        assertThat(foreign.bookOffer().readerUrl()).isNull();
+        server.verify();
+    }
+
+    private void linked(String canonical, String info, String buy, String reader) {
+        server.expect(requestTo(API + "/volumes/zV4mEAAAQBAJ?country=BR")).andRespond(withSuccess("""
+            {"id":"zV4mEAAAQBAJ","volumeInfo":{"title":"Torto arado","canonicalVolumeLink":"%s","infoLink":"%s"},
+             "saleInfo":{"saleability":"FOR_SALE","buyLink":"%s"},"accessInfo":{"viewability":"PARTIAL","webReaderLink":"%s"}}
+            """.formatted(canonical, info, buy, reader), APPLICATION_JSON));
     }
 
     @Test
