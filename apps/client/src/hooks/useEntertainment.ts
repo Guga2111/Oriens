@@ -11,7 +11,7 @@ import { isWorkVersionConflict, workError } from '@/lib/work-form';
 import { entertainmentService, type EntryPatch } from '@/services/entertainmentService';
 import type {
   ConsumptionStatus, CyclePatch, DiscoverResult, EpisodeRef, HistoryPage, HistoryRecord, LibraryCycle, LibraryEntry, LibraryEntryDetail, LibraryPage, MediaType, SearchItem, SearchResult,
-  ReleaseCalendar, ReleaseSource, SummaryPeriod,
+  RelatedContent, ReleaseCalendar, ReleaseSource, SummaryPeriod,
 } from '@/types/entertainment';
 
 const LIBRARY = 'entertainment/library';
@@ -180,6 +180,21 @@ export function useWatchProviders(id: number, enabled: boolean) {
   });
 }
 
+/**
+ * Franquia e trailers of an item. The works carry the account's entries, so the key is the library's and every write
+ * refreshes them; the API keeps the source's part for 24 h. No polling, which would insist on a source that is down.
+ */
+export function useRelatedWorks(id: number, enabled: boolean) {
+  const { userId } = useAuth();
+  return useQuery({
+    queryKey: libraryKey(userId, 'related', id),
+    enabled: enabled && userId !== null,
+    queryFn: ({ signal }) => entertainmentService.related(id, signal),
+    refetchInterval: false,
+    retry: false,
+  });
+}
+
 export const isNotFound = (error: unknown) => isAxiosError(error) && error.response?.status === 404;
 
 type Pages = InfiniteData<LibraryPage, number>;
@@ -237,6 +252,7 @@ async function runAction(client: QueryClient, user: number | null, action: Entry
     if (action.pins) void client.invalidateQueries({ queryKey: libraryKey(user, 'pinned') });
     void client.invalidateQueries({ queryKey: libraryKey(user, 'summary') });
     void client.invalidateQueries({ queryKey: libraryKey(user, 'releases') });
+    void client.invalidateQueries({ queryKey: libraryKey(user, 'related') });
     if (!action.removes) {
       replaceEntry(client, user, after);
       // The item page lists the cycle's records (episodes, sessions): the action ends once they are fresh.
@@ -254,6 +270,7 @@ async function runAction(client: QueryClient, user: number | null, action: Entry
     if (current) replaceEntry(client, user, current);
     void client.invalidateQueries({ queryKey: entryKey(user, action.entry.id) });
     void client.invalidateQueries({ queryKey: libraryKey(user, 'releases') });
+    void client.invalidateQueries({ queryKey: libraryKey(user, 'related') });
     if (action.quiet) return { ok: false, error };
     const refused = current && action.refuse?.(current);
     if (refused) {
@@ -477,6 +494,9 @@ export function useAddFromCatalog(open: (path: string) => void) {
         ...data, events: data.events.map(event =>
           (event.release.ref && sameRef(event.release.ref, item.ref) ? { ...event, entry } : event)),
       });
+      client.setQueriesData<RelatedContent>({ queryKey: libraryKey(userId, 'related') }, data => data && {
+        ...data, works: data.works.map(work => (sameRef(work.item.ref, item.ref) ? { ...work, item: { ...work.item, entry } } : work)),
+      });
       void client.invalidateQueries({ queryKey: libraryKey(userId) });
       toast.success(`${entry.item.title} adicionado à sua lista`, { action: { label: 'Abrir', onClick: () => open(entryPath(entry)) } });
       return { ok: true };
@@ -486,6 +506,7 @@ export function useAddFromCatalog(open: (path: string) => void) {
           client.invalidateQueries({ queryKey: searchKey(userId) }),
           client.invalidateQueries({ queryKey: discoverKey(userId, 'page') }),
           client.invalidateQueries({ queryKey: libraryKey(userId, 'releases') }),
+          client.invalidateQueries({ queryKey: libraryKey(userId, 'related') }),
         ]);
         toast.info(`${item.title} já está na sua lista`);
         return { ok: true };

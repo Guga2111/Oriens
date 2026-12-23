@@ -1,6 +1,7 @@
 package com.oriens.oriens_api.entertainment.domain;
 
 import java.util.Collection;
+import java.util.Comparator;
 
 /**
  * One anime-lists entry cut out of a TMDB series: the Japanese season {@code japaneseSeason} (null when anime-lists
@@ -8,6 +9,10 @@ import java.util.Collection;
  * {@code sourceKey} is the entry's stable key in anime-lists (its AniDB id).
  */
 public record AnimeSeasonSlice(String sourceKey, int tmdbTvId, int tmdbSeason, int episodeOffset, Integer japaneseSeason) {
+    /** The slices of a series in Japanese order; a season released in parts keeps them in TMDB order. */
+    public static final Comparator<AnimeSeasonSlice> JAPANESE_ORDER = Comparator.comparingInt(AnimeSeasonSlice::season)
+        .thenComparingInt(AnimeSeasonSlice::tmdbSeason).thenComparingInt(AnimeSeasonSlice::episodeOffset);
+
     /**
      * Episodes in this slice: the offset of the next slice of the same TMDB season minus this offset, or, for the
      * last one, the season's episodes minus this offset. Frieren T2: offset 28 in a 38-episode season is 10.
@@ -19,8 +24,13 @@ public record AnimeSeasonSlice(String sourceKey, int tmdbTvId, int tmdbSeason, i
         return Math.max(0, end - episodeOffset);
     }
 
-    /** "<series> — Nª temporada", N being the Japanese season, else the TMDB season. */
+    /** The Japanese season, else the TMDB season. */
+    public int season() {
+        return japaneseSeason == null ? tmdbSeason : japaneseSeason;
+    }
+
+    /** "<series> — Nª temporada", N being {@link #season()}. */
     public String title(String seriesTitle) {
-        return seriesTitle + " — " + (japaneseSeason == null ? tmdbSeason : japaneseSeason) + "ª temporada";
+        return seriesTitle + " — " + season() + "ª temporada";
     }
 }

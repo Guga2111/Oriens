@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { routeEntertainment } from "./entertainment-fixtures";
 import {
-  crowdedGame, crowdedWatch, dunaRewatched, gameWithoutData, gameWithoutTime, readableBook, rereadBook, routeEntertainmentItem, unsoldBook, visualQuotes, visualWatch,
+  crowdedGame, crowdedRelated, crowdedWatch, dunaRewatched, gameWithoutData, gameWithoutTime, readableBook, rereadBook, routeEntertainmentItem, unsoldBook, visualQuotes, visualRelated, visualWatch,
 } from "./entertainment-item-fixtures";
 import { prepareVisualPage } from "./fixtures";
 
@@ -48,6 +48,7 @@ for (const { id, title, ready } of pages) {
     await expect(page.getByRole("heading", { level: 2, name: title })).toBeVisible();
     await expect(page.getByText(ready).first()).toBeVisible();
     if (visualWatch[id]) await expect(page.getByRole("heading", { level: 2, name: "Onde assistir" })).toBeVisible();
+    if (visualRelated[id]) await expect(page.getByRole("heading", { level: 2, name: "Franquia e trailers" })).toBeVisible();
     await waitForRender(page, theme);
     // The shell scrolls inside main: the capture is the first screen, as the prototype shows it.
     await expect(page).toHaveScreenshot(`entertainment-item-${id}.png`);
@@ -152,6 +153,62 @@ test("onde assistir: serviços, nomes longos, teclado, fonte fora do ar e títul
   await open();
   await answered;
   await expect(section).toHaveCount(0);
+  expect(unexpected).toEqual([]);
+});
+
+test("franquia e trailers: franquia, recomendações, teclado, textos longos, vazio e fonte fora do ar", async ({ page, colorScheme }) => {
+  const theme = themeOf(colorScheme);
+  const unexpected = await prepareVisualPage(page, theme, true);
+  await routeEntertainment(page);
+  await routeEntertainmentItem(page);
+  const heading = page.getByRole("heading", { level: 2, name: "Franquia e trailers" });
+  const section = page.locator("section").filter({ has: heading });
+  const open = async (id: number) => {
+    await page.goto(`/entertainment/library/${id}`);
+    await expect(page.getByRole("heading", { level: 2, name: "Ciclos de consumo" })).toBeVisible();
+  };
+  const show = async () => {
+    await expect(heading).toBeVisible();
+    await scrollContentTo(section, 100);
+    await waitForRender(page, theme);
+  };
+
+  await open(7);
+  await show();
+  await expect(page).toHaveScreenshot("entertainment-item-related.png");
+  await section.getByRole("button", { name: "Adicionar Duna: Messias à lista" }).focus();
+  await expect(page.getByRole("tooltip", { name: "Adicionar à lista" })).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(section.getByRole("link", { name: /Trailer oficial 3/ })).toBeFocused();
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  // The section is taller than a phone: every capture is the screen, as an element capture would take the shell over it.
+  const trailers = section.getByRole("heading", { level: 3, name: "Trailers" });
+  await scrollContentTo(trailers, 100);
+  await expect(page).toHaveScreenshot("entertainment-item-related-focus.png");
+
+  await open(3);
+  await show();
+  await section.getByRole("link", { name: "O Urso" }).focus();
+  await expect(page).toHaveScreenshot("entertainment-item-related-series.png");
+
+  await routeEntertainmentItem(page, { related: crowdedRelated });
+  await open(5);
+  await show();
+  await expect(page).toHaveScreenshot("entertainment-item-related-crowded.png");
+  await scrollContentTo(trailers, 100);
+  await expect(page).toHaveScreenshot("entertainment-item-related-crowded-trailers.png");
+
+  await routeEntertainmentItem(page, { related: "fail" });
+  await open(7);
+  await expect(section.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+  await show();
+  await expect(section).toHaveScreenshot("entertainment-item-related-error.png");
+
+  await routeEntertainmentItem(page, { related: { works: [], trailers: [] } });
+  const answered = page.waitForResponse(/\/library\/7\/related$/);
+  await open(7);
+  await answered;
+  await expect(heading).toHaveCount(0);
   expect(unexpected).toEqual([]);
 });
 

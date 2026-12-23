@@ -11,6 +11,7 @@ import { GameStores } from '@/components/entertainment/item/GameStores';
 import { ItemFacts, NotesCard } from '@/components/entertainment/item/ItemCards';
 import { ItemHeaderActions } from '@/components/entertainment/item/ItemHeaderActions';
 import { ItemSection } from '@/components/entertainment/item/ItemSection';
+import { RelatedWorks } from '@/components/entertainment/item/RelatedWorks';
 import { WhereToBuy } from '@/components/entertainment/item/WhereToBuy';
 import { WhereToWatch } from '@/components/entertainment/item/WhereToWatch';
 import { BookProgress, GameProgress, MovieProgress } from '@/components/entertainment/item/ItemProgress';
@@ -108,6 +109,7 @@ function ItemDetail({ detail }: { detail: LibraryEntryDetail }) {
           <ItemSection title={PROGRESS_TITLE[media.type]}><FreshCycleAlert entry={entry} records={records} />{progress}</ItemSection>
           <ItemSection title="Ciclos de consumo"><CycleSection entry={entry} cycles={cycles} records={records} /></ItemSection>
           <WhereToWatch entry={entry} />
+          <RelatedWorks entry={entry} media={media} />
           <GameStores media={media} />
           <WhereToBuy media={media} />
           <BookQuotes entry={entry} cycles={cycles.length} />

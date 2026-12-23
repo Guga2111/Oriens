@@ -71,6 +71,11 @@ export type SearchItem = {
   externalRating: number | null;
   entry: LibraryEntry | null;
 };
+/** A work tied to the item by its source; `current` is the item itself, in its place in the franchise. */
+export type RelatedWork = Pick<Schema<'EntertainmentRelatedWork'>, 'relation' | 'current'> & { item: SearchItem };
+/** A trailer's title and its page on YouTube. */
+export type Trailer = Schema<'EntertainmentTrailer'>;
+export type RelatedContent = { works: RelatedWork[]; trailers: Trailer[] };
 /** FAILED: the source errored or timed out; UNAVAILABLE: the type has no configured source. */
 export type SearchGroup = { type: MediaType; status: 'OK' | 'FAILED' | 'UNAVAILABLE'; message: string | null; items: SearchItem[] };
 export type SearchResult = { groups: SearchGroup[] };

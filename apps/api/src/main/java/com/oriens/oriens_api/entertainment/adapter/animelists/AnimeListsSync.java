@@ -34,7 +34,7 @@ class AnimeListsSync {
         run();
     }
 
-    /** At startup: loads the list only when there is none yet, under the same lock as the weekly run. */
+    /** At startup: loads the list only when a part of it is missing, under the same lock as the weekly run. */
     @SchedulerLock(name = JOB, lockAtLeastFor = "PT1M", lockAtMostFor = "PT30M")
     public void syncIfEmpty() {
         if (slices.isEmpty()) run();
@@ -43,9 +43,9 @@ class AnimeListsSync {
     private void run() {
         try {
             job.run(() -> source.fetch(version).ifPresentOrElse(download -> {
-                slices.replace(download.slices());
+                slices.replace(download.slices(), download.movies());
                 version = download.version();
-                log.info("anime-lists slices replaced count={}", download.slices().size());
+                log.info("anime-lists replaced slices={} movies={}", download.slices().size(), download.movies().size());
             }, () -> log.info("anime-lists unchanged")));
         } catch (RuntimeException e) {
             log.error("anime-lists sync failed failure={} message={}", e.getClass().getSimpleName(), e.getMessage());

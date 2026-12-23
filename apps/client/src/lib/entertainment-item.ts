@@ -1,6 +1,6 @@
 import { formatMinutes, isEpisodic } from '@/lib/entertainment';
 import type {
-  ConsumptionRecord, EpisodeGuide, EpisodeRef, LibraryCycle, LibraryEntry, MediaDetail, MediaType, SeasonInfo, TimeToBeat,
+  ConsumptionRecord, EpisodeGuide, EpisodeRef, LibraryCycle, LibraryEntry, MediaDetail, MediaType, SeasonInfo, TimeToBeat, RelatedWork,
 } from '@/types/entertainment';
 
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -216,4 +216,13 @@ export function discardLoss(progress: string, quotes: number, tense: 'present' |
   const kept = quotes === 1 ? 'a citação guardada' : `as ${quoteCount(quotes)} guardadas`;
   if (progress) return `${reading} e ${kept} nele ${many} apagados`;
   return `${kept.charAt(0).toUpperCase()}${kept.slice(1)} neste ciclo ${quotes === 1 ? `${one} apagada` : `${many} apagadas`}`;
+}
+
+const RELATION_LABEL = {
+  PREVIOUS_SEASON: 'Temporada anterior', NEXT_SEASON: 'Próxima temporada', ANIME_MOVIE: 'Mesma franquia', RECOMMENDATION: 'Recomendado pelo TMDB',
+} as const;
+
+/** How a work relates to the item; the movies of a franchise count from its first release. */
+export function relationLabel(relation: RelatedWork['relation'], position: number) {
+  return relation === 'FRANCHISE' ? `Parte ${position}` : RELATION_LABEL[relation];
 }

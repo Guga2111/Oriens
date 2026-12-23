@@ -70,6 +70,7 @@ class AnimeListsSyncPostgresTest {
         assertThat(startupReleased()).as("the startup load took and released the job's lock").isTrue();
         db.update("update shedlock set lock_until = now() - interval '1 second'");
         db.update("delete from anime_season_slice");
+        db.update("delete from anime_series_movie");
         clearInvocations(source);
     }
 
@@ -87,6 +88,9 @@ class AnimeListsSyncPostgresTest {
         assertThat(db.queryForObject("select count(*) from anime_season_slice", Integer.class)).isEqualTo(7);
         assertThat(slices.find("18886")).as("Frieren T2 (MAL 59978)").contains(new AnimeSeasonSlice("18886", 209867, 1, 28, 2));
         assertThat(slices.find("17196")).as("Jujutsu Kaisen T2 (MAL 51009)").contains(new AnimeSeasonSlice("17196", 95479, 2, 0, 2));
+        assertThat(slices.movies(95479)).as("Jujutsu Kaisen 0").containsExactly(810693);
+        assertThat(slices.movies(37854)).as("One Piece has movies without slices").containsExactly(19576, 23446);
+        assertThat(slices.movies(209867)).isEmpty();
         var bySeries = slices.forSeries(List.of(209867, 95479, 37854));
         assertThat(bySeries).as("One Piece has no slice").containsOnlyKeys(209867, 95479);
         assertThat(bySeries.get(209867)).extracting(AnimeSeasonSlice::sourceKey).containsExactly("17617", "18886");
@@ -117,12 +121,13 @@ class AnimeListsSyncPostgresTest {
         // A new list that cannot be written (a repeated key) rolls back as a whole and keeps the ETag of the last good one.
         AnimeSeasonSlice repeated = new AnimeSeasonSlice("17617", 1, 1, 0, 1);
         reset(source);
-        when(source.fetch(v1)).thenReturn(Optional.of(new Download("\"broken\"", List.of(repeated, repeated))));
+        when(source.fetch(v1)).thenReturn(Optional.of(new Download("\"broken\"", List.of(repeated, repeated), List.of())));
         db.update("update shedlock set lock_until = now() - interval '1 second'");
         job.sync();
 
         assertThat(failures()).isEqualTo(failures + 2);
         assertThat(slices.find("17617")).contains(new AnimeSeasonSlice("17617", 209867, 1, 0, 1));
+        assertThat(slices.movies(95479)).containsExactly(810693);
         assertThat(db.queryForObject("select count(*) from anime_season_slice", Integer.class)).isEqualTo(7);
         db.update("update shedlock set lock_until = now() - interval '1 second'");
         job.sync();
@@ -142,6 +147,17 @@ class AnimeListsSyncPostgresTest {
         long started = Instant.now().getEpochSecond();
         assertThat(meters.get("oriens.scheduler.last.success").tag("job", AnimeListsSync.JOB).gauge().value())
             .isGreaterThanOrEqualTo(started - 60);
+    }
+
+    @Test
+    void theStartupLoadFillsTheMoviesOfATableThatOnlyHasSlices() throws IOException {
+        list("\"before-v28\"");
+        slices.replace(recorded().slices(), List.of());
+
+        job.syncIfEmpty();
+
+        verify(source, times(1)).fetch(any());
+        assertThat(slices.movies(95479)).containsExactly(810693);
     }
 
     @Test
@@ -186,7 +202,7 @@ class AnimeListsSyncPostgresTest {
      * across the tests of this context, so each test names its own version.
      */
     private String list(String version) throws IOException {
-        when(source.fetch(any())).thenReturn(Optional.of(new Download(version, recorded())));
+        when(source.fetch(any())).thenReturn(Optional.of(new Download(version, recorded().slices(), recorded().movies())));
         when(source.fetch(version)).thenReturn(Optional.empty());
         return version;
     }
@@ -195,7 +211,7 @@ class AnimeListsSyncPostgresTest {
         return meters.get("oriens.scheduler.failures").tag("job", AnimeListsSync.JOB).counter().count();
     }
 
-    private static List<AnimeSeasonSlice> recorded() throws IOException {
-        return AnimeListsSliceSource.slices(new ClassPathResource("fixtures/anime-lists/anime-list-mini.json").getContentAsByteArray());
+    private static Download recorded() throws IOException {
+        return AnimeListsSliceSource.read("recorded", new ClassPathResource("fixtures/anime-lists/anime-list-mini.json").getContentAsByteArray());
     }
 }

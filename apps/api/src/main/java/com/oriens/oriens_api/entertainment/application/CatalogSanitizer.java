@@ -6,10 +6,13 @@ import com.oriens.oriens_api.entertainment.domain.CatalogItem;
 import com.oriens.oriens_api.entertainment.domain.EpisodeInfo;
 import com.oriens.oriens_api.entertainment.domain.GameStore;
 import com.oriens.oriens_api.entertainment.domain.ImageSet;
+import com.oriens.oriens_api.entertainment.domain.RelatedContent;
+import com.oriens.oriens_api.entertainment.domain.RelatedWork;
 import com.oriens.oriens_api.entertainment.domain.ReleaseInfo;
 import com.oriens.oriens_api.entertainment.domain.SeasonInfo;
 import com.oriens.oriens_api.entertainment.domain.StoreLink;
 import com.oriens.oriens_api.entertainment.domain.TimeToBeat;
+import com.oriens.oriens_api.entertainment.domain.Trailer;
 import com.oriens.oriens_api.entertainment.domain.WatchOffer;
 import com.oriens.oriens_api.entertainment.domain.WatchOptions;
 import org.springframework.web.util.HtmlUtils;
@@ -99,6 +102,16 @@ public final class CatalogSanitizer {
         return new WatchOptions(url(options.url(), WATCH_HOSTS), options.offers().stream()
             .map(offer -> new WatchOffer(offer.kind(), names(offer.providers())))
             .filter(offer -> !offer.providers().isEmpty()).toList());
+    }
+
+    /** Works without a title are dropped; a trailer keeps a plain title and only the exact page of a YouTube video. */
+    static RelatedContent related(RelatedContent content) {
+        return new RelatedContent(
+            content.works().stream().map(work -> new RelatedWork(work.relation(), item(work.item())))
+                .filter(work -> work.item().title() != null).toList(),
+            content.trailers().stream().filter(trailer -> Trailer.plays(trailer.url()))
+                .map(trailer -> new Trailer(clip(text(trailer.title()), NAME_MAX), trailer.url()))
+                .filter(trailer -> trailer.title() != null).toList());
     }
 
     static ReleaseInfo release(ReleaseInfo release) {

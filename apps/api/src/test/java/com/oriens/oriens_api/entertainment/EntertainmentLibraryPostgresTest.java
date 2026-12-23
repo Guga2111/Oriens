@@ -7,9 +7,12 @@ import com.oriens.oriens_api.entertainment.domain.EpisodeInfo;
 import com.oriens.oriens_api.entertainment.domain.GameStore;
 import com.oriens.oriens_api.entertainment.domain.ImageSet;
 import com.oriens.oriens_api.entertainment.domain.MediaType;
+import com.oriens.oriens_api.entertainment.domain.RelatedContent;
+import com.oriens.oriens_api.entertainment.domain.RelatedWork;
 import com.oriens.oriens_api.entertainment.domain.SeasonInfo;
 import com.oriens.oriens_api.entertainment.domain.StoreLink;
 import com.oriens.oriens_api.entertainment.domain.TimeToBeat;
+import com.oriens.oriens_api.entertainment.domain.Trailer;
 import com.oriens.oriens_api.entertainment.domain.WatchOffer;
 import com.oriens.oriens_api.entertainment.domain.WatchOptions;
 import com.oriens.oriens_api.entity.User;
@@ -47,6 +50,7 @@ import java.time.ZoneOffset;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import static com.oriens.oriens_api.entertainment.FakeCatalogProvider.item;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -421,7 +425,9 @@ class EntertainmentLibraryPostgresTest {
             send(post(path(movie, "/watch")), "{}", other),
             send(get(path(id, "/episodes")), null, other),
             send(get(path(id, "/watch-providers")), null, other),
-            send(get(path(movie, "/watch-providers")), null, other));
+            send(get(path(movie, "/watch-providers")), null, other),
+            send(get(path(id, "/related")), null, other),
+            send(get(path(movie, "/related")), null, other));
         assertThat(attempts).extracting(MockHttpServletResponse::getStatus).containsOnly(404);
 
         long foreign = add(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 5, 5, null)), other).path("id").asLong();
@@ -772,6 +778,65 @@ class EntertainmentLibraryPostgresTest {
             media.failing(null);
         }
         assertThat(ok(get(path(id, "/watch-providers")), null, owner).path("offers")).as("a failure is not cached").isEmpty();
+    }
+
+    @Test
+    void relatedWorksCarryOnlyTheCallersOwnEntriesOverASharedCacheInConstantQueries() throws Exception {
+        long mine = add(MediaType.MOVIE, Function.identity()).path("id").asLong();
+        String current = externalId(mine);
+        long shared = db.queryForObject("select media_item_id from library_entry where id = ?", Long.class, mine);
+        long theirs = created(post("/entertainment/library"), "{\"mediaItemId\":" + shared + "}", UUID.randomUUID().toString(), other).path("id").asLong();
+        String myPart = externalId(add(MediaType.MOVIE, Function.identity()).path("id").asLong());
+        String theirPart = externalId(add(MediaType.MOVIE, Function.identity(), other).path("id").asLong());
+        media.withRelated(current, new RelatedContent(Stream.of(myPart, current, theirPart)
+            .map(id -> new RelatedWork(RelatedWork.Relation.FRANCHISE, item("fake-media", id, MediaType.MOVIE, "<b>Parte</b> " + id))).toList(),
+            List.of(Trailer.onYouTube("Trailer <i>oficial</i>", "Way9Dexny3w"), new Trailer("Outro host", "https://evil.example/watch?v=Way9Dexny3w"))));
+        int calls = media.relatedCalls.get();
+
+        JsonNode found = ok(get(path(mine, "/related")), null, owner);
+        JsonNode foundByOther = ok(get(path(theirs, "/related")), null, other);
+
+        assertThat(media.relatedCalls.get() - calls).as("one cache for both accounts").isEqualTo(1);
+        assertThat(found.path("works")).extracting(w -> w.path("current").asBoolean()).containsExactly(false, true, false);
+        assertThat(found.path("works").get(0).path("relation").asString()).isEqualTo("FRANCHISE");
+        assertThat(found.path("works").get(0).path("item").path("title").asString()).isEqualTo("Parte " + myPart);
+        assertThat(found.path("trailers")).singleElement().satisfies(t -> {
+            assertThat(t.path("title").asString()).isEqualTo("Trailer oficial");
+            assertThat(t.path("url").asString()).isEqualTo("https://www.youtube.com/watch?v=Way9Dexny3w");
+        });
+        assertThat(found.path("works")).extracting(w -> w.path("item").path("entry").isNull()).containsExactly(false, false, true);
+        assertThat(found.path("works").get(1).path("item").path("entry").path("id").asLong()).isEqualTo(mine);
+        assertThat(foundByOther.path("works")).extracting(w -> w.path("item").path("entry").isNull()).containsExactly(true, false, false);
+        assertThat(foundByOther.path("works").get(1).path("item").path("entry").path("id").asLong()).isEqualTo(theirs);
+
+        Statistics stats = emf.unwrap(SessionFactory.class).getStatistics();
+        long three = queries(stats, get(path(mine, "/related")));
+        List<RelatedWork> many = new ArrayList<>();
+        long crowded = add(MediaType.MOVIE, Function.identity()).path("id").asLong();
+        for (int i = 0; i < 10; i++) many.add(new RelatedWork(RelatedWork.Relation.FRANCHISE,
+            item("fake-media", externalId(add(MediaType.MOVIE, Function.identity()).path("id").asLong()), MediaType.MOVIE, "Parte " + i)));
+        media.withRelated(externalId(crowded), new RelatedContent(many, List.of()));
+        assertThat(queries(stats, get(path(crowded, "/related")))).isEqualTo(three);
+    }
+
+    @Test
+    void relatedWorksAreEmptyWithoutAnyRefusedForGamesAndBooksAnd503WhileTheSourceIsDown() throws Exception {
+        long id = add(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 3, 3, null))).path("id").asLong();
+        for (MediaType type : List.of(MediaType.GAME, MediaType.BOOK))
+            assertThat(code(send(get(path(add(type, Function.identity()).path("id").asLong(), "/related")), null, owner))).isEqualTo("WRONG_MEDIA_TYPE");
+        media.failing(FakeCatalogProvider.down());
+        try {
+            MockHttpServletResponse down = send(get(path(id, "/related")), null, owner);
+            assertThat(down.getStatus()).isEqualTo(503);
+            assertThat(code(down)).isEqualTo("TEMPORARILY_UNAVAILABLE");
+            assertThat(ok(get(path(id, "")), null, owner).path("entry").path("id").asLong()).isEqualTo(id);
+        } finally {
+            media.failing(null);
+        }
+        JsonNode empty = ok(get(path(id, "/related")), null, owner);
+        assertThat(empty.path("works").isArray()).isTrue();
+        assertThat(empty.path("works")).isEmpty();
+        assertThat(empty.path("trailers")).isEmpty();
     }
 
     @Test

@@ -1857,3 +1857,86 @@ Desvios em relação ao protótipo:
 - **Exclusão de conta.** O teste limpa `creation_receipts` antes e prova só o `ON DELETE CASCADE` da `V27`. A exclusão completa ainda esbarra em outras tabelas, dívida já registrada no inventário.
 - **Ciclo só com anotações.** Já era descartado sem confirmação antes desta tarefa, e continua assim.
 - **CI.** Os checks não rodam em PRs para a branch de integração.
+
+## #242 — Filmes, séries e animes: franquia, obras relacionadas e trailers
+
+A página de um filme, série ou anime ganhou a seção **Franquia e trailers**. Jogos e livros não mudaram.
+
+- **Rota.** `GET /entertainment/library/{entryId}/related`, só de leitura. Responde 404 para entrada de outra conta, 422 `WRONG_MEDIA_TYPE` para jogo e livro e 503 `TEMPORARILY_UNAVAILABLE` quando a fonte falha.
+- **Filme.** `belongs_to_collection` leva à coleção do TMDB. As partes vêm em ordem de lançamento, com as sem data no fim, e a obra atual aparece como “Você está aqui”.
+- **Anime.** Temporada japonesa anterior e próxima, pelo recorte do anime-lists, e depois os filmes do anime.
+- **Série.** Até quatro recomendações do TMDB. Uma série recortada aparece como a primeira temporada japonesa dela, nunca como série. Um anime sem recorte (One Piece) também mostra os filmes.
+- **Trailers.** Só vídeos `Trailer` e `Teaser` do YouTube, em português, inglês ou no idioma original, até seis, com os em português primeiro. O link é sempre `https://www.youtube.com/watch?v=` mais um id de 11 caracteres validado no adapter e no `CatalogSanitizer`. Abre em nova aba, sem player embutido.
+- **Cache.** 24 h por referência externa, só com dados públicos. O estado da biblioteca é lido por conta, em lote, a cada resposta. Falha não entra no cache e não é repetida.
+
+### Por que a migração V28
+
+No arquivo real do anime-lists, as entradas com `themoviedb_id.movie` não trazem a série do TMDB. O único vínculo é o `tvdb_id` que o filme e a série compartilham, e o banco não guardava esse campo nem o arquivo. Das 1.395 entradas de filme, 243 se ligam a 130 séries.
+
+A `V28` cria `anime_series_movie` (série, filme e data), sem dono e só aditiva. O job semanal grava a tabela na mesma transação de `anime_season_slice`. A carga da inicialização também roda quando só essa tabela está vazia, então os filmes chegam logo depois do deploy. Nenhum vínculo é deduzido pelo título.
+
+### Decisões
+
+- **Obra fora da lista.** Segue Buscar, Descobrir e Lançamentos: o título não é link e o botão “Adicionar à lista” usa o mesmo fluxo, com `Idempotency-Key`. Depois de adicionar, o título abre a página da obra. O protótipo desenha o link também nesse caso, mas não existe página para um item fora da biblioteca.
+- **Temporadas de uma série.** Não viram cartões. A mesma página já tem o seletor de temporadas com o progresso de cada uma, e uma temporada não é um item que se possa abrir ou adicionar. **Ponto para o revisor confirmar**, porque o escopo cita “as temporadas”.
+- **Coleção só com o próprio filme.** O bloco Franquia não aparece.
+- **Filme de anime.** Mostra a coleção do TMDB, quando há, e não a série de origem.
+
+| Critério | Evidência |
+| --- | --- |
+| Frieren T2 mostra a T1 como anterior | `TmdbRelatedTest.frierenSecondSeasonHasTheFirstAsThePreviousOne` |
+| Filme sem coleção não mostra a franquia | `TmdbRelatedTest.aMovieWithoutACollectionOrAloneInItHasNoFranchise` e `entertainment-item.test.tsx` |
+| Sem trailer, o bloco some; sem nada, a seção some | `entertainment-item.test.tsx` e o último passo do teste visual “franquia e trailers” |
+| Entrada de outra conta responde 404 | `EntertainmentLibraryPostgresTest`, com duas contas |
+| O estado de uma conta não aparece na outra, com cache compartilhado e consultas constantes | `EntertainmentLibraryPostgresTest.relatedWorksCarryOnlyTheCallersOwnEntriesOverASharedCacheInConstantQueries` |
+| `http` e valor desconhecido na fonte | `TmdbRelatedTest` (capa e id de vídeo em `http`, site, tipo e idioma desconhecidos) e `CatalogSanitizerTest` |
+| Ordem japonesa, filmes do anime e recomendações | `TmdbRelatedTest`, `AnimeListsSliceSourceTest`, `AnimeListsSyncPostgresTest` |
+| Cache de 24 h, uma chamada por falha | `RelatedWorksTest` |
+| Paridade com o protótipo | Medidas e capturas abaixo |
+
+### Comparações visuais da franquia
+
+O [protótipo Prateleira](prototypes/lazer.html) está à esquerda e o app à direita, os dois no Chromium do Playwright oficial linux/amd64, com os selos de fatia escondidos. Em Ruptura, a captura do protótipo ficou com as duas primeiras obras, as mesmas da fixture.
+
+| Tela | Desktop claro | Desktop escuro | Celular claro | Celular escuro |
+| --- | --- | --- | --- | --- |
+| Filme (Duna: Parte Dois) | [PNG](evidence/entertainment-242/duna-desktop-light.png) | [PNG](evidence/entertainment-242/duna-desktop-dark.png) | [PNG](evidence/entertainment-242/duna-mobile-light.png) | [PNG](evidence/entertainment-242/duna-mobile-dark.png) |
+| Série (Ruptura) | [PNG](evidence/entertainment-242/ruptura-desktop-light.png) | [PNG](evidence/entertainment-242/ruptura-desktop-dark.png) | [PNG](evidence/entertainment-242/ruptura-mobile-light.png) | [PNG](evidence/entertainment-242/ruptura-mobile-dark.png) |
+
+- **Medidas.** Cartões, textos, botões e trailers têm a mesma posição e o mesmo tamanho nos dois lados.
+- **Desktop.** Fora das capas e dos banners, 84 de 344.414 pixels passam de 5/255 em Duna e 4 de 264.208 em Ruptura. Em Duna, a sobra é a cor do ícone de adicionar.
+- **Celular.** A comparação de pixels não serve de prova: a seção cai 1 px abaixo no app e o antialiasing muda. A conferência ali é pelas medidas.
+- **Correções durante a medição.** As linhas de texto tinham 18 e 21 px em vez de 20 px, a linha de estado era 7 px mais baixa e a capa não acompanhava a altura do cartão.
+
+Desvios em relação ao protótipo:
+
+- O título de uma obra fora da lista não é link (decisão acima).
+- O ícone de adicionar usa a cor do Button `ghost` do app, mais clara que a do protótipo.
+- O fundo da marca de play é preto a 60%, como as outras sobreposições do app, no lugar do `--scrim` do protótipo.
+- Capas e banners das fixtures são SVG e não reproduzem os gradientes em CSS pixel a pixel.
+- Sem banner, o cartão do trailer usa o fundo `muted`.
+- O cartão ganhou hover, e a falha da fonte tem mensagem com “Tentar de novo”. O protótipo não desenha esses estados.
+
+### Baselines da franquia
+
+- **24 novas**, seis telas nos quatro projetos: `entertainment-item-related`, `-related-focus`, `-related-series` (com o cartão focado), `-related-crowded`, `-related-crowded-trailers` e `-related-error`. Todas foram abertas.
+- **12 alteradas**: `entertainment-item-cycles`, `-rewatch-cycles` e `-watch`, nos quatro projetos. Cada uma foi comparada com a base. A causa é a seção nova: ela aparece no pé da tela e, no desktop, a página mais alta deixa o conteúdo rolar até a posição pedida pelo teste.
+- **Defeitos achados nas primeiras capturas.** O anel de foco do cartão saía com cantos retos e com um risco ao lado do título, e as capturas da seção no celular saíam cortadas. O anel foi corrigido no componente, e o teste passou a capturar a tela.
+
+### Validação local da franquia
+
+- API (JDK 25), suíte completa sem `McpP2`, `McpP3` e `McpP4`: 617 testes, 0 falhas, 5 ignorados, no código final.
+- `scripts/postgres-tests.sh EntertainmentLibraryPostgresTest AnimeListsSyncPostgresTest OpenApiContractTest ControllerContractTest OpenInViewPostgresTest CyclomaticComplexityTest`: 43 testes verdes. O `openapi.json` mudou só por adição (70 linhas), e os tipos vieram de `npm run api:types`.
+- `npm run lint`: 0 erros e 20 avisos. `npm run build`: concluído.
+- `npm test` com Node 22, sozinho: 655 testes verdes em 79 arquivos.
+- Regressão visual completa no contêiner do guia, com os quatro projetos em sequência e sem atualizar baselines: 222 verdes, 14 ignorados e 0 falhas. Nenhum dos testes intermitentes conhecidos falhou.
+- `python3 -B scripts/check-docs-links.py`: 0 erros. `test_check_docs_links.py`: 8 testes verdes.
+
+### Lacunas da franquia
+
+- **API real do TMDB.** Não há chave neste ambiente. As fixtures de coleção, vídeos e recomendações foram escritas à mão a partir da documentação.
+- **`include_video_language`.** A documentação descreve o parâmetro para séries, e não na página de vídeos de filmes. Se o TMDB o ignorar em filmes, só virão os trailers do idioma pedido (pt-BR).
+- **Nome das partes da coleção.** A documentação atual mostra `name` onde o restante da API usa `title`. O adapter aceita os dois.
+- **Vídeos de anime.** O TMDB lista os vídeos da série inteira, então a página de uma temporada pode mostrar o trailer de outra.
+- **Primeiras 24 h após o deploy.** Um anime aberto antes de a carga da inicialização terminar fica sem os filmes até o cache expirar.
+- **CI.** Os checks não rodam em PRs para a branch de integração.
