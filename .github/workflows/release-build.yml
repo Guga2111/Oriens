@@ -77,8 +77,6 @@ jobs:
             [[ "$RELEASE_TAG" == "v$version" ]]
           fi
           jq -e --arg version "$version" '.version == $version' apps/client/package.json > /dev/null
-          jq -e --arg version "$version" '.version == $version and .packages[""].version == $version' \
-            apps/client/package-lock.json > /dev/null
           python3 - "$version" <<'PYTHON'
           import sys
           from xml.etree import ElementTree
@@ -109,8 +107,9 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
-          cache: npm
-          cache-dependency-path: apps/client/package-lock.json
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: apps/client/package.json
 
       - name: Construir e verificar o pacote da SPA
         id: spa
@@ -118,8 +117,8 @@ jobs:
         env:
           VITE_PUBLIC_GOOGLE_MAPS_API_KEY: ${{ vars.VITE_PUBLIC_GOOGLE_MAPS_API_KEY }}
         run: |
-          npm ci
-          npm run build
+          bun ci
+          bun run build
           test -s dist/index.html
           archive="oriens-spa-${RELEASE_TAG:-proof}.tar.gz"
           tar --sort=name --mtime="@$(git show -s --format=%ct HEAD)" \

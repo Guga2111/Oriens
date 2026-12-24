@@ -19,7 +19,7 @@ Com Docker, `openssl` e as portas 443 e 8080 livres (pare o Compose de
 desenvolvimento), na raiz:
 
 ```sh
-(cd apps/client && npm ci && npx playwright install chromium)
+(cd apps/client && bun ci && bun run playwright install chromium)
 scripts/e2e.sh smoke.spec.ts --project=desktop
 scripts/e2e.sh
 ```
@@ -50,6 +50,6 @@ dos checks obrigatórios da [política de merge](merge-policy.md).
 
 Para acionar à mão: `gh workflow run e2e.yml --ref <branch>`. Em falha, baixe o
 artefato `e2e-smoke` ou `e2e-full`, guardado por sete dias, e abra o trace com
-`npx playwright show-trace <trace.zip>`. Ele só contém contas e credenciais
+`bun run playwright show-trace <trace.zip>` em `apps/client`. Ele só contém contas e credenciais
 geradas no job, que deixam de existir com o ambiente. Os cenários de
 administração ficam pulados, porque não há conta ADMIN sintética.

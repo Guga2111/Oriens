@@ -16,7 +16,7 @@ const sessionHeaders={Cookie:process.env.MCP_PROOF_COOKIE,'X-XSRF-TOKEN':xsrf};
 const me=await (await fetch(api+'/auth/me',{headers:sessionHeaders})).json();
 export const identity={userId:me.id,username:me.name};
 export async function start({build=true}={}) {
- if(build){const result=spawnSync('npm',['run','build'],{cwd:root,env:{...process.env,VITE_API_BASE_URL:api},encoding:'utf8'});assert.equal(result.status,0,result.stderr);}
+ if(build){const result=spawnSync('bun',['run','build'],{cwd:root,env:{...process.env,VITE_API_BASE_URL:api},encoding:'utf8'});assert.equal(result.status,0,result.stderr);}
  const server=createServer(async(req,res)=>{
   try {
    const url=new URL(req.url,front),file=url.pathname.startsWith('/assets/')?resolve(root,'dist','.'+url.pathname):resolve(root,'dist/index.html');

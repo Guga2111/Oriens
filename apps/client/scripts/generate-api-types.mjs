@@ -1,4 +1,4 @@
-// Generates src/api/schema.gen.ts from the API contract. Used by `npm run api:types` and by
+// Generates src/api/schema.gen.ts from the API contract. Used by `bun run api:types` and by
 // src/__tests__/api-schema.test.ts, which fails when the committed file is stale.
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -9,7 +9,7 @@ import openapiTS, { astToString } from "openapi-typescript";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CONTRACT = resolve(HERE, "../../../docs/contracts/openapi.json");
 export const OUTPUT = resolve(HERE, "../src/api/schema.gen.ts");
-const HEADER = "// Generated from docs/contracts/openapi.json by `npm run api:types`. Do not edit.\n\n";
+const HEADER = "// Generated from docs/contracts/openapi.json by `bun run api:types`. Do not edit.\n\n";
 
 export async function generateApiTypes() {
   const contract = JSON.parse(await readFile(CONTRACT, "utf8"));

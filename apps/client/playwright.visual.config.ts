@@ -24,7 +24,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "npm run dev -- --host 127.0.0.1 --port 4179 --strictPort --mode visual",
+    command: "bun run dev --host 127.0.0.1 --port 4179 --strictPort --mode visual",
     url,
     env: {
       VITE_API_BASE_URL: `${url}/visual-api`,

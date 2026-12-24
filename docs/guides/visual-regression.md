@@ -18,8 +18,18 @@ docker run --rm --platform linux/amd64 --ipc=host \
   --mount "type=bind,source=$PWD/apps/client,target=/client" \
   --tmpfs /client/node_modules:exec,mode=1777 --workdir /client \
   mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe \
-  bash -euc 'npm ci --no-audit --no-fund; npm run test:visual'
+  bash -euc '
+    bun=bun-linux-x64-baseline
+    version=$(node -p "require(\"./package.json\").packageManager.slice(4)")
+    curl -fsSL "https://github.com/oven-sh/bun/releases/download/bun-v$version/$bun.zip" -o /tmp/bun.zip
+    python3 -m zipfile -e /tmp/bun.zip /tmp
+    chmod +x "/tmp/$bun/bun"
+    PATH="/tmp/$bun:$PATH"
+    bun ci
+    bun run test:visual'
 ```
+
+A imagem não traz o Bun, por isso o comando baixa a versão fixada em `packageManager`.
 
 A suíte visual inclui os [fluxos de entrada e edição](../../apps/client/e2e/visual/surfaces.spec.ts)
 o [quadro de projetos](../../apps/client/e2e/visual/project-board.spec.ts) e a
@@ -49,8 +59,8 @@ API de teste conforme o [setup](setup.md#cliente).
    estado comparando com o guia de frontend. Se o desvio for inesperado, corrija
    a origem e execute a suíte novamente.
 3. Para uma mudança visual esperada, acrescente
-   `-- --update-snapshots=all` à chamada de `npm run test:visual` dentro do
-   comando Docker. Use `--grep` ou `--project` depois de `--` para limitar
+   `--update-snapshots=all` à chamada de `bun run test:visual` dentro do
+   comando Docker. Use `--grep` ou `--project` para limitar
    o escopo quando fizer sentido. Revise os PNGs alterados nas
    pastas `*-snapshots/` em `apps/client/e2e/visual/` e inclua-os com a mudança.
 4. Execute a comparação normal em dois processos independentes. Para aferir o

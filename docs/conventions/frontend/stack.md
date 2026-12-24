@@ -1,9 +1,9 @@
 # Dependências do cliente
 
 O [`package.json`](../../../apps/client/package.json) declara as dependências
-diretas. O [`package-lock.json`](../../../apps/client/package-lock.json) fixa as
-versões instaladas por `npm ci` no setup e no CI. Em `apps/client/`, consulte a
-instalação com `npm ls --depth=0`.
+diretas. O [`bun.lock`](../../../apps/client/bun.lock) fixa as
+versões instaladas por `bun ci` no setup e no CI. Em `apps/client/`, consulte a
+instalação com `bun pm ls`.
 
 ## Aplicação, dados e interações
 

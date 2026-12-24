@@ -181,7 +181,7 @@ class DeployTest(unittest.TestCase):
         stub = dependencies / "stub"
         stub.write_text(STUB, encoding="utf-8")
         stub.chmod(0o755)
-        # npm and image builds are unreachable: only published tags deploy (Oriens #177, R4).
+        # Client and image builds are unreachable: only published tags deploy (Oriens #177, R4).
         for name in ("docker", "ssh", "scp", "sudo", "flock", "nginx", "cp", "mv"):
             (dependencies / name).symlink_to(stub)
         self.env = {
@@ -250,7 +250,7 @@ class DeployTest(unittest.TestCase):
         self.assertEqual(stat.S_IMODE((remote / ".env").stat().st_mode), 0o600)
         self.assertEqual((remote / ".attachment-signing-secret").read_text(), SIGNING_SECRET + "\n")
         self.assertFalse((remote / ".spa.next.tar.gz").exists())
-        self.assertFalse(any(command.startswith(("docker save", "docker login", "npm ")) for command in commands))
+        self.assertFalse(any(command.startswith(("docker save", "docker login", "npm ", "bun ")) for command in commands))
         pull = next(i for i, command in enumerate(commands) if f" pull {IMAGE_REF}" in command)
         readiness = next(i for i, command in enumerate(commands) if "--force-recreate api" in command)
         activation = next(i for i, command in enumerate(commands) if command.endswith(f" {self.web}/index.html"))

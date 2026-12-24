@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 // padrão §11.7 e mailto como <a href> com o assunto codificado.
 //
 // O teste só roda quando há uma conta ADMIN disponível no ambiente:
-//   E2E_ADMIN_EMAIL=... E2E_ADMIN_PASSWORD=... npm run test:e2e
+//   E2E_ADMIN_EMAIL=... E2E_ADMIN_PASSWORD=... bun run test:e2e
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL;
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD;
 

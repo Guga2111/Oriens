@@ -21,7 +21,7 @@ export default defineConfig({
   },
   // Servidor de dev local (reaproveitado quando já está no ar).
   webServer: DEPLOYED_URL ? undefined : {
-    command: "npm run dev",
+    command: "bun run dev",
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

@@ -17,7 +17,7 @@ on:
       - apps/api/Dockerfile
       - apps/api/pom.xml
       - apps/client/package.json
-      - apps/client/package-lock.json
+      - apps/client/bun.lock
 
 permissions:
   contents: read
