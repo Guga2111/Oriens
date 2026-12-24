@@ -1,0 +1,38 @@
+name: Restore the Maven home
+description: >-
+  Restores ~/.m2 (Maven distribution, plugins and dependencies) written by maven-cache.yml. Never saves:
+  a job on main reads only what main wrote, because GitHub scopes the caches of a PR to that PR.
+inputs:
+  lookup-only:
+    description: Only check whether the exact key exists; used by the workflow that fills the cache.
+    default: "false"
+outputs:
+  key:
+    description: Exact cache key of this tree.
+    value: ${{ steps.key.outputs.key }}
+  hit:
+    description: Whether the exact key exists ("true") or not.
+    value: ${{ steps.restore.outputs.cache-hit }}
+runs:
+  using: composite
+  steps:
+    # The application version changes in every release and resolves nothing, so it stays out of the key.
+    - id: key
+      shell: bash
+      run: |
+        set -euo pipefail
+        hash=$(sed '/x-release-please-version/d' apps/api/pom.xml |
+          cat - apps/api/.mvn/wrapper/maven-wrapper.properties .github/workflows/maven-cache.yml |
+          sha256sum | cut -d ' ' -f 1)
+        echo "key=maven-home-$hash" >> "$GITHUB_OUTPUT"
+        mkdir -p ~/.m2
+    # Without the exact key, the newest cache leaves only the changed dependencies to download.
+    - id: restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.m2/repository
+          ~/.m2/wrapper
+        key: ${{ steps.key.outputs.key }}
+        restore-keys: ${{ inputs.lookup-only != 'true' && 'maven-home-' || '' }}
+        lookup-only: ${{ inputs.lookup-only }}

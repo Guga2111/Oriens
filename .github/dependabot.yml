@@ -36,7 +36,7 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: github-actions
-    directory: /
+    directories: [/, /.github/actions/maven-cache]
     target-branch: main
     schedule:
       interval: weekly

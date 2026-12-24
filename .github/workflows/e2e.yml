@@ -45,6 +45,8 @@ jobs:
         run: |
           bun ci
           bun run playwright install --with-deps --only-shell chromium
+      - uses: ./.github/actions/maven-cache
+      - run: echo "E2E_M2=$HOME/.m2" >> "$GITHUB_ENV"
       - name: Smoke
         if: matrix.suite == 'smoke'
         run: scripts/e2e.sh smoke.spec.ts --project=desktop
