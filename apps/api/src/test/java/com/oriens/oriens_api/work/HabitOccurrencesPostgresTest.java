@@ -586,7 +586,7 @@ class HabitOccurrencesPostgresTest {
         // Ended habit -> 400 with pt-BR message, archived_on unchanged
         JsonNode error = body(mvc.perform(post(ownerPath).with(token).contentType("application/json").content("{\"version\":2}"))
             .andExpect(status().isBadRequest()).andReturn());
-        assertThat(error.path("message").asText()).isEqualTo("Não é possível desarquivar um hábito cujo prazo já terminou.");
+        assertThat(error.path("detail").asText()).isEqualTo("Não é possível desarquivar um hábito cujo prazo já terminou.");
         assertThat(db.queryForObject("select archived_on from habits where id=?", LocalDate.class, ended.id()))
             .isEqualTo(LocalDate.parse("2026-11-10"));
     }

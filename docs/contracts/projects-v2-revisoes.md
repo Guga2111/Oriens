@@ -2,9 +2,9 @@ Parte de [Contratos P0 de Projetos](projects-v2.md).
 
 ## Erros
 
-Todas as respostas de erro seguem ErrorResponse, sem stack trace nem dados alheios.
-`requestId` é gerado no servidor e correlacionado com logs; conflito só inclui currentVersion após
-autorizar o recurso. `fieldErrors` sempre é array, inclusive vazio.
+Todas as respostas de erro seguem Problem Details
+([ADR 017](../decisions/017-erros-em-problem-details.md)), sem stack trace nem dados alheios.
+`traceId` é gerado no servidor e correlacionado com logs. `errors` sempre é array, inclusive vazio.
 
 | Status | code |
 | --- | --- |

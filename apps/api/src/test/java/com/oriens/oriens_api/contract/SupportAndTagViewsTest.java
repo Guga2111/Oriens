@@ -87,11 +87,11 @@ class SupportAndTagViewsTest {
             JsonNode error = json(mvc.perform(post("/support/user/" + user.getId() + "/ticket").with(token)
                 .contentType("application/json").content(body)).andReturn().getResponse(), 400);
             assertThat(error.get("code").asString()).isEqualTo("INVALID_REQUEST");
-            assertThat(error.get("fieldErrors").get(0).get("field").asString()).isEqualTo("subject");
+            assertThat(error.get("errors").get(0).get("field").asString()).isEqualTo("subject");
         }
         JsonNode error = json(mvc.perform(post("/support/user/" + user.getId() + "/ticket").with(token)
             .contentType("application/json").content("{\"subject\":\"Ajuda\"}")).andReturn().getResponse(), 400);
-        assertThat(error.get("fieldErrors").get(0).get("field").asString()).isEqualTo("message");
+        assertThat(error.get("errors").get(0).get("field").asString()).isEqualTo("message");
     }
 
     private JsonNode json(org.springframework.mock.web.MockHttpServletResponse response, int status) throws Exception {

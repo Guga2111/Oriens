@@ -153,7 +153,7 @@ class EntertainmentReleasesPostgresTest {
     @Test
     void calendarRejectsInvalidMonthsAndRequiresAuthentication() throws Exception {
         mvc.perform(calendar("2026-13", "MY_LIST").with(owner)).andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.fieldErrors[0].field").value("month"));
+            .andExpect(jsonPath("$.errors[0].field").value("month"));
         mvc.perform(calendar("2026-03", "MY_LIST")).andExpect(status().isUnauthorized());
     }
 

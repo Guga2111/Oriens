@@ -26,7 +26,8 @@
 
 - Registre códigos, contagens e IDs de correlação. Mantenha senhas, tokens,
   cookies, cabeçalhos de autorização, corpos e URLs assinadas fora dos logs.
-  `WorkExceptionHandler` usa `requestId` e código no erro 5xx. A configuração
+  `WorkExceptionHandler` registra `traceId`, código, tipos e pilha no erro 5xx, sem as
+  mensagens das exceções. A configuração
   da API desliga a categoria de logs do SDK MCP. Os eventos de auditoria da
   integração têm contrato próprio.
   [Handler](../../apps/api/src/main/java/com/oriens/oriens_api/controller/WorkExceptionHandler.java) ·

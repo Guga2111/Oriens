@@ -67,7 +67,7 @@ class ProfilePictureUploadTest {
             mvc.perform(multipart(HttpMethod.PUT, "/user/" + owner.getId() + "/avatar").file(evil).with(token))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("DOMAIN_VIOLATION"))
-                .andExpect(jsonPath("$.fieldErrors[0].field").value("profileImage"));
+                .andExpect(jsonPath("$.errors[0].field").value("profileImage"));
         }
         try (var stored = Files.list(uploads)) {
             assertThat(stored.map(p -> p.getFileName().toString())).noneMatch(name -> name.startsWith(owner.getId() + "_"));

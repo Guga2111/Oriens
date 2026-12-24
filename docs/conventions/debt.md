@@ -9,15 +9,17 @@ IDOR), porque muda contrato com o front.
 
 | Onde | Problema | Risco |
 |---|---|---|
-| `exception/config/GlobalExceptionHandler` + `ErrorResponse` | Formata `Instant` com padrão sem fuso: o Jackson falha ao serializar e a exceção original vaza como erro do servlet em todos os controllers legados | Alto |
 | `UserServiceImpl.updateUserRole` | Não impede remover o último admin. O papel já vem do banco a cada requisição e a troca encerra as sessões (ADR 018) | Médio |
 | `NotificationController.clearAll` | Responde 204 com corpo (`deletedCount`) | Baixo |
-| `UserController.uploadProfileAvatar` | Falha de armazenamento responde 500 com texto puro, fora do formato de erro; isenta no `ControllerContractTest` até o Problem Details (#178, G2) | Baixo |
 | `SupportTicketServiceImpl` | `getTicketsByStatus` e `getDashboardStats` carregam todos os chamados para filtrar ou calcular contagens em Java | Médio |
 | `ProjectServiceImpl` | Implementação legada sem consumidores na API. Contém consultas `findById` sem filtro por dono | Médio |
 | `UserCommands.Register` | `phoneNumber` sem a validação E.164 que o PATCH exige; sem `@Email` nem senha mínima (anterior à #179) | Baixo |
 | `apps/api/dependency-check-suppressions.xml` | Quatro CVEs reais (CVE-2026-71290, CVE-2026-64607, CVE-2026-54399, CVE-2026-54428) em `httpclient5` 5.5.1, `httpcore5` 5.3.6 e `httpcore5-h2` 5.3.6 (seis entradas), embutidos no `docker-java-transport-zerodep` 3.7.1 que o Testcontainers usa só em teste, aceitos por decisão de Security ([#115](https://github.com/Guga2111/Oriens/pull/115#issuecomment-7333464436)) até 2027-01-31. Dono: Geralt; revisão em 2027-01-15. Remover quando o docker-java ou o Testcontainers trouxer `httpclient5` ≥ 5.6.4 e `httpcore5` corrigido | Baixo (só teste, socket local) |
 | CI `test-api` e `postgres-tests.sh` | A lista das classes `McpP2/P3/P4PostgresTest` fica em dois lugares (exclusão em `checks.yml:45`, inclusão no script), e os comentários de `checks.yml:44` e `:47-48` ainda falam de H2 e `docker run`. Corrigir na próxima mudança de workflow, que depende do CEO | Baixo |
+
+**Resolvido em 2026-12-24** (tarefa #178, G2): `GlobalExceptionHandler` e `ErrorResponse` saíram, e todo erro
+responde Problem Details por `WorkExceptionHandler` ([ADR 017](../decisions/017-erros-em-problem-details.md)),
+inclusive a falha de armazenamento do avatar. `ApiProblemPostgresTest` cobre o contrato num Tomcat real.
 
 **Resolvido em 2026-12-01** (tarefa #179, PRs #102 a #104): nenhum controller devolve ou recebe entidade JPA
 nem `Page`; `ControllerContractTest` falha se isso voltar. Duas **quebras intencionais de contrato**, aprovadas

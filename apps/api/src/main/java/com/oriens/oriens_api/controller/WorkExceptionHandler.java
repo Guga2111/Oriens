@@ -1,98 +1,170 @@
 package com.oriens.oriens_api.controller;
 
+import com.oriens.oriens_api.exception.ApiProblem;
+import com.oriens.oriens_api.exception.BusinessException;
+import com.oriens.oriens_api.exception.EntryNotFoundException;
+import com.oriens.oriens_api.exception.ProjectNotFoundException;
+import com.oriens.oriens_api.exception.TagNotFoundException;
+import com.oriens.oriens_api.exception.TaskNotFoundException;
+import com.oriens.oriens_api.exception.UserNotFoundException;
 import com.oriens.oriens_api.exception.WorkDomainException;
-import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
-import org.springframework.http.*;
-import org.springframework.web.bind.annotation.*;
+import jakarta.persistence.LockTimeoutException;
+import jakarta.persistence.OptimisticLockException;
+import jakarta.persistence.PessimisticLockException;
+import org.apache.catalina.connector.ClientAbortException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.PessimisticLockingFailureException;
+import org.springframework.dao.QueryTimeoutException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import org.springframework.dao.*;
 import org.springframework.security.access.AccessDeniedException;
-import java.util.*;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.transaction.TransactionTimedOutException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.ServletRequestBindingException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import tools.jackson.databind.ObjectMapper;
 
-@RestControllerAdvice(assignableTypes = {
-    com.oriens.oriens_api.mcp.McpController.class, WorkHomeController.class, ProjectController.class, GoalController.class,
-    TaskController.class, TaskAttachmentController.class, TaskLabelController.class, StatisticsController.class,
-    HabitController.class, FinancialEntryController.class, InvestmentController.class, TagController.class,
-    UserController.class, NotificationController.class, SupportController.class,
-    com.oriens.oriens_api.auth.AuthController.class,
-    com.oriens.oriens_api.entertainment.web.EntertainmentCatalogController.class,
-    com.oriens.oriens_api.entertainment.web.EntertainmentCollectionController.class,
-    com.oriens.oriens_api.entertainment.web.EntertainmentQuoteController.class,
-    com.oriens.oriens_api.entertainment.web.EntertainmentHistoryController.class,
-    com.oriens.oriens_api.entertainment.web.EntertainmentLibraryController.class,
-    com.oriens.oriens_api.entertainment.web.EntertainmentPickController.class
-})
-@Order(Ordered.HIGHEST_PRECEDENCE)
+import java.util.UUID;
+
+/**
+ * The only place that turns a failure into an API error (ADR 017). It covers every controller, requests that match no
+ * controller, and the 401 and 403 of the web security chain, which SecurityConfig hands over.
+ */
+@RestControllerAdvice
 public class WorkExceptionHandler {
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(WorkExceptionHandler.class);
-    public record FieldError(String field, String message) {}
-    public record Error(String code, String message, List<FieldError> fieldErrors, String requestId) {}
+    private static final Logger log = LoggerFactory.getLogger(WorkExceptionHandler.class);
+    private final ObjectMapper json;
+
+    public WorkExceptionHandler(ObjectMapper json) {
+        this.json = json;
+    }
+
     @ExceptionHandler(WorkDomainException.class)
-    public ResponseEntity<Error> domain(WorkDomainException e, HttpServletRequest request) {
-        int status = switch(e.getCode()) {
-            case "NOT_FOUND" -> 404;
-            case "FORBIDDEN" -> 403;
-            case "RATE_LIMITED" -> 429;
-            case "PAYLOAD_TOO_LARGE" -> 413;
-            case "TEMPORARILY_UNAVAILABLE" -> 503;
-            case "REAUTHORIZATION_REQUIRED" -> 409;
-            case "UNAUTHENTICATED" -> 401;
-            case "PRECONDITION_REQUIRED" -> 428;
-            case "VERSION_CONFLICT", "IDEMPOTENCY_CONFLICT", "CYCLE_IN_PROGRESS" -> 409;
-            case "CLIENT_UPGRADE_REQUIRED", "RESOURCE_GONE" -> 410;
-            case "INVALID_REQUEST" -> 400;
-            default -> 422;
+    public ResponseEntity<byte[]> domain(WorkDomainException e) {
+        HttpStatus status = switch (e.getCode()) {
+            case "INVALID_REQUEST" -> HttpStatus.BAD_REQUEST;
+            case "UNAUTHENTICATED" -> HttpStatus.UNAUTHORIZED;
+            case "FORBIDDEN" -> HttpStatus.FORBIDDEN;
+            case "NOT_FOUND" -> HttpStatus.NOT_FOUND;
+            case "VERSION_CONFLICT", "IDEMPOTENCY_CONFLICT", "CYCLE_IN_PROGRESS", "REAUTHORIZATION_REQUIRED" -> HttpStatus.CONFLICT;
+            case "CLIENT_UPGRADE_REQUIRED", "RESOURCE_GONE" -> HttpStatus.GONE;
+            case "PAYLOAD_TOO_LARGE" -> HttpStatus.CONTENT_TOO_LARGE;
+            case "PRECONDITION_REQUIRED" -> HttpStatus.PRECONDITION_REQUIRED;
+            case "RATE_LIMITED" -> HttpStatus.TOO_MANY_REQUESTS;
+            case "TEMPORARILY_UNAVAILABLE" -> HttpStatus.SERVICE_UNAVAILABLE;
+            default -> HttpStatus.UNPROCESSABLE_CONTENT;
         };
-        return response(status, e.getCode(), e.getMessage(), e.getField(), request);
+        return problem(status, e.getCode(), e.getMessage(), e.getField(), e);
     }
+
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class,
-        org.springframework.web.bind.MissingServletRequestParameterException.class,
-        org.springframework.web.multipart.support.MissingServletRequestPartException.class,
-        org.springframework.web.bind.ServletRequestBindingException.class})
-    public ResponseEntity<Error> malformed(Exception e, HttpServletRequest request) {
-        return response(400, "INVALID_REQUEST", "Verifique o JSON, os tipos e as datas informados.", null, request);
+        MissingServletRequestPartException.class, ServletRequestBindingException.class, MultipartException.class})
+    public ResponseEntity<byte[]> malformed(Exception e) {
+        return problem(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Verifique o JSON, os tipos e as datas informados.", null, e);
     }
-    @ExceptionHandler({OptimisticLockingFailureException.class,
-        jakarta.persistence.OptimisticLockException.class,
-        DataIntegrityViolationException.class})
-    public ResponseEntity<Error> conflict(Exception e, HttpServletRequest request) {
-        return response(409, "VERSION_CONFLICT", "Os dados mudaram. Recarregue antes de salvar.", null, request);
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<byte[]> validation(MethodArgumentNotValidException e) {
+        FieldError field = e.getBindingResult().getFieldError();
+        return field == null ? problem(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Verifique os campos.", null, e)
+            : problem(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", field.getDefaultMessage(), field.getField(), e);
     }
-    @ExceptionHandler({PessimisticLockingFailureException.class, QueryTimeoutException.class,
-        jakarta.persistence.PessimisticLockException.class, jakarta.persistence.LockTimeoutException.class,
-        org.springframework.transaction.TransactionTimedOutException.class})
-    public ResponseEntity<Error> unavailable(Exception e,HttpServletRequest request) {
-        var error=response(503,"TEMPORARILY_UNAVAILABLE","Aguarde um instante e repita com a mesma chave.",null,request);
-        return ResponseEntity.status(503).headers(error.getHeaders()).header("Retry-After","1").body(error.getBody());
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<byte[]> unauthenticated(AuthenticationException e) {
+        return problem(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Entre novamente para continuar.", null, e);
     }
-    @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
-    public ResponseEntity<Error> validation(org.springframework.web.bind.MethodArgumentNotValidException e, HttpServletRequest request) {
-        var field=e.getBindingResult().getFieldErrors().stream().findFirst();
-        return response(400,"INVALID_REQUEST",field.map(org.springframework.validation.FieldError::getDefaultMessage).orElse("Verifique os campos."),field.map(org.springframework.validation.FieldError::getField).orElse(null),request);
-    }
-    @ExceptionHandler({com.oriens.oriens_api.exception.BusinessException.class})
-    public ResponseEntity<Error> business(RuntimeException e,HttpServletRequest request) {
-        return response(422,"DOMAIN_VIOLATION",e.getMessage(),null,request);
-    }
-    @ExceptionHandler({com.oriens.oriens_api.exception.EntryNotFoundException.class,com.oriens.oriens_api.exception.TagNotFoundException.class,com.oriens.oriens_api.exception.UserNotFoundException.class})
-    public ResponseEntity<Error> missing(RuntimeException e,HttpServletRequest request) {return response(404,"NOT_FOUND","Recurso não encontrado.",null,request);}
-    /** Role checks (@PreAuthorize) must stay 403; without this the catch-all below turns them into 500. */
+
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<Error> forbidden(AccessDeniedException e, HttpServletRequest request) {
-        return response(403, "FORBIDDEN", "Você não tem permissão para esta ação.", null, request);
+    public ResponseEntity<byte[]> forbidden(AccessDeniedException e) {
+        return problem(HttpStatus.FORBIDDEN, "FORBIDDEN", "Você não tem permissão para esta ação.", null, e);
     }
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<Error> internal(Exception e, HttpServletRequest request) {
-        return response(500, "INTERNAL_ERROR", "Não foi possível concluir a operação.", null, request);
+
+    @ExceptionHandler({EntryNotFoundException.class, TagNotFoundException.class, UserNotFoundException.class,
+        TaskNotFoundException.class, ProjectNotFoundException.class})
+    public ResponseEntity<byte[]> missing(RuntimeException e) {
+        return problem(HttpStatus.NOT_FOUND, "NOT_FOUND", "Recurso não encontrado.", null, e);
     }
-    private ResponseEntity<Error> response(int status, String code, String message, String field, HttpServletRequest request) {
-        Object current = request.getAttribute("work.requestId");
-        String id = current == null ? UUID.randomUUID().toString() : current.toString();
-        if (status >= 500) log.error("Work request failed requestId={} code={}", id, code);
-        return ResponseEntity.status(status).header("X-Request-Id", id).body(new Error(code, message,
-            field == null ? List.of() : List.of(new FieldError(field, message)), id));
+
+    @ExceptionHandler({OptimisticLockingFailureException.class, OptimisticLockException.class, DataIntegrityViolationException.class})
+    public ResponseEntity<byte[]> conflict(Exception e) {
+        return problem(HttpStatus.CONFLICT, "VERSION_CONFLICT", "Os dados mudaram. Recarregue antes de salvar.", null, e);
+    }
+
+    @ExceptionHandler(BusinessException.class)
+    public ResponseEntity<byte[]> business(BusinessException e) {
+        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "DOMAIN_VIOLATION", e.getMessage(), null, e);
+    }
+
+    @ExceptionHandler({PessimisticLockingFailureException.class, QueryTimeoutException.class, PessimisticLockException.class,
+        LockTimeoutException.class, TransactionTimedOutException.class})
+    public ResponseEntity<byte[]> unavailable(Exception e) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaders.RETRY_AFTER, "1");
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, headers, "TEMPORARILY_UNAVAILABLE",
+            "Aguarde um instante e repita com a mesma chave.", null, e);
+    }
+
+    /** The client left before the response ended: there is nobody to answer and nothing to investigate. */
+    @ExceptionHandler({ClientAbortException.class, AsyncRequestNotUsableException.class})
+    public void clientGone() {}
+
+    /**
+     * Spring's own request failures (unknown route, method, media type, upload size) carry their status and headers,
+     * such as Allow. Anything else is a defect and answers 500 without technical detail. The upload limit is named
+     * because it is also a MultipartException, which is malformed.
+     */
+    @ExceptionHandler({Exception.class, MaxUploadSizeExceededException.class})
+    public ResponseEntity<byte[]> other(Exception e) {
+        HttpStatus status = e instanceof ErrorResponse response ? HttpStatus.resolve(response.getStatusCode().value()) : null;
+        HttpHeaders headers = e instanceof ErrorResponse response ? response.getHeaders() : HttpHeaders.EMPTY;
+        return switch (status) {
+            case BAD_REQUEST -> malformed(e);
+            case NOT_FOUND -> problem(status, headers, "NOT_FOUND", "Recurso não encontrado.", null, e);
+            case METHOD_NOT_ALLOWED -> problem(status, headers, "METHOD_NOT_ALLOWED", "Método não permitido para este recurso.", null, e);
+            case NOT_ACCEPTABLE -> problem(status, headers, "NOT_ACCEPTABLE", "Formato de resposta não disponível.", null, e);
+            case CONTENT_TOO_LARGE -> problem(status, headers, "PAYLOAD_TOO_LARGE", "O envio excede o tamanho permitido.", null, e);
+            case UNSUPPORTED_MEDIA_TYPE -> problem(status, headers, "UNSUPPORTED_MEDIA_TYPE", "Formato de conteúdo não aceito.", null, e);
+            case SERVICE_UNAVAILABLE -> problem(status, headers, "TEMPORARILY_UNAVAILABLE", "Aguarde um instante e tente de novo.", null, e);
+            case null, default -> problem(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Não foi possível concluir a operação.", null, e);
+        };
+    }
+
+    private ResponseEntity<byte[]> problem(HttpStatus status, String code, String detail, String field, Exception cause) {
+        return problem(status, HttpHeaders.EMPTY, code, detail, field, cause);
+    }
+
+    private ResponseEntity<byte[]> problem(HttpStatus status, HttpHeaders headers, String code, String detail,
+            String field, Exception cause) {
+        String traceId = UUID.randomUUID().toString();
+        if (status.is5xxServerError()) log.error("API request failed traceId={} code={}", traceId, code, withoutMessages(cause, 0));
+        // The explicit type skips content negotiation, so an error reaches a client that asked only for an image. Bytes carry
+        // a Content-Length: a chunked body is cut short when Tomcat closes the connection of a refused large upload.
+        return ResponseEntity.status(status).headers(headers).header("X-Request-Id", traceId)
+            .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+            .body(json.writeValueAsBytes(ApiProblem.of(status, code, detail, field, traceId)));
+    }
+
+    /** Types and stack of the failure and its causes. Messages may quote row values, paths or signed URLs, so they stay out of the log. */
+    private static Throwable withoutMessages(Throwable failure, int depth) {
+        if (failure == null || depth == 10) return null;
+        Throwable copy = new Throwable(failure.getClass().getName(), withoutMessages(failure.getCause(), depth + 1));
+        copy.setStackTrace(failure.getStackTrace());
+        return copy;
     }
 }

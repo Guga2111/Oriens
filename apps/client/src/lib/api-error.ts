@@ -1,8 +1,8 @@
 export interface ApiFieldError { field: string; message: string }
 
 /**
- * Error body of the API in either format: the current one (`code`, `message`, `fieldErrors`) or
- * Problem Details (`application/problem+json` with `code`, `detail`, `traceId` and `errors`).
+ * Error body of the API: Problem Details (`application/problem+json` with `code`, `detail`, `traceId` and
+ * `errors`, ADR 017). The former format (`message`, `fieldErrors`) is still read, in case the API is rolled back.
  */
 interface ErrorBody {
   code?: string; message?: string; detail?: string; traceId?: string;

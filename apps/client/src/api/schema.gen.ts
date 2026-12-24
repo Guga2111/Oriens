@@ -2176,6 +2176,42 @@ export interface components {
             /** Format: int64 */
             total?: number;
         };
+        /** @description Erro da API em Problem Details (RFC 9457). */
+        ApiProblem: {
+            /**
+             * @description Código estável do erro.
+             * @example NOT_FOUND
+             */
+            code: string;
+            /**
+             * @description Mensagem em pt-BR para o usuário.
+             * @example Recurso não encontrado.
+             */
+            detail: string;
+            /** @description Campos recusados; vazio quando o erro não é de um campo. */
+            errors: components["schemas"]["ApiProblemField"][];
+            /**
+             * Format: int32
+             * @example 404
+             */
+            status: number;
+            /**
+             * @description Nome do status HTTP.
+             * @example Not Found
+             */
+            title: string;
+            /** @description Identificador do erro nos logs, igual ao cabeçalho X-Request-Id. */
+            traceId: string;
+            /**
+             * @description Sempre about:blank: o campo code identifica o erro.
+             * @example about:blank
+             */
+            type: string;
+        };
+        ApiProblemField: {
+            field: string;
+            message: string;
+        };
         ArchiveChange: {
             archived?: boolean;
             /** Format: int64 */
@@ -4018,6 +4054,9 @@ export interface components {
             taskView?: string;
             theme?: string;
         };
+        ProfileImage: {
+            profileImageUrl?: string;
+        };
         ProjectActivityPage: {
             actor?: string;
             hasNext?: boolean;
@@ -4463,7 +4502,19 @@ export interface components {
             totalTasks?: number;
         };
     };
-    responses: never;
+    responses: {
+        /** @description Erro em Problem Details. Trate o erro pelo campo code e mostre detail ao usuário. */
+        Problem: {
+            headers: {
+                /** @description O mesmo valor de traceId. */
+                "X-Request-Id"?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ApiProblem"];
+            };
+        };
+    };
     parameters: never;
     requestBodies: never;
     headers: never;
@@ -4491,6 +4542,8 @@ export interface operations {
                     };
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     McpController_resource_mcp: {
@@ -4513,6 +4566,8 @@ export interface operations {
                     };
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     AuthController_csrf: {
@@ -4533,6 +4588,8 @@ export interface operations {
                     "*/*": components["schemas"]["CsrfView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     AuthController_login: {
@@ -4557,6 +4614,8 @@ export interface operations {
                     "*/*": components["schemas"]["UserView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     AuthController_logout: {
@@ -4575,6 +4634,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     AuthController_me: {
@@ -4595,6 +4656,8 @@ export interface operations {
                     "*/*": components["schemas"]["UserView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentCollectionController_list: {
@@ -4618,6 +4681,8 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponseEntertainmentCollection"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentCollectionController_create: {
@@ -4644,6 +4709,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentCollection"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentCollectionController_detail: {
@@ -4666,6 +4733,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentCollectionDetail"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentCollectionController_rename: {
@@ -4694,6 +4763,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentCollection"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentCollectionController_delete: {
@@ -4716,6 +4787,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentCollectionController_addItem: {
@@ -4742,6 +4815,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentCollection"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentCollectionController_removeItem: {
@@ -4765,6 +4840,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentCollectionDetail"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentCollectionController_reorder: {
@@ -4793,6 +4870,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentCollectionDetail"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentCatalogController_discover: {
@@ -4826,6 +4905,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentDiscoverResult"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentCatalogController_discoverSources: {
@@ -4846,6 +4927,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentDiscoverSource"][];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentHistoryController_list: {
@@ -4873,6 +4956,8 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponseEntertainmentHistoryRecord"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentHistoryController_delete: {
@@ -4895,6 +4980,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentHistoryController_redate: {
@@ -4923,6 +5010,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentHistoryRecord"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentCatalogController_resolve: {
@@ -4947,6 +5036,8 @@ export interface operations {
                     "*/*": components["schemas"]["MediaItemView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentLibraryController_list: {
@@ -4985,6 +5076,8 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponseEntertainmentLibraryEntry"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentLibraryController_add: {
@@ -5011,6 +5104,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentLibraryEntry"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentLibraryController_detail: {
@@ -5033,6 +5128,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentLibraryEntryDetail"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentLibraryController_delete: {
@@ -5055,6 +5152,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentLibraryController_patch: {
@@ -5083,6 +5182,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentLibraryEntry"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentLibraryController_startCycle: {
@@ -5107,6 +5208,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentLibraryEntry"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentLibraryController_discardCycle: {
@@ -5132,6 +5235,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentLibraryEntry"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentLibraryController_patchCycle: {
@@ -5161,6 +5266,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentLibraryEntry"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentQuoteController_create: {
@@ -5190,6 +5297,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentQuote"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentLibraryController_episodes: {
@@ -5212,6 +5321,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentEpisodeGuide"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentLibraryController_markEpisodes: {
@@ -5238,6 +5349,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentLibraryEntry"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentLibraryController_unmarkEpisode: {
@@ -5262,6 +5375,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentLibraryEntry"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentLibraryController_addGameSession: {
@@ -5290,6 +5405,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentLibraryEntry"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentQuoteController_list: {
@@ -5315,6 +5432,8 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponseEntertainmentQuote"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentQuoteController_edit: {
@@ -5344,6 +5463,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentQuote"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentQuoteController_delete: {
@@ -5367,6 +5488,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentLibraryController_addReadingSession: {
@@ -5395,6 +5518,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentLibraryEntry"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentLibraryController_deleteRecord: {
@@ -5418,6 +5543,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentLibraryEntry"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentLibraryController_related: {
@@ -5440,6 +5567,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentRelated"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentLibraryController_watch: {
@@ -5466,6 +5595,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentLibraryEntry"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentLibraryController_watchProviders: {
@@ -5488,6 +5619,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentWatchProviders"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentPickController_pick: {
@@ -5519,6 +5652,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentPick"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentPickController_pool: {
@@ -5549,6 +5684,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentPickPool"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentCatalogController_releases: {
@@ -5574,6 +5711,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentReleaseCalendar"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentCatalogController_search: {
@@ -5597,6 +5736,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentSearchResult"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     EntertainmentSummaryController_summary: {
@@ -5619,6 +5760,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntertainmentSummary"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     FinancialEntryController_getAllEntries: {
@@ -5650,6 +5793,8 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponseEntryDTO"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     FinancialEntryController_createEntry: {
@@ -5678,6 +5823,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntryDTO"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     FinancialEntryController_countEntries: {
@@ -5700,6 +5847,8 @@ export interface operations {
                     "*/*": number;
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     FinancialEntryController_getRecurringEntries: {
@@ -5722,6 +5871,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntryDTO"][];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     FinancialEntryController_getEntry: {
@@ -5745,6 +5896,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntryDTO"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     FinancialEntryController_updateEntry: {
@@ -5775,6 +5928,8 @@ export interface operations {
                     "*/*": components["schemas"]["EntryDTO"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     FinancialEntryController_deleteEntry: {
@@ -5799,6 +5954,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     InvestmentController_list: {
@@ -5824,6 +5981,8 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponseInvestment"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     InvestmentController_create: {
@@ -5852,6 +6011,8 @@ export interface operations {
                     "*/*": Record<string, never>;
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     InvestmentController_movements: {
@@ -5881,6 +6042,8 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponseMovement"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     InvestmentController_summary: {
@@ -5903,6 +6066,8 @@ export interface operations {
                     "*/*": components["schemas"]["InvestmentSummary"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     InvestmentController_get: {
@@ -5926,6 +6091,8 @@ export interface operations {
                     "*/*": components["schemas"]["Investment"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     InvestmentController_delete: {
@@ -5950,6 +6117,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     InvestmentController_patch: {
@@ -5980,6 +6149,8 @@ export interface operations {
                     "*/*": Record<string, never>;
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     InvestmentController_addMovement: {
@@ -6009,6 +6180,8 @@ export interface operations {
                     "*/*": Record<string, never>;
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     InvestmentController_replaceMovement: {
@@ -6040,6 +6213,8 @@ export interface operations {
                     "*/*": Record<string, never>;
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     InvestmentController_deleteMovement: {
@@ -6065,6 +6240,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     InvestmentController_valuations: {
@@ -6091,6 +6268,8 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponseValuation"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     InvestmentController_addValuation: {
@@ -6120,6 +6299,8 @@ export interface operations {
                     "*/*": Record<string, never>;
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     InvestmentController_replaceValuation: {
@@ -6151,6 +6332,8 @@ export interface operations {
                     "*/*": Record<string, never>;
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     InvestmentController_deleteValuation: {
@@ -6176,6 +6359,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TagController_getAllTags: {
@@ -6198,6 +6383,8 @@ export interface operations {
                     "*/*": components["schemas"]["TagDTO"][];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TagController_createTag: {
@@ -6224,6 +6411,8 @@ export interface operations {
                     "*/*": components["schemas"]["TagView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TagController_getCustomTags: {
@@ -6246,6 +6435,8 @@ export interface operations {
                     "*/*": components["schemas"]["TagDTO"][];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TagController_getDefaultTags: {
@@ -6268,6 +6459,8 @@ export interface operations {
                     "*/*": components["schemas"]["TagDTO"][];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TagController_getTag: {
@@ -6291,6 +6484,8 @@ export interface operations {
                     "*/*": components["schemas"]["TagDTO"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TagController_updateTag: {
@@ -6318,6 +6513,8 @@ export interface operations {
                     "*/*": components["schemas"]["TagDTO"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TagController_deleteTag: {
@@ -6339,6 +6536,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     GoalController_create: {
@@ -6367,6 +6566,8 @@ export interface operations {
                     "*/*": Record<string, never>;
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     GoalController_summary: {
@@ -6393,6 +6594,8 @@ export interface operations {
                     "*/*": components["schemas"]["GoalSummaryResponse"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     GoalController_tree: {
@@ -6417,6 +6620,8 @@ export interface operations {
                     "*/*": components["schemas"]["GoalTreeResponse"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     GoalController_delete: {
@@ -6441,6 +6646,8 @@ export interface operations {
                     "*/*": components["schemas"]["GoalDeletion"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     GoalController_patch: {
@@ -6469,6 +6676,8 @@ export interface operations {
                     "*/*": components["schemas"]["GoalView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     GoalController_createMilestone: {
@@ -6497,6 +6706,8 @@ export interface operations {
                     "*/*": Record<string, never>;
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     GoalController_orderMilestones: {
@@ -6525,6 +6736,8 @@ export interface operations {
                     "*/*": components["schemas"]["MilestoneView"][];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     GoalController_deleteMilestone: {
@@ -6550,6 +6763,8 @@ export interface operations {
                     "*/*": components["schemas"]["MilestoneDeletion"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     GoalController_patchMilestone: {
@@ -6579,6 +6794,8 @@ export interface operations {
                     "*/*": components["schemas"]["MilestoneView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     HabitController_summary: {
@@ -6604,6 +6821,8 @@ export interface operations {
                     "*/*": components["schemas"]["HabitSummary"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     HabitController_create: {
@@ -6632,6 +6851,8 @@ export interface operations {
                     "*/*": Record<string, never>;
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     HabitController_occurrences: {
@@ -6657,6 +6878,8 @@ export interface operations {
                     "*/*": components["schemas"]["HabitOccurrence"][];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     HabitController_update: {
@@ -6684,6 +6907,8 @@ export interface operations {
                     "*/*": components["schemas"]["Habit"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     HabitController_delete: {
@@ -6707,6 +6932,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     HabitController_archive: {
@@ -6734,6 +6961,8 @@ export interface operations {
                     "*/*": components["schemas"]["Habit"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     HabitController_execution: {
@@ -6762,6 +6991,8 @@ export interface operations {
                     "*/*": components["schemas"]["Habit"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     HabitController_pause: {
@@ -6789,6 +7020,8 @@ export interface operations {
                     "*/*": components["schemas"]["Habit"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     HabitController_resumePause: {
@@ -6815,6 +7048,8 @@ export interface operations {
                     "*/*": components["schemas"]["Habit"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     HabitController_unarchive: {
@@ -6842,6 +7077,8 @@ export interface operations {
                     "*/*": components["schemas"]["Habit"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     McpController_summary: {
@@ -6864,6 +7101,8 @@ export interface operations {
                     "*/*": components["schemas"]["McpAuthorizationRequest"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     McpController_decision: {
@@ -6892,6 +7131,8 @@ export interface operations {
                     };
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     McpController_list: {
@@ -6915,6 +7156,8 @@ export interface operations {
                     "*/*": components["schemas"]["PageConnection"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     McpController_detail: {
@@ -6937,6 +7180,8 @@ export interface operations {
                     "*/*": components["schemas"]["Connection"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     McpController_patch: {
@@ -6963,6 +7208,8 @@ export interface operations {
                     "*/*": components["schemas"]["Connection"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     McpController_events: {
@@ -6991,6 +7238,8 @@ export interface operations {
                     "*/*": components["schemas"]["PageMapStringObject"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     McpController_revoke: {
@@ -7017,6 +7266,8 @@ export interface operations {
                     "*/*": components["schemas"]["Connection"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     McpController_setup: {
@@ -7041,6 +7292,8 @@ export interface operations {
                     };
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     NotificationController_getNotifications: {
@@ -7063,6 +7316,8 @@ export interface operations {
                     "*/*": components["schemas"]["NotificationView"][];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     NotificationController_clearAll: {
@@ -7085,6 +7340,8 @@ export interface operations {
                     "*/*": components["schemas"]["NotificationDeleteCountDTO"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     NotificationController_getLast5Notifications: {
@@ -7107,6 +7364,8 @@ export interface operations {
                     "*/*": components["schemas"]["NotificationDTO"][];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     NotificationController_markAllNotificationAsRead: {
@@ -7129,6 +7388,8 @@ export interface operations {
                     "*/*": components["schemas"]["NotificationUpdateCountDTO"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     NotificationController_markAsRead: {
@@ -7149,6 +7410,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_list: {
@@ -7180,6 +7443,8 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponseProjectView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_create: {
@@ -7208,6 +7473,8 @@ export interface operations {
                     "*/*": Record<string, never>;
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_list_all: {
@@ -7239,6 +7506,8 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponseProjectView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_sidebar: {
@@ -7261,6 +7530,8 @@ export interface operations {
                     "*/*": components["schemas"]["SidebarProject"][];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_summary: {
@@ -7283,6 +7554,8 @@ export interface operations {
                     "*/*": components["schemas"]["ProjectTotals"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_get: {
@@ -7305,6 +7578,8 @@ export interface operations {
                     "*/*": components["schemas"]["ProjectView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_delete: {
@@ -7327,6 +7602,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_patch: {
@@ -7355,6 +7632,8 @@ export interface operations {
                     "*/*": components["schemas"]["ProjectView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_activity: {
@@ -7380,6 +7659,8 @@ export interface operations {
                     "*/*": components["schemas"]["ProjectActivityPage"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_archive: {
@@ -7408,6 +7689,8 @@ export interface operations {
                     "*/*": components["schemas"]["ProjectView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_board: {
@@ -7442,6 +7725,8 @@ export interface operations {
                     "*/*": components["schemas"]["BoardResponse"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_defaults: {
@@ -7470,6 +7755,8 @@ export interface operations {
                     "*/*": components["schemas"]["BoardConfigMutation"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_column: {
@@ -7498,6 +7785,8 @@ export interface operations {
                     "*/*": Record<string, never>;
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_order: {
@@ -7526,6 +7815,8 @@ export interface operations {
                     "*/*": components["schemas"]["BoardConfigMutation"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_patchColumn: {
@@ -7555,6 +7846,8 @@ export interface operations {
                     "*/*": components["schemas"]["BoardConfigMutation"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_removeColumn: {
@@ -7584,6 +7877,8 @@ export interface operations {
                     "*/*": components["schemas"]["ColumnRemoval"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_preview: {
@@ -7606,6 +7901,8 @@ export interface operations {
                     "*/*": components["schemas"]["DeletionPreview"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_favorite: {
@@ -7634,6 +7931,8 @@ export interface operations {
                     "*/*": components["schemas"]["ProjectView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_mode: {
@@ -7662,6 +7961,8 @@ export interface operations {
                     "*/*": components["schemas"]["ProjectView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_objective: {
@@ -7690,6 +7991,8 @@ export interface operations {
                     "*/*": Record<string, never>;
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_deleteObjective: {
@@ -7716,6 +8019,8 @@ export interface operations {
                     "*/*": components["schemas"]["ObjectiveDeletion"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_patchObjective: {
@@ -7745,6 +8050,8 @@ export interface operations {
                     "*/*": components["schemas"]["ObjectiveMutation"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     ProjectController_picture: {
@@ -7776,6 +8083,8 @@ export interface operations {
                     "*/*": components["schemas"]["ProjectView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     StatisticsController_activity: {
@@ -7801,6 +8110,8 @@ export interface operations {
                     "*/*": components["schemas"]["Activity"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     StatisticsController_getStatistics: {
@@ -7823,6 +8134,8 @@ export interface operations {
                     "*/*": components["schemas"]["StatisticsDashboardDTO"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     StatisticsController_finance: {
@@ -7848,6 +8161,8 @@ export interface operations {
                     "*/*": components["schemas"]["Finance"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     StatisticsController_planning: {
@@ -7873,6 +8188,8 @@ export interface operations {
                     "*/*": components["schemas"]["Planning"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     StatisticsController_streak: {
@@ -7895,6 +8212,8 @@ export interface operations {
                     "*/*": components["schemas"]["Streak"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     StatisticsController_tasks: {
@@ -7925,6 +8244,8 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponseTaskEvidence"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     SupportController_getDashboardStats: {
@@ -7945,6 +8266,8 @@ export interface operations {
                     "*/*": components["schemas"]["SupportDashboardStatsDTO"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     SupportController_getAllTicketsAdmin: {
@@ -7965,6 +8288,8 @@ export interface operations {
                     "*/*": components["schemas"]["SupportTicketView"][];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     SupportController_getTicketsByStatusAdmin: {
@@ -7987,6 +8312,8 @@ export interface operations {
                     "*/*": components["schemas"]["SupportTicketView"][];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     SupportController_getTicketById: {
@@ -8009,6 +8336,8 @@ export interface operations {
                     "*/*": components["schemas"]["SupportTicketView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     SupportController_updateTicketPriority: {
@@ -8033,6 +8362,8 @@ export interface operations {
                     "*/*": components["schemas"]["SupportTicketView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     SupportController_updateTicketStatus: {
@@ -8057,6 +8388,8 @@ export interface operations {
                     "*/*": components["schemas"]["SupportTicketView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     SupportController_getAllTickets: {
@@ -8077,6 +8410,8 @@ export interface operations {
                     "*/*": components["schemas"]["SupportTicketView"][];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     SupportController_createSupportTicket: {
@@ -8103,6 +8438,8 @@ export interface operations {
                     "*/*": components["schemas"]["SupportTicketView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     SupportController_getUserTickets: {
@@ -8125,6 +8462,8 @@ export interface operations {
                     "*/*": components["schemas"]["SupportTicketView"][];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     SupportController_countOpenTickets: {
@@ -8147,6 +8486,8 @@ export interface operations {
                     "*/*": number;
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     SupportController_getUserTicketsByStatus: {
@@ -8170,6 +8511,8 @@ export interface operations {
                     "*/*": components["schemas"]["SupportTicketView"][];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TaskLabelController_list: {
@@ -8192,6 +8535,8 @@ export interface operations {
                     "*/*": components["schemas"]["LabelView"][];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TaskLabelController_create: {
@@ -8220,6 +8565,8 @@ export interface operations {
                     "*/*": Record<string, never>;
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TaskLabelController_update: {
@@ -8248,6 +8595,8 @@ export interface operations {
                     "*/*": components["schemas"]["LabelView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TaskLabelController_delete: {
@@ -8270,6 +8619,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TaskAttachmentController_download: {
@@ -8297,6 +8648,8 @@ export interface operations {
                     "*/*": string;
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TaskController_day: {
@@ -8321,6 +8674,8 @@ export interface operations {
                     "*/*": components["schemas"]["DayResponse"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TaskController_create: {
@@ -8349,6 +8704,8 @@ export interface operations {
                     "*/*": Record<string, never>;
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TaskController_all: {
@@ -8384,6 +8741,8 @@ export interface operations {
                     "*/*": components["schemas"]["PageResponseTaskView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TaskController_planningCount: {
@@ -8409,6 +8768,8 @@ export interface operations {
                     "*/*": components["schemas"]["PlanningCount"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TaskController_range: {
@@ -8434,6 +8795,8 @@ export interface operations {
                     "*/*": components["schemas"]["RangeResponse"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TaskController_weekly: {
@@ -8459,6 +8822,8 @@ export interface operations {
                     "*/*": components["schemas"]["WeeklyResponse"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TaskController_get: {
@@ -8481,6 +8846,8 @@ export interface operations {
                     "*/*": components["schemas"]["TaskView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TaskController_retiredPut: {
@@ -8499,6 +8866,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TaskController_delete: {
@@ -8524,6 +8893,8 @@ export interface operations {
                     "*/*": components["schemas"]["TaskDeletion"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TaskController_patch: {
@@ -8552,6 +8923,8 @@ export interface operations {
                     "*/*": components["schemas"]["TaskMutation"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TaskAttachmentController_upload: {
@@ -8576,6 +8949,8 @@ export interface operations {
                     "*/*": components["schemas"]["Upload"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     TaskAttachmentController_link: {
@@ -8599,6 +8974,8 @@ export interface operations {
                     "*/*": components["schemas"]["DownloadLink"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     UserController_getUserByEmail: {
@@ -8621,6 +8998,8 @@ export interface operations {
                     "*/*": components["schemas"]["UserView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     UserController_getAllUsers: {
@@ -8641,6 +9020,8 @@ export interface operations {
                     "*/*": components["schemas"]["UserView"][];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     UserController_updateUserRole: {
@@ -8664,6 +9045,8 @@ export interface operations {
                     "*/*": components["schemas"]["UserView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     UserController_saveUser: {
@@ -8686,6 +9069,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     UserController_getUserById: {
@@ -8708,6 +9093,8 @@ export interface operations {
                     "*/*": components["schemas"]["UserView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     UserController_deleteUser: {
@@ -8728,6 +9115,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     UserController_updatePhoneNumber: {
@@ -8754,6 +9143,8 @@ export interface operations {
                     "*/*": components["schemas"]["UserView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     UserController_uploadProfileAvatar: {
@@ -8780,9 +9171,11 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": Record<string, never>;
+                    "*/*": components["schemas"]["ProfileImage"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     UserController_getUserPreferences: {
@@ -8805,6 +9198,8 @@ export interface operations {
                     "*/*": components["schemas"]["UserPreferencesDTO"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     UserController_updateUserPreferences: {
@@ -8831,6 +9226,8 @@ export interface operations {
                     "*/*": components["schemas"]["UserPreferencesDTO"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     WorkHomeController_links: {
@@ -8851,6 +9248,8 @@ export interface operations {
                     "*/*": components["schemas"]["LinkView"][];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     WorkHomeController_create: {
@@ -8877,6 +9276,8 @@ export interface operations {
                     "*/*": Record<string, never>;
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     WorkHomeController_delete: {
@@ -8899,6 +9300,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     WorkHomeController_update: {
@@ -8927,6 +9330,8 @@ export interface operations {
                     "*/*": components["schemas"]["LinkView"];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     WorkHomeController_recents: {
@@ -8947,6 +9352,8 @@ export interface operations {
                     "*/*": components["schemas"]["RecentView"][];
                 };
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
     WorkHomeController_visit: {
@@ -8969,6 +9376,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
         };
     };
 }

@@ -10,7 +10,7 @@ function failure(status: number, data: unknown) {
   return new AxiosError("Request failed", "ERR_BAD_REQUEST", response.config, null, response);
 }
 
-const current = failure(400, {
+const former = failure(400, {
   code: "VALIDATION_ERROR",
   message: "Dados inválidos.",
   fieldErrors: [{ field: "title", message: "Informe o título." }],
@@ -26,8 +26,8 @@ const problem = failure(400, {
 });
 
 describe("apiError", () => {
-  test("reads the current error format", () => {
-    expect(apiError(current)).toEqual({
+  test("reads the former error format", () => {
+    expect(apiError(former)).toEqual({
       code: "VALIDATION_ERROR",
       message: "Dados inválidos.",
       fieldErrors: [{ field: "title", message: "Informe o título." }],
@@ -61,12 +61,12 @@ describe("apiError", () => {
 });
 
 describe("error messages in both formats", () => {
-  test.each([["current", current], ["Problem Details", problem]])("workError shows the field errors (%s)", (_, error) => {
+  test.each([["former", former], ["Problem Details", problem]])("workError shows the field errors (%s)", (_, error) => {
     expect(workError(error)).toBe("Informe o título.");
   });
 
   test.each([
-    ["current", failure(422, { code: "SCOPE_INVALID", message: "Escopo inválido." })],
+    ["former", failure(422, { code: "SCOPE_INVALID", message: "Escopo inválido." })],
     ["Problem Details", failure(422, { code: "SCOPE_INVALID", detail: "Escopo inválido.", traceId: "req-9" })],
   ])("workError and mcpErrorCode read the message and code (%s)", (_, error) => {
     expect(workError(error)).toBe("Escopo inválido.");

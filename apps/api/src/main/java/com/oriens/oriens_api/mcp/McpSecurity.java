@@ -3,7 +3,9 @@ package com.oriens.oriens_api.mcp;
 import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
+import com.oriens.oriens_api.exception.WorkDomainException;
 import com.oriens.oriens_api.security.FrameProtection;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.*;
 import org.springframework.core.annotation.Order;
@@ -20,6 +22,7 @@ import org.springframework.security.web.*;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 import java.io.*;
 import java.time.Clock;
 import java.util.*;
@@ -28,12 +31,16 @@ import java.util.*;
 public class McpSecurity {
     private static final String[] RESERVED={"/mcp","/mcp/**","/oauth2/**","/integrations/mcp/**","/.well-known/oauth-authorization-server","/.well-known/oauth-protected-resource","/.well-known/oauth-protected-resource/**"};
     @Bean @Order(0) @ConditionalOnProperty(name="oriens.mcp.enabled",havingValue="false",matchIfMissing=true)
-    SecurityFilterChain mcpDisabled(HttpSecurity http) throws Exception {
+    SecurityFilterChain mcpDisabled(HttpSecurity http,@Qualifier("handlerExceptionResolver") HandlerExceptionResolver problems) throws Exception {
         return http.securityMatcher(RESERVED).cors(Customizer.withDefaults()).csrf(c->c.disable()).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             // Do not error-dispatch to /error: that would enter the general web chain
             // and turn this reserved endpoint's 404 into a 401 on a real servlet server.
             .headers(FrameProtection.deny())
-            .authorizeHttpRequests(a->a.anyRequest().denyAll()).exceptionHandling(e->e.authenticationEntryPoint((r,s,x)->s.setStatus(404))).build();
+            .authorizeHttpRequests(a->a.anyRequest().denyAll()).exceptionHandling(e->e.authenticationEntryPoint((r,s,x)->{
+                s.setStatus(404);
+                // The management routes are REST and answer an API error; the protocol routes keep an empty body.
+                if(r.getRequestURI().startsWith("/integrations/"))problems.resolveException(r,s,null,new WorkDomainException("NOT_FOUND",null,"Recurso não encontrado."));
+            })).build();
     }
     @Bean @ConditionalOnProperty(name="oriens.mcp.enabled",havingValue="true")
     McpFlows mcpFlows(org.springframework.jdbc.core.JdbcTemplate db,McpProperties p,McpAuthorizations auth,McpStore store,McpRateLimiter limits,Clock clock,
