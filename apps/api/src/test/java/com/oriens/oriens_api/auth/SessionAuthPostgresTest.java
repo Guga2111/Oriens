@@ -36,6 +36,7 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
+import static com.oriens.oriens_api.security.ApiPrefix.V1;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -149,8 +150,9 @@ class SessionAuthPostgresTest {
         User owner = user(UserRole.USER);
         Browser browser = new Browser();
         browser.send("GET", "/auth/csrf", null, false);
+        // Both prefixes count in the same window.
         for (int attempt = 0; attempt < 3; attempt++) {
-            assertThat(browser.send("POST", "/auth/login", credentials(owner, "wrong-password"), true).statusCode()).isEqualTo(401);
+            assertThat(browser.send("POST", attempt % 2 == 0 ? "/auth/login" : V1 + "/auth/login", credentials(owner, "wrong-password"), true).statusCode()).isEqualTo(401);
         }
         Browser elsewhere = new Browser();
         elsewhere.send("GET", "/auth/csrf", null, false);
@@ -163,7 +165,7 @@ class SessionAuthPostgresTest {
         Browser busy = new Browser();
         busy.send("GET", "/auth/csrf", null, false);
         for (int attempt = 0; attempt < 6; attempt++) {
-            assertThat(busy.send("POST", "/auth/login", json("ghost-" + attempt + "@example.invalid", PASSWORD), true).statusCode()).isEqualTo(401);
+            assertThat(busy.send("POST", attempt % 2 == 0 ? "/auth/login" : V1 + "/auth/login", json("ghost-" + attempt + "@example.invalid", PASSWORD), true).statusCode()).isEqualTo(401);
         }
         assertThat(busy.send("POST", "/auth/login", json("ghost-7@example.invalid", PASSWORD), true).statusCode()).isEqualTo(429);
         assertThat(elsewhere.send("POST", "/auth/login", json("ghost-8@example.invalid", PASSWORD), true).statusCode()).isEqualTo(401);

@@ -2,10 +2,10 @@
   "openapi" : "3.1.0",
   "info" : {
     "title" : "Oriens API",
-    "version" : "v0"
+    "version" : "v1"
   },
   "servers" : [ {
-    "url" : "/api"
+    "url" : "/"
   } ],
   "security" : [ {
     "sessionCookie" : [ ]
@@ -13,7 +13,7 @@
   "paths" : {
     "/.well-known/oauth-protected-resource" : {
       "get" : {
-        "operationId" : "McpController_resource",
+        "operationId" : "McpMetadataController_resource",
         "responses" : {
           "200" : {
             "content" : {
@@ -34,15 +34,12 @@
           }
         },
         "security" : [ ],
-        "tags" : [ "mcp-controller" ]
-      },
-      "servers" : [ {
-        "url" : "/"
-      } ]
+        "tags" : [ "mcp-metadata-controller" ]
+      }
     },
     "/.well-known/oauth-protected-resource/mcp" : {
       "get" : {
-        "operationId" : "McpController_resource_mcp",
+        "operationId" : "McpMetadataController_resource_mcp",
         "responses" : {
           "200" : {
             "content" : {
@@ -63,13 +60,10 @@
           }
         },
         "security" : [ ],
-        "tags" : [ "mcp-controller" ]
-      },
-      "servers" : [ {
-        "url" : "/"
-      } ]
+        "tags" : [ "mcp-metadata-controller" ]
+      }
     },
-    "/auth/csrf" : {
+    "/api/v1/auth/csrf" : {
       "get" : {
         "operationId" : "AuthController_csrf",
         "responses" : {
@@ -94,7 +88,7 @@
         "tags" : [ "auth-controller" ]
       }
     },
-    "/auth/login" : {
+    "/api/v1/auth/login" : {
       "post" : {
         "operationId" : "AuthController_login",
         "requestBody" : {
@@ -129,7 +123,7 @@
         "tags" : [ "auth-controller" ]
       }
     },
-    "/auth/logout" : {
+    "/api/v1/auth/logout" : {
       "post" : {
         "operationId" : "AuthController_logout",
         "responses" : {
@@ -147,7 +141,7 @@
         "tags" : [ "auth-controller" ]
       }
     },
-    "/auth/me" : {
+    "/api/v1/auth/me" : {
       "get" : {
         "operationId" : "AuthController_me",
         "responses" : {
@@ -171,7 +165,7 @@
         "tags" : [ "auth-controller" ]
       }
     },
-    "/entertainment/collections" : {
+    "/api/v1/entertainment/collections" : {
       "get" : {
         "operationId" : "EntertainmentCollectionController_list",
         "parameters" : [ {
@@ -254,7 +248,7 @@
         "tags" : [ "entertainment-collection-controller" ]
       }
     },
-    "/entertainment/collections/{collectionId}" : {
+    "/api/v1/entertainment/collections/{collectionId}" : {
       "delete" : {
         "operationId" : "EntertainmentCollectionController_delete",
         "parameters" : [ {
@@ -366,7 +360,7 @@
         "tags" : [ "entertainment-collection-controller" ]
       }
     },
-    "/entertainment/collections/{collectionId}/items" : {
+    "/api/v1/entertainment/collections/{collectionId}/items" : {
       "post" : {
         "operationId" : "EntertainmentCollectionController_addItem",
         "parameters" : [ {
@@ -409,7 +403,7 @@
         "tags" : [ "entertainment-collection-controller" ]
       }
     },
-    "/entertainment/collections/{collectionId}/items/{entryId}" : {
+    "/api/v1/entertainment/collections/{collectionId}/items/{entryId}" : {
       "delete" : {
         "operationId" : "EntertainmentCollectionController_removeItem",
         "parameters" : [ {
@@ -450,7 +444,7 @@
         "tags" : [ "entertainment-collection-controller" ]
       }
     },
-    "/entertainment/collections/{collectionId}/order" : {
+    "/api/v1/entertainment/collections/{collectionId}/order" : {
       "put" : {
         "operationId" : "EntertainmentCollectionController_reorder",
         "parameters" : [ {
@@ -500,7 +494,7 @@
         "tags" : [ "entertainment-collection-controller" ]
       }
     },
-    "/entertainment/discover" : {
+    "/api/v1/entertainment/discover" : {
       "get" : {
         "operationId" : "EntertainmentCatalogController_discover",
         "parameters" : [ {
@@ -632,7 +626,7 @@
         "tags" : [ "entertainment-catalog-controller" ]
       }
     },
-    "/entertainment/discover/sources" : {
+    "/api/v1/entertainment/discover/sources" : {
       "get" : {
         "operationId" : "EntertainmentCatalogController_discoverSources",
         "responses" : {
@@ -659,7 +653,7 @@
         "tags" : [ "entertainment-catalog-controller" ]
       }
     },
-    "/entertainment/history" : {
+    "/api/v1/entertainment/history" : {
       "get" : {
         "operationId" : "EntertainmentHistoryController_list",
         "parameters" : [ {
@@ -736,7 +730,7 @@
         "tags" : [ "entertainment-history-controller" ]
       }
     },
-    "/entertainment/history/{recordId}" : {
+    "/api/v1/entertainment/history/{recordId}" : {
       "delete" : {
         "operationId" : "EntertainmentHistoryController_delete",
         "parameters" : [ {
@@ -817,7 +811,7 @@
         "tags" : [ "entertainment-history-controller" ]
       }
     },
-    "/entertainment/items/resolve" : {
+    "/api/v1/entertainment/items/resolve" : {
       "post" : {
         "operationId" : "EntertainmentCatalogController_resolve",
         "requestBody" : {
@@ -851,7 +845,7 @@
         "tags" : [ "entertainment-catalog-controller" ]
       }
     },
-    "/entertainment/library" : {
+    "/api/v1/entertainment/library" : {
       "get" : {
         "operationId" : "EntertainmentLibraryController_list",
         "parameters" : [ {
@@ -1061,7 +1055,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}" : {
+    "/api/v1/entertainment/library/{entryId}" : {
       "delete" : {
         "operationId" : "EntertainmentLibraryController_delete",
         "parameters" : [ {
@@ -1173,7 +1167,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/cycles" : {
+    "/api/v1/entertainment/library/{entryId}/cycles" : {
       "post" : {
         "operationId" : "EntertainmentLibraryController_startCycle",
         "parameters" : [ {
@@ -1213,7 +1207,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/cycles/{cycleId}" : {
+    "/api/v1/entertainment/library/{entryId}/cycles/{cycleId}" : {
       "delete" : {
         "operationId" : "EntertainmentLibraryController_discardCycle",
         "parameters" : [ {
@@ -1317,7 +1311,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/cycles/{cycleId}/quotes" : {
+    "/api/v1/entertainment/library/{entryId}/cycles/{cycleId}/quotes" : {
       "post" : {
         "operationId" : "EntertainmentQuoteController_create",
         "parameters" : [ {
@@ -1375,7 +1369,7 @@
         "tags" : [ "entertainment-quote-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/episodes" : {
+    "/api/v1/entertainment/library/{entryId}/episodes" : {
       "get" : {
         "operationId" : "EntertainmentLibraryController_episodes",
         "parameters" : [ {
@@ -1449,7 +1443,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/episodes/{season}/{episode}" : {
+    "/api/v1/entertainment/library/{entryId}/episodes/{season}/{episode}" : {
       "delete" : {
         "operationId" : "EntertainmentLibraryController_unmarkEpisode",
         "parameters" : [ {
@@ -1498,7 +1492,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/game-sessions" : {
+    "/api/v1/entertainment/library/{entryId}/game-sessions" : {
       "post" : {
         "operationId" : "EntertainmentLibraryController_addGameSession",
         "parameters" : [ {
@@ -1548,7 +1542,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/quotes" : {
+    "/api/v1/entertainment/library/{entryId}/quotes" : {
       "get" : {
         "operationId" : "EntertainmentQuoteController_list",
         "parameters" : [ {
@@ -1599,7 +1593,7 @@
         "tags" : [ "entertainment-quote-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/quotes/{quoteId}" : {
+    "/api/v1/entertainment/library/{entryId}/quotes/{quoteId}" : {
       "delete" : {
         "operationId" : "EntertainmentQuoteController_delete",
         "parameters" : [ {
@@ -1696,7 +1690,7 @@
         "tags" : [ "entertainment-quote-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/reading-sessions" : {
+    "/api/v1/entertainment/library/{entryId}/reading-sessions" : {
       "post" : {
         "operationId" : "EntertainmentLibraryController_addReadingSession",
         "parameters" : [ {
@@ -1746,7 +1740,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/records/{recordId}" : {
+    "/api/v1/entertainment/library/{entryId}/records/{recordId}" : {
       "delete" : {
         "operationId" : "EntertainmentLibraryController_deleteRecord",
         "parameters" : [ {
@@ -1787,7 +1781,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/related" : {
+    "/api/v1/entertainment/library/{entryId}/related" : {
       "get" : {
         "operationId" : "EntertainmentLibraryController_related",
         "parameters" : [ {
@@ -1820,7 +1814,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/watch" : {
+    "/api/v1/entertainment/library/{entryId}/watch" : {
       "post" : {
         "operationId" : "EntertainmentLibraryController_watch",
         "parameters" : [ {
@@ -1863,7 +1857,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/watch-providers" : {
+    "/api/v1/entertainment/library/{entryId}/watch-providers" : {
       "get" : {
         "operationId" : "EntertainmentLibraryController_watchProviders",
         "parameters" : [ {
@@ -1896,7 +1890,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/pick" : {
+    "/api/v1/entertainment/pick" : {
       "get" : {
         "operationId" : "EntertainmentPickController_pick",
         "parameters" : [ {
@@ -2013,7 +2007,7 @@
         "tags" : [ "entertainment-pick-controller" ]
       }
     },
-    "/entertainment/pick/pool" : {
+    "/api/v1/entertainment/pick/pool" : {
       "get" : {
         "operationId" : "EntertainmentPickController_pool",
         "parameters" : [ {
@@ -2119,7 +2113,7 @@
         "tags" : [ "entertainment-pick-controller" ]
       }
     },
-    "/entertainment/releases" : {
+    "/api/v1/entertainment/releases" : {
       "get" : {
         "operationId" : "EntertainmentCatalogController_releases",
         "parameters" : [ {
@@ -2173,7 +2167,7 @@
         "tags" : [ "entertainment-catalog-controller" ]
       }
     },
-    "/entertainment/search" : {
+    "/api/v1/entertainment/search" : {
       "get" : {
         "operationId" : "EntertainmentCatalogController_search",
         "parameters" : [ {
@@ -2217,7 +2211,7 @@
         "tags" : [ "entertainment-catalog-controller" ]
       }
     },
-    "/entertainment/summary" : {
+    "/api/v1/entertainment/summary" : {
       "get" : {
         "operationId" : "EntertainmentSummaryController_summary",
         "parameters" : [ {
@@ -2251,7 +2245,7 @@
         "tags" : [ "entertainment-summary-controller" ]
       }
     },
-    "/financial/user/{userId}/entries" : {
+    "/api/v1/financial/user/{userId}/entries" : {
       "get" : {
         "operationId" : "FinancialEntryController_getAllEntries",
         "parameters" : [ {
@@ -2397,7 +2391,7 @@
         "tags" : [ "financial-entry-controller" ]
       }
     },
-    "/financial/user/{userId}/entries/count" : {
+    "/api/v1/financial/user/{userId}/entries/count" : {
       "get" : {
         "operationId" : "FinancialEntryController_countEntries",
         "parameters" : [ {
@@ -2431,7 +2425,7 @@
         "tags" : [ "financial-entry-controller" ]
       }
     },
-    "/financial/user/{userId}/entries/recurring" : {
+    "/api/v1/financial/user/{userId}/entries/recurring" : {
       "get" : {
         "operationId" : "FinancialEntryController_getRecurringEntries",
         "parameters" : [ {
@@ -2467,7 +2461,7 @@
         "tags" : [ "financial-entry-controller" ]
       }
     },
-    "/financial/user/{userId}/entries/{id}" : {
+    "/api/v1/financial/user/{userId}/entries/{id}" : {
       "delete" : {
         "operationId" : "FinancialEntryController_deleteEntry",
         "parameters" : [ {
@@ -2617,7 +2611,7 @@
         "tags" : [ "financial-entry-controller" ]
       }
     },
-    "/financial/user/{userId}/investments" : {
+    "/api/v1/financial/user/{userId}/investments" : {
       "get" : {
         "operationId" : "InvestmentController_list",
         "parameters" : [ {
@@ -2716,7 +2710,7 @@
         "tags" : [ "investment-controller" ]
       }
     },
-    "/financial/user/{userId}/investments/movements" : {
+    "/api/v1/financial/user/{userId}/investments/movements" : {
       "get" : {
         "operationId" : "InvestmentController_movements",
         "parameters" : [ {
@@ -2799,7 +2793,7 @@
         "tags" : [ "investment-controller" ]
       }
     },
-    "/financial/user/{userId}/investments/summary" : {
+    "/api/v1/financial/user/{userId}/investments/summary" : {
       "get" : {
         "operationId" : "InvestmentController_summary",
         "parameters" : [ {
@@ -2832,7 +2826,7 @@
         "tags" : [ "investment-controller" ]
       }
     },
-    "/financial/user/{userId}/investments/{id}" : {
+    "/api/v1/financial/user/{userId}/investments/{id}" : {
       "delete" : {
         "operationId" : "InvestmentController_delete",
         "parameters" : [ {
@@ -2982,7 +2976,7 @@
         "tags" : [ "investment-controller" ]
       }
     },
-    "/financial/user/{userId}/investments/{id}/movements" : {
+    "/api/v1/financial/user/{userId}/investments/{id}/movements" : {
       "post" : {
         "operationId" : "InvestmentController_addMovement",
         "parameters" : [ {
@@ -3040,7 +3034,7 @@
         "tags" : [ "investment-controller" ]
       }
     },
-    "/financial/user/{userId}/investments/{id}/movements/{movementId}" : {
+    "/api/v1/financial/user/{userId}/investments/{id}/movements/{movementId}" : {
       "delete" : {
         "operationId" : "InvestmentController_deleteMovement",
         "parameters" : [ {
@@ -3167,7 +3161,7 @@
         "tags" : [ "investment-controller" ]
       }
     },
-    "/financial/user/{userId}/investments/{id}/valuations" : {
+    "/api/v1/financial/user/{userId}/investments/{id}/valuations" : {
       "get" : {
         "operationId" : "InvestmentController_valuations",
         "parameters" : [ {
@@ -3282,7 +3276,7 @@
         "tags" : [ "investment-controller" ]
       }
     },
-    "/financial/user/{userId}/investments/{id}/valuations/{valuationId}" : {
+    "/api/v1/financial/user/{userId}/investments/{id}/valuations/{valuationId}" : {
       "delete" : {
         "operationId" : "InvestmentController_deleteValuation",
         "parameters" : [ {
@@ -3409,7 +3403,7 @@
         "tags" : [ "investment-controller" ]
       }
     },
-    "/financial/user/{userId}/tags" : {
+    "/api/v1/financial/user/{userId}/tags" : {
       "get" : {
         "operationId" : "TagController_getAllTags",
         "parameters" : [ {
@@ -3486,7 +3480,7 @@
         "tags" : [ "tag-controller" ]
       }
     },
-    "/financial/user/{userId}/tags/custom" : {
+    "/api/v1/financial/user/{userId}/tags/custom" : {
       "get" : {
         "operationId" : "TagController_getCustomTags",
         "parameters" : [ {
@@ -3522,7 +3516,7 @@
         "tags" : [ "tag-controller" ]
       }
     },
-    "/financial/user/{userId}/tags/default" : {
+    "/api/v1/financial/user/{userId}/tags/default" : {
       "get" : {
         "operationId" : "TagController_getDefaultTags",
         "parameters" : [ {
@@ -3558,7 +3552,7 @@
         "tags" : [ "tag-controller" ]
       }
     },
-    "/financial/user/{userId}/tags/{id}" : {
+    "/api/v1/financial/user/{userId}/tags/{id}" : {
       "delete" : {
         "operationId" : "TagController_deleteTag",
         "parameters" : [ {
@@ -3680,7 +3674,7 @@
         "tags" : [ "tag-controller" ]
       }
     },
-    "/goals/user/{userId}" : {
+    "/api/v1/goals/user/{userId}" : {
       "post" : {
         "operationId" : "GoalController_create",
         "parameters" : [ {
@@ -3730,7 +3724,7 @@
         "tags" : [ "goal-controller" ]
       }
     },
-    "/goals/user/{userId}/summary" : {
+    "/api/v1/goals/user/{userId}/summary" : {
       "get" : {
         "operationId" : "GoalController_summary",
         "parameters" : [ {
@@ -3789,7 +3783,7 @@
         "tags" : [ "goal-controller" ]
       }
     },
-    "/goals/user/{userId}/tree" : {
+    "/api/v1/goals/user/{userId}/tree" : {
       "get" : {
         "operationId" : "GoalController_tree",
         "parameters" : [ {
@@ -3831,7 +3825,7 @@
         "tags" : [ "goal-controller" ]
       }
     },
-    "/goals/{id}" : {
+    "/api/v1/goals/{id}" : {
       "delete" : {
         "operationId" : "GoalController_delete",
         "parameters" : [ {
@@ -3919,7 +3913,7 @@
         "tags" : [ "goal-controller" ]
       }
     },
-    "/goals/{id}/milestones" : {
+    "/api/v1/goals/{id}/milestones" : {
       "post" : {
         "operationId" : "GoalController_createMilestone",
         "parameters" : [ {
@@ -3969,7 +3963,7 @@
         "tags" : [ "goal-controller" ]
       }
     },
-    "/goals/{id}/milestones/order" : {
+    "/api/v1/goals/{id}/milestones/order" : {
       "put" : {
         "operationId" : "GoalController_orderMilestones",
         "parameters" : [ {
@@ -4022,7 +4016,7 @@
         "tags" : [ "goal-controller" ]
       }
     },
-    "/goals/{id}/milestones/{milestoneId}" : {
+    "/api/v1/goals/{id}/milestones/{milestoneId}" : {
       "delete" : {
         "operationId" : "GoalController_deleteMilestone",
         "parameters" : [ {
@@ -4126,7 +4120,7 @@
         "tags" : [ "goal-controller" ]
       }
     },
-    "/habits/user/{userId}" : {
+    "/api/v1/habits/user/{userId}" : {
       "get" : {
         "operationId" : "HabitController_summary",
         "parameters" : [ {
@@ -4223,7 +4217,7 @@
         "tags" : [ "habit-controller" ]
       }
     },
-    "/habits/user/{userId}/occurrences" : {
+    "/api/v1/habits/user/{userId}/occurrences" : {
       "get" : {
         "operationId" : "HabitController_occurrences",
         "parameters" : [ {
@@ -4275,7 +4269,7 @@
         "tags" : [ "habit-controller" ]
       }
     },
-    "/habits/user/{userId}/{id}" : {
+    "/api/v1/habits/user/{userId}/{id}" : {
       "delete" : {
         "operationId" : "HabitController_delete",
         "parameters" : [ {
@@ -4365,7 +4359,7 @@
         "tags" : [ "habit-controller" ]
       }
     },
-    "/habits/user/{userId}/{id}/archive" : {
+    "/api/v1/habits/user/{userId}/{id}/archive" : {
       "post" : {
         "operationId" : "HabitController_archive",
         "parameters" : [ {
@@ -4416,7 +4410,7 @@
         "tags" : [ "habit-controller" ]
       }
     },
-    "/habits/user/{userId}/{id}/executions/{date}" : {
+    "/api/v1/habits/user/{userId}/{id}/executions/{date}" : {
       "put" : {
         "operationId" : "HabitController_execution",
         "parameters" : [ {
@@ -4475,7 +4469,7 @@
         "tags" : [ "habit-controller" ]
       }
     },
-    "/habits/user/{userId}/{id}/pauses" : {
+    "/api/v1/habits/user/{userId}/{id}/pauses" : {
       "post" : {
         "operationId" : "HabitController_pause",
         "parameters" : [ {
@@ -4526,7 +4520,7 @@
         "tags" : [ "habit-controller" ]
       }
     },
-    "/habits/user/{userId}/{id}/pauses/{startDate}" : {
+    "/api/v1/habits/user/{userId}/{id}/pauses/{startDate}" : {
       "delete" : {
         "operationId" : "HabitController_resumePause",
         "parameters" : [ {
@@ -4582,7 +4576,7 @@
         "tags" : [ "habit-controller" ]
       }
     },
-    "/habits/user/{userId}/{id}/unarchive" : {
+    "/api/v1/habits/user/{userId}/{id}/unarchive" : {
       "post" : {
         "operationId" : "HabitController_unarchive",
         "parameters" : [ {
@@ -4633,7 +4627,7 @@
         "tags" : [ "habit-controller" ]
       }
     },
-    "/integrations/mcp/authorization-requests/{id}" : {
+    "/api/v1/integrations/mcp/authorization-requests/{id}" : {
       "get" : {
         "operationId" : "McpController_summary",
         "parameters" : [ {
@@ -4666,7 +4660,7 @@
         "tags" : [ "mcp-controller" ]
       }
     },
-    "/integrations/mcp/authorization-requests/{id}/decision" : {
+    "/api/v1/integrations/mcp/authorization-requests/{id}/decision" : {
       "post" : {
         "operationId" : "McpController_decision",
         "parameters" : [ {
@@ -4712,7 +4706,7 @@
         "tags" : [ "mcp-controller" ]
       }
     },
-    "/integrations/mcp/connections" : {
+    "/api/v1/integrations/mcp/connections" : {
       "get" : {
         "operationId" : "McpController_list",
         "parameters" : [ {
@@ -4755,7 +4749,7 @@
         "tags" : [ "mcp-controller" ]
       }
     },
-    "/integrations/mcp/connections/{id}" : {
+    "/api/v1/integrations/mcp/connections/{id}" : {
       "get" : {
         "operationId" : "McpController_detail",
         "parameters" : [ {
@@ -4829,7 +4823,7 @@
         "tags" : [ "mcp-controller" ]
       }
     },
-    "/integrations/mcp/connections/{id}/events" : {
+    "/api/v1/integrations/mcp/connections/{id}/events" : {
       "get" : {
         "operationId" : "McpController_events",
         "parameters" : [ {
@@ -4903,7 +4897,7 @@
         "tags" : [ "mcp-controller" ]
       }
     },
-    "/integrations/mcp/connections/{id}/revoke" : {
+    "/api/v1/integrations/mcp/connections/{id}/revoke" : {
       "post" : {
         "operationId" : "McpController_revoke",
         "parameters" : [ {
@@ -4946,7 +4940,7 @@
         "tags" : [ "mcp-controller" ]
       }
     },
-    "/integrations/mcp/setup" : {
+    "/api/v1/integrations/mcp/setup" : {
       "get" : {
         "operationId" : "McpController_setup",
         "parameters" : [ {
@@ -4979,7 +4973,7 @@
         "tags" : [ "mcp-controller" ]
       }
     },
-    "/notifications/user/{userId}" : {
+    "/api/v1/notifications/user/{userId}" : {
       "delete" : {
         "operationId" : "NotificationController_clearAll",
         "parameters" : [ {
@@ -5046,7 +5040,7 @@
         "tags" : [ "notification-controller" ]
       }
     },
-    "/notifications/user/{userId}/last-notifications" : {
+    "/api/v1/notifications/user/{userId}/last-notifications" : {
       "get" : {
         "operationId" : "NotificationController_getLast5Notifications",
         "parameters" : [ {
@@ -5082,7 +5076,7 @@
         "tags" : [ "notification-controller" ]
       }
     },
-    "/notifications/user/{userId}/read-all" : {
+    "/api/v1/notifications/user/{userId}/read-all" : {
       "patch" : {
         "operationId" : "NotificationController_markAllNotificationAsRead",
         "parameters" : [ {
@@ -5115,7 +5109,7 @@
         "tags" : [ "notification-controller" ]
       }
     },
-    "/notifications/{notificationId}/read" : {
+    "/api/v1/notifications/{notificationId}/read" : {
       "post" : {
         "operationId" : "NotificationController_markAsRead",
         "parameters" : [ {
@@ -5141,7 +5135,7 @@
         "tags" : [ "notification-controller" ]
       }
     },
-    "/project/user/{userId}" : {
+    "/api/v1/project/user/{userId}" : {
       "get" : {
         "operationId" : "ProjectController_list",
         "parameters" : [ {
@@ -5288,7 +5282,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/user/{userId}/all" : {
+    "/api/v1/project/user/{userId}/all" : {
       "get" : {
         "operationId" : "ProjectController_list_all",
         "parameters" : [ {
@@ -5387,7 +5381,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/user/{userId}/sidebar" : {
+    "/api/v1/project/user/{userId}/sidebar" : {
       "get" : {
         "operationId" : "ProjectController_sidebar",
         "parameters" : [ {
@@ -5423,7 +5417,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/user/{userId}/summary" : {
+    "/api/v1/project/user/{userId}/summary" : {
       "get" : {
         "operationId" : "ProjectController_summary",
         "parameters" : [ {
@@ -5456,7 +5450,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}" : {
+    "/api/v1/project/{id}" : {
       "delete" : {
         "operationId" : "ProjectController_delete",
         "parameters" : [ {
@@ -5568,7 +5562,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/activity" : {
+    "/api/v1/project/{id}/activity" : {
       "get" : {
         "operationId" : "ProjectController_activity",
         "parameters" : [ {
@@ -5619,7 +5613,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/archive" : {
+    "/api/v1/project/{id}/archive" : {
       "patch" : {
         "operationId" : "ProjectController_archive",
         "parameters" : [ {
@@ -5668,7 +5662,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/board" : {
+    "/api/v1/project/{id}/board" : {
       "get" : {
         "operationId" : "ProjectController_board",
         "parameters" : [ {
@@ -5794,7 +5788,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/board-defaults" : {
+    "/api/v1/project/{id}/board-defaults" : {
       "patch" : {
         "operationId" : "ProjectController_defaults",
         "parameters" : [ {
@@ -5844,7 +5838,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/columns" : {
+    "/api/v1/project/{id}/columns" : {
       "post" : {
         "operationId" : "ProjectController_column",
         "parameters" : [ {
@@ -5894,7 +5888,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/columns/order" : {
+    "/api/v1/project/{id}/columns/order" : {
       "put" : {
         "operationId" : "ProjectController_order",
         "parameters" : [ {
@@ -5944,7 +5938,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/columns/{columnId}" : {
+    "/api/v1/project/{id}/columns/{columnId}" : {
       "patch" : {
         "operationId" : "ProjectController_patchColumn",
         "parameters" : [ {
@@ -6002,7 +5996,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/columns/{columnId}/remove" : {
+    "/api/v1/project/{id}/columns/{columnId}/remove" : {
       "post" : {
         "operationId" : "ProjectController_removeColumn",
         "parameters" : [ {
@@ -6060,7 +6054,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/deletion-preview" : {
+    "/api/v1/project/{id}/deletion-preview" : {
       "get" : {
         "operationId" : "ProjectController_preview",
         "parameters" : [ {
@@ -6093,7 +6087,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/favorite" : {
+    "/api/v1/project/{id}/favorite" : {
       "patch" : {
         "operationId" : "ProjectController_favorite",
         "parameters" : [ {
@@ -6142,7 +6136,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/mode" : {
+    "/api/v1/project/{id}/mode" : {
       "patch" : {
         "operationId" : "ProjectController_mode",
         "parameters" : [ {
@@ -6192,7 +6186,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/objectives" : {
+    "/api/v1/project/{id}/objectives" : {
       "post" : {
         "operationId" : "ProjectController_objective",
         "parameters" : [ {
@@ -6242,7 +6236,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/objectives/{objectiveId}" : {
+    "/api/v1/project/{id}/objectives/{objectiveId}" : {
       "delete" : {
         "operationId" : "ProjectController_deleteObjective",
         "parameters" : [ {
@@ -6354,7 +6348,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/picture" : {
+    "/api/v1/project/{id}/picture" : {
       "put" : {
         "operationId" : "ProjectController_picture",
         "parameters" : [ {
@@ -6410,7 +6404,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/statistics/user/{userId}/activity" : {
+    "/api/v1/statistics/user/{userId}/activity" : {
       "get" : {
         "operationId" : "StatisticsController_activity",
         "parameters" : [ {
@@ -6459,7 +6453,7 @@
         "tags" : [ "statistics-controller" ]
       }
     },
-    "/statistics/user/{userId}/dashboard" : {
+    "/api/v1/statistics/user/{userId}/dashboard" : {
       "get" : {
         "operationId" : "StatisticsController_getStatistics",
         "parameters" : [ {
@@ -6492,7 +6486,7 @@
         "tags" : [ "statistics-controller" ]
       }
     },
-    "/statistics/user/{userId}/finance" : {
+    "/api/v1/statistics/user/{userId}/finance" : {
       "get" : {
         "operationId" : "StatisticsController_finance",
         "parameters" : [ {
@@ -6541,7 +6535,7 @@
         "tags" : [ "statistics-controller" ]
       }
     },
-    "/statistics/user/{userId}/planning" : {
+    "/api/v1/statistics/user/{userId}/planning" : {
       "get" : {
         "operationId" : "StatisticsController_planning",
         "parameters" : [ {
@@ -6590,7 +6584,7 @@
         "tags" : [ "statistics-controller" ]
       }
     },
-    "/statistics/user/{userId}/streak" : {
+    "/api/v1/statistics/user/{userId}/streak" : {
       "get" : {
         "operationId" : "StatisticsController_streak",
         "parameters" : [ {
@@ -6623,7 +6617,7 @@
         "tags" : [ "statistics-controller" ]
       }
     },
-    "/statistics/user/{userId}/tasks" : {
+    "/api/v1/statistics/user/{userId}/tasks" : {
       "get" : {
         "operationId" : "StatisticsController_tasks",
         "parameters" : [ {
@@ -6713,7 +6707,7 @@
         "tags" : [ "statistics-controller" ]
       }
     },
-    "/support/admin/stats" : {
+    "/api/v1/support/admin/stats" : {
       "get" : {
         "operationId" : "SupportController_getDashboardStats",
         "responses" : {
@@ -6737,7 +6731,7 @@
         "tags" : [ "support-controller" ]
       }
     },
-    "/support/admin/tickets" : {
+    "/api/v1/support/admin/tickets" : {
       "get" : {
         "operationId" : "SupportController_getAllTicketsAdmin",
         "responses" : {
@@ -6764,7 +6758,7 @@
         "tags" : [ "support-controller" ]
       }
     },
-    "/support/admin/tickets/status/{status}" : {
+    "/api/v1/support/admin/tickets/status/{status}" : {
       "get" : {
         "operationId" : "SupportController_getTicketsByStatusAdmin",
         "parameters" : [ {
@@ -6800,7 +6794,7 @@
         "tags" : [ "support-controller" ]
       }
     },
-    "/support/ticket/{ticketId}" : {
+    "/api/v1/support/ticket/{ticketId}" : {
       "get" : {
         "operationId" : "SupportController_getTicketById",
         "parameters" : [ {
@@ -6833,7 +6827,7 @@
         "tags" : [ "support-controller" ]
       }
     },
-    "/support/ticket/{ticketId}/priority" : {
+    "/api/v1/support/ticket/{ticketId}/priority" : {
       "patch" : {
         "operationId" : "SupportController_updateTicketPriority",
         "parameters" : [ {
@@ -6874,7 +6868,7 @@
         "tags" : [ "support-controller" ]
       }
     },
-    "/support/ticket/{ticketId}/status" : {
+    "/api/v1/support/ticket/{ticketId}/status" : {
       "patch" : {
         "operationId" : "SupportController_updateTicketStatus",
         "parameters" : [ {
@@ -6915,7 +6909,7 @@
         "tags" : [ "support-controller" ]
       }
     },
-    "/support/tickets/admin" : {
+    "/api/v1/support/tickets/admin" : {
       "get" : {
         "operationId" : "SupportController_getAllTickets",
         "responses" : {
@@ -6942,7 +6936,7 @@
         "tags" : [ "support-controller" ]
       }
     },
-    "/support/user/{userId}/ticket" : {
+    "/api/v1/support/user/{userId}/ticket" : {
       "post" : {
         "operationId" : "SupportController_createSupportTicket",
         "parameters" : [ {
@@ -6985,7 +6979,7 @@
         "tags" : [ "support-controller" ]
       }
     },
-    "/support/user/{userId}/tickets" : {
+    "/api/v1/support/user/{userId}/tickets" : {
       "get" : {
         "operationId" : "SupportController_getUserTickets",
         "parameters" : [ {
@@ -7021,7 +7015,7 @@
         "tags" : [ "support-controller" ]
       }
     },
-    "/support/user/{userId}/tickets/count/open" : {
+    "/api/v1/support/user/{userId}/tickets/count/open" : {
       "get" : {
         "operationId" : "SupportController_countOpenTickets",
         "parameters" : [ {
@@ -7055,7 +7049,7 @@
         "tags" : [ "support-controller" ]
       }
     },
-    "/support/user/{userId}/tickets/status/{status}" : {
+    "/api/v1/support/user/{userId}/tickets/status/{status}" : {
       "get" : {
         "operationId" : "SupportController_getUserTicketsByStatus",
         "parameters" : [ {
@@ -7099,7 +7093,7 @@
         "tags" : [ "support-controller" ]
       }
     },
-    "/task-labels/user/{userId}" : {
+    "/api/v1/task-labels/user/{userId}" : {
       "get" : {
         "operationId" : "TaskLabelController_list",
         "parameters" : [ {
@@ -7183,7 +7177,7 @@
         "tags" : [ "task-label-controller" ]
       }
     },
-    "/task-labels/{id}" : {
+    "/api/v1/task-labels/{id}" : {
       "delete" : {
         "operationId" : "TaskLabelController_delete",
         "parameters" : [ {
@@ -7264,7 +7258,7 @@
         "tags" : [ "task-label-controller" ]
       }
     },
-    "/task/attachments/content/{taskId}/{id}" : {
+    "/api/v1/task/attachments/content/{taskId}/{id}" : {
       "get" : {
         "operationId" : "TaskAttachmentController_download",
         "parameters" : [ {
@@ -7330,7 +7324,7 @@
         "tags" : [ "task-attachment-controller" ]
       }
     },
-    "/task/user/{userId}" : {
+    "/api/v1/task/user/{userId}" : {
       "get" : {
         "operationId" : "TaskController_day",
         "parameters" : [ {
@@ -7419,7 +7413,7 @@
         "tags" : [ "task-controller" ]
       }
     },
-    "/task/user/{userId}/all" : {
+    "/api/v1/task/user/{userId}/all" : {
       "get" : {
         "operationId" : "TaskController_all",
         "parameters" : [ {
@@ -7557,7 +7551,7 @@
         "tags" : [ "task-controller" ]
       }
     },
-    "/task/user/{userId}/planning-count" : {
+    "/api/v1/task/user/{userId}/planning-count" : {
       "get" : {
         "operationId" : "TaskController_planningCount",
         "parameters" : [ {
@@ -7606,7 +7600,7 @@
         "tags" : [ "task-controller" ]
       }
     },
-    "/task/user/{userId}/range" : {
+    "/api/v1/task/user/{userId}/range" : {
       "get" : {
         "operationId" : "TaskController_range",
         "parameters" : [ {
@@ -7655,7 +7649,7 @@
         "tags" : [ "task-controller" ]
       }
     },
-    "/task/user/{userId}/summary/weekly-counts" : {
+    "/api/v1/task/user/{userId}/summary/weekly-counts" : {
       "get" : {
         "operationId" : "TaskController_weekly",
         "parameters" : [ {
@@ -7704,7 +7698,7 @@
         "tags" : [ "task-controller" ]
       }
     },
-    "/task/{id}" : {
+    "/api/v1/task/{id}" : {
       "delete" : {
         "operationId" : "TaskController_delete",
         "parameters" : [ {
@@ -7846,7 +7840,7 @@
         "tags" : [ "task-controller" ]
       }
     },
-    "/task/{taskId}/attachments" : {
+    "/api/v1/task/{taskId}/attachments" : {
       "post" : {
         "operationId" : "TaskAttachmentController_upload",
         "parameters" : [ {
@@ -7886,7 +7880,7 @@
         "tags" : [ "task-attachment-controller" ]
       }
     },
-    "/task/{taskId}/attachments/{id}" : {
+    "/api/v1/task/{taskId}/attachments/{id}" : {
       "get" : {
         "operationId" : "TaskAttachmentController_link",
         "parameters" : [ {
@@ -7927,7 +7921,7 @@
         "tags" : [ "task-attachment-controller" ]
       }
     },
-    "/user" : {
+    "/api/v1/user" : {
       "get" : {
         "operationId" : "UserController_getUserByEmail",
         "parameters" : [ {
@@ -7959,7 +7953,7 @@
         "tags" : [ "user-controller" ]
       }
     },
-    "/user/admin/all-users" : {
+    "/api/v1/user/admin/all-users" : {
       "get" : {
         "operationId" : "UserController_getAllUsers",
         "responses" : {
@@ -7986,7 +7980,7 @@
         "tags" : [ "user-controller" ]
       }
     },
-    "/user/admin/{userId}/role/{role}" : {
+    "/api/v1/user/admin/{userId}/role/{role}" : {
       "patch" : {
         "operationId" : "UserController_updateUserRole",
         "parameters" : [ {
@@ -8026,7 +8020,7 @@
         "tags" : [ "user-controller" ]
       }
     },
-    "/user/register" : {
+    "/api/v1/user/register" : {
       "post" : {
         "operationId" : "UserController_saveUser",
         "requestBody" : {
@@ -8054,7 +8048,7 @@
         "tags" : [ "user-controller" ]
       }
     },
-    "/user/{id}" : {
+    "/api/v1/user/{id}" : {
       "delete" : {
         "operationId" : "UserController_deleteUser",
         "parameters" : [ {
@@ -8152,7 +8146,7 @@
         "tags" : [ "user-controller" ]
       }
     },
-    "/user/{id}/avatar" : {
+    "/api/v1/user/{id}/avatar" : {
       "put" : {
         "operationId" : "UserController_uploadProfileAvatar",
         "parameters" : [ {
@@ -8201,7 +8195,7 @@
         "tags" : [ "user-controller" ]
       }
     },
-    "/user/{id}/preferences" : {
+    "/api/v1/user/{id}/preferences" : {
       "get" : {
         "operationId" : "UserController_getUserPreferences",
         "parameters" : [ {
@@ -8275,7 +8269,7 @@
         "tags" : [ "user-controller" ]
       }
     },
-    "/work/home/quick-links" : {
+    "/api/v1/work/home/quick-links" : {
       "get" : {
         "operationId" : "WorkHomeController_links",
         "responses" : {
@@ -8342,7 +8336,7 @@
         "tags" : [ "work-home-controller" ]
       }
     },
-    "/work/home/quick-links/{id}" : {
+    "/api/v1/work/home/quick-links/{id}" : {
       "delete" : {
         "operationId" : "WorkHomeController_delete",
         "parameters" : [ {
@@ -8423,7 +8417,7 @@
         "tags" : [ "work-home-controller" ]
       }
     },
-    "/work/home/recents" : {
+    "/api/v1/work/home/recents" : {
       "get" : {
         "operationId" : "WorkHomeController_recents",
         "responses" : {
@@ -14337,7 +14331,7 @@
     },
     "securitySchemes" : {
       "sessionCookie" : {
-        "description" : "Sessão do login em /auth/login. Mutações também exigem o cabeçalho X-XSRF-TOKEN.",
+        "description" : "Sessão do login em /api/v1/auth/login. Mutações também exigem o cabeçalho X-XSRF-TOKEN.",
         "in" : "cookie",
         "name" : "__Host-ORIENS_SESSION",
         "type" : "apiKey"

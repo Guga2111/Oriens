@@ -76,7 +76,7 @@ valida a senha com BCrypt, responde 401 genérico e cria a sessão no cookie
 `HttpOnly` `__Host-ORIENS_SESSION`. A sessão vence após 16 horas sem uso ou 7 dias
 desde o login. Ela guarda só `userId`, e-mail e horário do login, e o papel vem do
 banco a cada requisição. Logout, troca de papel e exclusão da conta apagam todas
-as sessões do usuário. A lista de rotas públicas está em
+as sessões do usuário. A lista de rotas públicas, com o prefixo `/api/v1`, está em
 [`SecurityConfig`](../../../apps/api/src/main/java/com/oriens/oriens_api/security/SecurityConfig.java).
 [Login e logout](../../../apps/api/src/main/java/com/oriens/oriens_api/auth/AuthController.java) ·
 [Verificação da senha](../../../apps/api/src/main/java/com/oriens/oriens_api/security/manager/CustomAuthManager.java) ·

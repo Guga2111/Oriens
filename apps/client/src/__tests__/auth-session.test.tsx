@@ -218,6 +218,8 @@ describe('proxy de desenvolvimento', () => {
     const id = 'a72b8bad-2c72-4f35-bfaa-48543de42624';
     expect(apiCookiePath(`oriens_mcp_browser_${id}=v; Path=/integrations/mcp/authorization-requests/${id}; HttpOnly; SameSite=Lax`))
       .toBe(`oriens_mcp_browser_${id}=v; Path=/api/integrations/mcp/authorization-requests/${id}; HttpOnly; SameSite=Lax`);
+    const current = `oriens_mcp_browser_${id}=v; Path=/api/v1/integrations/mcp/authorization-requests/${id}; HttpOnly; SameSite=Lax`;
+    expect(apiCookiePath(current)).toBe(current);
     expect(apiCookiePath('ORIENS_SESSION=s; Path=/; HttpOnly')).toBe('ORIENS_SESSION=s; Path=/; HttpOnly');
   });
 });

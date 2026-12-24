@@ -34,8 +34,8 @@ Se a imagem ainda não contém a implementação MCP, acrescente `--build` ao
 comando. O banco e seu volume não precisam ser recriados.
 
 O Vite repassa `/api`, `/oauth2`, `/.well-known` e `/mcp` para a API, como o nginx em
-produção, e reescreve o caminho do cookie de consentimento para
-`/api/integrations/mcp/`. Por isso o issuer local é a origem do Vite: o cliente MCP
+produção, e a API emite o cookie de consentimento para
+`/api/v1/integrations/mcp/` e para o caminho antigo. Por isso o issuer local é a origem do Vite: o cliente MCP
 abre `/oauth2/authorize` por ela, e o cookie de correlação fica na mesma origem da tela. Reinicie o Vite se necessário e abra
 **http://127.0.0.1:5173/config**. `ORIENS_MCP_FRONTEND` deve ser essa mesma origem,
 porque a decisão exige o `Origin` da interface; não troque por `localhost`. Em seguida, siga os passos de

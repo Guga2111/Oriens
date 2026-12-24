@@ -6,6 +6,10 @@ Os endpoints do domínio work usam os contratos e envelopes abaixo. Consulte o
 ## Contrato HTTP, DTOs e validação
 
 ✅ **Padrão**
+- A API atende em `/api/v1` ([ADR 021](../../decisions/021-prefixo-api-v1.md)). O controller declara o caminho
+  sem o prefixo, que vem de `ApiPrefix`. Os exemplos destes guias também o omitem.
+- Rota nova entra em `access-matrix.tsv` com quem pode chamá-la. `AccessMatrixPostgresTest` falha sem essa
+  linha e confere o acesso em `/api/v1` e no caminho antigo.
 - Entrada: `record`s de comando (`WorkCommands.CreateTask`, `PatchTask`). PATCH distingue "campo ausente" de
   "campo nulo" (`PatchFields`).
 - Saída: `record`s de visão (`TaskView`, `ProjectView`), com `version` para o próximo `If-Match`.

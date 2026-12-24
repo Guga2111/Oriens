@@ -32,3 +32,4 @@ não é editado: um novo ADR o substitui.
 | [018](018-sessao-cookie-idp-proprio.md) | Sessão em cookie com IdP próprio (desvio da D13 e D15; substitui o 013) |
 | [019](019-pacote-entertainment-por-funcionalidade.md) | Pacote `entertainment/` por funcionalidade, em ports e adapters (desvio do guia de estrutura) |
 | [020](020-bun-no-cliente.md) | Bun no cliente, no lugar do npm (D34) |
+| [021](021-prefixo-api-v1.md) | Prefixo `/api/v1` da API (proposto) |

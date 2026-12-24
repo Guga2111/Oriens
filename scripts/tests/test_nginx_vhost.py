@@ -28,12 +28,15 @@ def parse_https_locations():
                 "proxy_pass": False,
                 "headers": [],
                 "limit_req": [],
+                "rules": [],
             }
             stack.append(name)
         elif stmt.endswith("{"):
             stack.append(stack[-1] if stack else None)
         elif stack and stack[-1]:
             entry = locations[stack[-1]]
+            if not stmt.startswith(("proxy_pass ", "proxy_set_header ", "rewrite ")):
+                entry["rules"].append(stmt)
             if stmt.startswith("proxy_pass "):
                 entry["proxy_pass"] = True
             elif stmt.startswith("proxy_set_header "):
@@ -89,10 +92,23 @@ class NginxVhostSecurityTest(unittest.TestCase):
         for route, zone in (
             ("location = /api/auth/login", "zone=oriens_auth"),
             ("location = /api/user/register", "zone=oriens_register"),
+            ("location = /api/v1/auth/login", "zone=oriens_auth"),
+            ("location = /api/v1/user/register", "zone=oriens_register"),
         ):
             self.assertIn(route, locations)
             self.assertTrue(locations[route]["proxy_pass"], route)
             self.assertTrue(any(zone in directive for directive in locations[route]["limit_req"]), route)
+
+    def test_both_api_prefixes_have_the_same_locations_and_rules(self):
+        # Oriens #178: a limit, body size or log rule on one prefix only would be skipped by calling the other.
+        api = {name: info["rules"] for name, info in parse_https_locations().items() if "/api/" in name}
+        self.assertEqual(api.pop("location ^~ /api/api/"), ["return 404;"])
+        # Holds the shared proxy settings, which every location below inherits, /api/v1 included.
+        self.assertEqual(api.pop("location /api/"), ["proxy_http_version 1.1;"])
+        current = {name.replace("/api/v1/", "/api/"): api.pop(name) for name in list(api) if "/api/v1/" in name}
+        self.assertEqual(current.pop("location /api/"), [])
+        self.assertGreaterEqual(len(current), 6)
+        self.assertEqual(current, api)
 
     def test_picture_urls_stored_without_the_api_prefix_redirect_to_the_api(self):
         # Oriens #185: rows saved before the fix point at /projects-pictures/, which the SPA fallback answered.
@@ -102,9 +118,10 @@ class NginxVhostSecurityTest(unittest.TestCase):
     def test_picture_uploads_accept_the_size_the_api_accepts(self):
         # Nginx refuses bodies over 1 MB unless the location says otherwise; the API takes 2 MB images.
         vhost = (ROOT / "ops/nginx/oriens.conf").read_text(encoding="utf-8")
-        route = "location ~ ^/api/(project/[0-9]+/picture|user/[0-9]+/avatar)$ {"
-        self.assertIn(route, vhost)
-        self.assertIn("client_max_body_size 3m;", vhost.split(route)[1].split("}")[0])
+        for prefix in ("/api", "/api/v1"):
+            route = f"location ~ ^{prefix}/(project/[0-9]+/picture|user/[0-9]+/avatar)$ {{"
+            self.assertIn(route, vhost)
+            self.assertIn("client_max_body_size 3m;", vhost.split(route)[1].split("}")[0])
 
     def test_compose_files_drop_jwt_secret_and_keep_safe_auth_defaults(self):
         for rel in ("ops/compose/docker-compose-prod.yml", "ops/compose/docker-compose.dev.yml"):

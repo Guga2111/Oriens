@@ -7,7 +7,12 @@ O Certbot administra os certificados e os includes TLS referenciados pelo
 vhost. A adoção na VPS depende da aprovação do operador.
 [Plano de release e rollout](../../docs/plans/2026-11-26-safe-deploy-release.md)
 
-O vhost encaminha a API a `127.0.0.1:8080` e remove o prefixo `/api/`.
+O vhost encaminha a API a `127.0.0.1:8080`. `/api/v1/` chega à API sem mudança.
+Em `/api/`, usado pelas imagens e pelos clientes anteriores ao
+[ADR 021](../../docs/decisions/021-prefixo-api-v1.md), ele remove o prefixo.
+Toda regra de limite, tamanho ou log existe nos dois, com a mesma zona de
+`limit_req`; `test_nginx_vhost.py` falha se um par divergir. `/api/api/` responde
+404, porque sem o primeiro `/api` o pedido chegaria a `/api/v1` fora dos limites.
 O upload binário de anexo de tarefa aceita até 20 MiB no proxy. A API aplica
 seu próprio limite por tipo. O acesso HTTP e HTTPS registra `$uri`, sem query
 ou Referer. A SPA e as rotas de links assinados e de MCP/OAuth descartam o
@@ -65,3 +70,7 @@ printf '%s\n' 'FROM ubuntu:24.04' \
   | docker build -t oriens-nginx:proxy-proof -
 python3 -B scripts/tests/prove_nginx.py oriens-api:proxy-proof oriens-nginx:proxy-proof
 ```
+
+Com a imagem da release anterior como terceiro argumento, a prova percorre sobre
+o mesmo banco a ordem do deploy: vhost novo com a API anterior, API nova com as
+duas SPAs e volta à API anterior.
