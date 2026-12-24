@@ -21,6 +21,8 @@ Mínimo para todo componente:
 - Componente com estado de carregando/vazio/erro tem teste dos três.
 - Bug corrigido ganha teste que falhava antes.
 - **Playwright** (`e2e/`) para fluxos ponta a ponta críticos (criar/editar/concluir tarefa, projeto, financeiro).
+  `e2e/smoke.spec.ts` roda em todo PR no [ambiente efêmero](../../guides/e2e-environment.md): mantenha-o curto.
+  Cenário que só precisa de conta isolada abre a sessão com `openSession`; login pela tela gasta o limite do Nginx.
 - Rode `npm run lint && npm test` antes de abrir PR.
 
 Use a [regressão visual](../../guides/visual-regression.md) para comparar

@@ -46,6 +46,9 @@ O status vermelho só **impede merge** quando exigido pela proteção de branche
 proteção na `main` depende do dono na tarefa #56. A [política de merge](guides/merge-policy.md)
 registra os nomes reportados em PR, os contextos da chamada reutilizada e o roteiro de aceite.
 
+O workflow [E2E](guides/e2e-environment.md#no-ci) é separado e informativo: não usa secrets do
+repositório, só tem `contents: read` e gera no job as credenciais do ambiente descartável.
+
 ## Execução local
 
 Com Node 22/npm e Java 25/Maven Wrapper:

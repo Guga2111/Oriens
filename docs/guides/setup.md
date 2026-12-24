@@ -100,3 +100,6 @@ modo da flag em uso: rode a suíte com a flag ligada e desligada. O fluxo MCP ex
 `http://127.0.0.1:5173` (a API só aceita HTTP nesse host) e o callback
 `http://127.0.0.1/callback` em `ORIENS_MCP_CODEX_REDIRECTS`.
 Leia os [padrões de testes do cliente](../conventions/frontend/tests.md).
+
+Para rodar contra uma cópia descartável da produção, como no CI, use o
+[ambiente efêmero](e2e-environment.md).

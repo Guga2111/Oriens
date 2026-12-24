@@ -1,0 +1,61 @@
+name: E2E
+
+# Disposable copy of production on the runner (scripts/e2e.sh): API image of the PR, PostgreSQL 17 and the built SPA
+# behind the versioned Nginx vhost. Informative: not a required check and not reused by the deploy (Oriens #180).
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  e2e:
+    name: e2e (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every PR runs the smoke; the release-please PR adds the full suite; a manual run is the full suite only.
+        suite: >-
+          ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["full"]'
+          || github.head_ref == 'release-please--branches--main' && '["smoke", "full"]' || '["smoke"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/client/package-lock.json
+      - name: Instalar o cliente e o Chromium do Playwright
+        working-directory: apps/client
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps --only-shell chromium
+      - name: Smoke
+        if: matrix.suite == 'smoke'
+        run: scripts/e2e.sh smoke.spec.ts --project=desktop
+      - name: Suíte completa
+        if: matrix.suite == 'full'
+        run: scripts/e2e.sh
+      # The traces and logs hold only accounts and credentials generated in this job, which end with the environment.
+      - name: Publicar traces e logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-${{ matrix.suite }}
+          path: apps/client/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -76,6 +76,9 @@ updates:
     ignore:
       - dependency-name: postgres
         update-types: [version-update:semver-major]
+      # The E2E environment follows the Nginx of the production host (1.24, Ubuntu package).
+      - dependency-name: nginx
+        update-types: [version-update:semver-major, version-update:semver-minor]
     schedule:
       interval: weekly
       day: monday

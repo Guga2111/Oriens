@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { registerTestAccount } from "./global-setup";
-import { login } from "./helpers";
+import { registerTestAccount, signInToApi } from "./global-setup";
+import { openSession } from "./helpers";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -95,7 +95,8 @@ async function createEntry(page: Page, amount: string, tag: string, description:
 }
 
 test.beforeEach(async ({ page }) => {
-  await login(page, await registerTestAccount());
+  const { email, password } = await registerTestAccount();
+  await openSession(page, await signInToApi(email, password));
 });
 
 test("rendimento de R$ 100 entra uma vez no caixa e a avaliação atualiza a posição", async ({ page }) => {
