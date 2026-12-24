@@ -137,7 +137,7 @@ class SessionAuthPostgresTest {
 
         for (var response : List.of(unknown, wrong)) {
             assertThat(response.statusCode()).isEqualTo(401);
-            assertThat(response.body()).contains("\"code\":\"UNAUTHENTICATED\"", "\"message\":\"E-mail ou senha inválidos.\"");
+            assertThat(response.body()).contains("\"code\":\"UNAUTHENTICATED\"", "\"detail\":\"E-mail ou senha inválidos.\"");
             assertThat(response.headers().allValues("Set-Cookie")).noneMatch(cookie -> cookie.startsWith(SESSION));
         }
         assertThat(rows(owner)).isZero();
