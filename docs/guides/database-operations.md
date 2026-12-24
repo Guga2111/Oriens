@@ -33,3 +33,18 @@ as contagens contra sidecar. Operação com erro não é repetida automaticament
 Usar somente arquivo produzido/conferido pelo operador: um dump SQL é código confiável.
 Antes de liberar, conferir ainda conteúdo/relações/sequences e acesso com versão compatível
 em rede isolada sem notificações externas; contagens iguais não substituem login e smoke tests.
+
+## Exclusões de conta depois do backup
+
+O backup ainda contém as contas excluídas depois dele. Refaça essas exclusões no ambiente
+isolado, antes de liberar o acesso:
+
+1. Liste os IDs excluídos desde o ponto restaurado. Use o access log do Nginx (`DELETE /api/user/ID`
+   com status 204) ou o log da API (`Account ID deleted`). Copie os logs antes de restaurar a VPS
+   inteira, porque o snapshot os leva de volta. Sem os logs, registre a lacuna e avise o CEO.
+2. Com a API no ar sobre o banco e os uploads restaurados, troque em `users.password` o hash da
+   conta por um BCrypt temporário, entre com ela e chame `DELETE /user/ID`. Um ID ausente do
+   backup dispensa a etapa.
+3. Espere 15 minutos e confira que a conta não existe em `users`, que `picture_deletions` e
+   `task_attachments` não têm linhas dela e que nenhum avatar começa com `ID_`.
+4. Registre na tarefa do incidente os IDs refeitos, sem nome nem e-mail.

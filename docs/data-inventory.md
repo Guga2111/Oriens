@@ -32,7 +32,7 @@ são lançamentos digitados pelo usuário.
 | Idempotência | resposta guardada de criações, com chave e `expires_at` | `creation_receipts` (V1) | média; `response_body` repete o dado criado, inclusive o texto de uma citação, por 24 h |
 | MCP | conexões, escopos, projetos autorizados, tokens e auditoria | `mcp_connections`, `mcp_connection_scopes`, `mcp_connection_projects`, `mcp_oauth_authorizations`, `mcp_oauth_token_lookup`, `mcp_authorization_flows`, `mcp_audit_events`, `mcp_rate_windows` (V4) | alta |
 
-Fonte: migrations V1 a V28, as [entidades JPA](../apps/api/src/main/java/com/oriens/oriens_api/entity) e as do [Lazer](../apps/api/src/main/java/com/oriens/oriens_api/entertainment/domain). `statistics_coverage` (V3), `shedlock` (V17) e o catálogo compartilhado do Lazer (`media_item`, `media_external_ref` e `anime_season_slice`, V21, e `anime_series_movie`, V28) ficam fora: guardam uma data global, as travas dos agendamentos e dados públicos das fontes, sem dono nem dado pessoal.
+Fonte: migrations V1 a V29, as [entidades JPA](../apps/api/src/main/java/com/oriens/oriens_api/entity) e as do [Lazer](../apps/api/src/main/java/com/oriens/oriens_api/entertainment/domain). `statistics_coverage` (V3), `shedlock` (V17) e o catálogo compartilhado do Lazer (`media_item`, `media_external_ref` e `anime_season_slice`, V21, e `anime_series_movie`, V28) ficam fora: guardam uma data global, as travas dos agendamentos e dados públicos das fontes, sem dono nem dado pessoal.
 
 ## 2. Armazenamento
 
@@ -84,7 +84,8 @@ pelo Oriens, exceto pelo MCP quando o usuário autoriza.
 
 | Dado | Retenção | Fonte |
 | --- | --- | --- |
-| Conta e dados de uso | enquanto a conta existir; exclusão em `DELETE /user/{id}` | `UserServiceImpl.deleteUser` |
+| Conta e dados de uso | enquanto a conta existir; `DELETE /user/{id}` apaga tudo, sem anonimizar: tabelas, sessões, conexões MCP e chamados na hora, e anexos no ciclo de limpeza de 5 minutos | `AccountDeletion` · `AccountDeletionPostgresTest` |
+| Avatares e capas | enquanto a conta existir; trocar a imagem ou excluir só o projeto mantém o arquivo. A exclusão da conta apaga todos, com nova tentativa a cada 5 minutos. A pendência em `picture_deletions` (V29) guarda só o ID da conta ou do projeto | `PictureDeletions` |
 | Lazer | enquanto a entrada existir; remover a entrada apaga os ciclos, o histórico, as citações e a presença dela nas coleções; descartar um ciclo apaga os registros e as citações dele; excluir uma coleção ou tirar um item dela não toca na entrada; a exclusão da conta apaga tudo (`ON DELETE CASCADE` para `users`, V22, V25 e V27) | `LibraryTracking.deleteEntry` e `discardCycle`, `LibraryCollections`, `LibraryQuotes` · V22, V25, V27 |
 | Auditoria do MCP | 90 dias, apagada a cada 5 minutos em lotes de 1.000; a exclusão da conta apaga a auditoria na hora (`ON DELETE CASCADE`, V4), antes dos 90 dias, junto com conexões e fluxos | `McpMaintenance` · V4 |
 | Fluxo de consentimento MCP | 10 minutos | `McpFlows` |
@@ -96,13 +97,14 @@ pelo Oriens, exceto pelo MCP quando o usuário autoriza.
 | Chamados, notificações, recibos de idempotência, logs do Nginx | **sem rotina de expiração encontrada** no código ou na configuração | [`entity`](../apps/api/src/main/java/com/oriens/oriens_api/entity) · [vhost](../ops/nginx/oriens.conf) |
 
 Os backups expiram pela retenção definida. Um dado excluído segue nos backups por até
-30 dias (banco) e 14 (uploads), e nos snapshots da Hostinger enquanto existirem.
+30 dias (banco) e 14 (uploads), e nos snapshots da Hostinger enquanto existirem. Restaurar
+um backup traz a conta de volta: [refaça as exclusões](guides/database-operations.md#exclusões-de-conta-depois-do-backup).
 
 ## 5. Riscos e lacunas
 
 | # | Risco | Gravidade | Ação sugerida |
 | --- | --- | --- | --- |
-| 1 | Sem exportação de dados da conta, e a exclusão tende a falhar para toda conta (análise estática, **não testada em execução**). O cadastro cria tags padrão (`UserCreatedListener`) e `tags.user_id` é `ON DELETE RESTRICT`. `deleteUser` só chama `userRepository.delete`, e o JPA só cascateia `tasks`. Tabelas com `RESTRICT` para `users`: `tags`, `financial_entry`, `notifications`, `support_tickets`, `project`, `tasks`, `creation_receipts` (V1), `task_labels` (V2), `habits` (V3) e `investments` (V15). Também não há rotina que apague os arquivos de `/opt/oriens-uploads`. LGPD, art. 18 (acesso e eliminação) | alta | teste de exclusão ponta a ponta, migration de cascata ou rotina de exclusão que apague também os arquivos; criar a exportação |
+| 1 | Sem exportação de dados da conta (LGPD, art. 18). A exclusão, que respondia 409 para toda conta, foi corrigida na tarefa #206. Capas de projetos excluídos sem recibo de criação não têm dono identificável e ficam no disco | importante | criar a exportação; inventário operacional único das capas órfãs |
 | 2 | Cadastro público sem verificação de e-mail (`/user/register`) | importante | decisão D17; limite de taxa no login e no cadastro (fase 2) |
 | 3 | Backup só na VPS (decisão do CEO): origem e cópia dividem o disco, quem tem root apaga os backups, e a única cópia externa é o snapshot semanal (RPO de até 7 dias). Até a instalação não há backup algum | alta | instalar e ensaiar (#157); cópia periódica dos arquivos cifrados fora da VPS, sem custo; `docs/runbook.md` |
 | 4 | Avatares e capas têm leitura pública por URL | menor | manter só imagens; avaliar link assinado se a capa tiver dado sensível |

@@ -27,6 +27,11 @@ public class FileStorageProjectService {
         Files.deleteIfExists(file);
     }
 
+    /** Removes every picture ever stored for this project. */
+    public void deleteAllOf(long projectId) throws IOException {
+        ImageUploads.deleteAllOf(fileStorageLocation, projectId);
+    }
+
     public String storeFile (MultipartFile file, Long userId) throws IOException {
         String fileExtension = ImageUploads.extension(file, ImageUploads.MAX_BYTES, "projectImage");
         String fileName = userId + "_" + UUID.randomUUID().toString() + fileExtension;

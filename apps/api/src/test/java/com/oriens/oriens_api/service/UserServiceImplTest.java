@@ -3,6 +3,7 @@ package com.oriens.oriens_api.service;
 import com.oriens.oriens_api.entity.dto.UserPreferencesDTO;
 
 import com.oriens.oriens_api.entity.User;
+import com.oriens.oriens_api.events.UserAccessChangedEvent;
 import com.oriens.oriens_api.exception.UserNotFoundException;
 import com.oriens.oriens_api.repository.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -34,6 +35,9 @@ class UserServiceImplTest {
 
     @Mock
     private org.springframework.context.ApplicationEventPublisher eventPublisher;
+
+    @Mock
+    private AccountDeletion accountDeletion;
 
     @InjectMocks
     private UserServiceImpl userService;
@@ -177,19 +181,12 @@ class UserServiceImplTest {
 
     // === Tests for deleteUser() ===
     @Test
-    void whenDeleteUser_withValidId_thenShouldCallDelete() {
-        // Arrange
-        Long userId = 1L;
-        User user = new User();
-        user.setId(userId);
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
-        doNothing().when(userRepository).delete(user);
+    void whenDeleteUser_thenDeletesTheAccountAndOnlyThenRevokesItsSessions() {
+        userService.deleteUser(1L);
 
-        // Act
-        userService.deleteUser(userId);
-
-        // Assert
-        verify(userRepository, times(1)).delete(user);
+        var order = inOrder(accountDeletion, eventPublisher);
+        order.verify(accountDeletion).delete(1L);
+        order.verify(eventPublisher).publishEvent(new UserAccessChangedEvent(1L));
     }
 
     // === Task view preference ===

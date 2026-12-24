@@ -100,7 +100,7 @@ class SchedulerLockPostgresTest {
     @Test
     void prometheusExposesDurationLastSuccessAndFailuresPerJob() throws Exception {
         String before = scrape();
-        for (String job : List.of(JOB, "notification-upcoming-reminders", "notification-overdue-reminders")) {
+        for (String job : List.of(JOB, "notification-upcoming-reminders", "notification-overdue-reminders", "picture-deletions")) {
             assertThat(before).contains("oriens_scheduler_failures_total{application=\"oriens-api\",job=\"" + job + "\"}")
                 .contains("oriens_scheduler_last_success_seconds{application=\"oriens-api\",job=\"" + job + "\"}")
                 .contains("oriens_scheduler_duration_seconds_count{application=\"oriens-api\",job=\"" + job + "\",outcome=\"success\"}");

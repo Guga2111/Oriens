@@ -21,6 +21,11 @@ public class FileStorageService {
         Files.createDirectories(this.fileStorageLocation);
     }
 
+    /** Removes every picture ever stored for this user. */
+    public void deleteAllOf(long userId) throws IOException {
+        ImageUploads.deleteAllOf(fileStorageLocation, userId);
+    }
+
     public String storeFile (MultipartFile file, Long userId) throws IOException {
         String fileExtension = ImageUploads.extension(file, ImageUploads.MAX_BYTES, "profileImage");
         String fileName = userId + "_" + UUID.randomUUID().toString() + fileExtension;

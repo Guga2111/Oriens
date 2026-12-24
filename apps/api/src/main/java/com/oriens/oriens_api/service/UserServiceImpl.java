@@ -25,6 +25,7 @@ public class UserServiceImpl implements UserService {
     private final BCryptPasswordEncoder bCryptPasswordEncoder;
     private final UserRepository userRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final AccountDeletion accountDeletion;
 
     @Override
     public User getUser(Long id) {
@@ -144,8 +145,8 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public void deleteUser(Long id) {
-        User user = unwrapUser(userRepository.findById(id), id);
-        userRepository.delete(user);
+        accountDeletion.delete(id);
+        // After the commit, so the session of a login that still found the account goes too.
         eventPublisher.publishEvent(new UserAccessChangedEvent(id));
     }
 
