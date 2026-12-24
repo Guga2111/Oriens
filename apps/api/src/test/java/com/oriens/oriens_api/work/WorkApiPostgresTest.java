@@ -515,7 +515,7 @@ class WorkApiPostgresTest {
         assertThat(kpi.get("overdueTasks").getValue()).isEqualTo(1);
     }
     @Test void unauthenticatedExpiredAndCrossOwnerRequestsNeverDisclosePersonalData() throws Exception {
-        mvc.perform(get("/project/user/1")).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHENTICATED")).andExpect(jsonPath("$.requestId").isString());
+        mvc.perform(get("/project/user/1")).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHENTICATED")).andExpect(jsonPath("$.traceId").isString());
         mvc.perform(get("/task/user/1/all").header("Authorization","Bearer invalid")).andExpect(status().isUnauthorized());
         JsonNode p = project("DEVELOPMENT"), t = task(p);
         for (String url : List.of("/project/"+p.path("id"), "/project/"+p.path("id")+"/deletion-preview", "/task/"+t.path("id"),

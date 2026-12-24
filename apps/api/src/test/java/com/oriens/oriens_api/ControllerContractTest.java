@@ -47,10 +47,7 @@ class ControllerContractTest {
         // Audit rows read with JDBC into maps; no entity involved.
         "McpController#events",
         // OAuth protected-resource metadata and the client setup document are built as JSON maps.
-        "McpController#resource", "McpController#setup",
-        // Success is {"profileImageUrl"}; a storage failure answers a plain-text 500. Typing it would change that
-        // error body, which waits for the Problem Details change (task #178, G2).
-        "UserController#uploadProfileAvatar");
+        "McpController#resource", "McpController#setup");
 
     /**
      * Embeddables allowed in views and commands: value objects with no identity or lazy state. Location is part of

@@ -3,6 +3,9 @@ package com.oriens.oriens_api.security;
 import com.oriens.oriens_api.auth.SessionAuthenticationFilter;
 import com.oriens.oriens_api.auth.WebSessions;
 import com.oriens.oriens_api.repository.UserRepository;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.boot.actuate.autoconfigure.web.server.ConditionalOnManagementPort;
@@ -22,6 +25,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @Configuration
 @EnableWebSecurity
@@ -59,7 +63,8 @@ public class SecurityConfig {
             @Value("${oriens.auth.registration-enabled:true}") boolean registrationEnabled,
             CookieCsrfTokenRepository csrfTokens,
             WebSessions sessions,
-            UserRepository users) throws Exception {
+            UserRepository users,
+            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver problems) throws Exception {
         return http
                 .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokens)
@@ -83,25 +88,20 @@ public class SecurityConfig {
                                 .anyRequest().authenticated();
                 })
                 .exceptionHandling(errors -> errors
-                        .authenticationEntryPoint((request, response, failure) -> {
-                            response.setStatus(401);
-                            response.setContentType("application/json");
-                            String requestId = java.util.UUID.randomUUID().toString();
-                            response.setHeader("X-Request-Id", requestId);
-                            response.getWriter().write("{\"code\":\"UNAUTHENTICATED\",\"message\":\"Entre novamente para continuar.\",\"fieldErrors\":[],\"requestId\":\"" + requestId + "\"}");
-                        })
-                        .accessDeniedHandler((request, response, failure) -> {
-                            response.setStatus(403);
-                            response.setContentType("application/json");
-                            String requestId = java.util.UUID.randomUUID().toString();
-                            response.setHeader("X-Request-Id", requestId);
-                            response.getWriter().write("{\"code\":\"FORBIDDEN\",\"message\":\"Você não tem permissão para esta ação.\",\"fieldErrors\":[],\"requestId\":\"" + requestId + "\"}");
-                        }))
+                        .authenticationEntryPoint((request, response, failure) -> refuse(problems, 401, request, response, failure))
+                        .accessDeniedHandler((request, response, failure) -> refuse(problems, 403, request, response, failure)))
                 .addFilterAfter(new SessionAuthenticationFilter(users, sessions), CsrfFilter.class)
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                         .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()))
                 .headers(FrameProtection.deny())
                 .build();
+    }
+
+    /** WorkExceptionHandler writes the body. The status is set first so a failure to write it never answers 200. */
+    private static void refuse(HandlerExceptionResolver problems, int status, HttpServletRequest request,
+                               HttpServletResponse response, Exception failure) {
+        response.setStatus(status);
+        problems.resolveException(request, response, null, failure);
     }
 }

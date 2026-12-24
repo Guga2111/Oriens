@@ -23,13 +23,12 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/user")
 public class UserController {
+    public record ProfileImage(String profileImageUrl) {}
 
     private final UserServiceImpl userService;
     private final FileStorageService fileStorageService;
@@ -62,11 +61,11 @@ public class UserController {
     public ResponseEntity<UserView> updatePhoneNumber(Authentication auth, @PathVariable Long id, @RequestBody UserCommands.PhoneNumberChange body) {
         Long ownerId = owner.matching(auth, id);
         if (!body.has("phoneNumber")) {
-            return ResponseEntity.badRequest().build();
+            throw new WorkDomainException("INVALID_REQUEST", "phoneNumber", "Informe o telefone.");
         }
         String value = body.getPhoneNumber();
         if (value != null && !value.matches("\\+[1-9][0-9]{1,14}")) {
-            return ResponseEntity.badRequest().build();
+            throw new WorkDomainException("INVALID_REQUEST", "phoneNumber", "Informe o telefone com código do país, como +5581999999999.");
         }
         return ResponseEntity.ok(UserView.of(userService.updatePhoneNumber(ownerId, value)));
     }
@@ -106,27 +105,16 @@ public class UserController {
     }
 
     @PutMapping("/{id}/avatar")
-    public ResponseEntity<?> uploadProfileAvatar (
+    public ResponseEntity<ProfileImage> uploadProfileAvatar (
             Authentication auth,
             @PathVariable Long id,
             @RequestParam("profileImage")MultipartFile file
             ) throws IOException {
         Long ownerId = owner.matching(auth, id);
 
-        try {
-            String fileName = fileStorageService.storeFile(file, ownerId);
-
-            String fileUrl = imageUrls.profilePicture(fileName);
-
-            userService.updateProfileImageUrl(ownerId, fileUrl);
-
-            Map<String, String> response = new HashMap<>();
-            response.put("profileImageUrl", fileUrl);
-
-            return new ResponseEntity<>(response, HttpStatus.OK);
-        } catch (IOException e) {
-            return new ResponseEntity<>("Fail to save image.", HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+        String fileUrl = imageUrls.profilePicture(fileStorageService.storeFile(file, ownerId));
+        userService.updateProfileImageUrl(ownerId, fileUrl);
+        return ResponseEntity.ok(new ProfileImage(fileUrl));
     }
 
     @DeleteMapping("/{id}")
@@ -151,20 +139,20 @@ public class UserController {
     public ResponseEntity<UserView> updateUserRole (
             @PathVariable Long userId,
             @PathVariable String role) {
+        UserRole userRole;
         try {
-            UserRole userRole = UserRole.valueOf(role.toUpperCase());
-            UserView updatedUser = UserView.of(userService.updateUserRole(userId, userRole));
-            return new ResponseEntity<>(updatedUser, HttpStatus.OK);
+            userRole = UserRole.valueOf(role.toUpperCase());
         } catch (IllegalArgumentException e) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+            throw new WorkDomainException("INVALID_REQUEST", "role", "Papel inválido.");
         }
+        return ResponseEntity.ok(UserView.of(userService.updateUserRole(userId, userRole)));
     }
 
     // Retired: provisioning an administrator is a maintenance operation. Denied in SecurityConfig, so not in the contract.
     @Hidden
     @PostMapping("/init-admin")
     public ResponseEntity<Void> initFirstAdmin() {
-        return ResponseEntity.status(HttpStatus.GONE).build();
+        throw new WorkDomainException("RESOURCE_GONE", null, "Este recurso foi desativado.");
     }
 
 }

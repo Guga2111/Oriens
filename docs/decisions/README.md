@@ -28,5 +28,6 @@ não é editado: um novo ADR o substitui.
 | [014](014-caminho-dos-adrs.md) | Caminho e numeração dos ADRs (desvio da D81) |
 | [015](015-registros-datados-fora-do-limite.md) | Specs e planos datados fora do limite de linhas (desvio da D82) |
 | [016](016-release-por-tag.md) | Release por tag e deploy pelo digest (proposto) |
+| [017](017-erros-em-problem-details.md) | Erros da API em Problem Details (proposto) |
 | [018](018-sessao-cookie-idp-proprio.md) | Sessão em cookie com IdP próprio (desvio da D13 e D15; substitui o 013) |
 | [019](019-pacote-entertainment-por-funcionalidade.md) | Pacote `entertainment/` por funcionalidade, em ports e adapters (desvio do guia de estrutura) |

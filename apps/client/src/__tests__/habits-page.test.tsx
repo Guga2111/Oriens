@@ -702,8 +702,8 @@ describe('Página Hábitos (/habits) — S3', () => {
           config: { headers: new AxiosHeaders() },
           data: {
             code: 'INVALID_REQUEST',
-            message: 'Não é possível desarquivar um hábito cujo prazo já terminou.',
-            fieldErrors: [{ field: 'habit', message: 'Não é possível desarquivar um hábito cujo prazo já terminou.' }],
+            detail: 'Não é possível desarquivar um hábito cujo prazo já terminou.',
+            errors: [{ field: 'habit', message: 'Não é possível desarquivar um hábito cujo prazo já terminou.' }],
           },
         }),
       );

@@ -125,17 +125,17 @@ class EntertainmentDiscoverPostgresTest {
         mvc.perform(get("/entertainment/discover").param("type", "MOVIE").param("platform", "PC").with(signedIn))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
-            .andExpect(jsonPath("$.fieldErrors[0].field").value("platform"));
+            .andExpect(jsonPath("$.errors[0].field").value("platform"));
         mvc.perform(get("/entertainment/discover").param("type", "MOVIE").param("genre", "28|35").with(signedIn))
             .andExpect(status().isBadRequest());
         mvc.perform(get("/entertainment/discover").param("type", "MOVIE").param("ratingMin", "6.3").with(signedIn))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.fieldErrors[0].field").value("ratingMin"));
+            .andExpect(jsonPath("$.errors[0].field").value("ratingMin"));
         mvc.perform(get("/entertainment/discover").param("type", "MOVIE").param("page", "999").with(signedIn))
             .andExpect(status().isBadRequest());
         mvc.perform(get("/entertainment/discover").param("type", "MOVIE").param("order", "TITLE").with(signedIn))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.fieldErrors[0].field").value("order"));
+            .andExpect(jsonPath("$.errors[0].field").value("order"));
         mvc.perform(get("/entertainment/discover").with(signedIn)).andExpect(status().isBadRequest());
         assertThat(video.discoverCalls).hasValue(0);
     }
@@ -145,11 +145,11 @@ class EntertainmentDiscoverPostgresTest {
         mvc.perform(get("/entertainment/discover").param("type", "GAME").with(signedIn))
             .andExpect(status().isServiceUnavailable())
             .andExpect(jsonPath("$.code").value("TEMPORARILY_UNAVAILABLE"))
-            .andExpect(jsonPath("$.message").value("Jogos indisponíveis no momento."));
+            .andExpect(jsonPath("$.detail").value("Jogos indisponíveis no momento."));
         video.failing(FakeCatalogProvider.down());
         mvc.perform(get("/entertainment/discover").param("type", "MOVIE").param("page", "3").with(signedIn))
             .andExpect(status().isServiceUnavailable())
-            .andExpect(jsonPath("$.message").value("Filmes indisponíveis no momento. Tente de novo."));
+            .andExpect(jsonPath("$.detail").value("Filmes indisponíveis no momento. Tente de novo."));
         assertThat(video.discoverCalls).as("no retry loop").hasValue(1);
     }
 

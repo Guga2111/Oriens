@@ -1,9 +1,16 @@
 package com.oriens.oriens_api.configuration;
 
+import com.oriens.oriens_api.exception.ApiProblem;
 import com.oriens.oriens_api.security.SecurityConstants;
+import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
+import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.StringSchema;
+import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
@@ -12,6 +19,7 @@ import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.MediaType;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -74,5 +82,20 @@ public class OpenApiConfiguration {
             if (path.startsWith("/.well-known/")) item.servers(List.of(new Server().url("/")));
             if (PUBLIC.contains(path)) item.readOperations().forEach(operation -> operation.security(List.of()));
         });
+    }
+
+    /** Any route may answer any error, always with the body WorkExceptionHandler writes (ADR 017). */
+    @Bean
+    OpenApiCustomizer problemResponses() {
+        return openApi -> {
+            ModelConverters.getInstance(true).readAll(ApiProblem.class).forEach(openApi.getComponents()::addSchemas);
+            openApi.getComponents().addResponses("Problem", new ApiResponse()
+                .description("Erro em Problem Details. Trate o erro pelo campo code e mostre detail ao usuário.")
+                .addHeaderObject("X-Request-Id", new Header().description("O mesmo valor de traceId.").schema(new StringSchema()))
+                .content(new Content().addMediaType(MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    new io.swagger.v3.oas.models.media.MediaType().schema(new Schema<>().$ref("ApiProblem")))));
+            openApi.getPaths().values().stream().flatMap(item -> item.readOperations().stream()).forEach(operation ->
+                List.of("4XX", "5XX").forEach(range -> operation.getResponses().addApiResponse(range, new ApiResponse().$ref("Problem"))));
+        };
     }
 }

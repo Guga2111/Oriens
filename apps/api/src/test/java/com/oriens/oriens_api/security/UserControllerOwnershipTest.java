@@ -225,7 +225,7 @@ class UserControllerOwnershipTest {
             mvc.perform(post("/user/register").with(SignedIn.csrf()).contentType(MediaType.APPLICATION_JSON).content(attempt[0]))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
-                .andExpect(jsonPath("$.fieldErrors[0].field").value(attempt[1]));
+                .andExpect(jsonPath("$.errors[0].field").value(attempt[1]));
         }
         assertThat(users.findByEmail("a@example.invalid")).isEmpty();
     }

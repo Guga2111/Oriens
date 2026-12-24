@@ -30,7 +30,10 @@ class McpDisabledSecurityTest {
   // The web session never reaches the protocol chains (SessionAuthPostgresTest), so they are probed without it.
   mvc.perform(get("/mcp")).andExpect(status().isNotFound());
   mvc.perform(get("/oauth2/authorize")).andExpect(status().isNotFound());
-  mvc.perform(get("/integrations/mcp/connections")).andExpect(status().isNotFound());
+  // The management routes answer an API error; the protocol routes keep an empty body.
+  mvc.perform(get("/mcp")).andExpect(content().string(""));
+  mvc.perform(get("/integrations/mcp/connections")).andExpect(status().isNotFound())
+    .andExpect(content().contentType("application/problem+json")).andExpect(jsonPath("$.code").value("NOT_FOUND"));
  }
  static ResultMatcher framingDenied(){
   return result->{

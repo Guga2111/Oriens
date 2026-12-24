@@ -25,6 +25,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "security" : [ ],
@@ -48,6 +54,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "security" : [ ],
@@ -70,6 +82,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "security" : [ ],
@@ -99,6 +117,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "security" : [ ],
@@ -111,6 +135,12 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "security" : [ ],
@@ -130,6 +160,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "auth-controller" ]
@@ -167,6 +203,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-collection-controller" ]
@@ -201,6 +243,12 @@
               }
             },
             "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-collection-controller" ]
@@ -228,6 +276,12 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-collection-controller" ]
@@ -253,6 +307,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-collection-controller" ]
@@ -295,6 +355,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-collection-controller" ]
@@ -332,6 +398,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-collection-controller" ]
@@ -367,6 +439,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-collection-controller" ]
@@ -411,6 +489,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-collection-controller" ]
@@ -537,6 +621,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-catalog-controller" ]
@@ -558,6 +648,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-catalog-controller" ]
@@ -629,6 +725,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-history-controller" ]
@@ -656,6 +758,12 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-history-controller" ]
@@ -698,6 +806,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-history-controller" ]
@@ -726,6 +840,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-catalog-controller" ]
@@ -890,6 +1010,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-library-controller" ]
@@ -924,6 +1050,12 @@
               }
             },
             "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-library-controller" ]
@@ -951,6 +1083,12 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-library-controller" ]
@@ -976,6 +1114,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-library-controller" ]
@@ -1018,6 +1162,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-library-controller" ]
@@ -1052,6 +1202,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-library-controller" ]
@@ -1094,6 +1250,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-library-controller" ]
@@ -1144,6 +1306,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-library-controller" ]
@@ -1196,6 +1364,12 @@
               }
             },
             "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-quote-controller" ]
@@ -1223,6 +1397,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-library-controller" ]
@@ -1258,6 +1438,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-library-controller" ]
@@ -1301,6 +1487,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-library-controller" ]
@@ -1345,6 +1537,12 @@
               }
             },
             "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-library-controller" ]
@@ -1390,6 +1588,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-quote-controller" ]
@@ -1425,6 +1629,12 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-quote-controller" ]
@@ -1475,6 +1685,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-quote-controller" ]
@@ -1519,6 +1735,12 @@
               }
             },
             "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-library-controller" ]
@@ -1554,6 +1776,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-library-controller" ]
@@ -1581,6 +1809,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-library-controller" ]
@@ -1618,6 +1852,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-library-controller" ]
@@ -1645,6 +1885,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-library-controller" ]
@@ -1756,6 +2002,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-pick-controller" ]
@@ -1856,6 +2108,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-pick-controller" ]
@@ -1904,6 +2162,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-catalog-controller" ]
@@ -1942,6 +2206,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-catalog-controller" ]
@@ -1970,6 +2240,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "entertainment-summary-controller" ]
@@ -2062,6 +2338,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "financial-entry-controller" ]
@@ -2104,6 +2386,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "financial-entry-controller" ]
@@ -2132,6 +2420,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "financial-entry-controller" ]
@@ -2162,6 +2456,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "financial-entry-controller" ]
@@ -2204,6 +2504,12 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "financial-entry-controller" ]
@@ -2237,6 +2543,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "financial-entry-controller" ]
@@ -2294,6 +2606,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "financial-entry-controller" ]
@@ -2339,6 +2657,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "investment-controller" ]
@@ -2381,6 +2705,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "investment-controller" ]
@@ -2458,6 +2788,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "investment-controller" ]
@@ -2485,6 +2821,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "investment-controller" ]
@@ -2527,6 +2869,12 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "investment-controller" ]
@@ -2560,6 +2908,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "investment-controller" ]
@@ -2617,6 +2971,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "investment-controller" ]
@@ -2669,6 +3029,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "investment-controller" ]
@@ -2719,6 +3085,12 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "investment-controller" ]
@@ -2784,6 +3156,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "investment-controller" ]
@@ -2837,6 +3215,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "investment-controller" ]
@@ -2887,6 +3271,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "investment-controller" ]
@@ -2937,6 +3327,12 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "investment-controller" ]
@@ -3002,6 +3398,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "investment-controller" ]
@@ -3032,6 +3434,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "tag-controller" ]
@@ -3067,6 +3475,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "tag-controller" ]
@@ -3097,6 +3511,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "tag-controller" ]
@@ -3127,6 +3547,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "tag-controller" ]
@@ -3155,6 +3581,12 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "tag-controller" ]
@@ -3188,6 +3620,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "tag-controller" ]
@@ -3231,6 +3669,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "tag-controller" ]
@@ -3275,6 +3719,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "goal-controller" ]
@@ -3328,6 +3778,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "goal-controller" ]
@@ -3364,6 +3820,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "goal-controller" ]
@@ -3398,6 +3860,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "goal-controller" ]
@@ -3440,6 +3908,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "goal-controller" ]
@@ -3484,6 +3958,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "goal-controller" ]
@@ -3531,6 +4011,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "goal-controller" ]
@@ -3573,6 +4059,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "goal-controller" ]
@@ -3623,6 +4115,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "goal-controller" ]
@@ -3666,6 +4164,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "habit-controller" ]
@@ -3708,6 +4212,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "habit-controller" ]
@@ -3754,6 +4264,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "habit-controller" ]
@@ -3789,6 +4305,12 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "habit-controller" ]
@@ -3832,6 +4354,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "habit-controller" ]
@@ -3877,6 +4405,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "habit-controller" ]
@@ -3930,6 +4464,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "habit-controller" ]
@@ -3975,6 +4515,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "habit-controller" ]
@@ -4025,6 +4571,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "habit-controller" ]
@@ -4070,6 +4622,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "habit-controller" ]
@@ -4097,6 +4655,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "mcp-controller" ]
@@ -4137,6 +4701,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "mcp-controller" ]
@@ -4174,6 +4744,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "mcp-controller" ]
@@ -4201,6 +4777,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "mcp-controller" ]
@@ -4236,6 +4818,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "mcp-controller" ]
@@ -4304,6 +4892,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "mcp-controller" ]
@@ -4341,6 +4935,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "mcp-controller" ]
@@ -4368,6 +4968,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "mcp-controller" ]
@@ -4395,6 +5001,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "notification-controller" ]
@@ -4423,6 +5035,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "notification-controller" ]
@@ -4453,6 +5071,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "notification-controller" ]
@@ -4480,6 +5104,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "notification-controller" ]
@@ -4500,6 +5130,12 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "notification-controller" ]
@@ -4593,6 +5229,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -4635,6 +5277,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -4728,6 +5376,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -4758,6 +5412,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -4785,6 +5445,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -4812,6 +5478,12 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -4837,6 +5509,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -4879,6 +5557,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -4924,6 +5608,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -4967,6 +5657,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -5087,6 +5783,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -5131,6 +5833,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -5175,6 +5883,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -5219,6 +5933,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -5271,6 +5991,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -5323,6 +6049,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -5350,6 +6082,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -5393,6 +6131,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -5437,6 +6181,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -5481,6 +6231,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -5531,6 +6287,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -5581,6 +6343,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -5631,6 +6399,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "project-controller" ]
@@ -5674,6 +6448,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "statistics-controller" ]
@@ -5701,6 +6481,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "statistics-controller" ]
@@ -5744,6 +6530,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "statistics-controller" ]
@@ -5787,6 +6579,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "statistics-controller" ]
@@ -5814,6 +6612,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "statistics-controller" ]
@@ -5898,6 +6702,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "statistics-controller" ]
@@ -5916,6 +6726,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "support-controller" ]
@@ -5937,6 +6753,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "support-controller" ]
@@ -5967,6 +6789,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "support-controller" ]
@@ -5994,6 +6822,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "support-controller" ]
@@ -6029,6 +6863,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "support-controller" ]
@@ -6064,6 +6904,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "support-controller" ]
@@ -6085,6 +6931,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "support-controller" ]
@@ -6122,6 +6974,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "support-controller" ]
@@ -6152,6 +7010,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "support-controller" ]
@@ -6180,6 +7044,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "support-controller" ]
@@ -6218,6 +7088,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "support-controller" ]
@@ -6248,6 +7124,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "task-label-controller" ]
@@ -6290,6 +7172,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "task-label-controller" ]
@@ -6317,6 +7205,12 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "task-label-controller" ]
@@ -6359,6 +7253,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "task-label-controller" ]
@@ -6418,6 +7318,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "security" : [ ],
@@ -6454,6 +7360,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "task-controller" ]
@@ -6496,6 +7408,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "task-controller" ]
@@ -6628,6 +7546,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "task-controller" ]
@@ -6671,6 +7595,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "task-controller" ]
@@ -6714,6 +7644,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "task-controller" ]
@@ -6757,6 +7693,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "task-controller" ]
@@ -6799,6 +7741,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "task-controller" ]
@@ -6824,6 +7772,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "task-controller" ]
@@ -6866,6 +7820,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "task-controller" ]
@@ -6875,6 +7835,12 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "task-controller" ]
@@ -6909,6 +7875,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "task-attachment-controller" ]
@@ -6944,6 +7916,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "task-attachment-controller" ]
@@ -6970,6 +7948,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "user-controller" ]
@@ -6991,6 +7975,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "user-controller" ]
@@ -7025,6 +8015,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "user-controller" ]
@@ -7046,6 +8042,12 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "security" : [ ],
@@ -7067,6 +8069,12 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "user-controller" ]
@@ -7092,6 +8100,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "user-controller" ]
@@ -7127,6 +8141,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "user-controller" ]
@@ -7165,11 +8185,17 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "object"
+                  "$ref" : "#/components/schemas/ProfileImage"
                 }
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "user-controller" ]
@@ -7197,6 +8223,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "user-controller" ]
@@ -7232,6 +8264,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "user-controller" ]
@@ -7253,6 +8291,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "work-home-controller" ]
@@ -7287,6 +8331,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "work-home-controller" ]
@@ -7314,6 +8364,12 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "work-home-controller" ]
@@ -7356,6 +8412,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "work-home-controller" ]
@@ -7377,6 +8439,12 @@
               }
             },
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "work-home-controller" ]
@@ -7396,6 +8464,12 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
           }
         },
         "tags" : [ "work-home-controller" ]
@@ -7403,6 +8477,26 @@
     }
   },
   "components" : {
+    "responses" : {
+      "Problem" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/ApiProblem"
+            }
+          }
+        },
+        "description" : "Erro em Problem Details. Trate o erro pelo campo code e mostre detail ao usuário.",
+        "headers" : {
+          "X-Request-Id" : {
+            "description" : "O mesmo valor de traceId.",
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        }
+      }
+    },
     "schemas" : {
       "Activity" : {
         "type" : "object",
@@ -7435,6 +8529,61 @@
             "format" : "int64"
           }
         }
+      },
+      "ApiProblem" : {
+        "type" : "object",
+        "description" : "Erro da API em Problem Details (RFC 9457).",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "description" : "Código estável do erro.",
+            "example" : "NOT_FOUND"
+          },
+          "detail" : {
+            "type" : "string",
+            "description" : "Mensagem em pt-BR para o usuário.",
+            "example" : "Recurso não encontrado."
+          },
+          "errors" : {
+            "type" : "array",
+            "description" : "Campos recusados; vazio quando o erro não é de um campo.",
+            "items" : {
+              "$ref" : "#/components/schemas/ApiProblemField"
+            }
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 404
+          },
+          "title" : {
+            "type" : "string",
+            "description" : "Nome do status HTTP.",
+            "example" : "Not Found"
+          },
+          "traceId" : {
+            "type" : "string",
+            "description" : "Identificador do erro nos logs, igual ao cabeçalho X-Request-Id."
+          },
+          "type" : {
+            "type" : "string",
+            "description" : "Sempre about:blank: o campo code identifica o erro.",
+            "example" : "about:blank"
+          }
+        },
+        "required" : [ "code", "detail", "errors", "status", "title", "traceId", "type" ]
+      },
+      "ApiProblemField" : {
+        "type" : "object",
+        "properties" : {
+          "field" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "field", "message" ]
       },
       "ArchiveChange" : {
         "type" : "object",
@@ -12089,6 +13238,14 @@
             "type" : "string"
           },
           "theme" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ProfileImage" : {
+        "type" : "object",
+        "properties" : {
+          "profileImageUrl" : {
             "type" : "string"
           }
         }

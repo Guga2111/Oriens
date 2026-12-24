@@ -107,12 +107,12 @@ export interface BoardConfigMutation {
   projectId: Id; projectVersion: Version; columns: Column[];
   defaultPendingColumnId: Id; defaultCompletedColumnId: Id;
 }
-export interface ErrorResponse {
+export interface ApiProblem {
   code: 'INVALID_REQUEST' | 'UNAUTHENTICATED' | 'NOT_FOUND' | 'DOMAIN_VIOLATION'
     | 'VERSION_CONFLICT' | 'IDEMPOTENCY_CONFLICT' | 'PRECONDITION_REQUIRED'
     | 'CLIENT_UPGRADE_REQUIRED' | 'RESOURCE_GONE' | 'INTERNAL_ERROR';
-  message: string; fieldErrors: { field: string; message: string }[]; requestId: string;
-  currentVersion?: Version; // only after ownership is established
+  type: 'about:blank'; title: string; status: number; detail: string; traceId: string;
+  errors: { field: string; message: string }[];
 }
 
 export interface NewObjective { title: string; dueDate?: DateOnly | null }
