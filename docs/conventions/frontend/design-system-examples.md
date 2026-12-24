@@ -90,7 +90,7 @@ Dentro do ambiente documentado, execute os quatro cenários dos exemplos
 com o comando abaixo, a partir de `apps/client`.
 
 ```sh
-npm run test:visual -- --grep 'landing e navegação|editor de tarefas com título obrigatório|quadro do projeto em claro e escuro|painel de filtros do quadro em claro e escuro'
+bun run test:visual --grep 'landing e navegação|editor de tarefas com título obrigatório|quadro do projeto em claro e escuro|painel de filtros do quadro em claro e escuro'
 ```
 
 Confira os projetos `desktop-light`, `desktop-dark` (1440×900),

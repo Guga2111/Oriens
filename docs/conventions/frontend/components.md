@@ -54,9 +54,9 @@ Ordem de busca:
    ou date picker.
 2. **Existe no shadcn/ui oficial?** Adicione pelo CLI (veja a skill/MCP do shadcn se estiver usando um agente):
    ```sh
-   npx shadcn@latest add <componente> --dry-run   # veja o que será criado/alterado
-   npx shadcn@latest add <componente> --diff      # se tocar em arquivos existentes
-   npx shadcn@latest add <componente>
+   bunx shadcn@latest add <componente> --dry-run   # veja o que será criado/alterado
+   bunx shadcn@latest add <componente> --diff      # se tocar em arquivos existentes
+   bunx shadcn@latest add <componente>
    ```
    Nunca use `--overwrite` em `components/ui` sem aprovação: os arquivos já foram adaptados aos tokens.
 3. **Existe no ecossistema da comunidade em [shadcn.io](https://www.shadcn.io)?** Consultar e usar é

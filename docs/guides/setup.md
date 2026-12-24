@@ -1,7 +1,17 @@
 # Setup e verificação local
 
-Use Make, Java 25, Docker com Compose, Node 22, npm e Python 3 para as rotinas
+Use Make, Java 25, Docker com Compose, Bun, Node 22 e Python 3 para as rotinas
 documentais e operacionais. As aplicações mantêm seus manifests e lockfiles.
+
+O Bun instala os pacotes e executa os scripts do cliente. Vite, Vitest, ESLint e
+Playwright continuam rodando em Node ([ADR 020](../decisions/020-bun-no-cliente.md)).
+A versão exata do Bun fica só em `packageManager` do
+[`package.json`](../../apps/client/package.json), que o CI também lê. Confira com
+`bun --version` e instale essa versão, se preciso, na raiz:
+
+```sh
+curl -fsSL https://bun.com/install | bash -s "bun-v$(sed -n 's/.*"packageManager": "bun@\(.*\)".*/\1/p' apps/client/package.json)"
+```
 
 Na raiz, `make help` lista os atalhos. `make test` combina a suíte Maven
 (PostgreSQL 17 pelo Testcontainers) e a suíte Vitest. Use `make test-postgres` para a suíte isolada,
@@ -59,7 +69,7 @@ mudam isso). Os testes criam e usam bancos `oriens_*_proof` nesse servidor.
 Se a suíte Maven regravar `docs/contracts/openapi.json`, o contrato HTTP mudou.
 Confira o diff e faça commit dele junto com a mudança
 ([contrato HTTP](../conventions/backend/http.md#contrato-http-dtos-e-validação)).
-Depois rode `npm run api:types` em `apps/client` para regerar os tipos do cliente.
+Depois rode `bun run api:types` em `apps/client` para regerar os tipos do cliente.
 
 Leia os [padrões de testes da API](../conventions/backend/tests.md).
 
@@ -68,12 +78,18 @@ Leia os [padrões de testes da API](../conventions/backend/tests.md).
 Execute os comandos em `apps/client/`.
 
 ```sh
-npm ci
-npm run dev
-npm run lint
-npm test
-npm run build
+bun ci
+bun run dev
+bun run lint
+bun run test
+bun run build
 ```
+
+Use `bun run test`, que chama o Vitest. `bun test` é o runner do próprio Bun e não
+serve para esta suíte. `bun ci` instala exatamente o `bun.lock` e falha se ele divergir
+do `package.json`; depois de mudar uma dependência, rode `bun install` e faça commit dos
+dois. Nenhum pacote executa script de instalação (`trustedDependencies` vazio): só libere
+um nome ali quando a ferramenta não funcionar sem ele.
 
 Abra o Vite em `http://localhost:5173`. Como o nginx em produção, o Vite repassa `/api`,
 `/oauth2`, `/.well-known` e `/mcp` para a API (`ORIENS_API_PROXY_TARGET`, padrão
@@ -88,8 +104,8 @@ ele chama `GET /auth/csrf` e `GET /auth/me`.
 Mantenha a API local em execução durante os testes E2E.
 
 ```sh
-npx playwright install chromium
-npm run test:e2e
+bun run playwright install chromium
+bun run test:e2e
 ```
 
 O Playwright cria uma conta sintética. A API padrão é `http://localhost:8080`.

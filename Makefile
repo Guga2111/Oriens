@@ -14,21 +14,21 @@ help:
 
 dev:
 	docker compose -f ops/compose/docker-compose.dev.yml up -d
-	npm --prefix apps/client run dev
+	bun run --cwd apps/client dev
 
 test:
 	cd apps/api && ./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false
-	npm --prefix apps/client test
+	bun run --cwd apps/client test
 
 test-postgres:
 	scripts/postgres-tests.sh
 
 lint:
-	npm --prefix apps/client run lint
+	bun run --cwd apps/client lint
 
 build:
 	cd apps/api && ./mvnw -B -DskipTests package
-	npm --prefix apps/client run build
+	bun run --cwd apps/client build
 
 e2e:
-	npm --prefix apps/client run test:e2e
+	bun run --cwd apps/client test:e2e

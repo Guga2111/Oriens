@@ -18,7 +18,9 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
 
-  - package-ecosystem: npm
+  # Version updates only: GitHub has no security updates for Bun. The security-dependencies-front
+  # check covers the gap on every PR (docs/ci-security.md).
+  - package-ecosystem: bun
     directory: /apps/client
     target-branch: main
     schedule:

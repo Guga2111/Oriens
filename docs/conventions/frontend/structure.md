@@ -57,7 +57,7 @@ O `tsconfig` ainda é permissivo (`strict: false`) por histórico. **Código nov
 - Sem `any` (use `unknown` + estreitamento); sem `as` para silenciar o compilador.
 - Tipos de contrato da API em `types/` e reaproveitados (não redeclare `Task` dentro do componente).
   Quando o schema gerado tem o mesmo formato, o tipo é um alias dele: `type TaskLabel = Schema<'LabelView'>`.
-- `npm run lint` roda o `tsc` no código de produção (`tsconfig.typecheck.json`); os testes ficam fora até
+- `bun run lint` roda o `tsc` no código de produção (`tsconfig.typecheck.json`); os testes ficam fora até
   a [dívida de tipos](../debt.md#cliente) deles ser paga.
 - Uniões literais para estados (`'PENDING' | 'ON_DOING' | …`), não `string`.
 - Não use `!` (non-null) fora do padrão `enabled: userId !== null` + `userId!` no `queryFn`.

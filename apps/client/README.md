@@ -1,10 +1,11 @@
 # Cliente Oriens
 
-SPA em React e TypeScript com Vite. Use Node 22 e execute em `apps/client/`.
+SPA em React e TypeScript com Vite. Use Bun, na versão de `packageManager`
+no [`package.json`](package.json), e Node 22. Execute em `apps/client/`.
 
 ```sh
-npm ci
-npm run dev
+bun ci
+bun run dev
 ```
 
 Abra `http://localhost:5173`. O [setup do cliente](../../docs/guides/setup.md#cliente)

@@ -1,7 +1,7 @@
 # Pre-commit local
 
 Adote o hook quando quiser verificar o staged antes de gravar um commit. Use os
-[pré-requisitos do setup](setup.md), rode `npm ci` em `apps/client` e instale o
+[pré-requisitos do setup](setup.md), rode `bun ci` em `apps/client` e instale o
 [Gitleaks 8.30.1](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1), a
 versão da [política do CI](../ci-security.md). Confira o checksum da release.
 O binário pode estar no `PATH` ou ser indicado por `GITLEAKS_BINARY`.
@@ -23,7 +23,7 @@ a opção por commit para preservar a configuração compartilhada.
 | Staged | Verificação |
 |---|---|
 | Qualquer alteração | Gitleaks no diff do índice, com a política do repositório. A saída do scanner é suprimida. |
-| Fontes, configuração, manifest npm ou E2E do cliente | `make lint`. Vitest roda testes relacionados às fontes TS/TSX selecionadas ou um teste rápido quando não há fonte selecionada. |
+| Fontes, configuração, manifest, lockfile ou E2E do cliente | `make lint`. Vitest roda testes relacionados às fontes TS/TSX selecionadas ou um teste rápido quando não há fonte selecionada. |
 | Fontes, configuração Maven ou wrapper da API | Maven executa complexidade e unidades do codec da sessão, uploads e Markdown, sem PostgreSQL. |
 
 O staged define o escopo. ESLint, Vitest e Maven leem a árvore de trabalho, com

@@ -1,4 +1,4 @@
-// Generated from docs/contracts/openapi.json by `npm run api:types`. Do not edit.
+// Generated from docs/contracts/openapi.json by `bun run api:types`. Do not edit.
 
 export interface paths {
     "/.well-known/oauth-protected-resource": {

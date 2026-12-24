@@ -21,8 +21,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: npm ci --no-audit --no-fund
-      - run: npm run test:visual
+      # setup-bun unpacks a zip and the Playwright image has no unzip.
+      - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends unzip
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: apps/client/package.json
+      - run: bun ci
+      - run: bun run test:visual
       - name: Publicar relatório e diffs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

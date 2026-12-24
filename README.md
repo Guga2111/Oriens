@@ -17,7 +17,7 @@ Para iniciar o ambiente local, prepare as ferramentas e o `.env` conforme o
 [guia de setup](docs/guides/setup.md). Depois, execute os comandos na raiz.
 
 ```sh
-npm --prefix apps/client ci
+bun install --cwd apps/client --frozen-lockfile
 make dev
 ```
 

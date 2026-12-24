@@ -4,7 +4,7 @@
 #
 # Usage (from anywhere):  scripts/e2e.sh [playwright test arguments]
 #   scripts/e2e.sh smoke.spec.ts --project=desktop
-# Needs Docker, openssl, free ports 443 and 8080, `npm ci` and `npx playwright install chromium` in apps/client.
+# Needs Docker, openssl, free ports 443 and 8080, `bun ci` and `bun run playwright install chromium` in apps/client.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -42,7 +42,7 @@ openssl dhparam -dsaparam -out "$tls/ssl-dhparams.pem" 2048 2>/dev/null
 
 "${compose[@]}" build api &
 image=$!
-npm --prefix apps/client run build
+bun run --cwd apps/client build
 wait "$image"
 "${compose[@]}" up --detach --wait --wait-timeout 180
 
@@ -50,5 +50,5 @@ wait "$image"
 (
   cd apps/client
   E2E_BASE_URL=https://localhost E2E_MCP_ORIGIN=https://localhost E2E_API_BASE_URL=http://localhost:8080 \
-    npx playwright test "$@"
+    bun run playwright test "$@"
 )

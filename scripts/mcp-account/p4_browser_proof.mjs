@@ -34,7 +34,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const front='http://127.0.0.1:'+server.address().port;
-const build=spawnSync('npm',['run','build'],{cwd:root,env:{...process.env,VITE_API_BASE_URL:front+'/api'},encoding:'utf8'});
+const build=spawnSync('bun',['run','build'],{cwd:root,env:{...process.env,VITE_API_BASE_URL:front+'/api'},encoding:'utf8'});
 if(build.status!==0)throw new Error(build.stderr);
 const browser=await chromium.launch({headless:true});
 try {

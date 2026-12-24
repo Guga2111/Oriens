@@ -23,7 +23,7 @@ Mínimo para todo componente:
 - **Playwright** (`e2e/`) para fluxos ponta a ponta críticos (criar/editar/concluir tarefa, projeto, financeiro).
   `e2e/smoke.spec.ts` roda em todo PR no [ambiente efêmero](../../guides/e2e-environment.md): mantenha-o curto.
   Cenário que só precisa de conta isolada abre a sessão com `openSession`; login pela tela gasta o limite do Nginx.
-- Rode `npm run lint && npm test` antes de abrir PR.
+- Rode `bun run lint && bun run test` antes de abrir PR.
 
 Use a [regressão visual](../../guides/visual-regression.md) para comparar
 a renderização em temas e viewports fixos. Os [exemplos do design system](design-system-examples.md#reproduzir-em-claro-e-escuro)

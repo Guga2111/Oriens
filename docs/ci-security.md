@@ -10,7 +10,7 @@ segredos de produção ou merge automático.
 | Job | Escopo | Reprova quando |
 |---|---|---|
 | `security-secrets` | Histórico Git alcançável por `HEAD`, com Gitleaks | Há candidato a segredo ou erro de execução |
-| `security-dependencies-front` | Lockfile npm, dependências diretas/transitivas e desenvolvimento | Há severidade alta/crítica ou erro operacional |
+| `security-dependencies-front` | `bun.lock`, dependências diretas/transitivas e desenvolvimento | Há severidade alta/crítica ou erro operacional |
 | `security-dependencies-api` | Dependências Maven, incluindo testes | Há CVSS >= 7 ou erro operacional |
 | `security-image-api` | Imagem Docker da API (pacotes do SO e o jar), com Trivy | Há vulnerabilidade alta/crítica com correção, relatório ausente ou a prova do gate não reprova |
 | `security-codeql (java-kotlin)` | Código Java da API | Há achado com `security-severity >= 7`, relatório inválido/ausente ou análise incompleta |
@@ -51,7 +51,7 @@ repositório, só tem `contents: read` e gera no job as credenciais do ambiente 
 
 ## Execução local
 
-Com Node 22/npm e Java 25/Maven Wrapper:
+Com Bun e Java 25/Maven Wrapper:
 
 ```sh
 # Na raiz; sem rede ou dependências Python adicionais.
@@ -64,7 +64,7 @@ GITLEAKS_BINARY=/caminho/absoluto/gitleaks python3 -B -m unittest discover -s .g
 gitleaks git . --log-opts=HEAD --redact=100 --ignore-gitleaks-allow --no-banner --no-color --exit-code=1
 
 # Na pasta apps/client; não instala pacotes nem executa scripts de lifecycle.
-npm audit --include=dev --audit-level=high --json
+bun audit --audit-level=high --json
 
 # Na pasta apps/api; o perfil não faz parte de test/package normais.
 ./mvnw -B -Psecurity-audit dependency-check:check
@@ -79,7 +79,7 @@ contagens e diagnóstico fixo; não reproduzem mensagens/trechos do SARIF.
 
 ## Relatórios, cache e credenciais
 
-- Os relatórios `npm-audit`, `dependency-check` (HTML/JSON), `trivy-api-image` e `codeql-<linguagem>` ficam nos artefatos
+- Os relatórios `bun-audit`, `dependency-check` (HTML/JSON), `trivy-api-image` e `codeql-<linguagem>` ficam nos artefatos
   do workflow por sete dias, inclusive quando achados reprovam. Relatório obrigatório ausente é erro.
 - Gitleaks só apresenta valores ocultos nos logs. Não gera artefato de segredos no CI.
 - `.gitleaks.toml` estende as regras padrão com `spring-mail-password`, porque a regra genérica não
@@ -115,7 +115,7 @@ não remove a exposição anterior. Não reescreva o histórico sem autorizaçã
 
 ## Dependabot e ativação no GitHub
 
-`.github/dependabot.yml` configura Maven, npm, GitHub Actions, as imagens base do `Dockerfile`
+`.github/dependabot.yml` configura Maven, Bun, GitHub Actions, as imagens base do `Dockerfile`
 da API (`docker`) e as do Compose local (`docker-compose`) para segunda-feira, 09h de Recife,
 com até cinco PRs abertos por ecossistema. Atualizações minor/patch podem ser agrupadas; majors
 permanecem em PRs separados. Nada é mesclado automaticamente.
@@ -123,13 +123,13 @@ permanecem em PRs separados. Nada é mesclado automaticamente.
 PRs de **versão** e de **segurança** miram a `main`, branch padrão e tronco (#177). Os blocos
 declaram `target-branch: main`, e o YAML vale a partir da branch padrão. As imagens ficam fixadas por tag e digest, e o Dependabot troca os dois; majors do JDK e do
 PostgreSQL são ignorados, porque exigem migração própria. Dependabot acompanha as referências Maven/Actions; a versão e o
-checksum do binário Gitleaks, instalados por URL no shell, precisam de manutenção explícita.
+checksum do Gitleaks e a versão do Bun (`packageManager`) precisam de manutenção explícita.
+Para `bun`, o GitHub abre só PRs de **versão**, não de **segurança**, e o `bun.lock` não consta no grafo
+de dependências. O `security-dependencies-front` cobre o cliente em cada PR e deploy; entre eles, rode
+`bun audit` e corrija com `bun audit fix`. Detalhes no [ADR 020](decisions/020-bun-no-cliente.md).
 
-Em 2026-11-26, o grafo, os alertas e as atualizações de segurança estavam
-desabilitados. Os PRs de versão de npm eram abertos para a `dev`, hoje arquivada em `archive/dev-2026-12-01`.
-O CodeQL versionado executou nos PRs e no deploy, e o default setup estava
-sem configuração. Em PRs de bot e de fork, mantenha `pull_request` e o token
-restrito do workflow para upload CodeQL.
+Em 2026-12-24, alertas e PRs de segurança estavam desabilitados no repositório. Em PRs de bot e de
+fork, mantenha `pull_request` e o token restrito do workflow para upload CodeQL.
 
 ## Dívida encontrada e aceite
 
@@ -140,10 +140,11 @@ do dono do repositório.
 
 ## Referências
 
-- [npm audit](https://docs.npmjs.com/cli/commands/npm-audit/)
+- [bun audit](https://bun.com/docs/pm/cli/audit)
 - [Dependency-Check: configuração](https://dependency-check.github.io/DependencyCheck/dependency-check-maven/configuration.html)
 - [Gitleaks](https://github.com/gitleaks/gitleaks)
 - [CodeQL: resultados no PR](https://docs.github.com/en/code-security/how-tos/manage-security-alerts/manage-code-scanning-alerts/triage-alerts-in-pull-requests)
 - [Dependabot e branch de destino](https://docs.github.com/en/code-security/tutorials/secure-your-dependencies/customizing-dependabot-prs)
 - [Trivy: image](https://trivy.dev/latest/docs/target/container_image/)
+- [Ecossistemas do Dependabot](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories)
 - [Dependabot no Actions](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-on-actions)

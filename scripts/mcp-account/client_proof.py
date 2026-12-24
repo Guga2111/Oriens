@@ -247,7 +247,7 @@ def claude():
 
 if __name__=='__main__':
     if P4:
-        subprocess.run(['npm','run','build'],cwd=CLIENT_DIR,
+        subprocess.run(['bun','run','build'],cwd=CLIENT_DIR,
             env=dict(os.environ,VITE_API_BASE_URL=os.environ['MCP_PROOF_ISSUER']),stdout=subprocess.DEVNULL,check=True,timeout=45)
     evidence={'codex':codex()}
     Path('target/mcp-client-proof.json').write_text(json.dumps(evidence,indent=2,ensure_ascii=False)+'\n')
