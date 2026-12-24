@@ -1,0 +1,57 @@
+name: Maven cache
+
+# The only writer of the Maven home that the other workflows restore (.github/actions/maven-cache).
+# Every push to main checks it, so an evicted cache returns with the next merge. A PR that changes
+# dependencies fills its own copy, which GitHub keeps out of reach of main and of other PRs.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    paths:
+      - apps/api/pom.xml
+      - apps/api/.mvn/wrapper/maven-wrapper.properties
+      - .github/actions/maven-cache/**
+      - .github/workflows/maven-cache.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  maven-cache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/maven-cache
+        id: cache
+        with:
+          lookup-only: "true"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.cache.outputs.hit != 'true'
+        with:
+          distribution: temurin
+          java-version: "25"
+      # Covers what every job resolves: build, one test (Surefire picks its JUnit provider only when it runs)
+      # and the audit plugin. It starts from an empty home, so nothing carries over from an older cache.
+      - name: Baixar o Maven, os plugins e as dependências
+        if: steps.cache.outputs.hit != 'true'
+        working-directory: apps/api
+        # Central may refuse this run too (HTTP 429). Each attempt keeps what the previous one downloaded.
+        run: |
+          for wait in 60 120 0; do
+            ./mvnw -B -Psecurity-audit clean package dependency-check:check \
+              -Dtest=LibraryViewsTest -Ddependency-check.skip=true && exit 0
+            sleep "$wait"
+          done
+          exit 1
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.cache.outputs.hit != 'true'
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: ${{ steps.cache.outputs.key }}

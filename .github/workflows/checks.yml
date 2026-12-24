@@ -39,8 +39,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
-          cache-dependency-path: apps/api/pom.xml
+      - uses: ./.github/actions/maven-cache
       # McpP*PostgresTest fail without their Postgres; test-postgres runs them.
       - run: ./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest' -Dsurefire.failIfNoSpecifiedTests=false
 
@@ -57,8 +56,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
-          cache-dependency-path: apps/api/pom.xml
+      - uses: ./.github/actions/maven-cache
       - run: scripts/postgres-tests.sh
 
   test-front:
@@ -146,8 +144,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
-          cache-dependency-path: apps/api/pom.xml
+      - uses: ./.github/actions/maven-cache
       - name: Identificar a atualização diária da base NVD
         id: nvd-date
         run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
@@ -191,9 +188,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/maven-cache
       - name: Construir a imagem da API para a varredura
         run: |
-          docker build --pull --tag oriens-api:scan apps/api
+          docker build --pull --build-context "m2=$HOME/.m2" --tag oriens-api:scan apps/api
           docker save oriens-api:scan --output "$RUNNER_TEMP/oriens-api.tar"
           mkdir -p "$RUNNER_TEMP/trivy-cache" "$RUNNER_TEMP/trivy-out"
       - name: Provar que o gate reprova um achado alto com correção
@@ -261,8 +259,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
-          cache-dependency-path: apps/api/pom.xml
+      - uses: ./.github/actions/maven-cache
+        if: matrix.language == 'java-kotlin'
       - uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4
         with:
           languages: ${{ matrix.language }}

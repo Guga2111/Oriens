@@ -36,7 +36,7 @@ todas as rotas da API e é gerado a partir do código.
 
 - [Runbook de produção](runbook.md): incidentes, backups, RPO/RTO e restauração
 - [Deploy](guides/deploy.md), [instalação e rollback do Nginx](../ops/nginx/README.md)
-  e [checks de segurança do CI](ci-security.md).
+  [checks de segurança](ci-security.md) e [cache do Maven](guides/maven-cache.md) no CI.
 - [Inventário, backup e restore](guides/database-operations.md),
   [backup diário cifrado e ensaio de restauração](../ops/backup/README.md) e
   [operação do MCP](guides/mcp-operations.md).

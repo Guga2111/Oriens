@@ -40,7 +40,8 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost -addext su
   -keyout "$tls/live/localhost/privkey.pem" -out "$tls/live/localhost/fullchain.pem" 2>/dev/null
 openssl dhparam -dsaparam -out "$tls/ssl-dhparams.pem" 2048 2>/dev/null
 
-"${compose[@]}" build api &
+# E2E_M2 (CI only) seeds the build with a restored Maven home.
+docker build ${E2E_M2:+--build-context "m2=$E2E_M2"} --tag oriens-api:e2e apps/api &
 image=$!
 bun run --cwd apps/client build
 wait "$image"

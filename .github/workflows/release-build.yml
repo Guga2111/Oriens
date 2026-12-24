@@ -92,8 +92,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
-          cache-dependency-path: apps/api/pom.xml
+
+      # A release runs on main and can only read the cache that main wrote, never one from a PR.
+      - uses: ./.github/actions/maven-cache
 
       - name: Provar a retomada da publicação com dados sintéticos
         if: inputs.tag == ''
@@ -138,6 +139,7 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/oriens-oci" "$RUNNER_TEMP/trivy-cache"
           docker buildx build --pull --platform linux/amd64 --provenance=false --sbom=false \
+            --build-context "m2=$HOME/.m2" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$REVISION" \
             --output "type=oci,dest=$RUNNER_TEMP/oriens-api.tar" apps/api
