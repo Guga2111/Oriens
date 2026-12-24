@@ -1,20 +1,22 @@
 import { expect, test, type Page, type Response } from "@playwright/test";
-import { sharedSessionCookies } from "./global-setup";
+import { apiSession, sessionCookies, type ApiAuth } from "./global-setup";
+
+/** Abre o Dashboard (Dia) com uma sessão já aberta pela API, sem gastar o limite de login do Nginx. */
+export async function openSession(page: Page, session: ApiAuth): Promise<void> {
+  const url = test.info().project.use.baseURL!;
+  await page.context().addCookies(
+    sessionCookies(session).map(([name, value]) => ({ name, value, url, httpOnly: name.endsWith("ORIENS_SESSION"), sameSite: "Lax" as const })),
+  );
+  await page.goto("/tasks");
+  await expect(page.getByRole("heading", { level: 2, name: "Manhã" })).toBeVisible();
+}
 
 /**
  * Entra e espera o Dashboard (Dia) carregar. Sem credenciais, reaproveita a sessão da conta compartilhada
  * aberta pelo globalSetup; com credenciais, entra pela UI.
  */
 export async function login(page: Page, credentials?: { email: string; password: string }): Promise<void> {
-  if (!credentials) {
-    const url = test.info().project.use.baseURL!;
-    await page.context().addCookies(
-      sharedSessionCookies().map(([name, value]) => ({ name, value, url, httpOnly: name.endsWith("ORIENS_SESSION"), sameSite: "Lax" as const })),
-    );
-    await page.goto("/tasks");
-    await expect(page.getByRole("heading", { level: 2, name: "Manhã" })).toBeVisible();
-    return;
-  }
+  if (!credentials) return openSession(page, apiSession());
   await page.goto("/auth");
   await page.locator("#login-email").fill(credentials.email);
   await page.locator("#login-password").fill(credentials.password);

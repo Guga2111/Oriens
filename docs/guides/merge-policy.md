@@ -76,7 +76,8 @@ de skip na mensagem do commit, pois um workflow omitido pode deixar um check
 obrigatório pendente. [Comportamento dos checks no GitHub](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
 
 `test-visual` segue informativo, em workflow separado, até a triagem descrita
-no [guia visual](visual-regression.md). `security-image-api` (Trivy, Oriens
+no [guia visual](visual-regression.md). `e2e (smoke)`, em todo PR, e `e2e (full)`,
+no PR de release, também são [informativos](e2e-environment.md#no-ci). `security-image-api` (Trivy, Oriens
 #160) entra na lista quando reportar estável por sete dias.
 
 ## Ativação e aceite pelo dono

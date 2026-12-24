@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { login } from "./helpers";
-import { registerTestAccount } from "./global-setup";
+import { login, openSession } from "./helpers";
+import { registerTestAccount, signInToApi } from "./global-setup";
 
 // ADR 018 / #196: the SPA signs in by an HttpOnly session cookie with CSRF, and keeps no token.
 const API_BASE_URL = process.env.E2E_API_BASE_URL ?? "http://localhost:8080";
@@ -60,7 +60,8 @@ test.describe("sessão por cookie", () => {
   test("sair encerra a sessão no servidor, não só na aba", async ({ page, context, request }) => {
     // Logout ends every session of the account (ADR 018), so it must not sign out the shared E2E account
     // that the tests running in parallel use.
-    await login(page, await registerTestAccount());
+    const { email, password } = await registerTestAccount();
+    await openSession(page, await signInToApi(email, password));
     const session = (await context.cookies()).find((cookie) => isSession(cookie.name))!;
 
     await page.getByRole("button", { name: "Menu da conta" }).click();

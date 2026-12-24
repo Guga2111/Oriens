@@ -90,11 +90,11 @@ export default async function globalSetup() {
 }
 
 /**
- * The cookies of the shared account session that globalSetup opened. login() reuses them, which keeps the
- * suite under the API login limit (oriens.auth.login-limit-per-email, 10 per minute).
+ * The cookies of a session opened by signInToApi. Reusing them keeps the suite under the login limits of the API
+ * (oriens.auth.login-limit-per-email, 10 per minute) and of Nginx (10 per minute per IP).
  */
-export function sharedSessionCookies(): [string, string][] {
-  return (apiSession().headers.Cookie ?? "").split("; ").filter(Boolean).map((pair) => {
+export function sessionCookies(session: ApiAuth): [string, string][] {
+  return (session.headers.Cookie ?? "").split("; ").filter(Boolean).map((pair) => {
     const at = pair.indexOf("=");
     return [pair.slice(0, at), pair.slice(at + 1)] as [string, string];
   });
