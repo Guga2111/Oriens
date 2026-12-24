@@ -16,7 +16,7 @@ public class PublicImageUrls {
 
     public String profilePicture(String filename) { return url("/profile-pictures/", filename); }
 
-    public String projectPicture(String filename) { return ServletUriComponentsBuilder.fromCurrentContextPath().path("/projects-pictures/").path(filename).toUriString(); }
+    public String projectPicture(String filename) { return url("/projects-pictures/", filename); }
 
     private String url(String directory, String filename) {
         return ServletUriComponentsBuilder.fromCurrentContextPath().path(prefix).path(directory).path(filename).toUriString();
