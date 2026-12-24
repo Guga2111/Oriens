@@ -128,9 +128,6 @@ const Media = Node.create({
   addNodeView: () => ReactNodeViewRenderer(MediaBlock),
 });
 
-// Instantiate the generic outside JSX: the dev tagger plugin cannot parse JSX type arguments.
-const CodeContent = NodeViewContent<'code'>;
-
 function CodeBlock({ node, updateAttributes }: ReactNodeViewProps) {
   const { editable } = useContext(DescriptionContext);
   const language = node.attrs.language as string | null;
@@ -144,7 +141,7 @@ function CodeBlock({ node, updateAttributes }: ReactNodeViewProps) {
         onChange={event => updateAttributes({ language: event.target.value || null })} />
       <datalist id={languages}>{['mermaid', ...lowlight.listLanguages()].map(value => <option key={value} value={value} />)}</datalist>
     </div>}
-    <pre className={cn(isDiagram && !editable && 'hidden')}><CodeContent as="code" /></pre>
+    <pre className={cn(isDiagram && !editable && 'hidden')}><NodeViewContent<'code'> as="code" /></pre>
     {isDiagram && <div contentEditable={false} className="p-2">
       <Suspense fallback={<p className="text-sm text-muted-foreground">Carregando diagrama…</p>}>
         <MermaidPreview source={source} />

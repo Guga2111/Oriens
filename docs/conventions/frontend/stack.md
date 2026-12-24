@@ -74,7 +74,6 @@ Os arquivos da tabela ficam em [`src/components/ui/`](../../../apps/client/src/c
 | `typescript` | Análise e tipos dos arquivos TS/TSX, configurados em [`tsconfig.app.json`](../../../apps/client/tsconfig.app.json) e [`tsconfig.node.json`](../../../apps/client/tsconfig.node.json). |
 | `@types/react`, `@types/react-dom` | Declarações de tipos para componentes, JSX e renderização no [ponto de entrada](../../../apps/client/src/main.tsx). |
 | `@types/node` | Declarações de tipos para as APIs Node usadas pelo [Vite](../../../apps/client/vite.config.ts) e pelos [testes E2E](../../../apps/client/e2e/). |
-| `lovable-tagger` | Marca componentes para desenvolvimento em [`vite.config.ts`](../../../apps/client/vite.config.ts). |
 | `tailwindcss` | Gera os utilitários CSS a partir do [tema](../../../apps/client/tailwind.config.ts) e da [folha global](../../../apps/client/src/index.css). |
 | `postcss`, `autoprefixer` | Processamento CSS e inserção de prefixos, respectivamente, na cadeia de [`postcss.config.js`](../../../apps/client/postcss.config.js). |
 | `eslint`, `@eslint/js`, `typescript-eslint` | Executável de lint e regras para JavaScript e TypeScript em [`eslint.config.js`](../../../apps/client/eslint.config.js). |
