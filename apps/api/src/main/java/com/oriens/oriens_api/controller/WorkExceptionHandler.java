@@ -69,7 +69,8 @@ public class WorkExceptionHandler {
             case "TEMPORARILY_UNAVAILABLE" -> HttpStatus.SERVICE_UNAVAILABLE;
             default -> HttpStatus.UNPROCESSABLE_CONTENT;
         };
-        return problem(status, e.getCode(), e.getMessage(), e.getField(), e);
+        // Raised on purpose, such as an unavailable catalog source: the code explains it and a stack would only fill the log.
+        return problem(status, e.getCode(), e.getMessage(), e.getField(), null);
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class,
