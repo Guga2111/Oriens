@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.8.0](https://github.com/Guga2111/Oriens/compare/v1.7.0...v1.8.0) (2026-12-24)
+
+
+### Features
+
+* **api:** answer every error as ([ad29464](https://github.com/Guga2111/Oriens/commit/ad29464f555e4ba1174b19ab5e801694b79a94eb))
+
+
+### Bug Fixes
+
+* **api:** delete every trace of an account ([#208](https://github.com/Guga2111/Oriens/issues/208)) ([c8a460c](https://github.com/Guga2111/Oriens/commit/c8a460c5217a8a11e9814d4be400e56d4c08c60d))
+* **api:** serve avatars and project covers under the public /api prefix ([#207](https://github.com/Guga2111/Oriens/issues/207)) ([ef542b1](https://github.com/Guga2111/Oriens/commit/ef542b15a2d9c2dbcb086cd79b8961a743663623))
+* **deploy:** raise Oriens API memory limit ([#186](https://github.com/Guga2111/Oriens/issues/186)) ([972b133](https://github.com/Guga2111/Oriens/commit/972b133d622726ab5727cf935759921eccdfb347))
+
 ## [1.7.0](https://github.com/Guga2111/Oriens/compare/v1.6.0...v1.7.0) (2026-12-23)
 
 
