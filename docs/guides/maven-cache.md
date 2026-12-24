@@ -6,7 +6,8 @@ restauram um `~/.m2` pronto, com o Maven do wrapper, os plugins e as dependênci
 ## Como funciona
 
 - O workflow [Maven cache](../../.github/workflows/maven-cache.yml) é o único que grava. Ele roda em todo
-  push na `main` e sai em segundos quando a chave já existe. Quando não existe, parte de um `~/.m2` vazio.
+  push na `main` e sai em segundos quando a chave já existe. Quando não existe, parte de um `~/.m2` vazio e
+  tenta até três vezes, com espera, se o Central recusar.
 - A [action local](../../.github/actions/maven-cache/action.yml) só restaura. Ela atende `test-api`,
   `test-postgres`, `security-dependencies-api`, `security-image-api`, `security-codeql (java-kotlin)`,
   o E2E e o build da release.
