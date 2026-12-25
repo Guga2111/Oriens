@@ -1,5 +1,6 @@
 package com.oriens.oriens_api.entertainment.adapter.tmdb;
 
+import com.oriens.oriens_api.configuration.RequestId;
 import com.oriens.oriens_api.configuration.ProductClockConfiguration;
 import com.oriens.oriens_api.entertainment.adapter.tmdb.TmdbJson.*;
 import com.oriens.oriens_api.entertainment.application.AnimeSlices;
@@ -24,7 +25,6 @@ import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
-import java.util.concurrent.Executors;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -434,7 +434,7 @@ public class TmdbCatalogProvider implements CatalogProvider {
 
     /** One source call per input at the same time, the answers in the inputs' order; one failure fails them all. */
     private static <T, R> List<R> inParallel(List<T> inputs, Function<T, Optional<R>> call) {
-        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+        try (var executor = RequestId.newVirtualThreadExecutor()) {
             List<CompletableFuture<Optional<R>>> pending = inputs.stream()
                 .map(input -> CompletableFuture.supplyAsync(() -> call.apply(input), executor)).toList();
             return pending.stream().map(CompletableFuture::join).flatMap(Optional::stream).toList();

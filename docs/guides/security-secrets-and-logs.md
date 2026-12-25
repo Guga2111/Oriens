@@ -24,6 +24,9 @@
 
 ## Logs e auditoria
 
+- Em produção, cada evento é uma linha JSON com o `traceId` da requisição
+  ([ADR 024](../decisions/024-logs-json-e-id-por-requisicao.md)). O MDC guarda só esse
+  identificador: não acrescente e-mail, ID de conta, caminho ou query string.
 - Registre códigos, contagens e IDs de correlação. Mantenha senhas, tokens,
   cookies, cabeçalhos de autorização, corpos e URLs assinadas fora dos logs.
   `WorkExceptionHandler` registra `traceId`, código, tipos e pilha no erro 5xx, sem as

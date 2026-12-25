@@ -38,7 +38,11 @@ a 18 (D7) fica na fase 3.
    (401: o filtro da sessão recusa a chamada sem cookie antes do controller,
    então o 401 prova que Nginx e API respondem).
 3. Na VPS: `docker ps --filter name=oriens-api`, `docker logs --tail 200 oriens-api`
-   e `df -h / /opt`. No Grafana: painel `oriens-api` e Loki `{container="oriens-api"}`.
+   e `df -h / /opt`. No Grafana: painel `oriens-api` e, no Loki, um evento JSON por linha ([ADR 024](decisions/024-logs-json-e-id-por-requisicao.md)):
+   - por nível: `{container="oriens-api"} | json | log_level="ERROR"` (ou `WARN`);
+   - por requisição: `{container="oriens-api"} |= "ID" | json | traceId="ID"`, com o `traceId` do erro ou o
+     `X-Request-Id` de qualquer resposta. Não crie label com o identificador: a cardinalidade é ilimitada.
+     Sem resultado, a resposta pode ter vindo do Nginx ou a requisição não gerou log.
 4. Banco: status do projeto no painel do Supabase. **Confira se está pausado**: o
    plano Free pausa após 7 dias sem atividade, e o uso não pode passar de 500 MB.
    A API não fica pronta sem banco, porque a prontidão exige Flyway e Hibernate validados.
@@ -74,12 +78,9 @@ A VPS remove imagens sem uso todo dia às 00:11 UTC (`/etc/cron.d/docker-image-p
 | Uploads | Dump diário próprio do `tar` de `/opt/oriens-uploads`, cifrado, desde 2026-11-30 (RPO de 24 h); o snapshot semanal segue como cópia externa. | `ops/backup/README.md`, journal da VPS |
 | Agendamento na VPS (cron/systemd) | `oriens-backup.timer` instalado (`03:30 America/Recife`), **desligado** até o aceite do CEO; os jobs rodam manualmente. | `systemctl status oriens-backup.timer` |
 
-**Risco aceito pelo CEO (2026-11-30):** o backup diário fica só na VPS, sem cópia externa
-própria. Os uploads estão na VPS: se ela ou o disco se perderem, voltam do snapshot semanal da
-Hostinger (RPO de até 7 dias). O banco fica no Supabase: perder a VPS leva só os dumps, não os
-dados; o RPO de até 7 dias do banco só vale se o Supabase também perder os dados.
-Os dumps guardam finanças pessoais, cifrados com `age`. O snapshot também copia os
-dumps e estende a retenção, o que consta do inventário de dados (Iorweth).
+**Risco aceito pelo CEO (2026-11-30):** o backup diário fica só na VPS, sem cópia externa própria. Os uploads estão na VPS: se ela ou o disco se perderem, voltam do snapshot semanal da Hostinger (RPO de até 7 dias).
+O banco fica no Supabase: perder a VPS leva só os dumps, não os dados; o RPO de até 7 dias do banco só vale se o Supabase também perder os dados.
+Os dumps guardam finanças pessoais, cifrados com `age`. O snapshot também copia os dumps e estende a retenção, o que consta do inventário de dados (Iorweth).
 
 ## RPO e RTO (proposta para aprovação do CEO)
 

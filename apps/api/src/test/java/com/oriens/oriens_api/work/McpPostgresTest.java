@@ -52,7 +52,7 @@ class McpPostgresTest {
  private static final String OPENBOT_CALLBACK = "http://127.0.0.1:28417/mcp-auth";
  @Configuration(proxyBeanMethods=false) @EnableAutoConfiguration @EntityScan(basePackageClasses=User.class)
  @EnableJpaRepositories(basePackageClasses=UserRepository.class)
- @Import({com.oriens.oriens_api.CorsConfig.class,McpConfiguration.class,McpSecurity.class,McpTransport.class,McpController.class,McpMetadataController.class,McpMaintenance.class,
+ @Import({com.oriens.oriens_api.configuration.RequestIdConfiguration.class,com.oriens.oriens_api.CorsConfig.class,McpConfiguration.class,McpSecurity.class,McpTransport.class,McpController.class,McpMetadataController.class,McpMaintenance.class,
      SecurityConfig.class,com.oriens.oriens_api.auth.SessionConfiguration.class,com.oriens.oriens_api.auth.AuthController.class,WorkOwner.class,UserServiceImpl.class,AccountDeletion.class,PictureDeletions.class,CustomAuthManager.class,
      WorkExceptionHandler.class,WorkRequestBodyAdvice.class,ProjectWorkService.class,ProjectActivityService.class,WorkReadService.class,
      TaskDescriptionCodec.class,TaskAttachmentService.class,TaskAttachmentController.class,
@@ -396,5 +396,30 @@ class McpPostgresTest {
   var expired=begin(Set.of("mcp:context"),"oriens-codex");db.update("update mcp_authorization_flows set expires_at=now()-interval '1 second' where id=?",expired.id);
   mvc.perform(get("/api/v1/integrations/mcp/authorization-requests/"+expired.id).cookie(expired.cookie).with(session)).andExpect(status().isNotFound());
   assertThat(db.queryForObject("select count(*) from mcp_connections where user_id=?",Long.class,owner)).isZero();
+ }
+ /** ADR 024, on the real server: MockMvc has no Tomcat to name the request. The SDK runs the tool on another thread. */
+ @Test void protocolResponsesAndToolResultsCarryTheRequestIdentifier()throws Exception{
+  String bearer="Bearer "+grant(Set.of("mcp:context")).path("access_token").asText(),forged=UUID.randomUUID().toString();
+  String call="{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"oriens_get_context\",\"arguments\":{}}}";
+  var tool=protocol("/mcp",call,200,"Authorization",bearer,"Content-Type","application/json","Accept","application/json, text/event-stream","X-Request-Id",forged);
+  String id=tool.headers().firstValue("X-Request-Id").orElseThrow();
+  assertThat(id).isNotEqualTo(forged);
+  assertThat(json.readTree(tool.body()).at("/result/structuredContent/requestId").asText()).isEqualTo(id);
+  assertThat(db.queryForList("select action from mcp_audit_events where request_id=?::uuid",String.class,id)).containsExactly("oriens_get_context");
+  protocol("/mcp",call,401,"Content-Type","application/json");
+  protocol("/mcp",call,403,"Origin","https://untrusted.example.invalid");
+  // sendError dispatches to /error, where the session chain answers 401: still under the identifier of the request.
+  var refused=protocol("/mcp"," ".repeat(262145),401,"Authorization",bearer);
+  assertThat(json.readTree(refused.body()).path("traceId").asText()).isEqualTo(refused.headers().firstValue("X-Request-Id").orElseThrow());
+  protocol("/oauth2/token","grant_type=refresh_token",400,"Content-Type","application/x-www-form-urlencoded");
+  protocol("/oauth2/token","client_id=unknown&grant_type=refresh_token&refresh_token=x&resource="+URLEncoder.encode(properties.resource(),StandardCharsets.UTF_8),401,"Content-Type","application/x-www-form-urlencoded");
+ }
+ private java.net.http.HttpResponse<String> protocol(String path,String body,int status,String...headers)throws Exception{
+  var request=java.net.http.HttpRequest.newBuilder(URI.create(properties.base()+path)).POST(java.net.http.HttpRequest.BodyPublishers.ofString(body));
+  if(headers.length>0)request.headers(headers);
+  var response=java.net.http.HttpClient.newHttpClient().send(request.build(),java.net.http.HttpResponse.BodyHandlers.ofString());
+  assertThat(response.statusCode()).as(path+" "+response.body()).isEqualTo(status);
+  assertThat(response.headers().allValues("X-Request-Id")).as(path).hasSize(1);
+  return response;
  }
 }

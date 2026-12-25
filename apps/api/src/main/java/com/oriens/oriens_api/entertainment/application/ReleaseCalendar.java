@@ -2,6 +2,7 @@ package com.oriens.oriens_api.entertainment.application;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.oriens.oriens_api.configuration.RequestId;
 import com.oriens.oriens_api.entertainment.domain.ExternalRef;
 import com.oriens.oriens_api.entertainment.domain.MediaType;
 import com.oriens.oriens_api.entertainment.domain.ReleaseInfo;
@@ -39,7 +40,7 @@ public class ReleaseCalendar {
 
     private final CatalogProviders providers;
     private final LibraryViews library;
-    private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+    private final ExecutorService executor = RequestId.newVirtualThreadExecutor();
     // Cache only shared releases. Membership and versions are projected for the current owner on every request.
     private final Cache<Key, List<ReleaseInfo>> cache = Caffeine.newBuilder()
         .expireAfterWrite(Duration.ofHours(1)).maximumSize(500).build();
@@ -53,11 +54,11 @@ public class ReleaseCalendar {
                     .thenComparing(event -> event.entry().id())).toList(), List.of());
         }
         types.remove(MediaType.BOOK);
-        Map<MediaType, CompletableFuture<Optional<List<ReleaseInfo>>>> pending = new EnumMap<>(MediaType.class);
+        Map<MediaType, CompletableFuture<List<ReleaseInfo>>> pending = new EnumMap<>(MediaType.class);
         types.forEach(type -> pending.put(type, load(month, type)));
         List<MediaType> failed = new ArrayList<>();
         List<ReleaseInfo> releases = new ArrayList<>();
-        pending.forEach((type, future) -> future.join().ifPresentOrElse(releases::addAll, () -> failed.add(type)));
+        pending.forEach((type, future) -> outcome(type, future).ifPresentOrElse(releases::addAll, () -> failed.add(type)));
         if (!types.isEmpty() && failed.size() == types.size())
             throw new WorkDomainException("TEMPORARILY_UNAVAILABLE", null, "Os lançamentos estão indisponíveis no momento. Tente de novo.");
 
@@ -66,18 +67,25 @@ public class ReleaseCalendar {
             .map(release -> new Event(release, entries.get(release.ref()))).toList(), List.copyOf(failed));
     }
 
-    private CompletableFuture<Optional<List<ReleaseInfo>>> load(YearMonth month, MediaType type) {
+    /** Completes with null for a type without a source. */
+    private CompletableFuture<List<ReleaseInfo>> load(YearMonth month, MediaType type) {
         CatalogProvider provider = providers.forType(type).orElse(null);
-        if (provider == null) return CompletableFuture.completedFuture(Optional.empty());
+        if (provider == null) return CompletableFuture.completedFuture(null);
         return CompletableFuture.supplyAsync(() -> cache.get(new Key(month, type),
                 key -> fetch(provider, key.month(), key.type())), executor)
-            .orTimeout(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)
-            .handle((releases, error) -> {
-                if (error == null) return Optional.of(releases);
-                Throwable cause = error.getCause() == null ? error : error.getCause();
-                log.warn("Catalog releases failed provider={} type={} failure={}", provider.id(), type, cause.getClass().getSimpleName());
-                return Optional.empty();
-            });
+            .orTimeout(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+    }
+
+    /** Empty when the type has no source, or it failed or timed out. Logs on the request's thread, so the line carries its identifier. */
+    private Optional<List<ReleaseInfo>> outcome(MediaType type, CompletableFuture<List<ReleaseInfo>> future) {
+        try {
+            return Optional.ofNullable(future.join());
+        } catch (CompletionException | CancellationException e) {
+            Throwable cause = e.getCause() == null ? e : e.getCause();
+            log.warn("Catalog releases failed provider={} type={} failure={}",
+                providers.forType(type).map(CatalogProvider::id).orElse(null), type, cause.getClass().getSimpleName());
+            return Optional.empty();
+        }
     }
 
     private static List<ReleaseInfo> fetch(CatalogProvider provider, YearMonth month, MediaType type) {

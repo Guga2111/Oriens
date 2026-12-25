@@ -71,7 +71,7 @@ reverter, dispare o workflow com a tag anterior ensaiada, mantendo API e SPA da
 mesma release. A política de aprovação de cada deploy e a exceção de emergência
 permanecem vigentes.
 
-Na falha de prontidão, o script guarda até 64 KiB em `.deploy-last-readiness.log` no host (modo `0600`), antes da reversão.
+Na falha de prontidão, o script guarda os últimos 64 KiB do log, um evento JSON por linha (a primeira pode vir cortada), em `.deploy-last-readiness.log` no host (modo `0600`), antes da reversão.
 Consulte a amostra por canal restrito. Se a imagem em execução diverge da `latest`, o script aborta e registra IDs e revisões.
 A configuração ativa, `latest` e a SPA anterior ficam disponíveis. Preserve as imagens necessárias na política de limpeza.
 O vhost já instalado continua no mesmo upstream. Para atualizar o scan depois de uma falha, faça novo despacho na `main`.

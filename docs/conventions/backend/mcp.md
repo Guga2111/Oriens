@@ -65,7 +65,8 @@ SDK de quinze segundos. Paginação: 20 padrão, máximo 100.
 Sucesso e auditoria são atômicos. Negativas/falhas de ferramenta usam transação
 independente após rollback. Falha de auditoria impede dados novos. Eventos não
 incluem valores de campos, descrições, dinheiro ou tokens. Campos alterados,
-correlação, resultado e duração são metadados; histórico não é backup.
+correlação, resultado e duração são metadados; histórico não é backup. O `requestId` da ferramenta e do evento
+é o `X-Request-Id` da requisição, igual ao `traceId` do log ([ADR 024](../../decisions/024-logs-json-e-id-por-requisicao.md)).
 
 Cleanup em lotes limitados, a cada cinco minutos, inclusive com MCP desabilitado:
 fluxos expirados, famílias expiradas, contadores antigos e auditoria além de 90

@@ -35,3 +35,4 @@ não é editado: um novo ADR o substitui.
 | [021](021-prefixo-api-v1.md) | Prefixo `/api/v1` da API (proposto; o 023 substitui a parte do caminho antigo) |
 | [022](022-paginacao-das-listas.md) | Paginação das listas da API e rotas aposentadas (proposto) |
 | [023](023-remocao-do-caminho-antigo.md) | Remoção do caminho antigo da API (proposto) |
+| [024](024-logs-json-e-id-por-requisicao.md) | Logs em JSON, identificador por requisição e OpenTelemetry adiado (desvio da D53) |

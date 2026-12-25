@@ -69,7 +69,11 @@ código → status. Todo erro, inclusive os 401 e 403 do filtro, responde `appli
 
 - Mensagem ao usuário em pt-BR, acionável ("Recarregue antes de salvar."). Detalhe técnico vai para log:
   o handler registra `traceId`, código, tipos e pilha dos 5xx, sem as mensagens das exceções.
-- `traceId` é o mesmo valor de `X-Request-Id`.
+- `traceId` é o identificador da requisição, criado pela API ([ADR 024](../../decisions/024-logs-json-e-id-por-requisicao.md)):
+  o mesmo valor vai em `X-Request-Id` de toda resposta, inclusive as de sucesso, e em toda linha de log da requisição.
+  O `X-Request-Id` recebido é ignorado. Não gere outro: use `RequestId.current()`.
+- Trabalho em outra thread usa `RequestId.newVirtualThreadExecutor()` ou `RequestId.within(...)`, que levam o
+  identificador. Registre a falha na thread da requisição: o callback de um `orTimeout` roda em outra, sem ele.
 - `field` aponta o campo do formulário quando houver, e vira o item de `errors`, para o front exibir no lugar certo.
 
 ❌ **Antipadrões**

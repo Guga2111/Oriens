@@ -2,6 +2,7 @@ package com.oriens.oriens_api.mcp;
 
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.core.StreamReadFeature;
+import com.oriens.oriens_api.configuration.RequestId;
 import com.oriens.oriens_api.security.ApiPrefix;
 import com.oriens.oriens_api.service.*;
 import io.modelcontextprotocol.common.McpTransportContext;
@@ -30,7 +31,7 @@ public class McpTransport {
         return WebMvcStatelessServerTransport.builder().jsonMapper(mapper).contextExtractor(request->{
             Object principal=request.servletRequest().getAttribute("oriens.mcp.principal");
             if(!(principal instanceof McpStore.Delegated))throw McpStore.denied();
-            return McpTransportContext.create(Map.of("principal",principal));
+            return McpTransportContext.create(Map.of("principal",principal,"requestId",RequestId.current()));
         }).build();
     }
     @Bean McpStatelessSyncServer mcpServer(WebMvcStatelessServerTransport transport,McpWorkTools tools,JsonMapper json) {
@@ -59,7 +60,8 @@ public class McpTransport {
         var builder=McpServer.sync(scoped).serverInfo("oriens","1.0").jsonMapper(new JacksonMcpJsonMapper(json))
             .validateToolInputs(false).requestTimeout(Duration.ofSeconds(15)).capabilities(McpSchema.ServerCapabilities.builder().tools(false).build());
         for(var definition:McpWorkCatalog.ALL)builder.toolCall(definition.tool(),(ctx,request)->
-            tools.call(definition,(McpStore.Delegated)ctx.get("principal"),request.arguments()));
+            // The SDK runs the tool on a thread of its own.
+            RequestId.within((String)ctx.get("requestId"),()->tools.call(definition,(McpStore.Delegated)ctx.get("principal"),request.arguments())));
         return builder.build();
     }
     @Bean RouterFunction<ServerResponse> mcpRoutes(WebMvcStatelessServerTransport transport,McpStatelessSyncServer server){return transport.getRouterFunction();}
