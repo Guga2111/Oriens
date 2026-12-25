@@ -24,6 +24,7 @@ import java.time.LocalDate;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import static com.oriens.oriens_api.security.ApiPrefix.V1;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -52,11 +53,11 @@ class OpenInViewPostgresTest {
      */
     private static final Map<String, Integer> EXPECTED_NOT_OK = Map.of(
         "/.well-known/oauth-protected-resource", 404, "/.well-known/oauth-protected-resource/mcp", 404,
-        "/integrations/mcp/connections", 404, "/integrations/mcp/setup", 404, "/entertainment/search", 503,
-        "/entertainment/discover", 400);
+        V1 + "/integrations/mcp/connections", 404, V1 + "/integrations/mcp/setup", 404, V1 + "/entertainment/search", 503,
+        V1 + "/entertainment/discover", 400);
     /** Protocol routes the web session never reaches (SessionAuthPostgresTest); the test principal would. */
     private static final Set<String> WITHOUT_SESSION = Set.of("/.well-known/oauth-protected-resource",
-        "/.well-known/oauth-protected-resource/mcp", "/integrations/mcp/connections", "/integrations/mcp/setup");
+        "/.well-known/oauth-protected-resource/mcp", V1 + "/integrations/mcp/connections", V1 + "/integrations/mcp/setup");
 
     @Autowired MockMvc mvc;
     @Autowired JsonMapper json;
@@ -121,7 +122,7 @@ class OpenInViewPostgresTest {
                     default -> today;
                 });
             }
-            if (path.equals("/entertainment/releases")) request.param("view", "MY_LIST");
+            if (path.equals(V1 + "/entertainment/releases")) request.param("view", "MY_LIST");
             var response = mvc.perform(request).andReturn().getResponse();
             called.add(path + " " + response.getStatus());
             if (response.getStatus() >= 300) notOk.put(route.getKey(), response.getStatus());
@@ -143,9 +144,9 @@ class OpenInViewPostgresTest {
                 case "userId" -> user;
                 case "ticketId" -> ids.get("ticket");
                 case "status" -> "OPEN";
-                case "id" -> template.startsWith("/user/") ? user
-                    : template.startsWith("/project/") ? ids.get("project")
-                    : template.startsWith("/task/") ? ids.get("task")
+                case "id" -> template.startsWith(V1 + "/user/") ? user
+                    : template.startsWith(V1 + "/project/") ? ids.get("project")
+                    : template.startsWith(V1 + "/task/") ? ids.get("task")
                     : template.contains("/tags/") ? ids.get("tag")
                     : template.contains("/entries/") ? ids.get("entry")
                     : template.contains("/investments/") ? ids.get("investment") : null;

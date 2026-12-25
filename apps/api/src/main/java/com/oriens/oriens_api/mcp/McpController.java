@@ -15,8 +15,6 @@ import java.util.*;
 public class McpController {
     private final McpStore store;private final WorkOwner owner;private final McpFlows flows;private final McpProperties props;
     public McpController(McpStore store,WorkOwner owner,McpFlows flows,McpProperties props){this.store=store;this.owner=owner;this.flows=flows;this.props=props;}
-    @GetMapping({"/.well-known/oauth-protected-resource","/.well-known/oauth-protected-resource/mcp"})
-    public Map<String,Object> resource(){return Map.of("resource",props.resource(),"authorization_servers",List.of(props.base()),"scopes_supported",new TreeSet<>(McpScopes.ALL),"bearer_methods_supported",List.of("header"));}
     @GetMapping("/integrations/mcp/setup")
     public Map<String,Object> setup(@RequestParam String client,Authentication principal){
         owner.id(principal);

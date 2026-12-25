@@ -12,6 +12,7 @@ import org.springframework.boot.actuate.autoconfigure.web.server.ConditionalOnMa
 import org.springframework.boot.actuate.autoconfigure.web.server.ManagementPortType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
@@ -27,9 +28,12 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
+import static com.oriens.oriens_api.security.ApiPrefix.V1;
+
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity(prePostEnabled = true)
+@Import(ApiPrefix.class) // the rules below name the prefixed paths
 public class SecurityConfig {
 
     /**
@@ -73,7 +77,7 @@ public class SecurityConfig {
 
                         //public routes
                         authz.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
-                        authz.requestMatchers("/auth/csrf", "/auth/login", "/auth/logout").permitAll();
+                        authz.requestMatchers(V1 + "/auth/csrf", V1 + "/auth/login", V1 + "/auth/logout").permitAll();
                         if (registrationEnabled) {
                             authz.requestMatchers(HttpMethod.POST, SecurityConstants.REGISTER_PATH).permitAll();
                         } else {
@@ -81,10 +85,10 @@ public class SecurityConfig {
                         }
                         authz.requestMatchers("/profile-pictures/**").permitAll() // para conseguir pegar as imagens
                                 .requestMatchers("/projects-pictures/**").permitAll()
-                                .requestMatchers(HttpMethod.GET, "/task/attachments/content/*/*").permitAll()
-                                .requestMatchers(HttpMethod.HEAD, "/task/attachments/content/*/*").permitAll()
+                                .requestMatchers(HttpMethod.GET, V1 + "/task/attachments/content/*/*").permitAll()
+                                .requestMatchers(HttpMethod.HEAD, V1 + "/task/attachments/content/*/*").permitAll()
 
-                                .requestMatchers(HttpMethod.POST, "/user/init-admin").denyAll()
+                                .requestMatchers(HttpMethod.POST, V1 + "/user/init-admin").denyAll()
                                 .anyRequest().authenticated();
                 })
                 .exceptionHandling(errors -> errors

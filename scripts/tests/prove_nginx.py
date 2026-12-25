@@ -33,15 +33,23 @@ SPOOF_HEADERS = {
     "Upgrade": "websocket",
     "Connection": "upgrade",
 }
+# The current API prefix reaches the API as is; the old one loses /api on the way (#178).
+V1 = "/api/v1"
+OLD = "/api"
+API_PATHS = (
+    ("GET", "/ping"),
+    ("POST", "/auth/login"),
+    ("POST", "/user/register"),
+    ("POST", "/task/42/attachments"),
+    ("GET", "/task/attachments/content/1/file"),
+    ("PUT", "/project/42/picture"),
+    ("PUT", "/user/42/avatar"),
+    ("GET", "/integrations/mcp/ping"),
+)
 PROXIED_PATHS = (
-    ("GET", "/api/ping", "/ping", "api"),
-    ("POST", "/api/auth/login", "/auth/login", "api"),
-    ("POST", "/api/user/register", "/user/register", "api"),
-    ("POST", "/api/task/42/attachments", "/task/42/attachments", "api"),
-    ("GET", "/api/task/attachments/content/1/file", "/task/attachments/content/1/file", "api"),
-    ("PUT", "/api/project/42/picture", "/project/42/picture", "api"),
-    ("PUT", "/api/user/42/avatar", "/user/42/avatar", "api"),
-    ("GET", "/api/integrations/mcp/ping", "/integrations/mcp/ping", "api"),
+    *((method, OLD + path, path, "api") for method, path in API_PATHS),
+    *((method, V1 + path, V1 + path, "api") for method, path in API_PATHS),
+    ("GET", "/api/profile-pictures/7_a.png", "/profile-pictures/7_a.png", "api"),
     ("GET", "/oauth2/authorize", "/oauth2/authorize", "oauth"),
     ("GET", "/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server", "oauth"),
     ("POST", "/mcp", "/mcp", "mcp"),
@@ -110,37 +118,35 @@ def verify_proxy_security(request_fn):
         status, headers, _ = request_fn(picture)
         assert status == 308 and urlsplit(headers["Location"]).path == "/api" + picture, (picture, status)
         assert headers.get_all("X-Robots-Tag") == ["noindex"], picture
-    for path, size, expected in (("/api/project/42/picture", 2 * 1024 * 1024 + 512, 200),
-                                 ("/api/user/42/avatar", 2 * 1024 * 1024 + 512, 200),
-                                 ("/api/user/42/avatar", 3 * 1024 * 1024 + 1, 413)):
-        status, _, _ = request_fn(path, method="PUT", data=b"x" * size)
-        assert status == expected, (path, size, status)
+    for prefix in (OLD, V1):
+        for path, size, expected in (("/project/42/picture", 2 * 1024 * 1024 + 512, 200),
+                                     ("/user/42/avatar", 2 * 1024 * 1024 + 512, 200),
+                                     ("/user/42/avatar", 3 * 1024 * 1024 + 1, 413),
+                                     ("/task/42/attachments", VIDEO_LIMIT, 200),
+                                     ("/task/42/attachments", VIDEO_LIMIT + 1, 413),
+                                     ("/ping", 1024 * 1024 + 1, 413)):
+            status, _, _ = request_fn(prefix + path, method="PUT", data=b"x" * size)
+            assert status == expected, (prefix + path, size, status)
 
-    # Burst on login routes (shared oriens_auth zone: rate=10r/m burst=5 nodelay).
-    login_statuses = []
-    login_429_headers = None
-    for _ in range(8):
-        status, headers, _ = request_fn("/api/auth/login", method="POST", data=b"{}")
-        login_statuses.append(status)
-        if status == 429 and login_429_headers is None:
-            login_429_headers = headers
-    assert 429 in login_statuses, login_statuses
-    assert login_429_headers.get_all("X-Robots-Tag") == ["noindex"]
+    # Without this, the proxy would remove the first /api and the rest would reach the API past the limits below.
+    for path in ("/api/api/v1/auth/login", "/api//api/v1/auth/login", "/api/%61pi/v1/user/register", "/api/api/api/v1/auth/login"):
+        status, _, _ = request_fn(path, method="POST", data=b"{}")
+        assert status == 404, (path, status)
 
-    # Burst on registration route (oriens_register zone: rate=5r/m burst=3 nodelay).
-    reg_statuses = []
-    reg_429_headers = None
-    for _ in range(6):
-        status, headers, _ = request_fn("/api/user/register", method="POST", data=b"{}")
-        reg_statuses.append(status)
-        if status == 429 and reg_429_headers is None:
-            reg_429_headers = headers
-    assert 429 in reg_statuses, reg_statuses
-    assert reg_429_headers.get_all("X-Robots-Tag") == ["noindex"]
+    # Alternating prefixes spends one budget per client: burst + 1 requests, counting the ones above.
+    # oriens_auth: rate=10r/m burst=5; oriens_register: rate=5r/m burst=3, both nodelay.
+    for path, budget in (("/auth/login", 6), ("/user/register", 4)):
+        statuses = [request_fn((OLD, V1)[attempt % 2] + path, method="POST", data=b"{}")[0] for attempt in range(budget + 2)]
+        assert set(statuses) == {200, 429} and statuses.count(200) <= budget, (path, statuses)
+        for disguise in (OLD + path, V1 + path, V1 + path.replace("/", "//"), V1 + path.replace("r", "%72").replace("l", "%6c")):
+            status, headers, _ = request_fn(disguise, method="POST", data=b"{}")
+            assert status == 429, (disguise, status)
+            assert headers.get_all("X-Robots-Tag") == ["noindex"], disguise
 
     # Unrelated API routes stay available while auth/register buckets are saturated.
-    api_status, _, _ = request_fn("/api/ping")
-    assert api_status == 200, api_status
+    for prefix in (OLD, V1):
+        api_status, _, _ = request_fn(prefix + "/ping")
+        assert api_status == 200, (prefix, api_status)
 
 
 class ProxyProof:
@@ -149,6 +155,7 @@ class ProxyProof:
         self.db = f"{self.network}-db"
         self.api = f"{self.network}-api"
         self.nginx = f"{self.network}-nginx"
+        self.uploads = f"{self.network}-uploads"
         self.api_image = api_image
         self.nginx_image = nginx_image
 
@@ -159,15 +166,23 @@ class ProxyProof:
                "-e", "POSTGRES_DB=oriens_proxy_proof", "postgres:15-alpine")
         wait_until(lambda: docker("exec", self.db, "pg_isready", "-h", "127.0.0.1", "-U", "postgres",
                                   check=False).returncode == 0)
+        self.serve(self.api_image)
+        assert b"nginx/1.24.0 (Ubuntu)" in docker("exec", self.nginx, "nginx", "-v").stderr
+
+    def serve(self, api_image):
+        """Start this API, and Nginx in its network, over the current database. Replaces the pair already running."""
+        for name in (self.nginx, self.api):
+            docker("rm", "-f", name, check=False)
         docker("run", "-d", "--name", self.api, "--network", self.network, "--cpus", "1", "--memory", "512m",
-               "-e", "SPRING_PROFILES_ACTIVE=prod", "-e", f"ORIENS_ATTACHMENT_SIGNING_SECRET={'x' * 64}",
+               "-e", "SPRING_PROFILES_ACTIVE=prod", "-e", "ORIENS_AUTH_REGISTRATION_ENABLED=true",
+               "-v", f"{self.uploads}:/opt/oriens-uploads", "-e", f"ORIENS_ATTACHMENT_SIGNING_SECRET={'x' * 64}",
                "-e", f"DB_URL=jdbc:postgresql://{self.db}:5432/oriens_proxy_proof",
                "-e", "DB_USER=postgres", "-e", "DB_PASSWORD=synthetic",
                "-e", "ORIENS_MCP_ENABLED=true", "-e", f"ORIENS_MCP_ISSUER={ORIGIN}",
                "-e", f"ORIENS_MCP_FRONTEND={ORIGIN}", "-e", f"ORIENS_MCP_ENCRYPTIONPASSWORD={'y' * 40}",
                "-e", "ORIENS_MCP_CODEXREDIRECTS=http://127.0.0.1/callback",
                "-e", "ORIENS_MCP_CLAUDEREDIRECTS=http://localhost:8765/callback",
-               "-e", f"ORIENS_MCP_ENCRYPTIONSALT={'ab' * 16}", self.api_image)
+               "-e", f"ORIENS_MCP_ENCRYPTIONSALT={'ab' * 16}", api_image)
         wait_until(self.api_ready)
         setup = '''
             mkdir -p /var/www/oriens/assets "$1"
@@ -188,7 +203,6 @@ class ProxyProof:
                "--mount", mount("apps/client/public/robots.txt", "/proof/robots.txt"), self.nginx_image,
                "bash", "-ec", setup, "_", TLS, HOST, ACTIVE, ORIGINAL)
         wait_until(lambda: self.request("/", tls=False)[0] == 200)
-        assert b"nginx/1.24.0 (Ubuntu)" in docker("exec", self.nginx, "nginx", "-v").stderr
 
     def api_ready(self):
         if docker("exec", self.api, "bash", "/app/healthcheck.sh", check=False).returncode == 0:
@@ -201,6 +215,7 @@ class ProxyProof:
     def stop(self):
         for name in (self.nginx, self.api, self.db):
             docker("rm", "-f", name, check=False)
+        docker("volume", "rm", self.uploads, check=False)
         docker("network", "rm", self.network, check=False)
 
     def request(self, path, method="GET", data=None, headers=None, tls=True):
@@ -243,24 +258,32 @@ class ProxyProof:
         docker("exec", self.nginx, "mv", "/var/www/oriens/index.html", "/tmp/proof-index.html")
         assert app_headers(self.expect(500, "/config?mcpFlow=synthetic-spa-error")[0])
         docker("exec", self.nginx, "mv", "/tmp/proof-index.html", "/var/www/oriens/index.html")
-        api, _ = self.expect(401, "/api/user/me")
-        assert api["Content-Type"].startswith("application/json") and app_headers(api)
-        assert b"jvm_memory_used_bytes" not in self.expect(401, "/api/actuator/prometheus")[1]
+        for prefix in (OLD, V1):
+            api, body = self.expect(401, prefix + "/user/me")
+            assert api["Content-Type"].startswith("application/problem+json") and app_headers(api)
+            assert api["X-Request-Id"] == json.loads(body)["traceId"], prefix
+            assert b"jvm_memory_used_bytes" not in self.expect(401, prefix + "/actuator/prometheus")[1]
         assert b"jvm_memory_used_bytes" in docker("exec", self.nginx, "curl", "-fsS", "--noproxy", "*",
                                                  "http://127.0.0.1:8081/actuator/prometheus").stdout
         assert b"synthetic-http-query" not in self.logs() and b"synthetic-spa-error" not in self.logs()
         return vhost, first
 
-    def login(self):
-        credentials = {"email": "proxy-proof@example.invalid", "password": "synthetic-password"}
-        self.expect(201, "/api/user/register", method="POST", data={**credentials, "name": "Proxy Proof"})
-        headers, _ = self.expect(200, "/api/authenticate", method="POST", data=credentials)
-        jwt = headers["Authorization"]
-        claims = jwt.split(".")[1]
-        owner = json.loads(base64.urlsafe_b64decode(claims + "=" * (-len(claims) % 4)))["userId"]
-        return {"Authorization": jwt}, owner
+    def login(self, prefix):
+        credentials = {"email": f"{uuid.uuid4()}@example.invalid", "password": "synthetic-password"}
+        cookies = {}
 
-    def oauth(self, jwt):
+        def keep(headers):
+            cookies.update(cookie.split(";", 1)[0].split("=", 1) for cookie in headers.get_all("Set-Cookie"))
+            return {"Cookie": "; ".join(f"{name}={value}" for name, value in cookies.items()),
+                    "X-XSRF-TOKEN": cookies["__Host-XSRF-TOKEN"]}
+
+        csrf = keep(self.expect(200, prefix + "/auth/csrf")[0])
+        self.expect(403, prefix + "/auth/login", method="POST", data=credentials)
+        self.expect(201, prefix + "/user/register", method="POST", data={**credentials, "name": "Proxy Proof"}, headers=csrf)
+        headers, user = self.expect(200, prefix + "/auth/login", method="POST", data=credentials, headers=csrf)
+        return keep(headers), json.loads(user)["id"]
+
+    def oauth(self, session, prefix):
         issuer_headers, issuer = self.expect(200, "/.well-known/oauth-authorization-server")
         resource_headers, resource = self.expect(200, "/.well-known/oauth-protected-resource/mcp")
         assert app_headers(issuer_headers) and app_headers(resource_headers)
@@ -276,13 +299,15 @@ class ProxyProof:
                                scope="mcp:context", state="synthetic-oauth-state", resource=ORIGIN + "/mcp",
                                code_challenge=challenge, code_challenge_method="S256"))
         headers, _ = self.expect(302, "/oauth2/authorize?" + query)
-        assert "; Path=/api/integrations/mcp/" in headers["Set-Cookie"] and app_headers(headers)
+        assert app_headers(headers)
         flow = urlsplit(headers["Location"])
         assert flow.path == "/config"
         self.expect(200, flow.path + "?" + flow.query)
         flow_id = parse_qs(flow.query)["mcpFlow"][0]
-        path = f"/api/integrations/mcp/authorization-requests/{flow_id}"
-        auth = {**jwt, "Cookie": headers["Set-Cookie"].split(";", 1)[0], "Origin": ORIGIN}
+        path = f"{prefix}/integrations/mcp/authorization-requests/{flow_id}"
+        # What a browser would send: only the consent cookie whose path is the one it calls.
+        consent, = [cookie for cookie in headers.get_all("Set-Cookie") if f"; Path={path};" in cookie]
+        auth = {**session, "Cookie": session["Cookie"] + "; " + consent.split(";", 1)[0], "Origin": ORIGIN}
         self.expect(200, path, headers=auth)
         _, decision = self.expect(200, path + "/decision", method="POST", headers=auth,
                                   data=dict(version=0, approve=True, name="Proxy proof", scopes=["mcp:context"],
@@ -303,18 +328,18 @@ class ProxyProof:
         assert b"protocolVersion" in body and b"serverInfo" in body
         assert b"synthetic-oauth-state" not in self.logs() and challenge.encode() not in self.logs()
 
-    def attachments(self, jwt, owner):
-        headers = {**jwt, "Idempotency-Key": str(uuid.uuid4())}
-        _, task = self.expect(201, f"/api/task/user/{owner}", method="POST", data={"title": "Proxy proof"}, headers=headers)
+    def attachments(self, session, owner, prefix):
+        headers = {**session, "Idempotency-Key": str(uuid.uuid4())}
+        _, task = self.expect(201, f"{prefix}/task/user/{owner}", method="POST", data={"title": "Proxy proof"}, headers=headers)
         task_id = json.loads(task)["task"]["id"]
-        path = f"/api/task/{task_id}/attachments"
+        path = f"{prefix}/task/{task_id}/attachments"
         video = (ROOT / "apps/api/src/test/resources/fixtures/task-description-video.webm").read_bytes().ljust(VIDEO_LIMIT, b"\0")
-        headers = {**jwt, "Content-Type": "application/octet-stream"}
+        headers = {**session, "Content-Type": "application/octet-stream"}
         _, uploaded = self.expect(201, path + "?kind=video", method="POST", data=video, headers=headers)
         self.expect(413, path + "?kind=video", method="POST", data=video + b"\0", headers=headers)
-        self.expect(413, "/api/user/register", method="POST", data=video[:1024 * 1024 + 1], headers=headers)
-        _, link = self.expect(200, path + "/" + json.loads(uploaded)["id"], headers=jwt)
-        url = "/api" + json.loads(link)["url"]
+        self.expect(413, prefix + "/project/user/1", method="POST", data=video[:1024 * 1024 + 1], headers=headers)
+        _, link = self.expect(200, path + "/" + json.loads(uploaded)["id"], headers=session)
+        url = prefix + json.loads(link)["url"]
         headers, body = self.expect(206, url, headers={"Range": "bytes=0-15"})
         assert body == video[:16], (len(body), body[:24].hex())
         assert headers["Content-Range"] == f"bytes 0-15/{VIDEO_LIMIT}", headers["Content-Range"]
@@ -325,6 +350,43 @@ class ProxyProof:
             assert field not in logs
         assert urlsplit(url).path.encode() in logs
         return url
+
+    def deploy_and_rollback(self, previous_image):
+        """The steps of scripts/deploy.sh over one database: new vhost, then new API, then new SPA, and back."""
+        candidate_image, self.api_image = self.api_image, previous_image
+        vhost = (ROOT / "ops/nginx/oriens.conf").read_bytes()
+
+        def step(name):
+            self.install(vhost)
+            wait_until(lambda: self.request("/api/user/me")[0] == 401)
+            print(name, flush=True)
+
+        self.start()
+        step("vhost novo, API anterior: a SPA anterior funciona")
+        session, owner = self.login(OLD)
+        self.oauth(session, OLD)
+        signed_url = self.attachments(session, owner, OLD)
+        # The previous API has no /api/v1, and refuses it even to a signed-in user instead of serving something else.
+        for path in ("/user/me", "/auth/csrf"):
+            assert self.request(V1 + path)[0] == 401, path
+            assert self.request(V1 + path, headers=session)[0] == 404, path
+
+        self.serve(candidate_image)
+        step("vhost novo, API nova: SPA anterior e nova funcionam, com a sessão e o link de antes")
+        for prefix in (OLD, V1):
+            assert json.loads(self.expect(200, prefix + "/auth/me", headers=session)[1])["id"] == owner
+        self.expect(206, signed_url, headers={"Range": "bytes=0-15"})
+        self.oauth(session, OLD)
+        self.attachments(session, owner, OLD)
+        session, owner = self.login(V1)
+        self.oauth(session, V1)
+        self.attachments(session, owner, V1)
+
+        self.serve(previous_image)
+        step("rollback para a API anterior: a SPA anterior funciona com a sessão aberta na API nova")
+        assert json.loads(self.expect(200, "/api/auth/me", headers=session)[1])["id"] == owner
+        self.oauth(session, OLD)
+        self.attachments(session, owner, OLD)
 
     def proxy_security(self, vhost):
         echo_vhost = (vhost.replace(b"127.0.0.1:8080", b"127.0.0.1:18081")
@@ -476,17 +538,22 @@ if __name__ == "__main__":
         LocalNginxProof(sys.argv[2]).run()
         print("Nginx local validado: nginx -t, SPA, anti-spoofing em todos os proxy_pass e 429 do limit_req.")
         sys.exit(0)
-    if len(sys.argv) != 3:
-        sys.exit("Uso: python3 -B scripts/tests/prove_nginx.py IMAGEM_API IMAGEM_NGINX_UBUNTU | --local-nginx BINARIO")
-    proof = ProxyProof(*sys.argv[1:])
+    if len(sys.argv) not in (3, 4):
+        sys.exit("Uso: python3 -B scripts/tests/prove_nginx.py IMAGEM_API IMAGEM_NGINX_UBUNTU [IMAGEM_API_ANTERIOR] | --local-nginx BINARIO")
+    proof = ProxyProof(*sys.argv[1:3])
     try:
+        if len(sys.argv) == 4:
+            proof.deploy_and_rollback(sys.argv[3])
+            print("Deploy e rollback validados: vhost novo com a API anterior, API nova com a SPA anterior e volta à API anterior.")
+            sys.exit(0)
         proof.start()
         vhost, original = proof.routes()
-        jwt, owner = proof.login()
-        proof.oauth(jwt)
-        signed_url = proof.attachments(jwt, owner)
+        for prefix in (OLD, V1):
+            session, owner = proof.login(prefix)
+            proof.oauth(session, prefix)
+            signed_url = proof.attachments(session, owner, prefix)
         proof.proxy_security(vhost)
         proof.rollback(vhost, original, signed_url)
-        print("Nginx Ubuntu 1.24 validado com HTTPS, SPA, MCP/OAuth, anti-spoofing, 429, vídeo 20 MiB, Range, logs e rollback.")
+        print("Nginx Ubuntu 1.24 validado nos dois prefixos com HTTPS, SPA, MCP/OAuth, anti-spoofing, 429, vídeo 20 MiB, Range, logs e rollback.")
     finally:
         proof.stop()

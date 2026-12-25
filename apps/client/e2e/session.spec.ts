@@ -85,11 +85,12 @@ test.describe("sessão por cookie", () => {
 
   test("esconde o cadastro quando a API responde registrationEnabled=false", async ({ page }) => {
     // Development keeps sign-up open; the answer is rewritten as production sends it (D17).
-    await page.route("**/api/auth/csrf", async (route) => {
+    await page.route("**/api/v1/auth/csrf", async (route) => {
       const response = await route.fetch();
       await route.fulfill({ response, json: { ...(await response.json()), registrationEnabled: false } });
     });
-    await page.goto("/auth");
+    // Before the answer the tab is absent anyway, which would pass without proving anything.
+    await Promise.all([page.waitForResponse("**/api/v1/auth/csrf"), page.goto("/auth")]);
     await expect(page.getByRole("button", { name: "Entrar" })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Registrar" })).toHaveCount(0);
     await expect(page.getByText("Faça login para começar")).toBeVisible();

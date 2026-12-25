@@ -13,6 +13,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.*;
 import java.util.*;
 import java.util.concurrent.*;
+import static com.oriens.oriens_api.security.ApiPrefix.V1;
 import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -131,7 +132,7 @@ class McpP2PostgresTest extends McpPostgresTest {
             "description", "![Visão do contrato](oriens-attachment:" + attachmentId + ")")).path("data");
         assertThat(linked.at("/resource/description").asText()).contains("oriens-attachment:" + attachmentId);
         var url = java.net.URI.create(success(grant, "get_task_attachment", args).at("/data/url").asText());
-        assertThat(url.toString()).startsWith(properties.base() + "/task/attachments/content/");
+        assertThat(url.toString()).startsWith(properties.base() + V1 + "/task/attachments/content/");
         mvc.perform(get(url.getRawPath() + "?" + url.getRawQuery())).andExpect(status().isOk()).andExpect(content().bytes(png));
         denied(grant(Set.of("mcp:context", "tasks:read"), Set.of(), false), "get_task_attachment", args, "NOT_FOUND");
         denied(grant(Set.of("mcp:context"), Set.of(), false), "get_task_attachment", args, "INSUFFICIENT_SCOPE");

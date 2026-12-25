@@ -26,6 +26,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
+import static com.oriens.oriens_api.security.ApiPrefix.V1;
+
 /** Contract metadata: the SPA authenticates by the session cookie and echoes the CSRF cookie (ADR 018). */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(name = "springdoc.api-docs.enabled", havingValue = "true")
@@ -33,18 +35,17 @@ public class OpenApiConfiguration {
     private static final String SESSION = "sessionCookie";
 
     /** Routes SecurityConfig and the MCP chain leave public. Keep in sync when a permitAll changes. */
-    private static final Set<String> PUBLIC = Set.of("/auth/csrf", "/auth/login", "/auth/logout",
-        SecurityConstants.REGISTER_PATH, "/task/attachments/content/{taskId}/{id}", "/.well-known/oauth-protected-resource",
+    private static final Set<String> PUBLIC = Set.of(V1 + "/auth/csrf", V1 + "/auth/login", V1 + "/auth/logout",
+        SecurityConstants.REGISTER_PATH, V1 + "/task/attachments/content/{taskId}/{id}", "/.well-known/oauth-protected-resource",
         "/.well-known/oauth-protected-resource/mcp");
 
     @Bean
     OpenAPI oriensOpenApi() {
-        // Production clients reach the API through nginx, which strips the /api prefix.
-        return new OpenAPI().info(new Info().title("Oriens API").version("v0"))
-            .servers(List.of(new Server().url("/api")))
+        return new OpenAPI().info(new Info().title("Oriens API").version("v1"))
+            .servers(List.of(new Server().url("/")))
             .schemaRequirement(SESSION, new SecurityScheme().type(SecurityScheme.Type.APIKEY)
                 .in(SecurityScheme.In.COOKIE).name("__Host-ORIENS_SESSION")
-                .description("Sessão do login em /auth/login. Mutações também exigem o cabeçalho X-XSRF-TOKEN."))
+                .description("Sessão do login em /api/v1/auth/login. Mutações também exigem o cabeçalho X-XSRF-TOKEN."))
             .addSecurityItem(new SecurityRequirement().addList(SESSION));
     }
 
@@ -78,8 +79,6 @@ public class OpenApiConfiguration {
     @Bean
     OpenApiCustomizer publicRoutes() {
         return openApi -> openApi.getPaths().forEach((path, item) -> {
-            // Discovery documents live at the site root, outside the /api prefix.
-            if (path.startsWith("/.well-known/")) item.servers(List.of(new Server().url("/")));
             if (PUBLIC.contains(path)) item.readOperations().forEach(operation -> operation.security(List.of()));
         });
     }

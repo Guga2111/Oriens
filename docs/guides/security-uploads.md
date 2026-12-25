@@ -7,10 +7,10 @@ confere a extensão e a assinatura do conteúdo. Os serviços de armazenamento
 geram os nomes. O `MvcConfig` serve apenas as extensões permitidas em
 `/profile-pictures/**` e `/projects-pictures/**`, com leitura pública.
 Nos perfis dev e prod, o Spring limita o arquivo a 2 MB e a requisição multipart a 3 MB.
-O Nginx aceita 3 MB nas duas rotas de envio.
+O Nginx aceita 3 MB nas duas rotas de envio, em `/api/v1` e em `/api`.
 
 `PublicImageUrls` monta a URL gravada com o prefixo público `/api`, definido em
-`file.task-download-public-prefix`. O vhost redireciona para `/api` as URLs antigas,
+`file.picture-public-prefix`. As imagens ficam fora do prefixo versionado `/api/v1`. O vhost redireciona para `/api` as URLs antigas,
 gravadas sem o prefixo, e o Vite encaminha os dois caminhos à API em dev.
 [URLs públicas](../../apps/api/src/main/java/com/oriens/oriens_api/controller/PublicImageUrls.java) ·
 [Vhost](../../ops/nginx/oriens.conf) ·

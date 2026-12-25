@@ -93,9 +93,9 @@ um nome ali quando a ferramenta não funcionar sem ele.
 
 Abra o Vite em `http://localhost:5173`. Como o nginx em produção, o Vite repassa `/api`,
 `/oauth2`, `/.well-known` e `/mcp` para a API (`ORIENS_API_PROXY_TARGET`, padrão
-`http://localhost:8080`), e o cliente usa `VITE_API_BASE_URL=/api`. Assim o cookie de
-sessão é da mesma origem da SPA, e o caminho do cookie de consentimento MCP é reescrito
-para `/api/integrations/mcp/`.
+`http://localhost:8080`), e o cliente usa `VITE_API_BASE_URL=/api/v1`. Assim o cookie de
+sessão é da mesma origem da SPA, e o cookie de consentimento
+MCP vale em `/api/v1/integrations/mcp/`.
 
 O cliente entra só pela sessão em cookie `HttpOnly` com CSRF
 ([ADR 018](../decisions/018-sessao-cookie-idp-proprio.md)) e não guarda token. Ao abrir,

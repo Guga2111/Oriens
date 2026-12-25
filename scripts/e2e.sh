@@ -53,3 +53,11 @@ wait "$image"
   E2E_BASE_URL=https://localhost E2E_MCP_ORIGIN=https://localhost E2E_API_BASE_URL=http://localhost:8080 \
     bun run playwright test "$@"
 )
+
+# Test setup talks to the API directly, so every API call in the Nginx log came from the browser (#178).
+calls="$("${compose[@]}" logs --no-color --no-log-prefix nginx | grep -oE '"[A-Z]+ /api/[^ ]*' || true)"
+if grep -vE ' /api/(v1|profile-pictures|projects-pictures)/' <<< "$calls"; then
+  echo 'The client called the API outside /api/v1.' >&2
+  exit 1
+fi
+grep -q ' /api/v1/' <<< "$calls" || { echo 'No API call found in the Nginx log.' >&2; exit 1; }

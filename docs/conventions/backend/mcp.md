@@ -5,7 +5,7 @@ Complemente com o [guia de operação](../../guides/mcp-operations.md), as
 
 ## Contratos de gestão
 
-`/integrations/mcp/*` exige a sessão normal da SPA (cookie e CSRF). Nunca usar
+`/api/v1/integrations/mcp/*` exige a sessão normal da SPA (cookie e CSRF). Nunca usar
 access/refresh token MCP no REST. GET de conexões/detalhes/histórico usa somente o dono autenticado.
 A configuração OAuth exige PKCE dos clientes registrados e a configuração de
 segurança separa o transporte MCP das rotas de gestão.

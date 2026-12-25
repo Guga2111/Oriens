@@ -47,7 +47,7 @@ class ControllerContractTest {
         // Audit rows read with JDBC into maps; no entity involved.
         "McpController#events",
         // OAuth protected-resource metadata and the client setup document are built as JSON maps.
-        "McpController#resource", "McpController#setup");
+        "McpMetadataController#resource", "McpController#setup");
 
     /**
      * Embeddables allowed in views and commands: value objects with no identity or lazy state. Location is part of

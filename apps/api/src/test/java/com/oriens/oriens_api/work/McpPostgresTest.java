@@ -52,7 +52,7 @@ class McpPostgresTest {
  private static final String OPENBOT_CALLBACK = "http://127.0.0.1:28417/mcp-auth";
  @Configuration(proxyBeanMethods=false) @EnableAutoConfiguration @EntityScan(basePackageClasses=User.class)
  @EnableJpaRepositories(basePackageClasses=UserRepository.class)
- @Import({com.oriens.oriens_api.CorsConfig.class,McpConfiguration.class,McpSecurity.class,McpTransport.class,McpController.class,McpMaintenance.class,
+ @Import({com.oriens.oriens_api.CorsConfig.class,McpConfiguration.class,McpSecurity.class,McpTransport.class,McpController.class,McpMetadataController.class,McpMaintenance.class,
      SecurityConfig.class,com.oriens.oriens_api.auth.SessionConfiguration.class,com.oriens.oriens_api.auth.AuthController.class,WorkOwner.class,UserServiceImpl.class,AccountDeletion.class,PictureDeletions.class,CustomAuthManager.class,
      WorkExceptionHandler.class,WorkRequestBodyAdvice.class,ProjectWorkService.class,ProjectActivityService.class,WorkReadService.class,
      TaskDescriptionCodec.class,TaskAttachmentService.class,TaskAttachmentController.class,
@@ -96,7 +96,11 @@ class McpPostgresTest {
   };
   var result=mvc.perform(authorize(scopes, client, callback, challenge)).andExpect(status().is3xxRedirection()).andReturn();
   String location=result.getResponse().getRedirectedUrl();assertThat(location).startsWith(properties.frontend()+"/config?mcpFlow=");
-  UUID id=UUID.fromString(location.substring(location.indexOf('=')+1));String cookie=result.getResponse().getHeader("Set-Cookie").split(";",2)[0];
+  UUID id=UUID.fromString(location.substring(location.indexOf('=')+1));
+  // The SPA from before the prefix reads the flow at the old path, so each path has its own cookie with the same value.
+  assertThat(result.getResponse().getHeaders("Set-Cookie")).extracting(c->c.replaceAll("=[^;]+; Path=","@").replaceAll(";.*",""))
+      .containsExactly("oriens_mcp_browser_"+id+"@/integrations/mcp/authorization-requests/"+id,"oriens_mcp_browser_"+id+"@/api/v1/integrations/mcp/authorization-requests/"+id);
+  String cookie=result.getResponse().getHeader("Set-Cookie").split(";",2)[0];
   return new Flow(id,new Cookie(cookie.substring(0,cookie.indexOf('=')),cookie.substring(cookie.indexOf('=')+1)),verifier,callback,client);
  }
  String approve(Flow f,Set<String> scopes,Set<Long> projects)throws Exception{

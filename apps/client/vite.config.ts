@@ -12,6 +12,8 @@ export default defineConfig(({ mode }) => {
       host: "::",
       port: 5173,
       proxy: {
+        "/api/v1": api,
+        // Pictures and the path of older clients, without the prefix.
         "/api": apiProxy(api, { rewrite: (url: string) => url.replace(/^\/api/, "") }),
         // Picture URLs without /api: the dev API's own and old production ones (nginx redirects these).
         "/profile-pictures": api,
