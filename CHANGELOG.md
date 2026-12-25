@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0](https://github.com/Guga2111/Oriens/compare/v1.9.0...v1.10.0) (2026-12-25)
+
+
+### Features
+
+* **api:** answer only at /api/v1 ([#178](https://github.com/Guga2111/Oriens/issues/178)) ([#225](https://github.com/Guga2111/Oriens/issues/225)) ([675ca49](https://github.com/Guga2111/Oriens/commit/675ca49885458104347b7d46b9a58d2a46d031c3))
+
 ## [1.9.0](https://github.com/Guga2111/Oriens/compare/v1.8.0...v1.9.0) (2026-12-25)
 
 
