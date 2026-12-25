@@ -59,7 +59,7 @@ Fontes: [deploy](guides/deploy.md#anexos-privados-de-tarefas) ·
 | Quem | Acesso | Controle | Fonte |
 | --- | --- | --- | --- |
 | Usuário (SPA) | os próprios dados | sessão em cookie com CSRF; consultas filtradas pelo dono; 404 para recurso de outra conta | [segurança](conventions/backend/security.md) |
-| Administrador (`ADMIN`) | lista de todos os usuários, troca de papéis e status ou prioridade de chamados | `@PreAuthorize("hasRole('ADMIN')")` em `/user/admin/**` e `/support/ticket/**` | [`UserController`](../apps/api/src/main/java/com/oriens/oriens_api/controller/UserController.java), [`SupportController`](../apps/api/src/main/java/com/oriens/oriens_api/controller/SupportController.java) |
+| Administrador (`ADMIN`) | lista paginada de todos os usuários e chamados, totais, troca de papéis e status ou prioridade de chamados | `@PreAuthorize("hasRole('ADMIN')")` em `/user/admin/**`, `/support/admin/**` e na mudança de status ou prioridade em `/support/ticket/**` | [`UserController`](../apps/api/src/main/java/com/oriens/oriens_api/controller/UserController.java), [`SupportController`](../apps/api/src/main/java/com/oriens/oriens_api/controller/SupportController.java) |
 | Cliente MCP (Codex, Claude Code, OpenBot) | só o que o usuário autorizou na conexão | OAuth com PKCE, escopos por ação e projetos nomeados | [`docs/mcp.md`](mcp.md) · [ADR 004](decisions/004-mcp-oauth.md) |
 | Agentes de IA da software house | pelo MCP, como qualquer cliente; sem acesso direto ao banco | conexão do dono da conta, revogável; sem chave estática | [contrato MCP](conventions/backend/mcp.md) |
 | Operador (VPS) | banco, uploads, backups e logs | acesso ao host (SSH) | [deploy](guides/deploy.md) |

@@ -11,6 +11,8 @@ import com.oriens.oriens_api.exception.WorkDomainException;
 import com.oriens.oriens_api.repository.SupportTicketRepository;
 import com.oriens.oriens_api.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -46,22 +48,6 @@ public class SupportTicketServiceImpl implements SupportTicketService {
     }
 
     @Override
-    public List<SupportTicket> getTicketsByUserId(Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException(userId));
-
-        return supportTicketRepository.findByUserOrderByCreatedAtDesc(user);
-    }
-
-    @Override
-    public List<SupportTicket> getTicketsByUserIdAndStatus(Long userId, TicketStatus status) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException(userId));
-
-        return supportTicketRepository.findByUserAndStatusOrderByCreatedAtDesc(user, status);
-    }
-
-    @Override
     public SupportTicket updateTicketStatus(Long ticketId, TicketStatus newStatus) {
         SupportTicket ticket = anyTicket(ticketId);
         ticket.setStatus(newStatus);
@@ -81,21 +67,13 @@ public class SupportTicketServiceImpl implements SupportTicketService {
     }
 
     @Override
-    public List<SupportTicket> getAllTickets() {
-        return supportTicketRepository.findAllTicketsOrderByCreatedAtDesc();
+    public Page<SupportTicket> getTickets(TicketStatus status, Pageable pageable) {
+        return supportTicketRepository.findPage(status, pageable);
     }
 
     @Override
     public long countOpenTicketsByUserId(Long userId) {
         return supportTicketRepository.countByUserIdAndStatus(userId, TicketStatus.OPEN);
-    }
-
-    @Override
-    public List<SupportTicket> getTicketsByStatus(TicketStatus status) {
-        List<SupportTicket> allTickets = supportTicketRepository.findAllTicketsOrderByCreatedAtDesc();
-        return allTickets.stream()
-                .filter(ticket -> ticket.getStatus() == status)
-                .toList();
     }
 
     /** Admin-only lookup: callers must already be guarded by the ADMIN role. */

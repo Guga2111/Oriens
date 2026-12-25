@@ -11,6 +11,7 @@ import org.springframework.core.ResolvableType;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
 import org.springframework.data.domain.Slice;
+import org.springframework.http.HttpEntity;
 import org.springframework.util.ClassUtils;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,12 +24,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Controllers exchange DTOs and records only: no JPA entity and no Spring Data Page/Slice in a response or
  * request body, at any depth. Untyped bodies (Object or wildcard) hide what is serialized, so each one must be
- * justified below.
+ * justified below. A body that is itself a list must be a PageResponse or be listed in UNPAGED.
  *
  * <p>Limits: only methods declared on @RestController classes; only return values and @RequestBody (not
  * @ModelAttribute or @RequestPart); UNTYPED matches by method name, so an overload shares the exemption; a generic
  * permitted subtype of a sealed type is read without its type arguments (reported as untyped); interfaces and
- * abstract classes that are not sealed are checked only through their own getters.
+ * abstract classes that are not sealed are checked only through their own getters; UNPAGED covers the body itself,
+ * not a list inside a view, and also matches by method name.
  */
 class ControllerContractTest {
     private static final String ROOT = "com.oriens.oriens_api";
@@ -55,9 +57,50 @@ class ControllerContractTest {
      */
     private static final Set<Class<?>> VALUE_EMBEDDABLES = Set.of(com.oriens.oriens_api.entity.embeddable.Location.class);
 
+    /** Bodies that are a plain list on purpose, each with what keeps it short. Anything else returns PageResponse. */
+    private static final Map<String, String> UNPAGED = Map.ofEntries(
+        Map.entry("FinancialEntryController#getRecurringEntries", "recurring entries the user registered by hand; one screen shows them all"),
+        Map.entry("GoalController#orderMilestones", "milestones of one goal, returned in the order just saved"),
+        Map.entry("HabitController#occurrences", "one row per habit and day, in a window of at most 31 days"),
+        Map.entry("NotificationController#getLast5Notifications", "the query returns at most 5"),
+        Map.entry("ProjectController#sidebar", "navigation needs every active project at once"),
+        Map.entry("TagController#getAllTags", "categories feed selectors that need all of them"),
+        Map.entry("TagController#getDefaultTags", "fixed set created with the account"),
+        Map.entry("TagController#getCustomTags", "categories feed selectors that need all of them"),
+        Map.entry("TaskLabelController#list", "labels feed selectors that need all of them"),
+        Map.entry("WorkHomeController#links", "an account keeps at most 20 quick links"),
+        Map.entry("WorkHomeController#recents", "the query returns at most 10"),
+        Map.entry("EntertainmentCatalogController#discoverSources", "one entry per media type"));
+
     @Test
     void controllersNeitherExposeNorReceiveEntitiesOrPages() throws Exception {
         assertThat(violations()).isEmpty();
+    }
+
+    /** Both ways: a new list without pagination fails, and so does an exemption that no route needs any more. */
+    @Test
+    void listsArePagedUnlessExempted() throws Exception {
+        var lists = new TreeSet<String>();
+        for (Method method : routes()) if (isList(ResolvableType.forMethodReturnType(method))) lists.add(name(method));
+        assertThat(lists).isEqualTo(new TreeSet<>(UNPAGED.keySet()));
+    }
+
+    @Test
+    void detectsListsInsideTheResponseWrapper() throws Exception {
+        for (String sample : List.of("list", "wrapped", "array", "stream"))
+            assertThat(isList(ResolvableType.forMethodReturnType(Lists.class.getDeclaredMethod(sample)))).as(sample).isTrue();
+        for (String sample : List.of("paged", "view"))
+            assertThat(isList(ResolvableType.forMethodReturnType(Lists.class.getDeclaredMethod(sample)))).as(sample).isFalse();
+    }
+
+    @SuppressWarnings("unused")
+    private static class Lists {
+        Set<String> list() { return null; }
+        org.springframework.http.ResponseEntity<List<String>> wrapped() { return null; }
+        String[] array() { return null; }
+        Optional<java.util.stream.Stream<String>> stream() { return null; }
+        org.springframework.http.ResponseEntity<com.oriens.oriens_api.entity.dto.PageResponse<String>> paged() { return null; }
+        String view() { return null; }
     }
 
     @Test
@@ -89,22 +132,39 @@ class ControllerContractTest {
         public com.oriens.oriens_api.entity.Project getProject() { return null; }
     }
 
-    private static List<String> violations() throws ClassNotFoundException {
+    /** The response body, out of ResponseEntity or Optional, is a collection, a stream or an array other than bytes. */
+    private static boolean isList(ResolvableType type) {
+        Class<?> raw = type.resolve(Object.class);
+        if (HttpEntity.class.isAssignableFrom(raw) || raw == Optional.class) return isList(type.getGeneric(0));
+        return Iterable.class.isAssignableFrom(raw) || java.util.stream.BaseStream.class.isAssignableFrom(raw)
+            || raw.isArray() && raw != byte[].class;
+    }
+
+    private static String name(Method method) { return method.getDeclaringClass().getSimpleName() + "#" + method.getName(); }
+
+    private static List<Method> routes() throws ClassNotFoundException {
         var scanner = new ClassPathScanningCandidateComponentProvider(false);
         scanner.addIncludeFilter(new AnnotationTypeFilter(RestController.class));
         // Conditional controllers (MCP) are skipped unless their condition matches in the scanner's environment.
         scanner.setEnvironment(new org.springframework.mock.env.MockEnvironment().withProperty("oriens.mcp.enabled", "true"));
-        List<String> found = new ArrayList<>();
+        List<Method> routes = new ArrayList<>();
         for (var candidate : scanner.findCandidateComponents(ROOT)) {
             Class<?> controller = ClassUtils.forName(candidate.getBeanClassName(), null);
             for (Method method : controller.getDeclaredMethods()) {
-                if (!AnnotatedElementUtils.hasAnnotation(method, RequestMapping.class)) continue;
-                String name = controller.getSimpleName() + "#" + method.getName();
-                inspect(ResolvableType.forMethodReturnType(method), name, name + " returns ", found);
-                for (int i = 0; i < method.getParameterCount(); i++) {
-                    if (new MethodParameter(method, i).hasParameterAnnotation(RequestBody.class))
-                        inspect(ResolvableType.forMethodParameter(method, i), name, name + " receives ", found);
-                }
+                if (AnnotatedElementUtils.hasAnnotation(method, RequestMapping.class)) routes.add(method);
+            }
+        }
+        return routes;
+    }
+
+    private static List<String> violations() throws ClassNotFoundException {
+        List<String> found = new ArrayList<>();
+        for (Method method : routes()) {
+            String name = name(method);
+            inspect(ResolvableType.forMethodReturnType(method), name, name + " returns ", found);
+            for (int i = 0; i < method.getParameterCount(); i++) {
+                if (new MethodParameter(method, i).hasParameterAnnotation(RequestBody.class))
+                    inspect(ResolvableType.forMethodParameter(method, i), name, name + " receives ", found);
             }
         }
         return found.stream().distinct().toList();

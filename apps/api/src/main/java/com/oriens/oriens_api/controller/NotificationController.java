@@ -3,9 +3,9 @@ package com.oriens.oriens_api.controller;
 import com.oriens.oriens_api.entity.dto.NotificationDTO;
 import com.oriens.oriens_api.entity.dto.NotificationDeleteCountDTO;
 import com.oriens.oriens_api.entity.dto.NotificationUpdateCountDTO;
-import com.oriens.oriens_api.entity.dto.NotificationView;
 import com.oriens.oriens_api.security.WorkOwner;
 import com.oriens.oriens_api.service.NotificationServiceImpl;
+import io.swagger.v3.oas.annotations.Hidden;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,10 +22,12 @@ public class NotificationController {
     private final NotificationServiceImpl notificationService;
     private final WorkOwner owner;
 
+    // Retired: answers 410 Gone, only to the owner, and stays out of the contract.
+    @Hidden
     @GetMapping("/user/{userId}")
-    public ResponseEntity<List<NotificationView>> getNotifications (Authentication auth, @PathVariable Long userId) {
-        Long ownerId = owner.matching(auth, userId);
-        return new ResponseEntity<>(notificationService.getNotificationsByUser(ownerId).stream().map(NotificationView::of).toList(), HttpStatus.OK);
+    public void retiredNotifications (Authentication auth, @PathVariable Long userId) {
+        owner.matching(auth, userId);
+        throw WorkHttp.retired();
     }
 
     @GetMapping("/user/{userId}/last-notifications")

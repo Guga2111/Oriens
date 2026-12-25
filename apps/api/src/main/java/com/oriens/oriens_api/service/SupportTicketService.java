@@ -5,7 +5,8 @@ import com.oriens.oriens_api.entity.dto.SupportDashboardStatsDTO;
 import com.oriens.oriens_api.entity.dto.SupportTicketDTO;
 import com.oriens.oriens_api.entity.enums.TicketStatus;
 
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface SupportTicketService {
 
@@ -13,19 +14,14 @@ public interface SupportTicketService {
 
     SupportTicket getTicketById(Long ownerId, Long ticketId);
 
-    List<SupportTicket> getTicketsByUserId(Long userId);
-
-    List<SupportTicket> getTicketsByUserIdAndStatus(Long userId, TicketStatus status);
-
     SupportTicket updateTicketStatus(Long ticketId, TicketStatus newStatus);
 
     SupportTicket updateTicketPriority(Long ticketId, Integer priority);
 
-    List<SupportTicket> getAllTickets();
+    /** Every user's tickets; a null status does not filter. */
+    Page<SupportTicket> getTickets(TicketStatus status, Pageable pageable);
 
     long countOpenTicketsByUserId(Long userId);
-
-    List<SupportTicket> getTicketsByStatus(TicketStatus status);
 
     SupportDashboardStatsDTO getDashboardStats();
 }

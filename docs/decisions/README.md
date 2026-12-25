@@ -33,3 +33,4 @@ não é editado: um novo ADR o substitui.
 | [019](019-pacote-entertainment-por-funcionalidade.md) | Pacote `entertainment/` por funcionalidade, em ports e adapters (desvio do guia de estrutura) |
 | [020](020-bun-no-cliente.md) | Bun no cliente, no lugar do npm (D34) |
 | [021](021-prefixo-api-v1.md) | Prefixo `/api/v1` da API (proposto) |
+| [022](022-paginacao-das-listas.md) | Paginação das listas da API e rotas aposentadas (proposto) |

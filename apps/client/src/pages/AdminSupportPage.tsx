@@ -1,6 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { ListLoading, ListPagination } from "@/components/common/ListPagination";
 import { PageHeader } from "@/components/common/PageHeader";
+import { WorkFeedback } from "@/components/common/WorkFeedback";
 import {
   Card,
   CardContent,
@@ -33,88 +35,25 @@ import {
 } from "@/components/ui/empty";
 import { KpiStrip, type KpiStripItem } from "@/components/statistics/KpiStrip";
 import { Mail } from "lucide-react";
-import { toast } from "sonner";
-import apiClient from "@/services/api";
+import { useAdminTickets, useTicketStats, useTicketStatusChange } from "@/hooks/useAdmin";
 import { PRIORITY, SUPPORT_STATUS } from "@/lib/labels";
+import type { SupportTicket } from "@/types/admin";
 
-interface SupportTicket {
-  id: number;
-  subject: string;
-  message: string;
-  userEmail: string;
-  userId: number;
-  status: "OPEN" | "IN_PROGRESS" | "CLOSED";
-  priority: "LOW" | "MEDIUM" | "HIGH";
-  createdAt: string;
-  updatedAt: string;
-}
-
-interface DashboardStats {
-  totalTickets: number;
-  openTickets: number;
-  inProgressTickets: number;
-  closedTickets: number;
-  averageResolutionTime: number;
-}
+const FILTERS = [
+  { value: "ALL", label: "Todos" },
+  { value: "OPEN", label: "Abertos" },
+  { value: "IN_PROGRESS", label: "Em andamento" },
+  { value: "CLOSED", label: "Fechados" },
+] as const;
 
 export default function AdminSupportPage() {
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [allTickets, setAllTickets] = useState<SupportTicket[]>([]);
-  const [filteredTickets, setFilteredTickets] = useState<SupportTicket[]>([]);
-  const [selectedStatus, setSelectedStatus] = useState<string>("ALL");
   const isMobile = useMediaQuery("(max-width: 767px)");
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    fetchDashboardData();
-  }, []);
-
-  useEffect(() => {
-    filterTickets(selectedStatus);
-  }, [allTickets, selectedStatus]);
-
-  const fetchDashboardData = async () => {
-    setIsLoading(true);
-    try {
-      const [statsResponse, ticketsResponse] = await Promise.all([
-        apiClient.get("/support/admin/stats"),
-        apiClient.get("/support/admin/tickets"),
-      ]);
-
-      setStats(statsResponse.data);
-      setAllTickets(ticketsResponse.data);
-    } catch (error) {
-      console.error("Erro ao carregar dados:", error);
-      toast.error("Erro ao carregar dados do dashboard");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const filterTickets = (status: string) => {
-    setSelectedStatus(status);
-    if (status === "ALL") {
-      setFilteredTickets(allTickets);
-    } else {
-      setFilteredTickets(allTickets.filter((t) => t.status === status));
-    }
-  };
-
-  const handleUpdateStatus = async (
-    ticketId: number,
-    newStatus: string
-  ) => {
-    try {
-      await apiClient.patch(`/support/ticket/${ticketId}/status`, null, {
-        params: { status: newStatus },
-      });
-      toast.success("Status atualizado com sucesso");
-      fetchDashboardData();
-    } catch (error) {
-      console.error("Erro ao atualizar status:", error);
-      toast.error("Erro ao atualizar status");
-    }
-  };
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]["value"]>("ALL");
+  const { list, setPage } = useAdminTickets(filter === "ALL" ? null : filter);
+  const statsQuery = useTicketStats();
+  const stats = statsQuery.data;
+  const statusChange = useTicketStatusChange();
+  const tickets = list.data?.content ?? [];
 
   const renderTicketActions = (ticket: SupportTicket) => (
 <div className="flex justify-end gap-2">
@@ -122,13 +61,14 @@ export default function AdminSupportPage() {
                                   <Button
                                     size="sm"
                                     variant="outline"
+                                    disabled={statusChange.isPending}
                                     onClick={() =>
-                                      handleUpdateStatus(
-                                        ticket.id,
-                                        ticket.status === "OPEN"
+                                      statusChange.mutate({
+                                        id: ticket.id,
+                                        status: ticket.status === "OPEN"
                                           ? "IN_PROGRESS"
-                                          : "CLOSED"
-                                      )
+                                          : "CLOSED",
+                                      })
                                     }
                                   >
                                     {ticket.status === "OPEN"
@@ -188,6 +128,14 @@ export default function AdminSupportPage() {
 
         <Separator />
 
+        {statsQuery.isError && (
+          <WorkFeedback
+            error={statsQuery.error}
+            message="Não foi possível atualizar os totais."
+            retry={() => void statsQuery.refetch()}
+          />
+        )}
+
         {stats && (
           <div className="flex flex-col gap-2">
             <KpiStrip items={kpis} />
@@ -206,42 +154,35 @@ export default function AdminSupportPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="ALL" className="w-full">
-              <TabsList className="grid h-auto w-full grid-cols-2 md:grid-cols-4">
-                <TabsTrigger value="ALL" onClick={() => filterTickets("ALL")}>
-                  Todos
-                </TabsTrigger>
-                <TabsTrigger
-                  value="OPEN"
-                  onClick={() => filterTickets("OPEN")}
-                >
-                  Abertos
-                </TabsTrigger>
-                <TabsTrigger
-                  value="IN_PROGRESS"
-                  onClick={() => filterTickets("IN_PROGRESS")}
-                >
-                  Em andamento
-                </TabsTrigger>
-                <TabsTrigger
-                  value="CLOSED"
-                  onClick={() => filterTickets("CLOSED")}
-                >
-                  Fechados
-                </TabsTrigger>
+            <Tabs
+              value={filter}
+              onValueChange={(value) => {
+                setFilter(value as typeof filter);
+                setPage(0);
+              }}
+              className="w-full"
+            >
+              <TabsList className="grid h-auto w-full grid-cols-2 max-md:h-auto md:grid-cols-4">
+                {FILTERS.map(({ value, label }) => (
+                  <TabsTrigger key={value} value={value}>
+                    {label}
+                  </TabsTrigger>
+                ))}
               </TabsList>
 
-              <TabsContent value={selectedStatus}>
-                {isLoading ? (
-                  <div
-                    className="py-8 text-center text-muted-foreground"
-                    aria-busy="true"
-                  >
-                    Carregando tickets...
-                  </div>
-                ) : filteredTickets.length > 0 ? isMobile ? (
+              <TabsContent value={filter} className="flex flex-col gap-3" aria-busy={list.isPlaceholderData}>
+                {list.isError && (
+                  <WorkFeedback
+                    error={list.error}
+                    message="Não foi possível atualizar os tickets."
+                    retry={() => void list.refetch()}
+                  />
+                )}
+                {list.isPending ? (
+                  <ListLoading label="Carregando tickets…" />
+                ) : tickets.length > 0 ? isMobile ? (
                   <ul aria-label="Lista de tickets" className="divide-y rounded-lg border">
-                    {filteredTickets.map((ticket) => (
+                    {tickets.map((ticket) => (
                       <li key={ticket.id} className="flex min-w-0 flex-col gap-2 p-3">
                         <div className="flex min-w-0 items-center justify-between gap-2">
                           <span className="min-w-0 truncate font-medium" title={ticket.subject}>{ticket.subject}</span>
@@ -271,7 +212,7 @@ export default function AdminSupportPage() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {filteredTickets.map((ticket) => (
+                        {tickets.map((ticket) => (
                           <TableRow key={ticket.id}>
                             <TableCell className="tabular-nums text-muted-foreground">
                               #{ticket.id}
@@ -286,13 +227,13 @@ export default function AdminSupportPage() {
                               <Badge
                                 variant={
                                   SUPPORT_STATUS[
-                                    ticket.status as keyof typeof SUPPORT_STATUS
+                                    ticket.status
                                   ].badge
                                 }
                               >
                                 {
                                   SUPPORT_STATUS[
-                                    ticket.status as keyof typeof SUPPORT_STATUS
+                                    ticket.status
                                   ].label
                                 }
                               </Badge>
@@ -301,13 +242,13 @@ export default function AdminSupportPage() {
                               <Badge
                                 variant={
                                   PRIORITY[
-                                    ticket.priority as keyof typeof PRIORITY
+                                    ticket.priority
                                   ].badge
                                 }
                               >
                                 {
                                   PRIORITY[
-                                    ticket.priority as keyof typeof PRIORITY
+                                    ticket.priority
                                   ].label
                                 }
                               </Badge>
@@ -325,7 +266,7 @@ export default function AdminSupportPage() {
                       </TableBody>
                     </Table>
                   </div>
-                ) : (
+                ) : !list.isError && (
                   <Empty className="border-0 p-0">
                     <EmptyHeader>
                       <EmptyTitle className="text-base">
@@ -336,6 +277,13 @@ export default function AdminSupportPage() {
                       </EmptyDescription>
                     </EmptyHeader>
                   </Empty>
+                )}
+                {list.data && list.data.totalElements > 0 && (
+                  <ListPagination
+                    resources="tickets"
+                    pagination={{ ...list.data, page: list.data.number }}
+                    onPageChange={setPage}
+                  />
                 )}
               </TabsContent>
             </Tabs>

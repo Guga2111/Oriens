@@ -5,10 +5,8 @@ import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.entity.dto.NotificationDTO;
 import com.oriens.oriens_api.entity.dto.NotificationDeleteCountDTO;
 import com.oriens.oriens_api.entity.dto.NotificationUpdateCountDTO;
-import com.oriens.oriens_api.exception.UserNotFoundException;
 import com.oriens.oriens_api.exception.WorkDomainException;
 import com.oriens.oriens_api.repository.NotificationRepository;
-import com.oriens.oriens_api.repository.UserRepository;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,7 +19,6 @@ import java.util.stream.Collectors;
 public class NotificationServiceImpl implements NotificationService {
 
     private final NotificationRepository notificationRepository;
-    private final UserRepository userRepository;
 
     @Override
     @Transactional
@@ -33,15 +30,6 @@ public class NotificationServiceImpl implements NotificationService {
         Notification notification = new Notification(message, user);
 
         return notificationRepository.save(notification);
-    }
-
-    @Override
-    public List<Notification> getNotificationsByUser(Long userId) {
-
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException(userId));
-
-        return notificationRepository.findByUserOrderByCreatedAtDesc(user);
     }
 
     @Override

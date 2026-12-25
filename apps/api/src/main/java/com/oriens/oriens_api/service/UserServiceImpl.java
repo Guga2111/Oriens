@@ -2,6 +2,7 @@ package com.oriens.oriens_api.service;
 
 import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.entity.dto.UserPreferencesDTO;
+import com.oriens.oriens_api.entity.dto.UserRoleTotals;
 import com.oriens.oriens_api.entity.embeddable.UserPreferences;
 import com.oriens.oriens_api.entity.enums.UserRole;
 import com.oriens.oriens_api.events.UserAccessChangedEvent;
@@ -10,10 +11,11 @@ import com.oriens.oriens_api.exception.UserNotFoundException;
 import com.oriens.oriens_api.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -46,8 +48,13 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public List<User> getUsers() {
-        return (List<User>) userRepository.findAll();
+    public Page<User> getUsers(Pageable pageable) {
+        return userRepository.findAll(pageable);
+    }
+
+    @Override
+    public UserRoleTotals getRoleTotals() {
+        return userRepository.countByRole();
     }
 
     @Override

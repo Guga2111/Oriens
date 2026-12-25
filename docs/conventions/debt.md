@@ -11,7 +11,7 @@ IDOR), porque muda contrato com o front.
 |---|---|---|
 | `UserServiceImpl.updateUserRole` | Não impede remover o último admin. O papel já vem do banco a cada requisição e a troca encerra as sessões (ADR 018) | Médio |
 | `NotificationController.clearAll` | Responde 204 com corpo (`deletedCount`) | Baixo |
-| `SupportTicketServiceImpl` | `getTicketsByStatus` e `getDashboardStats` carregam todos os chamados para filtrar ou calcular contagens em Java | Médio |
+| `SupportTicketServiceImpl` | `getDashboardStats` carrega todos os chamados para calcular contagens em Java | Médio |
 | `ProjectServiceImpl` | Implementação legada sem consumidores na API. Contém consultas `findById` sem filtro por dono | Médio |
 | `UserCommands.Register` | `phoneNumber` sem a validação E.164 que o PATCH exige; sem `@Email` nem senha mínima (anterior à #179) | Baixo |
 | `apps/api/dependency-check-suppressions.xml` | Quatro CVEs reais (CVE-2026-71290, CVE-2026-64607, CVE-2026-54399, CVE-2026-54428) em `httpclient5` 5.5.1, `httpcore5` 5.3.6 e `httpcore5-h2` 5.3.6 (seis entradas), embutidos no `docker-java-transport-zerodep` 3.7.1 que o Testcontainers usa só em teste, aceitos por decisão de Security ([#115](https://github.com/Guga2111/Oriens/pull/115#issuecomment-7333464436)) até 2027-01-31. Dono: Geralt; revisão em 2027-01-15. Remover quando o docker-java ou o Testcontainers trouxer `httpclient5` ≥ 5.6.4 e `httpcore5` corrigido | Baixo (só teste, socket local) |

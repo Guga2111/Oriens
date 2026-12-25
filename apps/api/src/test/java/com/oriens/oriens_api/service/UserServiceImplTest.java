@@ -14,8 +14,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
-import java.util.Arrays;
-import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -142,19 +140,6 @@ class UserServiceImplTest {
         });
     }
 
-
-    // === Tests for getUsers() ===
-    @Test
-    void whenGetUsers_thenShouldReturnListOfUsers() {
-        // Arrange
-        when(userRepository.findAll()).thenReturn(Arrays.asList(new User(), new User()));
-
-        // Act
-        List<User> users = userService.getUsers();
-
-        // Assert
-        assertThat(users).isNotNull().hasSize(2);
-    }
 
     // === Tests for updateUser() ===
     @Test

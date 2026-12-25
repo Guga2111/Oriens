@@ -5004,40 +5004,6 @@
           }
         },
         "tags" : [ "notification-controller" ]
-      },
-      "get" : {
-        "operationId" : "NotificationController_getNotifications",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "userId",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/NotificationView"
-                  }
-                }
-              }
-            },
-            "description" : "OK"
-          },
-          "4XX" : {
-            "$ref" : "#/components/responses/Problem"
-          },
-          "5XX" : {
-            "$ref" : "#/components/responses/Problem"
-          }
-        },
-        "tags" : [ "notification-controller" ]
       }
     },
     "/api/v1/notifications/user/{userId}/last-notifications" : {
@@ -6734,40 +6700,31 @@
     "/api/v1/support/admin/tickets" : {
       "get" : {
         "operationId" : "SupportController_getAllTicketsAdmin",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/SupportTicketView"
-                  }
-                }
-              }
-            },
-            "description" : "OK"
-          },
-          "4XX" : {
-            "$ref" : "#/components/responses/Problem"
-          },
-          "5XX" : {
-            "$ref" : "#/components/responses/Problem"
-          }
-        },
-        "tags" : [ "support-controller" ]
-      }
-    },
-    "/api/v1/support/admin/tickets/status/{status}" : {
-      "get" : {
-        "operationId" : "SupportController_getTicketsByStatusAdmin",
         "parameters" : [ {
-          "in" : "path",
+          "in" : "query",
           "name" : "status",
-          "required" : true,
+          "required" : false,
           "schema" : {
             "type" : "string",
             "enum" : [ "OPEN", "IN_PROGRESS", "CLOSED" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
           }
         } ],
         "responses" : {
@@ -6775,10 +6732,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/SupportTicketView"
-                  }
+                  "$ref" : "#/components/schemas/PageResponseSupportTicketView"
                 }
               }
             },
@@ -6909,33 +6863,6 @@
         "tags" : [ "support-controller" ]
       }
     },
-    "/api/v1/support/tickets/admin" : {
-      "get" : {
-        "operationId" : "SupportController_getAllTickets",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/SupportTicketView"
-                  }
-                }
-              }
-            },
-            "description" : "OK"
-          },
-          "4XX" : {
-            "$ref" : "#/components/responses/Problem"
-          },
-          "5XX" : {
-            "$ref" : "#/components/responses/Problem"
-          }
-        },
-        "tags" : [ "support-controller" ]
-      }
-    },
     "/api/v1/support/user/{userId}/ticket" : {
       "post" : {
         "operationId" : "SupportController_createSupportTicket",
@@ -6979,42 +6906,6 @@
         "tags" : [ "support-controller" ]
       }
     },
-    "/api/v1/support/user/{userId}/tickets" : {
-      "get" : {
-        "operationId" : "SupportController_getUserTickets",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "userId",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/SupportTicketView"
-                  }
-                }
-              }
-            },
-            "description" : "OK"
-          },
-          "4XX" : {
-            "$ref" : "#/components/responses/Problem"
-          },
-          "5XX" : {
-            "$ref" : "#/components/responses/Problem"
-          }
-        },
-        "tags" : [ "support-controller" ]
-      }
-    },
     "/api/v1/support/user/{userId}/tickets/count/open" : {
       "get" : {
         "operationId" : "SupportController_countOpenTickets",
@@ -7034,50 +6925,6 @@
                 "schema" : {
                   "type" : "integer",
                   "format" : "int64"
-                }
-              }
-            },
-            "description" : "OK"
-          },
-          "4XX" : {
-            "$ref" : "#/components/responses/Problem"
-          },
-          "5XX" : {
-            "$ref" : "#/components/responses/Problem"
-          }
-        },
-        "tags" : [ "support-controller" ]
-      }
-    },
-    "/api/v1/support/user/{userId}/tickets/status/{status}" : {
-      "get" : {
-        "operationId" : "SupportController_getUserTicketsByStatus",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "userId",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        }, {
-          "in" : "path",
-          "name" : "status",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "enum" : [ "OPEN", "IN_PROGRESS", "CLOSED" ]
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/SupportTicketView"
-                  }
                 }
               }
             },
@@ -7956,15 +7803,55 @@
     "/api/v1/user/admin/all-users" : {
       "get" : {
         "operationId" : "UserController_getAllUsers",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/UserView"
-                  }
+                  "$ref" : "#/components/schemas/PageResponseUserView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "user-controller" ]
+      }
+    },
+    "/api/v1/user/admin/stats" : {
+      "get" : {
+        "operationId" : "UserController_getUserTotals",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserRoleTotals"
                 }
               }
             },
@@ -12133,28 +12020,6 @@
           }
         }
       },
-      "NotificationView" : {
-        "type" : "object",
-        "properties" : {
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "linkTo" : {
-            "type" : "string"
-          },
-          "message" : {
-            "type" : "string"
-          },
-          "read" : {
-            "type" : "boolean"
-          }
-        }
-      },
       "ObjectiveDeletion" : {
         "type" : "object",
         "properties" : {
@@ -12715,6 +12580,52 @@
           }
         }
       },
+      "PageResponseSupportTicketView" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SupportTicketView"
+            }
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numberOfElements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageable" : {
+            "$ref" : "#/components/schemas/PageableView"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortView"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "PageResponseTaskEvidence" : {
         "type" : "object",
         "properties" : {
@@ -12768,6 +12679,52 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/TaskView"
+            }
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numberOfElements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageable" : {
+            "$ref" : "#/components/schemas/PageableView"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortView"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PageResponseUserView" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/UserView"
             }
           },
           "empty" : {
@@ -14203,6 +14160,23 @@
           },
           "theme" : {
             "type" : "string"
+          }
+        }
+      },
+      "UserRoleTotals" : {
+        "type" : "object",
+        "properties" : {
+          "admins" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "users" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },

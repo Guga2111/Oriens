@@ -72,9 +72,8 @@ class SupportAndTagViewsTest {
         assertThat(names(created)).containsExactly("id", "subject", "message", "userEmail", "status", "priority", "createdAt", "updatedAt");
         assertThat(created.get("subject").asString()).isEqualTo("Ajuda");
         assertThat(created.get("priority").asString()).isEqualTo("MEDIUM");
-        JsonNode listed = json(mvc.perform(get("/support/user/" + user.getId() + "/tickets").with(token))
-            .andReturn().getResponse(), 200);
-        assertThat(listed.get(0)).isEqualTo(created);
+        JsonNode listed = json(mvc.perform(get("/support/admin/tickets").with(token)).andReturn().getResponse(), 200);
+        assertThat(listed.get("content").get(0)).isEqualTo(created);
         JsonNode tag = json(mvc.perform(post("/financial/user/" + user.getId() + "/tags").with(token)
             .contentType("application/json").content("{\"name\":\"Mercado\",\"color\":\"#112233\"}")).andReturn().getResponse(), 201);
         assertThat(names(tag)).containsExactly("id", "userId", "name", "color", "isDefault", "allowNegative", "systemKey", "createdAt");
