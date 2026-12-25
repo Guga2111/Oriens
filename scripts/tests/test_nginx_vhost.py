@@ -133,6 +133,14 @@ class NginxVhostSecurityTest(unittest.TestCase):
             self.assertNotIn("ORIENS_AUTH_SESSION_ENABLED", text, rel)
             self.assertNotIn("oriens_app", text, rel)
 
+    def test_dev_compose_publishes_on_loopback_and_runs_the_e2e_postgres(self):
+        # Oriens #181: the development password is public, so no port may listen beyond this machine.
+        dev, e2e = ((ROOT / f"ops/compose/docker-compose.{name}.yml").read_text(encoding="utf-8") for name in ("dev", "e2e"))
+        ports = re.findall(r'^ +- "([\d.:]+)"', dev, re.M)
+        self.assertEqual(ports, ["127.0.0.1:8080:8080", "127.0.0.1:5432:5432"])
+        image = r"image: (postgres:\S+)"
+        self.assertEqual(re.findall(image, dev), re.findall(image, e2e))
+
 
 if __name__ == "__main__":
     unittest.main()

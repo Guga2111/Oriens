@@ -25,9 +25,8 @@ comandos executados e resultado. Post-mortem sem culpados em até cinco dias út
 | Uploads | `/opt/oriens-uploads` (bind do contêiner) | [Deploy](guides/deploy.md#anexos-privados-de-tarefas) |
 | Métricas e alertas | Stack compartilhada (repositório FutspringV2, `ops/observability`) | Pasta **Oriens** no Grafana |
 
-O CI testa as migrações em PostgreSQL 15 (`test-postgres`), e produção usa 17.6.
-Alinhar o CI a 17 é uma mudança pequena, a fazer em tarefa própria; só a ida para
-a 18 (D7) fica na fase 3.
+O CI (`test-api`, `test-postgres`), o E2E e o banco local usam PostgreSQL 17.6, como
+produção. A ida para a 18 (D7) fica na fase 3.
 
 ## Diagnóstico
 
