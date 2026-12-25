@@ -12,12 +12,15 @@ export async function expectAccessible(page: Page, screen: string, testInfo: Tes
   await page.evaluate(() => document.fonts.ready);
   // A pointer left over a control would test its hover colour.
   await page.mouse.move(-1, -1);
-  // axe skips the contrast and size of what is scrolled out of view.
+  // axe skips the contrast and size of what is scrolled out of view. A dialog takes 90% of the viewport, so the
+  // first growth still leaves some of it hidden.
+  await showAll(page);
   await showAll(page);
 
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   const accepted = exceptions
-    .filter(({ screen: name, projects }) => name === screen && (!projects || projects.includes(testInfo.project.name)))
+    .filter(({ screen: name, projects, platform }) => name === screen
+      && (!projects || projects.includes(testInfo.project.name)) && (!platform || platform === process.platform))
     .map((exception) => ({ ...exception, occurs: false }));
   const unexpected: string[] = [];
   for (const { id, impact, help, helpUrl, nodes } of violations) {

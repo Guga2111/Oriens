@@ -5,10 +5,12 @@ export interface AccessibilityException {
   elements: string;
   /** Playwright projects where it occurs; omitted, it must occur in all of them. */
   projects?: string[];
+  /** Set when the font rendering of one system decides whether axe reports it. */
+  platform?: NodeJS.Platform;
   reason: string;
 }
 
-const DARK = ["390-dark", "768-dark", "desktop-dark"];
+const DARK = ["desktop-dark"];
 const DESTRUCTIVE = "No escuro, --destructive-foreground sobre --destructive dá 2,49:1. Corrigir muda um token de cor.";
 
 export const exceptions: AccessibilityException[] = [
@@ -17,10 +19,10 @@ export const exceptions: AccessibilityException[] = [
     reason: `${DESTRUCTIVE} É o botão de Configurações, atrás do diálogo.` },
   { rule: "color-contrast", screen: "diálogo: gerenciar conexão MCP", elements: "button.bg-destructive", projects: DARK,
     reason: `${DESTRUCTIVE} É o botão de Configurações, atrás do diálogo.` },
-  { rule: "color-contrast", screen: "admin: suporte", elements: ".bg-destructive", projects: ["768-dark", "desktop-dark"],
-    reason: `${DESTRUCTIVE} É o selo de prioridade, que a lista do celular não mostra.` },
-  { rule: "color-contrast", screen: "lazer", elements: ".text-negative", projects: ["768-light", "768-dark"],
-    reason: "A 768 px o selo de variação não cabe no indicador e passa por baixo do vizinho. Corrigir muda o layout." },
+  { rule: "color-contrast", screen: "admin: suporte", elements: ".bg-destructive", projects: DARK,
+    reason: `${DESTRUCTIVE} É o selo de prioridade.` },
+  { rule: "color-contrast", screen: "lazer", elements: ".text-negative", projects: ["768-light"], platform: "darwin",
+    reason: "A 768 px o selo de variação não cabe no indicador e é cortado pelo vizinho; no macOS o axe mede contra a borda. Corrigir muda o layout." },
   { rule: "target-size", screen: "hábitos", elements: "button.size-5",
     reason: "Os dias da faixa de 14 dias têm 20 px, abaixo dos 24 px do critério 2.5.8. Corrigir muda tamanho e layout." },
   { rule: "link-in-text-block", screen: "cadastro", elements: 'a[href="/terms"]',

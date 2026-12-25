@@ -29,12 +29,12 @@ Mínimo para todo componente:
 
 [`e2e/accessibility/`](../../../apps/client/e2e/accessibility/screens.spec.ts) abre as telas principais com a API
 simulada da regressão visual e roda o axe com as regras WCAG 2.0, 2.1 e 2.2, níveis A e AA. Cada tela é analisada
-com dados, em 390, 768 e 1440 px, nos temas claro e escuro. No CI, roda dentro do job `test-visual`.
+com dados: tema claro em 390, 768 e 1440 px, e escuro só em 1440 px, para o job `test-visual` do CI caber no tempo.
 
 ```sh
 bun run playwright install chromium   # só na primeira vez
 bun run test:a11y
-bun run test:a11y --project=390-dark -g "hábitos"
+bun run test:a11y --project=390-light -g "hábitos"
 ```
 
 Não precisa de Docker nem da API: nada é comparado por imagem. Tela nova importante entra em `screens`, com um
