@@ -21,6 +21,9 @@ async function snap(page,name) {
  if(!dialog)await page.evaluate(()=>window.scrollTo(0,0));
  await page.screenshot({path:out+'/'+name+'.png',fullPage:!dialog});
 }
+async function choose(page,label,option) {
+ await page.getByLabel(label,{exact:true}).click();await page.getByRole('option',{name:option,exact:true}).click();
+}
 function begin(client='oriens-codex',scopes='mcp:context projects:read tasks:read tasks:create finance:read offline_access') {
  const verifier=randomBytes(48).toString('base64url'),callback=client==='oriens-codex'?'http://127.0.0.1:54321/callback':'http://localhost:8765/callback';
  const query=new URLSearchParams({response_type:'code',client_id:client,redirect_uri:callback,scope:scopes,resource:api+'/mcp',state:'p4-synthetic',code_challenge:createHash('sha256').update(verifier).digest('base64url'),code_challenge_method:'S256'});
@@ -69,8 +72,8 @@ try {
    await page.getByRole('dialog').waitFor();await page.getByLabel('URL do servidor').waitFor();await page.waitForTimeout(250);await snap(page,width+'-setup-codex');
    if(width===390)assert.deepEqual(await page.getByRole('dialog').evaluate(dialog=>[...dialog.querySelectorAll('button,input,select')].filter(el=>el.getBoundingClientRect().height<43.9).map(el=>({tag:el.tagName,label:el.getAttribute('aria-label')||el.textContent,height:el.getBoundingClientRect().height}))),[],'Phone controls must be at least 44px');
    for(let i=0;i<8;i++)await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>Boolean(document.activeElement.closest('[role="dialog"]'))),true);
-   await page.getByLabel('Cliente',{exact:true}).selectOption('claude-code');await page.getByText(/Validado com Claude Code/).waitFor();await snap(page,width+'-setup-claude');
-   await page.getByLabel('Cliente',{exact:true}).selectOption('other');await page.getByText(/compatibilidade depende/).waitFor();await snap(page,width+'-setup-other');
+   await choose(page,'Cliente','Claude Code');await page.getByText(/Validado com Claude Code/).waitFor();await snap(page,width+'-setup-claude');
+   await choose(page,'Cliente','Outro cliente');await page.getByText(/compatibilidade depende/).waitFor();await snap(page,width+'-setup-other');
    await page.getByRole('button',{name:'Fechar',exact:true}).click();await page.getByRole('dialog').waitFor({state:'hidden'});
    assert.equal(await page.getByRole('button',{name:'Conectar via MCP',exact:true}).evaluate(el=>el===document.activeElement),true);
    const manage=page.getByRole('button',{name:'Gerenciar Revisão semanal'});if(width===390)await manage.tap();else await manage.click();
@@ -110,7 +113,7 @@ try {
   await page.getByRole('checkbox',{name:'Criar lançamentos',exact:true}).uncheck();await page.getByRole('button',{name:'Salvar permissões',exact:true}).click();
   await page.getByText('Permissões salvas.',{exact:true}).waitFor();assert.equal((await rest('/integrations/mcp/connections/'+id)).scopes.includes('finance:create'),false);
   await page.getByRole('button',{name:'Próximos eventos',exact:true}).click();await page.getByText(/Página 2/).waitFor();
-  await page.getByLabel('Resultado',{exact:true}).selectOption('DENIED');await page.getByText(/Negada/).last().waitFor();await snap(page,'390-history-filter');
+  await choose(page,'Resultado','Negada');await page.getByText(/Negada/).last().waitFor();await snap(page,'390-history-filter');
   await page.getByRole('button',{name:'Revogar acesso',exact:true}).click();await page.getByRole('alertdialog').waitFor();await snap(page,'390-revoke');
   await page.getByRole('button',{name:'Revogar conexão',exact:true}).click();await page.getByRole('alertdialog').waitFor({state:'hidden'});
   await page.getByRole('button',{name:'Fechar',exact:true}).click();

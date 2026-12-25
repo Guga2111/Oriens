@@ -45,12 +45,12 @@ const page=rows=>({content:rows,number:0,totalPages:1,totalElements:rows.length,
 let nextId=100;const receipts=new Map();
 const initial = structuredClone({projects,columns,tasks,taskLabels});
 http.createServer(async(req,res)=>{
-  const url=new URL(req.url,'http://localhost');const u=url.pathname.replace(/^\/api(?=\/)/,'');const method=req.method;
+  const url=new URL(req.url,'http://localhost');const u=url.pathname.replace(/^\/api\/v1(?=\/)/,'');const method=req.method;
   const send=(value,status=200)=>{res.statusCode=status;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value));};
   // Optional live mode is used only by WorkApiPostgresTest's disposable PostgreSQL run.
   if(process.env.QA_API_ORIGIN && /^\/(auth|task|task-labels|project)(\/|$)/.test(u)) {
     try { const raw=await new Promise(resolve=>{let data='';req.on('data',b=>data+=b);req.on('end',()=>resolve(data));});
-      const response=await fetch(process.env.QA_API_ORIGIN+u+url.search,{method,headers:{cookie:qaCookie, 'x-xsrf-token':qaXsrf, 'content-type':'application/json', ...(req.headers['idempotency-key']?{'idempotency-key':req.headers['idempotency-key']}:{}), ...(req.headers['if-match']?{'if-match':req.headers['if-match']}:{}), ...(req.headers['x-project-version']?{'x-project-version':req.headers['x-project-version']}:{})},body:['GET','HEAD'].includes(method)?undefined:raw});
+      const response=await fetch(process.env.QA_API_ORIGIN+'/api/v1'+u+url.search,{method,headers:{cookie:qaCookie, 'x-xsrf-token':qaXsrf, 'content-type':'application/json', ...(req.headers['idempotency-key']?{'idempotency-key':req.headers['idempotency-key']}:{}), ...(req.headers['if-match']?{'if-match':req.headers['if-match']}:{}), ...(req.headers['x-project-version']?{'x-project-version':req.headers['x-project-version']}:{})},body:['GET','HEAD'].includes(method)?undefined:raw});
       res.statusCode=response.status;res.setHeader('Content-Type','application/json');res.end(await response.text());return;
     } catch { return send({message:'Disposable API unavailable'},502); }
   }

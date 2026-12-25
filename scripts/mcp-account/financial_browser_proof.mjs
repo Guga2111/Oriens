@@ -58,7 +58,7 @@ try {
   console.log('P3 browser snapshot',mode,width);
   const page=await browser.newPage({viewport:{width,height:width===1440?900:width===768?1024:844},locale:'pt-BR'});
   page.on('pageerror',error=>failures.push(error.message));
-  await page.goto(front+'/financial');await page.getByRole('heading',{name:'Financeiro',exact:true}).waitFor();
+  await page.goto(front+'/financial/entries');await page.getByRole('heading',{name:'Lançamentos',exact:true}).waitFor();
   await page.getByText('Café sintético',{exact:true}).filter({visible:true}).first().waitFor();
   await page.screenshot({path:out+'/'+width+'-page.png',fullPage:true});
   const measure=await page.evaluate(()=>{const el=document.querySelector('#recharts_measurement_span');return el?{id:el.id,top:el.getBoundingClientRect().top,ariaHidden:el.getAttribute('aria-hidden')}:null;});
@@ -74,8 +74,8 @@ try {
  if(live && mode==='after') {
   console.log('P3 browser: committed retries, conflict, recurrence and keyboard');
   const page=await browser.newPage({viewport:{width:390,height:844},locale:'pt-BR'});
-  await page.goto(front+'/financial');
-  await page.getByRole('heading',{name:'Financeiro',exact:true}).waitFor();
+  await page.goto(front+'/financial/entries');
+  await page.getByRole('heading',{name:'Lançamentos',exact:true}).waitFor();
   const posts=[];let losePost=true;
   await page.route('**/api/v1/financial/**/entries',async route=>{
    if(route.request().method()!=='POST')return route.continue();
@@ -94,12 +94,12 @@ try {
   await page.getByRole('button',{name:'Criar Entrada',exact:true}).click();await page.getByRole('dialog').waitFor({state:'hidden'});
   assert.equal(posts.length,2);assert.deepEqual(posts[0],posts[1]);
   const headers={...session,'Content-Type':'application/json'};
-  const rows=await (await fetch(process.env.P3_API+'/financial/user/'+userId+'/entries',{headers})).json();
+  const rows=await (await fetch(process.env.P3_API+'/api/v1/financial/user/'+userId+'/entries',{headers})).json();
   const target=rows.content.find(e=>e.description==='Café sintético');assert.ok(target);
   await page.getByRole('button',{name:'Editar entrada: Café sintético',exact:true}).click();
   await page.getByLabel('Valor',{exact:true}).fill('-20.10');
-  const {id,version,createdAt,updatedAt,parentEntryId,...editable}=target;
-  const external=await fetch(process.env.P3_API+'/financial/user/'+userId+'/entries/'+id,{method:'PUT',headers:{...headers,'If-Match':'"'+version+'"','Idempotency-Key':randomUUID()},body:JSON.stringify({...editable,amount:-15})});assert.equal(external.status,200);
+  const {id,version,createdAt,updatedAt,parentEntryId,kind,investmentId,...editable}=target;
+  const external=await fetch(process.env.P3_API+'/api/v1/financial/user/'+userId+'/entries/'+id,{method:'PUT',headers:{...headers,'If-Match':'"'+version+'"','Idempotency-Key':randomUUID()},body:JSON.stringify({...editable,amount:-15})});assert.equal(external.status,200);
   await page.getByRole('button',{name:'Salvar Alterações',exact:true}).click();
   await page.getByRole('button',{name:'Descartar rascunho e recarregar',exact:true}).waitFor();
   assert.equal(await page.getByLabel('Valor',{exact:true}).inputValue(),'-20.10');
