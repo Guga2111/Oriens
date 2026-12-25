@@ -347,13 +347,13 @@ describe('Página Hábitos (/habits) — S3', () => {
       const newHabitBtn = screen.getByRole('button', { name: 'Novo hábito' });
       expect(within(newHabitBtn).getByText('Novo hábito').className).toContain('max-sm:hidden');
 
-      // P0-5 & P1-3: clickable buttons and static spans share identical size-5 geometry without Button ghost hover conflict
+      // P0-5 & P1-3: clickable buttons and static spans share identical size-6 geometry without Button ghost hover conflict
       const strip = screen.getByRole('group', { name: 'Histórico de 14 dias de Praticar algoritmos' });
       const clickableCell = within(strip).getByRole('button', { name: /6 de dezembro de 2026: Hoje pendente/i });
       const staticCell = within(strip).getByRole('img', { name: /5 de dezembro de 2026: Não programado/i });
-      expect(clickableCell).toHaveClass('size-5', 'border-primary', 'text-primary');
+      expect(clickableCell).toHaveClass('size-6', 'border-primary', 'text-primary');
       expect(clickableCell.className).not.toContain('max-md:min-h-10');
-      expect(staticCell).toHaveClass('size-5', 'bg-muted', 'text-muted-foreground');
+      expect(staticCell).toHaveClass('size-6', 'bg-muted', 'text-muted-foreground');
 
       // P0-7: HabitEditorDialog uses ResponsiveDialog (Drawer at 390px)
       await userEvent.click(newHabitBtn);

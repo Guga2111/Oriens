@@ -166,7 +166,7 @@
     --state-completed: 142 60% 50%;
     --state-cancelled: 0 85% 66%;
     --destructive: var(--negative);
-    --destructive-foreground: 0 0% 98%;
+    --destructive-foreground: var(--primary-foreground);
 
     --border: 210 4% 18%;
     --input: 204 3% 28%;

@@ -1,7 +1,8 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import type { Theme } from "../../src/types/settings";
 import type { DayResponse } from "../../src/types/work";
-import { SUMMARY_NOW, routeEntertainment, routeSummary } from "../visual/entertainment-fixtures";
+import { SUMMARY_NOW, routeEntertainment, routeSummary, visualSummary } from "../visual/entertainment-fixtures";
 import { prepareVisualPage } from "../visual/fixtures";
 import { board, project, task } from "../visual/project-board-fixtures";
 import { DATE, TIMEZONE, goalTree, habitsSummary, todayOccurrences, todayTasks } from "../visual/today-habits-fixtures";
@@ -142,4 +143,57 @@ test("campos do MCP têm ao menos 44 px no celular", async ({ page, colorScheme 
   expect.soft(await height("URL do servidor"), "URL do servidor").toBeGreaterThanOrEqual(44);
   await openMcpConnection(page);
   expect.soft(await height("Resultado"), "Resultado").toBeGreaterThanOrEqual(44);
+});
+
+test("botão e selo destrutivos mantêm o contraste no hover", async ({ page, colorScheme }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith("desktop"), "O hover não depende da largura.");
+  const expectContrast = async (selector: string) => {
+    await page.locator(selector).hover();
+    const { violations, passes } = await new AxeBuilder({ page }).include(selector).withRules("color-contrast").analyze();
+    expect.soft(violations, selector).toEqual([]);
+    expect.soft(passes, selector).toHaveLength(1);
+  };
+  await prepareVisualPage(page, themeOf(colorScheme), true);
+  await openSettings(page);
+  await expectContrast("button.bg-destructive");
+  await routeAdmin(page);
+  await page.goto("/admin/support");
+  await expectContrast("td .bg-destructive");
+});
+
+test("faixa de hábitos cabe no cartão com alvos de 24 px", async ({ page, colorScheme }, testInfo) => {
+  test.skip(testInfo.project.name === "desktop-dark", "O tema não muda o tamanho.");
+  if (testInfo.project.name === "390-light") await page.setViewportSize({ width: 360, height: 844 });
+  await prepareVisualPage(page, themeOf(colorScheme), true);
+  await openHabits(page);
+  const strip = page.getByRole("group", { name: "Histórico de 14 dias de Estudar SQL" });
+  const { days, overflow } = await strip.evaluate((group) => {
+    const limit = group.parentElement!.getBoundingClientRect().right;
+    const boxes = [...group.querySelectorAll("button, [role=img]")].map((day) => day.getBoundingClientRect());
+    return {
+      days: boxes.map(({ width, height }) => Math.min(width, height)),
+      overflow: Math.max(...boxes.map(({ right }) => right - limit), group.scrollWidth - group.clientWidth),
+    };
+  });
+  expect(days).toHaveLength(14);
+  expect(Math.min(...days)).toBeGreaterThanOrEqual(24);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("selo de variação do Lazer cabe no indicador com valores longos", async ({ page, colorScheme }, testInfo) => {
+  test.skip(testInfo.project.name === "desktop-dark", "O tema não muda o tamanho.");
+  await prepareVisualPage(page, themeOf(colorScheme), true);
+  await page.clock.setFixedTime(SUMMARY_NOW);
+  await routeEntertainment(page);
+  const { YEAR } = visualSummary;
+  await routeSummary(page, { summary: { ...YEAR,
+    indicators: { ...YEAR.indicators, completed: 1234, watchedMinutes: 599_999, playedMinutes: 123_456, pagesRead: 1_234_567, completionRate: 100 },
+    previous: { ...YEAR.previous!, indicators: { ...YEAR.previous!.indicators, completed: 1, watchedMinutes: 100, playedMinutes: 122_900, pagesRead: 1000, completionRate: 0 } },
+  } });
+  await page.goto("/entertainment");
+  await expect(page.getByText("+1.233.567")).toBeVisible();
+  const overflow = await page.locator('section[aria-labelledby^="kpi-"] .rounded-full.whitespace-nowrap').evaluateAll((pills) =>
+    pills.map((pill) => pill.getBoundingClientRect().right - pill.parentElement!.getBoundingClientRect().right));
+  expect(overflow).toHaveLength(7);
+  expect(Math.max(...overflow)).toBeLessThanOrEqual(0);
 });
