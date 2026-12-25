@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.9.0](https://github.com/Guga2111/Oriens/compare/v1.8.0...v1.9.0) (2026-12-25)
+
+
+### Features
+
+* **api:** page the admin lists and retire unused ones ([#178](https://github.com/Guga2111/Oriens/issues/178)) ([#224](https://github.com/Guga2111/Oriens/issues/224)) ([1efab35](https://github.com/Guga2111/Oriens/commit/1efab352817873d950e19a5f6cccbd6934bae6ac))
+* **api:** serve the API at /api/v1 ([#178](https://github.com/Guga2111/Oriens/issues/178)) ([#223](https://github.com/Guga2111/Oriens/issues/223)) ([c8ba556](https://github.com/Guga2111/Oriens/commit/c8ba556099d8075d03cd2ffe6fb36fa720acd8e3))
+
+
+### Bug Fixes
+
+* **client:** remove lovable-tagger, which left the dev server blank ([#213](https://github.com/Guga2111/Oriens/issues/213)) ([e8e94a1](https://github.com/Guga2111/Oriens/commit/e8e94a1e92fd28eb810c9c8bc234db7c4b44b3f9))
+
 ## [1.8.0](https://github.com/Guga2111/Oriens/compare/v1.7.0...v1.8.0) (2026-12-24)
 
 
