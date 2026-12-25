@@ -26,7 +26,8 @@ organização do repositório.
 Na raiz do repositório, use [.env.example](../../.env.example) como modelo para
 `.env` e configure `ORIENS_ATTACHMENT_SIGNING_SECRET` com pelo menos 32 bytes; sem
 ela a API não sobe. O Compose local
-publica API em `127.0.0.1:8080` e PostgreSQL em `5432`.
+publica a API em `127.0.0.1:8080` e o PostgreSQL 17 em `127.0.0.1:5432`, e a API espera o
+banco ficar pronto. O cliente roda fora do Compose ([ADR 025](../decisions/025-cliente-fora-do-compose-de-dev.md)).
 Avatares e capas enviados nesse ambiente ficam em `/opt/oriens-uploads`
 dentro do contêiner da API e são descartados quando o contêiner é removido.
 
@@ -41,6 +42,34 @@ Ao criar a conta de demonstração, o perfil `dev` sem `prod` prepara a tarefa
 **Explorar o editor de descrição** em **Hoje** e no projeto **Lançamento do
 portfólio**. A descrição inclui um diagrama Mermaid e uma tabela. A criação
 das amostras ocorre só na inicialização da conta de demonstração.
+
+### Dados do PostgreSQL 15
+
+O banco local começa vazio, só com a conta de demonstração, em `oriens-api_postgres17_data_dev`.
+O 17 não lê os arquivos do 15: o volume antigo, `oriens-api_postgres_data_dev`, fica intacto e
+sem uso. Para copiar os dados dele, se `docker volume inspect oriens-api_postgres_data_dev` o
+encontrar, exporte com o Compose parado (dois servidores no mesmo volume o corrompem):
+
+```sh
+docker compose -f ops/compose/docker-compose.dev.yml stop
+docker run -d --rm --name oriens_pg15 --network none -v oriens-api_postgres_data_dev:/var/lib/postgresql/data postgres:15-alpine
+docker exec oriens_pg15 sh -c 'until pg_isready -h 127.0.0.1; do sleep 1; done'
+docker exec oriens_pg15 pg_dump -U oriensuser -Fc oriensdb > ~/oriens-pg15.dump
+docker stop oriens_pg15
+```
+
+Se o `pg_dump` terminou sem erro, restaure. O `dropdb` **apaga o banco novo**, não o volume antigo:
+
+```sh
+docker compose -f ops/compose/docker-compose.dev.yml up -d --wait oriens-postgres-dev
+docker exec oriens_postgres_dev dropdb -U oriensuser --if-exists oriensdb
+docker exec oriens_postgres_dev createdb -U oriensuser oriensdb
+docker exec -i oriens_postgres_dev pg_restore -U oriensuser -d oriensdb --single-transaction < ~/oriens-pg15.dump
+docker compose -f ops/compose/docker-compose.dev.yml up -d
+```
+
+Confira os dados no app. Só então, se quiser, remova a cópia e o volume antigo, sem volta:
+`rm ~/oriens-pg15.dump` e `docker volume rm oriens-api_postgres_data_dev`.
 
 ## API
 

@@ -2,7 +2,7 @@
 
 Gestão pessoal de tarefas, projetos, hábitos, estatísticas e finanças, com integração MCP.
 
-- [API](apps/api/) em Java 25, Spring Boot 4.2 e PostgreSQL 15.
+- [API](apps/api/) em Java 25, Spring Boot 4.2 e PostgreSQL 17.
 - [Cliente](apps/client/README.md) em React, TypeScript e Vite.
 
 ## Primeiros passos

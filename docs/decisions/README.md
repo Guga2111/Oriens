@@ -36,3 +36,4 @@ não é editado: um novo ADR o substitui.
 | [022](022-paginacao-das-listas.md) | Paginação das listas da API e rotas aposentadas (proposto) |
 | [023](023-remocao-do-caminho-antigo.md) | Remoção do caminho antigo da API (proposto) |
 | [024](024-logs-json-e-id-por-requisicao.md) | Logs em JSON, identificador por requisição e OpenTelemetry adiado (desvio da D53) |
+| [025](025-cliente-fora-do-compose-de-dev.md) | Cliente fora do Compose de desenvolvimento (desvio da D39) |
