@@ -1,6 +1,6 @@
 # Saúde: módulo unificado de treinos, dieta brasileira e evolução física
 
-Spec de 25/12/2026 para o novo módulo **Saúde** do projeto Oriens, registrado nos objetivos **#42** (Fatia 1, MVP), **#43** (Fatia 2) e **#44** (Fatia 3), com as tarefas **#321** a **#336**.
+Spec de 25/12/2026 para o novo módulo **Saúde** do projeto Oriens, registrado nos objetivos **#42** (Fatia 1, MVP), **#43** (Fatia 2) e **#44** (Fatia 3), com as tarefas ativas **#321** a **#330** e **#332** a **#336** (`#331` cancelada no Design Discovery).
 Estado: escopo de produto aprovado em 25/12/2026. A aprovação encerra a etapa de descoberta/brainstorming e libera a divisão de tarefas e a prototipação visual (desktop e mobile); nenhuma linha de código de produção, migração ou dependência foi escrita nesta etapa.
 
 O módulo aparece no app como **Saúde** (ícone `Barbell` no rail). Ele reúne em um só lugar **musculação**, **dieta adaptada ao Brasil (calorias e macros)** e **acompanhamento de peso corporal com tendência**, conectados por um **boneco anatômico de fadiga muscular na Home** e por uma visão unificada de evolução que cruza treino, alimentação e peso sob uma experiência **anti-culpa** e de **baixa fricção**.
@@ -31,11 +31,9 @@ As entregas seguem o modelo fatiado em objetivos sequenciais no Oriens.
 2. **Modo Treino ao Vivo padrão-ouro:** pré-preenchimento a partir da última execução (`Anterior: 70kg × 10`), marcação em 1 toque, tipos de série (`W` aquecimento, trabalho, `F` falha), **timer de descanso flutuante** automático (`-15s` / `+15s` / `Pular`), **RIR opcional** por série, substituição rápida de exercício no meio do treino, nota fixa por exercício, **PR em tempo real**, **Screen Wake Lock** no celular e salvamento contínuo no servidor para não perder a sessão em andamento.
 3. **UX anti-culpa e Tendência de Peso:** nenhum indicador punitivo em vermelho para excedente calórico ou oscilação diária na balança; cálculo automático de **Peso de Tendência (EWMA)** com destaque visual sobre as pesagens diárias.
 
-### Fatia 2 — Inteligência Adaptativa, Progressão e Bem-Estar
+### Fatia 2 — Progressão de Treino, Cardio e Medidas Corporais
 
-- **Gasto energético adaptativo + Check-in semanal** (estilo MacroFactor / openNutrition): estima o gasto real a partir da tendência de peso × ingestão registrada e propõe ajustes semanais transparentes de calorias/macros.
 - **Regras de progressão automática nos treinos** (estilo openGym: progressão linear e *double progression* guiadas por histórico/RIR) + suporte a **supersets e drop sets**.
-- **Suplementos:** agenda diária com lembrete visual e botão rápido “Tomado” (ex.: creatina, whey, vitamina D).
 - **Cardio simples:** registro leve de sessões (modalidade, duração, distância/calorias opcionais).
 - **Medidas corporais:** cintura, braço, peito, coxa e acompanhamento temporal junto ao peso.
 
@@ -48,6 +46,8 @@ As entregas seguem o modelo fatiado em objetivos sequenciais no Oriens.
 
 ### Fora de escopo
 
+- **Check-in semanal adaptativo / cálculo adaptativo de gasto energético** (removido do escopo pelo dono no Design Discovery em 25/12/2026; metas seguem cálculo inicial TDEE ou edição manual, com acompanhamento pelo peso de tendência EWMA).
+- **Agenda/checklist de suplementos** (removido do escopo pelo dono no Design Discovery em 25/12/2026 por não fazer sentido para o uso esperado da seção).
 - Feed social, seguidores, comentários ou rankings públicos (o Oriens é ferramenta pessoal).
 - Painel diário com 40+ micronutrientes na tela principal (evita sobrecarga visual estilo Cronometer).
 - Sincronização nativa com Apple Health, Google Health Connect ou wearables no MVP (depende de app nativo).
@@ -60,8 +60,8 @@ As entregas seguem o modelo fatiado em objetivos sequenciais no Oriens.
 | Tema | Decisão | Alternativas descartadas e motivo |
 | --- | --- | --- |
 | Arquitetura de navegação | **Abordagem 1 — Painel do Dia + 3 Pilares** (`Resumo`, `Treinos`, `Dieta`, `Evolução`) no contexto **Saúde** (ícone `Barbell`). | **6 itens na sidebar** separando catálogos de exercícios e alimentos: fragmenta a navegação mobile e amplia demais o MVP. **Diário único em timeline**: sobrecarrega uma página só no desktop e disputa destaque com o boneco de fadiga na Home. |
-| Nome e ícone no rail | **Saúde** com ícone `Barbell` (halter, Phosphor `fill`). | “Fitness” limita a evolução futura (suplementos, medidas, bem-estar). Ícone de coração não comunicava o peso central da musculação para o dono. |
-| Inteligência de dieta no MVP | **Macros + meta (calculada ou manual) + peso de tendência EWMA no MVP**; gasto adaptativo + check-in semanal na Fatia 2. | Adaptativo já no MVP: exige semanas de histórico limpo para calibrar bem e atrasaria o valor diário imediato. Só meta estática sem Fatia 2: perderia o grande diferencial do openNutrition/MacroFactor. |
+| Nome e ícone no rail | **Saúde** com ícone `Barbell` (halter, Phosphor `fill`). | “Fitness” limita a evolução futura (cardio, medidas, bem-estar). Ícone de coração não comunicava o peso central da musculação para o dono. |
+| Metas de dieta e peso | **Macros + meta (calculada por TDEE/objetivo ou manual) + peso de tendência EWMA.** | **Gasto energético adaptativo e check-in semanal:** removidos pelo dono durante o Design Discovery (25/12/2026) por não fazerem sentido para o fluxo esperado da seção. |
 | Base de alimentos BR | **Híbrida:** TACO/TBCA local no PostgreSQL (pratos BR) + adapter **Open Food Facts BR** sob demanda com cache/snapshot + itens pessoais do usuário. | Só API externa americana (USDA): ruim para alimentação brasileira cotidiana (feijão carioca, tapioca, pão francês, cuscuz). Só Open Food Facts: fraco em alimentos in natura/preparados de prato. |
 | Biblioteca de exercícios | **Catálogo aberto curado com demonstração visual do movimento** + criação livre de exercícios customizados (com músculo primário obrigatório). | Só lista de texto sem demonstração: fere requisito inegociável do produto. Depender de vídeos privados/sem licença clara: risco jurídico e de links quebrados. |
 | Integração com o resto do Oriens | **Autocontido no MVP** (como Lazer), com pontes leves para `Hoje`, `Metas` e `MCP` na Fatia 3. | Acoplar em `Hoje` e `Hábitos` no MVP: aumenta acoplamento entre domínios antes de validar o fluxo próprio de Saúde. |
@@ -130,7 +130,7 @@ As entregas seguem o modelo fatiado em objetivos sequenciais no Oriens.
 ## Referências
 
 - **openGym** (`https://opengym.ch/`) — consultado para rotinas rotativas/semanais, pré-preenchimento de carga, timer de descanso, PR automático, exercícios customizados com demonstração visual, regras de progressão e mapa muscular de fadiga.
-- **openNutrition** (`https://opennutrition.ch/`) — consultado para gasto adaptativo com check-in semanal, fluxo rápido de registro, suplementos e revisão semanal cruzando treino e dieta.
+- **openNutrition** (`https://opennutrition.ch/`) — consultado para fluxo rápido de registro alimentar e revisão cruzando treino e dieta *(check-in adaptativo e suplementos foram descartados do escopo no Design Discovery em 25/12/2026)*.
 - **MacroFactor / MacroFactor Workouts** — consultado para UX anti-culpa, algoritmo de peso de tendência (EWMA) e progressão baseada em regras transparentes.
 - **Strong / Hevy / RP Hypertrophy / Cronometer** — consultados para ergonomia de baixa fricção no treino ao vivo, volume semanal por músculo e alerta contra densidade visual excessiva no registro diário.
 - **TACO (UNICAMP), TBCA (USP), Open Food Facts BR e USDA FoodData Central** — consultados para estratégia híbrida de base nutricional brasileira.
@@ -138,7 +138,7 @@ As entregas seguem o modelo fatiado em objetivos sequenciais no Oriens.
 
 ## Entregas no Oriens
 
-Os 3 objetivos e as 16 tarefas foram registrados no projeto Oriens pelo MCP em 25/12/2026. O objetivo #42 reaproveita o pedido original “Seção Fitness/Saude/Gym”. Cada tarefa abre a descrição com o bloco “Leitura obrigatória”, que aponta para `docs/plans/2026-12-25-health-design.md` na branch `docs/health-spec` (ou `main` após merge). As tarefas com UI das Fatias 2 e 3 exigem validação visual própria, porque o protótipo da #321 cobre somente o MVP.
+Os 3 objetivos e as tarefas foram registrados no projeto Oriens pelo MCP em 25/12/2026 (15 tarefas ativas após a remoção da `#331` e de suplementos da `#333` durante o Design Discovery). O objetivo #42 reaproveita o pedido original “Seção Fitness/Saude/Gym”. Cada tarefa abre a descrição com o bloco “Leitura obrigatória”, que aponta para `docs/plans/2026-12-25-health-design.md` na branch `docs/health-spec` (ou `main` após merge). As tarefas com UI das Fatias 2 e 3 exigem validação visual própria, porque o protótipo da #321 cobre somente o MVP.
 
 ### Objetivo #42 — Saúde — Fatia 1 (MVP): Treinos, Dieta BR, Peso e Boneco de Fadiga
 
@@ -155,13 +155,14 @@ Os 3 objetivos e as 16 tarefas foram registrados no projeto Oriens pelo MCP em 2
 | #329 | UI: Dieta (Diário Anti-Culpa, Busca BR, Combos e Quick-Add) | Tela **Dieta** (`/health/nutrition`) com seletor de data, barra fixa anti-culpa de calorias/macros + água, slots BR editáveis, fluxo `+ Adicionar` (recentes/favoritos já abertos, busca BR com porções caseiras e preview ao vivo), combos, copiar refeição/dia, Quick-Add, alimento customizado e regressão visual Playwright (desktop + mobile). | #327 |
 | #330 | UI: Evolução Unificada (Treino × Dieta × Peso, PRs e Volume) | Tela **Evolução** (`/health/evolution`) com períodos (`14d/30d/90d/6m/1a`), gráfico mestre cruzado (peso de tendência × média calórica/proteína × força/volume), síntese determinística, progresso por exercício/1RM/PRs, barras de séries efetivas por músculo, histórico editável de peso + meta física e suíte E2E/visual encerrando o MVP. | #328, #329 |
 
-### Objetivo #43 — Saúde — Fatia 2: Inteligência Adaptativa, Progressão e Bem-Estar
+### Objetivo #43 — Saúde — Fatia 2: Progressão de Treino, Cardio e Medidas Corporais
 
 | Ref | Tarefa | Resultado verificável e aceite resumido | Dependências |
 | --- | --- | --- | --- |
-| #331 | Gasto energético adaptativo e Check-in semanal (API + UI) | Algoritmo determinístico de gasto energético adaptativo (tendência de peso × ingestão registrada em janela móvel, tolerante a dias sem log) + fluxo de **Check-in semanal** sugerindo ajustes transparentes de kcal/macros (aceitar/editar/adiar) em `Resumo` e `Evolução`. | Objetivo #42 (Fatia 1, MVP) na `main` |
 | #332 | Progressão automática nos treinos, supersets e drop sets (API + UI) | Regras de progressão linear e *double progression* por rotina/exercício (usando histórico e RIR), sugestões no modo treino ao vivo e agrupamento de séries em **supersets** e **drop sets**. | Objetivo #42 (Fatia 1, MVP) na `main` |
-| #333 | Suplementos com agenda diária, cardio simples e medidas corporais | Migração, API (`WorkOwner`, 404) e UI para agenda de **suplementos** (botão rápido “Tomado”), registro leve de **cardio** em `Treinos` e **medidas corporais** (cintura, braço, peito, coxa) em `Evolução`, com testes e regressão visual. | #331 |
+| #333 | Cardio simples e medidas corporais (API + UI) | Migração, API (`WorkOwner`, 404) e UI para registro leve de **cardio** em `Treinos` e **medidas corporais** (cintura, braço, peito, coxa) em `Evolução`, com testes e regressão visual. | Objetivo #42 (Fatia 1, MVP) na `main` |
+
+*(Nota de escopo: a tarefa `#331`, originalmente prevista para gasto energético adaptativo e check-in semanal, foi cancelada (`CANCELLED`) em 25/12/2026 durante o Design Discovery, junto com a remoção de suplementos da `#333`.)*
 
 ### Objetivo #44 — Saúde — Fatia 3: Captura Ultra-Rápida, Ecossistema Oriens e Preparação PWA
 
