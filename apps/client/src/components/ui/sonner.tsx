@@ -86,8 +86,7 @@ function UndoToast({ id, message, onUndo }: { id: string | number; message: stri
 }
 
 const Toaster = ({ style, ...props }: ToasterProps) => {
-  const { preferences } = useSettings();
-  const theme = preferences?.theme || "light";
+  const { resolvedTheme } = useSettings();
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -105,7 +104,7 @@ const Toaster = ({ style, ...props }: ToasterProps) => {
 
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme={resolvedTheme}
       className="toaster group"
       style={{ "--width": "26rem", ...style } as CSSProperties}
       toastOptions={{

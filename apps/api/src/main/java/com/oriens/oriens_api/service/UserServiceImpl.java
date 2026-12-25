@@ -21,6 +21,7 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
+    private static final java.util.Set<String> THEMES = java.util.Set.of("light", "dark", "system");
     private static final java.util.Set<String> TASK_VIEWS = java.util.Set.of("peek", "modal", "full");
 
 
@@ -115,7 +116,7 @@ public class UserServiceImpl implements UserService {
         }
 
         String theme = userPreferencesDTO.getTheme();
-        if (theme != null && (theme.equals("light") || theme.equals("dark"))) {
+        if (theme != null && THEMES.contains(theme)) {
             userPreferences.setTheme(theme);
         }
 
