@@ -48,8 +48,8 @@ registra o comando na tarefa do incidente. Versão nova sempre espera a aprovaç
 3. O [script](../../scripts/deploy.sh) prepara `.env.next` via SSH com chave de host fixada, confere o SHA-256 da SPA na VPS
    e faz pull anônimo de `ghcr.io/guga2111/oriens-api@sha256:…`. Confere digest, revisão OCI e healthcheck antes da troca.
    O arquivo recebe os [Secrets opcionais do catálogo do Lazer](../../.env.example) configurados no GitHub.
-4. Com `ORIENS_NGINX_APPLY=true`, o instalador aplica o vhost antes da troca da API. A SPA que usa `/api/v1` não funciona sem
-   o vhost do [ADR 021](../decisions/021-prefixo-api-v1.md). Requer `API_PORT=8080` e `WEB_ROOT=/var/www/oriens`. [Instalação e rollback do Nginx](../../ops/nginx/README.md).
+4. Com `ORIENS_NGINX_APPLY=true`, o instalador aplica o vhost antes da troca da API. O vhost do [ADR 023](../decisions/023-remocao-do-caminho-antigo.md)
+   só serve versões que atendem em `/api/v1`: [não publique sobre a v1.8.0](../../ops/nginx/README.md#versão-anterior-sem-apiv1). Requer `API_PORT=8080` e `WEB_ROOT=/var/www/oriens`. [Instalação e rollback do Nginx](../../ops/nginx/README.md).
 5. Os assets idênticos permanecem intactos e as substituições usam troca atômica. O Compose (`up --wait`) aguarda até
    360 s por HTTP 200 em `/actuator/health/readiness`. Com a API pronta, o script promove a configuração e o `index.html`.
    Em falha, restaura a configuração da imagem ativa ou tenta o rollback autorizado para a imagem anterior.
@@ -139,8 +139,8 @@ ampliar o acesso a outros usuários. O pré-teste do deploy rejeita tipos
 inesperados, inclusive links, e falha antes de substituir a API se o bind
 estiver ausente ou inacessível.
 
-O Nginx limita o corpo do upload binário nessa rota a 20 MiB, em `/api/v1` e no
-caminho antigo `/api`. O download conserva `Range`. Os logs de acesso preservam o caminho,
+O Nginx limita o corpo do upload binário nessa rota a 20 MiB.
+O download conserva `Range`. Os logs de acesso preservam o caminho,
 sem a query assinada, e a rota de download descarta o error log da requisição.
 
 Para verificar o ambiente, envie e abra uma imagem e um vídeo com uma conta de teste.

@@ -97,16 +97,15 @@ class McpPostgresTest {
   var result=mvc.perform(authorize(scopes, client, callback, challenge)).andExpect(status().is3xxRedirection()).andReturn();
   String location=result.getResponse().getRedirectedUrl();assertThat(location).startsWith(properties.frontend()+"/config?mcpFlow=");
   UUID id=UUID.fromString(location.substring(location.indexOf('=')+1));
-  // The SPA from before the prefix reads the flow at the old path, so each path has its own cookie with the same value.
   assertThat(result.getResponse().getHeaders("Set-Cookie")).extracting(c->c.replaceAll("=[^;]+; Path=","@").replaceAll(";.*",""))
-      .containsExactly("oriens_mcp_browser_"+id+"@/integrations/mcp/authorization-requests/"+id,"oriens_mcp_browser_"+id+"@/api/v1/integrations/mcp/authorization-requests/"+id);
+      .containsExactly("oriens_mcp_browser_"+id+"@/api/v1/integrations/mcp/authorization-requests/"+id);
   String cookie=result.getResponse().getHeader("Set-Cookie").split(";",2)[0];
   return new Flow(id,new Cookie(cookie.substring(0,cookie.indexOf('=')),cookie.substring(cookie.indexOf('=')+1)),verifier,callback,client);
  }
  String approve(Flow f,Set<String> scopes,Set<Long> projects)throws Exception{
-  mvc.perform(get("/integrations/mcp/authorization-requests/"+f.id).with(session).cookie(f.cookie)).andExpect(status().isOk());
+  mvc.perform(get("/api/v1/integrations/mcp/authorization-requests/"+f.id).with(session).cookie(f.cookie)).andExpect(status().isOk());
   var decision=Map.of("version",0,"approve",true,"name","Teste MCP","scopes",scopes,"allowedProjectIds",projects,"allowStandaloneTasks",false);
-  String redirect=body(mvc.perform(post("/integrations/mcp/authorization-requests/"+f.id+"/decision").cookie(f.cookie).with(session).header("Origin",properties.frontend().toString())
+  String redirect=body(mvc.perform(post("/api/v1/integrations/mcp/authorization-requests/"+f.id+"/decision").cookie(f.cookie).with(session).header("Origin",properties.frontend().toString())
       .contentType("application/json").content(str(decision))).andExpect(status().isOk()).andReturn()).path("redirectUrl").asText();
   assertThat(redirect).startsWith(f.callback + "?").contains("state=synthetic-state","iss=");
   return org.springframework.web.util.UriComponentsBuilder.fromUriString(redirect).build().getQueryParams().getFirst("code");
@@ -129,7 +128,7 @@ class McpPostgresTest {
   Long project = db.queryForObject("insert into project(user_id,title,mode,last_accessed) values(?,'Projeto sintético','SIMPLE',now()) returning id", Long.class, owner);
   db.update("insert into project(user_id,title,mode,last_accessed) values(?,'Fora do recorte OpenBot','SIMPLE',now())", owner);
   var flow = begin(scopes, OPENBOT);
-  mvc.perform(get("/integrations/mcp/authorization-requests/" + flow.id).with(session).cookie(flow.cookie))
+  mvc.perform(get("/api/v1/integrations/mcp/authorization-requests/" + flow.id).with(session).cookie(flow.cookie))
       .andExpect(status().isOk()).andExpect(jsonPath("clientId").value(OPENBOT)).andExpect(jsonPath("clientName").value("OpenBot"))
       .andExpect(jsonPath("requestedScopes").value(org.hamcrest.Matchers.containsInAnyOrder(scopes.toArray(String[]::new))));
   var tokens = exchange(flow, approve(flow, scopes, Set.of(project)));
@@ -154,7 +153,7 @@ class McpPostgresTest {
  @Test void claudeCodeKeepsItsRegisteredCallbackAndPublicCodeExchange() throws Exception {
   var scopes = Set.of("mcp:context");
   var flow = begin(scopes, "oriens-claude-code");
-  mvc.perform(get("/integrations/mcp/authorization-requests/" + flow.id).with(session).cookie(flow.cookie))
+  mvc.perform(get("/api/v1/integrations/mcp/authorization-requests/" + flow.id).with(session).cookie(flow.cookie))
       .andExpect(status().isOk()).andExpect(jsonPath("clientName").value("Claude Code"));
   assertThat(exchange(flow, approve(flow, scopes, Set.of())).path("access_token").asText()).isNotBlank();
  }
@@ -162,7 +161,7 @@ class McpPostgresTest {
  @Test void publicPkcePersistentRotationAndBoundary()throws Exception{
   var scopes=Set.of("mcp:context","offline_access");var tokens=grant(scopes);
   String access=tokens.path("access_token").asText(),refresh=tokens.path("refresh_token").asText();assertThat(refresh).isNotBlank();
-  mvc.perform(get("/integrations/mcp/connections").header("Authorization","Bearer "+access)).andExpect(status().isUnauthorized());
+  mvc.perform(get("/api/v1/integrations/mcp/connections").header("Authorization","Bearer "+access)).andExpect(status().isUnauthorized());
   var init=body(rpc("Bearer "+access,"initialize","{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"synthetic\",\"version\":\"1\"}}",200));
   assertThat(init.path("result").path("serverInfo").path("name").asText()).isEqualTo("oriens");
   assertThat(body(rpc("Bearer "+access,"tools/list","{}",200)).path("result").path("tools")).hasSize(1);
@@ -178,14 +177,14 @@ class McpPostgresTest {
  }
  @Test void consentBindingScopeValidationAndOneUse()throws Exception{
   var scopes=Set.of("mcp:context");var f=begin(scopes,"oriens-codex");
-  mvc.perform(get("/integrations/mcp/authorization-requests/"+f.id).with(session)).andExpect(status().is4xxClientError());
-  mvc.perform(get("/integrations/mcp/authorization-requests/"+f.id).cookie(f.cookie).with(session)).andExpect(status().isOk());
+  mvc.perform(get("/api/v1/integrations/mcp/authorization-requests/"+f.id).with(session)).andExpect(status().is4xxClientError());
+  mvc.perform(get("/api/v1/integrations/mcp/authorization-requests/"+f.id).cookie(f.cookie).with(session)).andExpect(status().isOk());
   // Reading the consent never writes (CodeQL java/csrf-unprotected-request-type): the decision binds the account.
-  mvc.perform(get("/integrations/mcp/authorization-requests/"+f.id).cookie(f.cookie).with(otherSession)).andExpect(status().isOk());
+  mvc.perform(get("/api/v1/integrations/mcp/authorization-requests/"+f.id).cookie(f.cookie).with(otherSession)).andExpect(status().isOk());
   assertThat(db.queryForObject("select user_id from mcp_authorization_flows where id=?",Long.class,f.id)).isNull();
   String code=approve(f,scopes,Set.of());exchange(f,code);
   assertThat(db.queryForObject("select user_id from mcp_authorization_flows where id=?",Long.class,f.id)).isEqualTo(owner);
-  mvc.perform(get("/integrations/mcp/authorization-requests/"+f.id).cookie(f.cookie).with(session)).andExpect(status().isNotFound());
+  mvc.perform(get("/api/v1/integrations/mcp/authorization-requests/"+f.id).cookie(f.cookie).with(session)).andExpect(status().isNotFound());
   mvc.perform(post("/oauth2/token").contentType("application/x-www-form-urlencoded").param("client_id",f.client).param("grant_type","authorization_code")
       .param("resource",properties.resource()).param("redirect_uri",f.callback).param("code_verifier",f.verifier).param("code",code)).andExpect(status().is4xxClientError());
  }
@@ -195,13 +194,13 @@ class McpPostgresTest {
   assertThat(String.valueOf(persisted.getAccessToken().getClaims().get("iss"))).isEqualTo(properties.base());
   assertThat(persisted.getAccessToken().getClaims().get("aud")).isEqualTo(List.of(properties.resource()));
   var delegated=authorizations.authenticate(token.path("access_token").asText(),properties);var c=store.find(delegated.connectionId(),false);
-  mvc.perform(get("/integrations/mcp/connections/"+c.id()).with(otherSession)).andExpect(status().isNotFound());
+  mvc.perform(get("/api/v1/integrations/mcp/connections/"+c.id()).with(otherSession)).andExpect(status().isNotFound());
   var reduced=store.patch(owner,c.id(),c.version(),null,Set.of("mcp:context","offline_access"),null,null);
   boolean allowed=store.withPolicy(delegated,p->p.scopes().contains("finance:read"));assertThat(allowed).isFalse();
   refresh(token.path("refresh_token").asText(),400,"mcp:context","offline_access","finance:read");
   var next=body(refresh(token.path("refresh_token").asText(),200));assertThat(next.path("scope").asText()).doesNotContain("finance:read");
   assertThatThrownBy(()->store.patch(owner,c.id(),c.version(),"Lost update",null,null,null)).isInstanceOf(com.oriens.oriens_api.exception.WorkDomainException.class);
-  mvc.perform(patch("/integrations/mcp/connections/"+c.id()).with(session).contentType("application/json").content("{\"version\":"+reduced.version()+",\"scopes\":[\"mcp:context\",\"offline_access\",\"finance:read\"]}"))
+  mvc.perform(patch("/api/v1/integrations/mcp/connections/"+c.id()).with(session).contentType("application/json").content("{\"version\":"+reduced.version()+",\"scopes\":[\"mcp:context\",\"offline_access\",\"finance:read\"]}"))
       .andExpect(status().isConflict()).andExpect(jsonPath("code").value("REAUTHORIZATION_REQUIRED"));
   store.revoke(owner,c.id(),reduced.version());store.revoke(owner,c.id(),null);
   var another=new McpStore(db,Clock.systemUTC());assertThat(another.find(c.id(),false).revokedAt()).isNotNull();
@@ -229,7 +228,7 @@ class McpPostgresTest {
  @Test void strictManagementAndSharedLimits()throws Exception{
   var c=store.create(owner,"oriens-codex","Strict",Set.of("mcp:context"),Set.of(),false);
   for(String value:List.of("{\"version\":0,\"name\":null}","{\"version\":0,\"name\":\"A\",\"name\":\"B\"}","{\"version\":0,\"unknown\":true}","{\"version\":\"0\"}"))
-   mvc.perform(patch("/integrations/mcp/connections/"+c.id()).with(session).contentType("application/json").content(value)).andExpect(status().isBadRequest());
+   mvc.perform(patch("/api/v1/integrations/mcp/connections/"+c.id()).with(session).contentType("application/json").content(value)).andExpect(status().isBadRequest());
   assertThat(limits.acquire(Map.of("synthetic",1))).isTrue();assertThat(limits.acquire(Map.of("synthetic",1))).isFalse();
   assertThat(db.queryForObject("select count(*) from mcp_rate_windows where bucket='synthetic'",Integer.class)).isEqualTo(1);
  }
@@ -327,7 +326,7 @@ class McpPostgresTest {
  }
  @Test void loginMetadataAndRevocationOfRetiredToken()throws Exception{
   var user=users.findById(owner).orElseThrow();
-  mvc.perform(post("/auth/login").with(SignedIn.csrf()).contentType("application/json").content(str(Map.of("email",user.getEmail(),"password","synthetic-password"))))
+  mvc.perform(post("/api/v1/auth/login").with(SignedIn.csrf()).contentType("application/json").content(str(Map.of("email",user.getEmail(),"password","synthetic-password"))))
     .andExpect(status().isOk()).andExpect(header().doesNotExist("Authorization"));
   var metadata=body(mvc.perform(get("/.well-known/oauth-authorization-server")).andExpect(status().isOk()).andReturn());
   assertThat(metadata.path("issuer").asText()).isEqualTo(properties.base());assertThat(metadata.has("registration_endpoint")).isFalse();
@@ -388,14 +387,14 @@ class McpPostgresTest {
  }
  @Test void declinedExpiredAndExpandedConsentNeverCreatesGrant()throws Exception{
   var flow=begin(Set.of("mcp:context"),"oriens-codex");
-  String endpoint="/integrations/mcp/authorization-requests/"+flow.id;
+  String endpoint="/api/v1/integrations/mcp/authorization-requests/"+flow.id;
   mvc.perform(post(endpoint+"/decision").cookie(flow.cookie).with(session).header("Origin",properties.frontend().toString()).contentType("application/json")
    .content(str(Map.of("version",0,"approve",true,"name","Forbidden expansion","scopes",Set.of("mcp:context","finance:read"),"allowedProjectIds",Set.of(),"allowStandaloneTasks",false)))).andExpect(status().isBadRequest());
   var declined=body(mvc.perform(post(endpoint+"/decision").cookie(flow.cookie).with(session).header("Origin",properties.frontend().toString()).contentType("application/json")
    .content("{\"version\":0,\"approve\":false}")).andExpect(status().isOk()).andReturn());
   assertThat(declined.path("redirectUrl").asText()).contains("error=access_denied");
   var expired=begin(Set.of("mcp:context"),"oriens-codex");db.update("update mcp_authorization_flows set expires_at=now()-interval '1 second' where id=?",expired.id);
-  mvc.perform(get("/integrations/mcp/authorization-requests/"+expired.id).cookie(expired.cookie).with(session)).andExpect(status().isNotFound());
+  mvc.perform(get("/api/v1/integrations/mcp/authorization-requests/"+expired.id).cookie(expired.cookie).with(session)).andExpect(status().isNotFound());
   assertThat(db.queryForObject("select count(*) from mcp_connections where user_id=?",Long.class,owner)).isZero();
  }
 }

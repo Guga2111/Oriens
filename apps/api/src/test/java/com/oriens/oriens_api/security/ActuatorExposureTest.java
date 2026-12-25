@@ -47,7 +47,7 @@ class ActuatorExposureTest {
 
     @Test
     void managementPortServesPrometheusMetricsAndHealthWithoutUserToken() throws Exception {
-        get(publicPort, "/user/me", null); // produces at least one http.server.requests sample
+        get(publicPort, "/api/v1/user/me", null); // produces at least one http.server.requests sample
 
         HttpResponse<String> metrics = get(managementPort, "/actuator/prometheus", null);
         assertThat(metrics.statusCode()).isEqualTo(200);

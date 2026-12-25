@@ -34,7 +34,7 @@ a 18 (D7) fica na fase 3.
 1. Leia o alerta: *Oriens API fora*, *Oriens erros 5xx*, *Disco* ou a falta de
    heartbeat avisada pelo Healthchecks.io (VPS, Docker, rede ou Grafana fora).
 2. Confirme por fora: `curl -sI https://oriens.luisgosampaio.com/` (200 da SPA) e
-   `curl -s -o /dev/null -w '%{http_code}' https://oriens.luisgosampaio.com/api/habits/user/1`
+   `curl -s -o /dev/null -w '%{http_code}' https://oriens.luisgosampaio.com/api/v1/habits/user/1`
    (401: o filtro da sessão recusa a chamada sem cookie antes do controller,
    então o 401 prova que Nginx e API respondem).
 3. Na VPS: `docker ps --filter name=oriens-api`, `docker logs --tail 200 oriens-api`

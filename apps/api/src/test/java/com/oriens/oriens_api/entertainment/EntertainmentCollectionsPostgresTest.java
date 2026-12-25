@@ -58,7 +58,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @AutoConfigureMockMvc
 @PostgresTest
 class EntertainmentCollectionsPostgresTest {
-    private static final String COLLECTIONS = "/entertainment/collections";
+    private static final String COLLECTIONS = "/api/v1/entertainment/collections";
 
     @TestConfiguration
     static class Setup {
@@ -243,9 +243,9 @@ class EntertainmentCollectionsPostgresTest {
             post(path + "/items").contentType("application/json").content("{\"entryId\":" + mine + "}"),
             delete(path + "/items/" + theirMovie),
             put(path + "/order").header("If-Match", version).contentType("application/json").content(entryIds(theirMovie)),
-            get("/entertainment/library").param("collection", String.valueOf(id(theirs))),
-            get("/entertainment/pick").param("collection", String.valueOf(id(theirs))),
-            get("/entertainment/pick/pool").param("collection", String.valueOf(id(theirs))),
+            get("/api/v1/entertainment/library").param("collection", String.valueOf(id(theirs))),
+            get("/api/v1/entertainment/pick").param("collection", String.valueOf(id(theirs))),
+            get("/api/v1/entertainment/pick/pool").param("collection", String.valueOf(id(theirs))),
             post(COLLECTIONS + "/" + id(ours) + "/items").contentType("application/json").content("{\"entryId\":" + theirMovie + "}"),
             delete(COLLECTIONS + "/" + id(ours) + "/items/" + theirMovie),
             get(COLLECTIONS + "/999999999"),
@@ -270,17 +270,17 @@ class EntertainmentCollectionsPostgresTest {
         addItem(japan, anime, owner);
         String collection = String.valueOf(id(japan));
 
-        assertThat(longs(ok(get("/entertainment/library").param("collection", collection), null, owner).path("content"), "id"))
+        assertThat(longs(ok(get("/api/v1/entertainment/library").param("collection", collection), null, owner).path("content"), "id"))
             .containsExactlyInAnyOrder(movie, anime);
-        assertThat(longs(ok(get("/entertainment/library").param("collection", collection).param("type", "MOVIE"), null, owner)
+        assertThat(longs(ok(get("/api/v1/entertainment/library").param("collection", collection).param("type", "MOVIE"), null, owner)
             .path("content"), "id")).containsExactly(movie);
-        assertThat(longs(ok(get("/entertainment/library"), null, owner).path("content"), "id")).contains(outside);
+        assertThat(longs(ok(get("/api/v1/entertainment/library"), null, owner).path("content"), "id")).contains(outside);
 
-        JsonNode pool = ok(get("/entertainment/pick/pool").param("collection", collection), null, owner);
+        JsonNode pool = ok(get("/api/v1/entertainment/pick/pool").param("collection", collection), null, owner);
         assertThat(pool.path("eligible").asInt()).isEqualTo(2);
-        assertThat(ok(get("/entertainment/pick/pool").param("collection", collection).param("type", "ANIME"), null, owner)
+        assertThat(ok(get("/api/v1/entertainment/pick/pool").param("collection", collection).param("type", "ANIME"), null, owner)
             .path("eligible").asInt()).isEqualTo(1);
-        JsonNode drawn = ok(get("/entertainment/pick").param("collection", collection).param("type", "MOVIE"), null, owner);
+        JsonNode drawn = ok(get("/api/v1/entertainment/pick").param("collection", collection).param("type", "MOVIE"), null, owner);
         assertThat(drawn.path("entry").path("id").asLong()).isEqualTo(movie);
         assertThat(drawn.path("eligible").asInt()).isEqualTo(1);
     }
@@ -290,9 +290,9 @@ class EntertainmentCollectionsPostgresTest {
         Statistics stats = emf.unwrap(SessionFactory.class).getStatistics();
         JsonNode first = filled(2);
         String detail = COLLECTIONS + "/" + id(first);
-        String list = "/entertainment/library?collection=" + id(first);
-        String pool = "/entertainment/pick/pool?collection=" + id(first);
-        String pick = "/entertainment/pick?collection=" + id(first);
+        String list = "/api/v1/entertainment/library?collection=" + id(first);
+        String pool = "/api/v1/entertainment/pick/pool?collection=" + id(first);
+        String pick = "/api/v1/entertainment/pick?collection=" + id(first);
         long fewCollections = queries(stats, COLLECTIONS);
         long fewDetail = queries(stats, detail);
         long fewList = queries(stats, list);
@@ -339,9 +339,9 @@ class EntertainmentCollectionsPostgresTest {
     private long add(MediaType type, String title, RequestPostProcessor as) throws Exception {
         String externalId = type.name().toLowerCase(Locale.ROOT) + ":" + UUID.randomUUID();
         media.with(item("fake-media", externalId, type, title, Function.identity()));
-        long item = ok(post("/entertainment/items/resolve"), "{\"type\":\"" + type + "\",\"provider\":\"fake-media\",\"externalId\":\""
+        long item = ok(post("/api/v1/entertainment/items/resolve"), "{\"type\":\"" + type + "\",\"provider\":\"fake-media\",\"externalId\":\""
             + externalId + "\"}", as).path("id").asLong();
-        return created(post("/entertainment/library"), "{\"mediaItemId\":" + item + "}", as).path("id").asLong();
+        return created(post("/api/v1/entertainment/library"), "{\"mediaItemId\":" + item + "}", as).path("id").asLong();
     }
 
     private static long id(JsonNode collection) {
@@ -374,7 +374,7 @@ class EntertainmentCollectionsPostgresTest {
     }
 
     private static String library(long entry) {
-        return "/entertainment/library/" + entry;
+        return "/api/v1/entertainment/library/" + entry;
     }
 
     private JsonNode ok(MockHttpServletRequestBuilder request, String body, RequestPostProcessor as) throws Exception {

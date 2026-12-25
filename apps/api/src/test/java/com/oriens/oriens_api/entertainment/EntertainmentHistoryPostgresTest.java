@@ -96,11 +96,11 @@ class EntertainmentHistoryPostgresTest {
         JsonNode second = created(post(path(book, "/reading-sessions")), "{\"startPage\":24,\"endPage\":80,\"readOn\":\"2026-12-07\"}", owner);
         assertThat(second.path("progress").path("currentPage").asInt()).isEqualTo(80);
         assertThat(second.path("progress").path("percent").asInt()).isEqualTo(24);
-        assertThat(ok(get("/entertainment/summary"), null, owner).path("indicators").path("pagesRead").asLong()).isEqualTo(80);
+        assertThat(ok(get("/api/v1/entertainment/summary"), null, owner).path("indicators").path("pagesRead").asLong()).isEqualTo(80);
 
-        JsonNode session = find(history(get("/entertainment/history"), owner),
+        JsonNode session = find(history(get("/api/v1/entertainment/history"), owner),
             r -> r.path("record").path("type").asString().equals("READING_SESSION") && r.path("record").path("startPage").asInt() == 24);
-        MockHttpServletResponse removed = send(delete("/entertainment/history/" + session.path("record").path("id").asLong())
+        MockHttpServletResponse removed = send(delete("/api/v1/entertainment/history/" + session.path("record").path("id").asLong())
             .header("If-Match", match(session.path("cycleVersion").asLong())), null, owner);
         assertThat(removed.getStatus()).isEqualTo(204);
 
@@ -109,10 +109,10 @@ class EntertainmentHistoryPostgresTest {
         assertThat(progress.path("totalPages").asInt()).isEqualTo(336);
         assertThat(progress.path("percent").asInt()).isEqualTo(7);
         assertThat(progress.path("pagesRead").asInt()).isEqualTo(24);
-        JsonNode summary = ok(get("/entertainment/summary"), null, owner);
+        JsonNode summary = ok(get("/api/v1/entertainment/summary"), null, owner);
         assertThat(summary.path("indicators").path("pagesRead").asLong()).isEqualTo(24);
         assertThat(summary.path("continueItems").get(0).path("entry").path("progress").path("currentPage").asInt()).isEqualTo(24);
-        assertThat(history(get("/entertainment/history"), owner))
+        assertThat(history(get("/api/v1/entertainment/history"), owner))
             .extracting(r -> r.path("record").path("startPage").asInt()).doesNotContain(24);
     }
 
@@ -126,7 +126,7 @@ class EntertainmentHistoryPostgresTest {
         long theirs = add(MediaType.GAME, i -> titled(i, "Hades II"), other);
         created(post(path(theirs, "/game-sessions")), "{\"minutes\":30,\"playedOn\":\"2026-12-06\"}", other);
 
-        List<JsonNode> all = history(get("/entertainment/history"), owner);
+        List<JsonNode> all = history(get("/api/v1/entertainment/history"), owner);
         assertThat(all).extracting(r -> r.path("record").path("occurredOn").asString())
             .as("newest day first").isSortedAccordingTo(Comparator.reverseOrder());
         assertThat(all).extracting(r -> r.path("entryId").asLong()).as("only the owner's records").containsOnly(series, game);
@@ -137,19 +137,19 @@ class EntertainmentHistoryPostgresTest {
         assertThat(session.path("record").path("platform").asString()).isEqualTo("PC");
         assertThat(session.path("cycleNumber").asInt()).isEqualTo(1);
 
-        List<JsonNode> december = history(get("/entertainment/history").param("from", "2026-12-01").param("to", "2026-12-20"), owner);
+        List<JsonNode> december = history(get("/api/v1/entertainment/history").param("from", "2026-12-01").param("to", "2026-12-20"), owner);
         assertThat(december).extracting(r -> r.path("record").path("minutes").asInt(0)).doesNotContain(45);
-        List<JsonNode> games = history(get("/entertainment/history").param("type", "GAME"), owner);
+        List<JsonNode> games = history(get("/api/v1/entertainment/history").param("type", "GAME"), owner);
         assertThat(games).extracting(r -> r.path("entryId").asLong()).containsOnly(game);
-        List<JsonNode> titled = history(get("/entertainment/history").param("q", "rupt"), owner);
+        List<JsonNode> titled = history(get("/api/v1/entertainment/history").param("q", "rupt"), owner);
         assertThat(titled).extracting(r -> r.path("entryId").asLong()).containsOnly(series);
-        assertThat(history(get("/entertainment/history").param("q", "100%_"), owner)).isEmpty();
+        assertThat(history(get("/api/v1/entertainment/history").param("q", "100%_"), owner)).isEmpty();
 
-        JsonNode page = ok(get("/entertainment/history").param("size", "2"), null, owner);
+        JsonNode page = ok(get("/api/v1/entertainment/history").param("size", "2"), null, owner);
         assertThat(page.path("content")).hasSize(2);
         assertThat(page.path("totalElements").asLong()).isEqualTo(all.size());
-        assertThat(send(get("/entertainment/history").param("size", "101"), null, owner).getStatus()).isEqualTo(400);
-        assertThat(send(get("/entertainment/history").param("from", "2026-12-10").param("to", "2026-12-01"), null, owner).getStatus())
+        assertThat(send(get("/api/v1/entertainment/history").param("size", "101"), null, owner).getStatus()).isEqualTo(400);
+        assertThat(send(get("/api/v1/entertainment/history").param("from", "2026-12-10").param("to", "2026-12-01"), null, owner).getStatus())
             .isEqualTo(400);
     }
 
@@ -157,15 +157,15 @@ class EntertainmentHistoryPostgresTest {
     void recordsOfAnotherAccountAnswer404AndStayUntouched() throws Exception {
         long game = add(MediaType.GAME, Function.identity(), other);
         created(post(path(game, "/game-sessions")), "{\"minutes\":90,\"playedOn\":\"2026-12-06\"}", other);
-        JsonNode theirs = history(get("/entertainment/history"), other).getFirst();
+        JsonNode theirs = history(get("/api/v1/entertainment/history"), other).getFirst();
         long id = theirs.path("record").path("id").asLong();
         String version = match(theirs.path("cycleVersion").asLong());
 
-        assertThat(send(patch("/entertainment/history/" + id).header("If-Match", version), "{\"occurredOn\":\"2026-12-01\"}", owner)
+        assertThat(send(patch("/api/v1/entertainment/history/" + id).header("If-Match", version), "{\"occurredOn\":\"2026-12-01\"}", owner)
             .getStatus()).isEqualTo(404);
-        assertThat(send(delete("/entertainment/history/" + id).header("If-Match", version), null, owner).getStatus()).isEqualTo(404);
-        assertThat(send(delete("/entertainment/history/999999999").header("If-Match", version), null, owner).getStatus()).isEqualTo(404);
-        assertThat(history(get("/entertainment/history"), owner)).isEmpty();
+        assertThat(send(delete("/api/v1/entertainment/history/" + id).header("If-Match", version), null, owner).getStatus()).isEqualTo(404);
+        assertThat(send(delete("/api/v1/entertainment/history/999999999").header("If-Match", version), null, owner).getStatus()).isEqualTo(404);
+        assertThat(history(get("/api/v1/entertainment/history"), owner)).isEmpty();
         assertThat(db.queryForObject("select occurred_on from consumption_record where id = ?", LocalDate.class, id))
             .isEqualTo(LocalDate.of(2026, 12, 6));
         assertThat(ok(get(path(game, "")), null, other).path("entry").path("progress").path("minutesPlayed").asInt()).isEqualTo(90);
@@ -175,10 +175,10 @@ class EntertainmentHistoryPostgresTest {
     void aNewDateMovesTheRecordAcrossTheSummaryAndPullsTheCycleStartBack() throws Exception {
         long series = add(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 10, 10, null)), owner);
         ok(post(path(series, "/episodes")), episodes("2026-12-04", 1, 2), owner);
-        JsonNode episode = find(history(get("/entertainment/history"), owner), r -> r.path("record").path("episode").asInt() == 2);
+        JsonNode episode = find(history(get("/api/v1/entertainment/history"), owner), r -> r.path("record").path("episode").asInt() == 2);
         long id = episode.path("record").path("id").asLong();
 
-        MockHttpServletResponse moved = send(patch("/entertainment/history/" + id).header("If-Match", match(episode.path("cycleVersion").asLong())),
+        MockHttpServletResponse moved = send(patch("/api/v1/entertainment/history/" + id).header("If-Match", match(episode.path("cycleVersion").asLong())),
             "{\"occurredOn\":\"2026-11-28\"}", owner);
         assertThat(moved.getStatus()).as(moved.getContentAsString()).isEqualTo(200);
         JsonNode view = json.readTree(moved.getContentAsString());
@@ -189,12 +189,12 @@ class EntertainmentHistoryPostgresTest {
         JsonNode detail = ok(get(path(series, "")), null, owner);
         assertThat(detail.path("entry").path("cycle").path("startedOn").asString()).isEqualTo("2026-11-28");
         assertThat(detail.path("entry").path("progress").path("watchedEpisodes").asInt()).as("progress unchanged").isEqualTo(2);
-        assertThat(ok(get("/entertainment/summary"), null, owner).path("indicators").path("episodes").asInt()).isEqualTo(1);
+        assertThat(ok(get("/api/v1/entertainment/summary"), null, owner).path("indicators").path("episodes").asInt()).isEqualTo(1);
 
         String current = match(view.path("cycleVersion").asLong());
-        assertThat(send(patch("/entertainment/history/" + id).header("If-Match", current), "{\"occurredOn\":\"2026-12-21\"}", owner)
+        assertThat(send(patch("/api/v1/entertainment/history/" + id).header("If-Match", current), "{\"occurredOn\":\"2026-12-21\"}", owner)
             .getStatus()).as("a future day").isEqualTo(422);
-        assertThat(send(patch("/entertainment/history/" + id).header("If-Match", current), "{}", owner).getStatus()).isEqualTo(400);
+        assertThat(send(patch("/api/v1/entertainment/history/" + id).header("If-Match", current), "{}", owner).getStatus()).isEqualTo(400);
     }
 
     @Test
@@ -202,14 +202,14 @@ class EntertainmentHistoryPostgresTest {
         long game = add(MediaType.GAME, Function.identity(), owner);
         created(post(path(game, "/game-sessions")), "{\"minutes\":90,\"playedOn\":\"2026-12-06\"}", owner);
         created(post(path(game, "/game-sessions")), "{\"minutes\":45,\"playedOn\":\"2026-12-07\"}", owner);
-        List<JsonNode> read = history(get("/entertainment/history").param("type", "GAME"), owner);
+        List<JsonNode> read = history(get("/api/v1/entertainment/history").param("type", "GAME"), owner);
         JsonNode a = find(read, r -> r.path("record").path("minutes").asInt() == 90);
         JsonNode b = find(read, r -> r.path("record").path("minutes").asInt() == 45);
 
-        assertThat(send(delete("/entertainment/history/" + a.path("record").path("id").asLong()), null, owner).getStatus()).isEqualTo(428);
-        assertThat(send(patch("/entertainment/history/" + a.path("record").path("id").asLong())
+        assertThat(send(delete("/api/v1/entertainment/history/" + a.path("record").path("id").asLong()), null, owner).getStatus()).isEqualTo(428);
+        assertThat(send(patch("/api/v1/entertainment/history/" + a.path("record").path("id").asLong())
             .header("If-Match", match(a.path("cycleVersion").asLong())), "{\"occurredOn\":\"2026-12-05\"}", owner).getStatus()).isEqualTo(200);
-        MockHttpServletResponse stale = send(delete("/entertainment/history/" + b.path("record").path("id").asLong())
+        MockHttpServletResponse stale = send(delete("/api/v1/entertainment/history/" + b.path("record").path("id").asLong())
             .header("If-Match", match(b.path("cycleVersion").asLong())), null, owner);
         assertThat(stale.getStatus()).as("the same cycle changed since it was read").isEqualTo(409);
         assertThat(ok(get(path(game, "")), null, owner).path("entry").path("progress").path("minutesPlayed").asInt()).isEqualTo(135);
@@ -221,12 +221,12 @@ class EntertainmentHistoryPostgresTest {
         JsonNode watched = ok(post(path(movie, "/watch")), "{\"watchedOn\":\"2026-12-02\"}", owner);
         ok(patch(path(movie, "/cycles/" + watched.path("cycle").path("id").asLong()))
             .header("If-Match", match(watched.path("cycle").path("version").asLong())), "{\"rating\":8}", owner);
-        List<JsonNode> rows = history(get("/entertainment/history"), owner);
+        List<JsonNode> rows = history(get("/api/v1/entertainment/history"), owner);
         assertThat(rows).extracting(r -> r.path("record").path("type").asString()).contains("WATCH", "STATUS", "RATING");
 
         for (String type : List.of("STATUS", "RATING")) {
             JsonNode trail = find(rows, r -> r.path("record").path("type").asString().equals(type));
-            MockHttpServletResponse refused = send(delete("/entertainment/history/" + trail.path("record").path("id").asLong())
+            MockHttpServletResponse refused = send(delete("/api/v1/entertainment/history/" + trail.path("record").path("id").asLong())
                 .header("If-Match", match(trail.path("cycleVersion").asLong())), null, owner);
             assertThat(refused.getStatus()).isEqualTo(422);
             assertThat(refused.getContentAsString()).contains("RECORD_NOT_EDITABLE");
@@ -238,7 +238,7 @@ class EntertainmentHistoryPostgresTest {
         long game = add(MediaType.GAME, Function.identity(), owner);
         for (int minutes : new int[] {30, 40, 50, 60})
             created(post(path(game, "/game-sessions")), "{\"minutes\":" + minutes + ",\"playedOn\":\"2026-12-06\"}", owner);
-        List<JsonNode> sessions = history(get("/entertainment/history").param("type", "GAME"), owner).stream()
+        List<JsonNode> sessions = history(get("/api/v1/entertainment/history").param("type", "GAME"), owner).stream()
             .filter(r -> r.path("record").path("type").asString().equals("GAME_SESSION")).toList();
         ExecutorService pool = Executors.newFixedThreadPool(sessions.size());
         CountDownLatch start = new CountDownLatch(1);
@@ -246,7 +246,7 @@ class EntertainmentHistoryPostgresTest {
         for (JsonNode s : sessions)
             results.add(pool.submit(() -> {
                 start.await();
-                return send(delete("/entertainment/history/" + s.path("record").path("id").asLong())
+                return send(delete("/api/v1/entertainment/history/" + s.path("record").path("id").asLong())
                     .header("If-Match", match(s.path("cycleVersion").asLong())), null, owner).getStatus();
             }));
         start.countDown();
@@ -282,7 +282,7 @@ class EntertainmentHistoryPostgresTest {
     private long queries(Statistics stats) throws Exception {
         stats.setStatisticsEnabled(true);
         stats.clear();
-        ok(get("/entertainment/history"), null, owner);
+        ok(get("/api/v1/entertainment/history"), null, owner);
         return stats.getPrepareStatementCount();
     }
 
@@ -299,9 +299,9 @@ class EntertainmentHistoryPostgresTest {
     private long add(MediaType type, Function<CatalogItem, CatalogItem> change, RequestPostProcessor as) throws Exception {
         String externalId = type.name().toLowerCase(Locale.ROOT) + ":" + UUID.randomUUID();
         media.with(item("fake-media", externalId, type, "Obra " + externalId, change));
-        long item = ok(post("/entertainment/items/resolve"), "{\"type\":\"" + type + "\",\"provider\":\"fake-media\",\"externalId\":\""
+        long item = ok(post("/api/v1/entertainment/items/resolve"), "{\"type\":\"" + type + "\",\"provider\":\"fake-media\",\"externalId\":\""
             + externalId + "\"}", as).path("id").asLong();
-        return created(post("/entertainment/library"), "{\"mediaItemId\":" + item + "}", as).path("id").asLong();
+        return created(post("/api/v1/entertainment/library"), "{\"mediaItemId\":" + item + "}", as).path("id").asLong();
     }
 
     private static CatalogItem titled(CatalogItem i, String title) {
@@ -330,7 +330,7 @@ class EntertainmentHistoryPostgresTest {
     }
 
     private static String path(long entry, String suffix) {
-        return "/entertainment/library/" + entry + suffix;
+        return "/api/v1/entertainment/library/" + entry + suffix;
     }
 
     private JsonNode ok(MockHttpServletRequestBuilder request, String body, RequestPostProcessor as) throws Exception {

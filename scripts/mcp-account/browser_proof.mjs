@@ -18,7 +18,7 @@ try {
  const query=new URLSearchParams({response_type:'code',client_id:'oriens-codex',redirect_uri:'http://127.0.0.1:54321/callback',scope:'mcp:context',resource:api+'/mcp',state:'synthetic-browser-state',code_challenge:createHash('sha256').update(verifier).digest('base64url'),code_challenge_method:'S256'});
  await page.goto(api+'/oauth2/authorize?'+query);
  assert.equal(new URL(page.url()).origin,front);const id=new URL(page.url()).searchParams.get('mcpFlow');assert.ok(id);
- const endpoint=api+'/integrations/mcp/authorization-requests/'+id;
+ const endpoint=api+'/api/v1/integrations/mcp/authorization-requests/'+id;
  // The flow cookie alone is correlation, not identity: before the sign-in the API answers 401.
  const unauthenticated=await page.evaluate(async endpoint=>(await fetch(endpoint,{credentials:'include'})).status,endpoint);assert.equal(unauthenticated,401);
  const cookies=await context.cookies(endpoint);assert.ok(cookies.some(c=>c.name.startsWith('oriens_mcp_browser_')&&c.httpOnly&&c.sameSite==='Lax'));

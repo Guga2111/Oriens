@@ -1,7 +1,7 @@
 # ADR 021 · Prefixo `/api/v1` da API
 
 - **Status:** proposto (aceito com o merge do PR pelo dono)
-- **Substitui:** — | **Substituído por:** —
+- **Substitui:** — | **Substituído por:** [ADR 023](023-remocao-do-caminho-antigo.md), só na parte do caminho antigo
 - **Data:** 2026-12-24
 - **Tarefa:** [Oriens #178](https://oriens.luisgosampaio.com/tasks?task=178), etapa G3
 - **Decisores:** dono do produto (contrato público)

@@ -8,11 +8,10 @@ vhost. A adoção na VPS depende da aprovação do operador.
 [Plano de release e rollout](../../docs/plans/2026-11-26-safe-deploy-release.md)
 
 O vhost encaminha a API a `127.0.0.1:8080`. `/api/v1/` chega à API sem mudança.
-Em `/api/`, usado pelas imagens e pelos clientes anteriores ao
-[ADR 021](../../docs/decisions/021-prefixo-api-v1.md), ele remove o prefixo.
-Toda regra de limite, tamanho ou log existe nos dois, com a mesma zona de
-`limit_req`; `test_nginx_vhost.py` falha se um par divergir. `/api/api/` responde
-404, porque sem o primeiro `/api` o pedido chegaria a `/api/v1` fora dos limites.
+As imagens em `/api/profile-pictures/` e `/api/projects-pictures/` chegam sem o
+`/api`. Qualquer outro caminho em `/api/` responde 404 no próprio Nginx
+([ADR 023](../../docs/decisions/023-remocao-do-caminho-antigo.md)), e
+`test_nginx_vhost.py` falha se outra rota de `/api` passar a ser encaminhada.
 O upload binário de anexo de tarefa aceita até 20 MiB no proxy. A API aplica
 seu próprio limite por tipo. O acesso HTTP e HTTPS registra `$uri`, sem query
 ou Referer. A SPA e as rotas de links assinados e de MCP/OAuth descartam o
@@ -53,6 +52,15 @@ sudo bash scripts/install-nginx.sh CAMINHO_DO_BACKUP /etc/nginx/sites-available/
 Preserve as cópias de configuração e os certificados nas respectivas áreas
 protegidas do host.
 
+### Versão anterior sem `/api/v1`
+
+A v1.8.0 e as anteriores só atendem no caminho antigo, que este vhost recusa. Não
+publique esta versão direto sobre elas: publique antes uma que atenda em `/api/v1`.
+Se isso acontecer, o app fica sem API desde a troca do vhost até a API e a SPA novas
+entrarem. Se a API nova não ficar pronta, o rollback do deploy restaura a API, mas não
+o vhost, e o app continua fora. Reinstale o `previous.conf` com o comando acima para
+voltar ao par anterior. O mesmo vale para reverter manualmente até a v1.8.0.
+
 ## Teste isolado
 
 ```sh
@@ -72,5 +80,5 @@ python3 -B scripts/tests/prove_nginx.py oriens-api:proxy-proof oriens-nginx:prox
 ```
 
 Com a imagem da release anterior como terceiro argumento, a prova percorre sobre
-o mesmo banco a ordem do deploy: vhost novo com a API anterior, API nova com as
-duas SPAs e volta à API anterior.
+o mesmo banco a ordem do deploy: vhost novo com a API anterior, API nova e volta à
+API anterior. A imagem anterior precisa atender em `/api/v1`.

@@ -91,8 +91,8 @@ do `package.json`; depois de mudar uma dependência, rode `bun install` e faça 
 dois. Nenhum pacote executa script de instalação (`trustedDependencies` vazio): só libere
 um nome ali quando a ferramenta não funcionar sem ele.
 
-Abra o Vite em `http://localhost:5173`. Como o nginx em produção, o Vite repassa `/api`,
-`/oauth2`, `/.well-known` e `/mcp` para a API (`ORIENS_API_PROXY_TARGET`, padrão
+Abra o Vite em `http://localhost:5173`. Como o nginx em produção, o Vite repassa `/api/v1`,
+as imagens em `/api`, `/oauth2`, `/.well-known` e `/mcp` para a API (`ORIENS_API_PROXY_TARGET`, padrão
 `http://localhost:8080`), e o cliente usa `VITE_API_BASE_URL=/api/v1`. Assim o cookie de
 sessão é da mesma origem da SPA, e o cookie de consentimento
 MCP vale em `/api/v1/integrations/mcp/`.

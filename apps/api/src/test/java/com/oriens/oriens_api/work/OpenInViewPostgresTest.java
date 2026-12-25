@@ -78,25 +78,25 @@ class OpenInViewPostgresTest {
         String user = owner.getId().toString();
         String today = LocalDate.now(ProductClockConfiguration.ZONE).toString();
 
-        JsonNode project = send(post("/project/user/" + user), "{\"title\":\"Site\",\"mode\":\"DEVELOPMENT\"}", token);
-        JsonNode label = send(post("/task-labels/user/" + user), "{\"name\":\"Site\",\"color\":\"BLUE\"}", token);
-        JsonNode task = send(post("/task/user/" + user), "{\"title\":\"Formulário\",\"plannedDate\":\"" + today + "\",\"dueDate\":\""
+        JsonNode project = send(post("/api/v1/project/user/" + user), "{\"title\":\"Site\",\"mode\":\"DEVELOPMENT\"}", token);
+        JsonNode label = send(post("/api/v1/task-labels/user/" + user), "{\"name\":\"Site\",\"color\":\"BLUE\"}", token);
+        JsonNode task = send(post("/api/v1/task/user/" + user), "{\"title\":\"Formulário\",\"plannedDate\":\"" + today + "\",\"dueDate\":\""
             + today + "\",\"projectId\":" + project.path("id") + ",\"projectVersion\":" + project.path("version")
             + ",\"labelIds\":[" + label.path("id") + "]}", token).path("task");
         assertThat(task.path("labels")).as("the task carries a non-empty lazy label collection").isNotEmpty();
-        JsonNode habit = send(post("/habits/user/" + user), "{\"name\":\"Ler\",\"weekdays\":[" + LocalDate.parse(today).getDayOfWeek().getValue()
+        JsonNode habit = send(post("/api/v1/habits/user/" + user), "{\"name\":\"Ler\",\"weekdays\":[" + LocalDate.parse(today).getDayOfWeek().getValue()
             + "],\"startDate\":\"" + today + "\"}", token);
-        var execution = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/habits/user/" + user + "/" + habit.path("id")
+        var execution = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/habits/user/" + user + "/" + habit.path("id")
             + "/executions/" + today).with(token).contentType("application/json")
             .content("{\"version\":" + habit.path("version") + ",\"completed\":true}")).andReturn().getResponse();
         assertThat(execution.getStatus()).as(execution.getContentAsString()).isEqualTo(200);
-        send(post("/task/user/" + user), "{\"title\":\"Avulsa\",\"dueDate\":\"" + today + "\"}", token);
-        JsonNode tag = send(post("/financial/user/" + user + "/tags"), "{\"name\":\"Mercado\",\"color\":\"#112233\"}", token);
-        JsonNode entry = send(post("/financial/user/" + user + "/entries"), "{\"amount\":12.5,\"tagId\":" + tag.path("id")
+        send(post("/api/v1/task/user/" + user), "{\"title\":\"Avulsa\",\"dueDate\":\"" + today + "\"}", token);
+        JsonNode tag = send(post("/api/v1/financial/user/" + user + "/tags"), "{\"name\":\"Mercado\",\"color\":\"#112233\"}", token);
+        JsonNode entry = send(post("/api/v1/financial/user/" + user + "/entries"), "{\"amount\":12.5,\"tagId\":" + tag.path("id")
             + ",\"entryDate\":\"" + today + "\",\"isRecurring\":false,\"description\":\"Café\"}", token);
-        JsonNode investment = send(post("/financial/user/" + user + "/investments"),
+        JsonNode investment = send(post("/api/v1/financial/user/" + user + "/investments"),
             "{\"name\":\"FII\",\"assetClass\":\"REAL_ESTATE_FUNDS\",\"initialValue\":1.00,\"valuedOn\":\"" + today + "\"}", token);
-        JsonNode ticket = send(post("/support/user/" + user + "/ticket"), "{\"subject\":\"Ajuda\",\"message\":\"Texto\"}", token);
+        JsonNode ticket = send(post("/api/v1/support/user/" + user + "/ticket"), "{\"subject\":\"Ajuda\",\"message\":\"Texto\"}", token);
         notifications.save(new Notification("Tarefa vence hoje", owner));
 
         Map<String, String> ids = Map.of("project", project.path("id").asString(), "task", task.path("id").asString(),

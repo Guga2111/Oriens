@@ -54,7 +54,7 @@ class InvestmentPostgresTest {
     @BeforeEach void setup() {owner=user();stranger=user();token=token(owner);other=token(stranger);}
     Long user(){User u=new User();u.setName("Carteira");u.setEmail(UUID.randomUUID()+"@example.invalid");u.setPassword("synthetic");return users.save(u).getId();}
     RequestPostProcessor token(Long id){return SignedIn.as(users.findById(id).orElseThrow().getEmail(),"USER");}
-    String root(){return "/financial/user/"+owner+"/investments";}
+    String root(){return "/api/v1/financial/user/"+owner+"/investments";}
 
     JsonNode call(MockHttpServletRequestBuilder request,RequestPostProcessor auth,Object body,String key,Long version,int expected)throws Exception {
         request.with(auth);
@@ -73,7 +73,7 @@ class InvestmentPostgresTest {
     JsonNode move(long investment,String type,String amount,String date)throws Exception{
         return call(post(root()+"/"+investment+"/movements"),token,Map.of("type",type,"amount",new BigDecimal(amount),"occurredOn",date),key(),null,201);
     }
-    JsonNode entry(long id)throws Exception{return read("/financial/user/"+owner+"/entries/"+id);}
+    JsonNode entry(long id)throws Exception{return read("/api/v1/financial/user/"+owner+"/entries/"+id);}
     BigDecimal dec(JsonNode n){return new BigDecimal(n.asText());}
 
     @Test void initialPositionLeavesCashUntouchedAndMovementsFollowTheCashRule()throws Exception {
@@ -176,8 +176,8 @@ class InvestmentPostgresTest {
         call(patch(root()+"/"+id),token,Map.of("name","CDB Novo"),key(),7L,409);
 
         // The entries API cannot fork the linked entry away from its movement.
-        call(put("/financial/user/"+owner+"/entries/"+cash),token,Map.of("amount",new BigDecimal("10.00"),"entryDate","2026-11-09","tagId",linked.path("tagId").asLong(),"isRecurring",false),key(),linked.path("version").asLong(),422);
-        call(delete("/financial/user/"+owner+"/entries/"+cash),token,null,key(),linked.path("version").asLong(),422);
+        call(put("/api/v1/financial/user/"+owner+"/entries/"+cash),token,Map.of("amount",new BigDecimal("10.00"),"entryDate","2026-11-09","tagId",linked.path("tagId").asLong(),"isRecurring",false),key(),linked.path("version").asLong(),422);
+        call(delete("/api/v1/financial/user/"+owner+"/entries/"+cash),token,null,key(),linked.path("version").asLong(),422);
 
         call(delete(root()+"/"+id+"/movements/"+movement),token,null,key(),1L,204);
         assertThat(db.queryForObject("select count(*) from financial_entry where id=?",Long.class,cash)).isZero();
@@ -197,7 +197,7 @@ class InvestmentPostgresTest {
         JsonNode kept=entry(out.path("entryId").asLong());
         assertThat(kept.path("kind").asText()).isEqualTo("INVESTMENT_TRANSFER");
         assertThat(kept.hasNonNull("investmentId")).isFalse();
-        call(put("/financial/user/"+owner+"/entries/"+kept.path("id").asLong()),token,Map.of("amount",new BigDecimal("600.00"),"entryDate","2026-11-10","description","Resgate final","tagId",kept.path("tagId").asLong(),"isRecurring",false),key(),kept.path("version").asLong(),200);
+        call(put("/api/v1/financial/user/"+owner+"/entries/"+kept.path("id").asLong()),token,Map.of("amount",new BigDecimal("600.00"),"entryDate","2026-11-10","description","Resgate final","tagId",kept.path("tagId").asLong(),"isRecurring",false),key(),kept.path("version").asLong(),200);
     }
 
     @Test void otherAccountsGetNotFoundEverywhere()throws Exception {
@@ -208,7 +208,7 @@ class InvestmentPostgresTest {
         call(get(path),other,null,null,null,404);
         call(get(path+"/valuations"),other,null,null,null,404);
         call(get(root()+"/summary"),other,null,null,null,404);
-        String own="/financial/user/"+stranger+"/investments";
+        String own="/api/v1/financial/user/"+stranger+"/investments";
         call(get(own+"/"+id),other,null,null,null,404);
         call(get(own+"/movements?investmentId="+id),other,null,null,null,404);
         call(patch(own+"/"+id),other,Map.of("name","Invadida"),key(),0L,404);
@@ -218,7 +218,7 @@ class InvestmentPostgresTest {
         call(post(own+"/"+id+"/movements"),other,Map.of("type","INCOME","amount",new BigDecimal("1.00"),"occurredOn","2026-11-10"),key(),null,404);
         call(put(own+"/"+id+"/movements/"+m.path("id").asLong()),other,Map.of("type","INCOME","amount",new BigDecimal("1.00"),"occurredOn","2026-11-10"),key(),0L,404);
         call(delete(own+"/"+id+"/movements/"+m.path("id").asLong()),other,null,key(),0L,404);
-        call(get("/financial/user/"+stranger+"/entries/"+m.path("entryId").asLong()),other,null,null,null,404);
+        call(get("/api/v1/financial/user/"+stranger+"/entries/"+m.path("entryId").asLong()),other,null,null,null,404);
         assertThat(read(path).path("name").asText()).isEqualTo("Privada");
         assertThat(call(get(own),other,null,null,null,200).path("totalElements").asLong()).isZero();
     }
@@ -231,8 +231,8 @@ class InvestmentPostgresTest {
         assertThat(entry(move(id,"CONTRIBUTION","5.00","2026-11-10").path("entryId").asLong()).path("tagId").asLong()).isEqualTo(tag);
         // An account without the signup tags adopts its own "Investimentos" tag instead of creating a twin.
         Long custom=db.queryForObject("insert into tags(user_id,name,color,is_default,allow_negative,created_at) values(?,'Investimentos','#781336',false,true,now()) returning id",Long.class,stranger);
-        long theirs=call(post("/financial/user/"+stranger+"/investments"),other,Map.of("name","FII","assetClass","REAL_ESTATE_FUNDS","initialValue",new BigDecimal("1.00"),"valuedOn","2026-11-01"),key(),null,201).path("id").asLong();
-        long cash=call(post("/financial/user/"+stranger+"/investments/"+theirs+"/movements"),other,Map.of("type","INCOME","amount",new BigDecimal("1.00"),"occurredOn","2026-11-10"),key(),null,201).path("entryId").asLong();
+        long theirs=call(post("/api/v1/financial/user/"+stranger+"/investments"),other,Map.of("name","FII","assetClass","REAL_ESTATE_FUNDS","initialValue",new BigDecimal("1.00"),"valuedOn","2026-11-01"),key(),null,201).path("id").asLong();
+        long cash=call(post("/api/v1/financial/user/"+stranger+"/investments/"+theirs+"/movements"),other,Map.of("type","INCOME","amount",new BigDecimal("1.00"),"occurredOn","2026-11-10"),key(),null,201).path("entryId").asLong();
         assertThat(db.queryForObject("select tag_id from financial_entry where id=?",Long.class,cash)).isEqualTo(custom);
         assertThat(db.queryForObject("select count(*) from tags where user_id=? and system_key='INVESTMENTS'",Long.class,stranger)).isEqualTo(1);
     }
@@ -241,7 +241,7 @@ class InvestmentPostgresTest {
         long id=invest("Lote","1000.00").path("id").asLong();
         move(id,"CONTRIBUTION","1.00","2026-11-10");
         var stats=emf.unwrap(SessionFactory.class).getStatistics();
-        String page="/financial/user/"+owner+"/entries?size=50";
+        String page="/api/v1/financial/user/"+owner+"/entries?size=50";
         stats.clear();read(page);long one=stats.getPrepareStatementCount();
         for(int i=0;i<19;i++)move(id,"CONTRIBUTION","1.00","2026-11-10");
         stats.clear();JsonNode many=read(page);

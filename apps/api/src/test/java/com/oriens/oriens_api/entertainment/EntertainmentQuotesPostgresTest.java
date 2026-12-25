@@ -271,7 +271,7 @@ class EntertainmentQuotesPostgresTest {
         for (int i = 0; i < 2; i++) quote(book, cycle, "{\"text\":\"Trecho " + i + "\"}");
         long few = queries(stats, quotes(book) + "?size=2");
         long detail = queries(stats, library(book));
-        long list = queries(stats, "/entertainment/library");
+        long list = queries(stats, "/api/v1/entertainment/library");
 
         for (int i = 0; i < 6; i++) quote(book, cycle, "{\"text\":\"Mais " + i + "\"}");
         for (int i = 0; i < 4; i++) {
@@ -280,7 +280,7 @@ class EntertainmentQuotesPostgresTest {
         }
         assertThat(queries(stats, quotes(book) + "?size=5")).isEqualTo(few);
         assertThat(queries(stats, library(book))).isEqualTo(detail);
-        assertThat(queries(stats, "/entertainment/library")).isEqualTo(list);
+        assertThat(queries(stats, "/api/v1/entertainment/library")).isEqualTo(list);
     }
 
     @Test
@@ -330,9 +330,9 @@ class EntertainmentQuotesPostgresTest {
     private long add(MediaType type, RequestPostProcessor as) throws Exception {
         String externalId = type.name().toLowerCase(Locale.ROOT) + ":" + UUID.randomUUID();
         media.with(item("fake-media", externalId, type, "Obra " + externalId, EntertainmentQuotesPostgresTest::pages));
-        long item = ok(post("/entertainment/items/resolve"), "{\"type\":\"" + type + "\",\"provider\":\"fake-media\",\"externalId\":\""
+        long item = ok(post("/api/v1/entertainment/items/resolve"), "{\"type\":\"" + type + "\",\"provider\":\"fake-media\",\"externalId\":\""
             + externalId + "\"}", as).path("id").asLong();
-        return created(post("/entertainment/library"), "{\"mediaItemId\":" + item + "}", as).path("id").asLong();
+        return created(post("/api/v1/entertainment/library"), "{\"mediaItemId\":" + item + "}", as).path("id").asLong();
     }
 
     private static CatalogItem pages(CatalogItem i) {
@@ -350,7 +350,7 @@ class EntertainmentQuotesPostgresTest {
     }
 
     private static String library(long entry) {
-        return "/entertainment/library/" + entry;
+        return "/api/v1/entertainment/library/" + entry;
     }
 
     private static String quotes(long entry) {

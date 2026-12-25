@@ -1,5 +1,5 @@
 # Who may call each controller route: public, session, admin or denied. AccessMatrixPostgresTest checks every line at
-# /api/v1 and at the old path without the prefix, and fails for a route missing here. Paths are written without the prefix.
+# /api/v1 and fails for a route missing here. Paths are written without the prefix.
 public	GET /.well-known/oauth-protected-resource
 public	GET /.well-known/oauth-protected-resource/mcp
 public	GET /auth/csrf

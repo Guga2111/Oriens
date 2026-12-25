@@ -39,11 +39,11 @@ em rede isolada sem notificações externas; contagens iguais não substituem lo
 O backup ainda contém as contas excluídas depois dele. Refaça essas exclusões no ambiente
 isolado, antes de liberar o acesso:
 
-1. Liste os IDs excluídos desde o ponto restaurado. Use o access log do Nginx (`DELETE /api/user/ID`
-   com status 204) ou o log da API (`Account ID deleted`). Copie os logs antes de restaurar a VPS
-   inteira, porque o snapshot os leva de volta. Sem os logs, registre a lacuna e avise o CEO.
+1. Liste os IDs excluídos desde o ponto restaurado. Use o access log do Nginx (`DELETE /api/v1/user/ID`,
+   ou `/api/user/ID` nos logs até a v1.8.0, com status 204) ou o log da API (`Account ID deleted`).
+   Copie os logs antes de restaurar a VPS inteira, porque o snapshot os leva de volta. Sem os logs, registre a lacuna e avise o CEO.
 2. Com a API no ar sobre o banco e os uploads restaurados, troque em `users.password` o hash da
-   conta por um BCrypt temporário, entre com ela e chame `DELETE /user/ID`. Um ID ausente do
+   conta por um BCrypt temporário, entre com ela e chame `DELETE /api/v1/user/ID`. Um ID ausente do
    backup dispensa a etapa.
 3. Espere 15 minutos e confira que a conta não existe em `users`, que `picture_deletions` e
    `task_attachments` não têm linhas dela e que nenhum avatar começa com `ID_`.

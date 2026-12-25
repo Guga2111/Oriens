@@ -94,7 +94,7 @@ class GoalsPostgresTest {
     }
 
     private JsonNode createGoal(Long userId, RequestPostProcessor auth, String jsonBody) throws Exception {
-        return body(mvc.perform(post("/goals/user/" + userId).with(auth)
+        return body(mvc.perform(post("/api/v1/goals/user/" + userId).with(auth)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content(jsonBody))
@@ -103,7 +103,7 @@ class GoalsPostgresTest {
     }
 
     private JsonNode createMilestone(Long goalId, RequestPostProcessor auth, String jsonBody) throws Exception {
-        return body(mvc.perform(post("/goals/" + goalId + "/milestones").with(auth)
+        return body(mvc.perform(post("/api/v1/goals/" + goalId + "/milestones").with(auth)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content(jsonBody))
@@ -119,28 +119,28 @@ class GoalsPostgresTest {
         long milestoneId = milestone.path("id").asLong();
 
         // Goal & milestone routes reject foreign user with 404
-        mvc.perform(get("/goals/user/" + owner + "/tree").with(other)).andExpect(status().isNotFound());
-        mvc.perform(get("/goals/user/" + owner + "/summary").with(other)).andExpect(status().isNotFound());
-        mvc.perform(get("/goals/user/" + stranger + "/summary?goalId=" + goalId).with(other)).andExpect(status().isNotFound());
-        mvc.perform(post("/goals/user/" + owner).with(other)
+        mvc.perform(get("/api/v1/goals/user/" + owner + "/tree").with(other)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/goals/user/" + owner + "/summary").with(other)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/goals/user/" + stranger + "/summary?goalId=" + goalId).with(other)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/goals/user/" + owner).with(other)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json").content("{\"title\":\"Alheia\"}")).andExpect(status().isNotFound());
-        mvc.perform(patch("/goals/" + goalId).with(other).header("If-Match", "\"0\"")
+        mvc.perform(patch("/api/v1/goals/" + goalId).with(other).header("If-Match", "\"0\"")
             .contentType("application/json").content("{\"title\":\"Hack\"}")).andExpect(status().isNotFound());
-        mvc.perform(delete("/goals/" + goalId).with(other).header("If-Match", "\"0\""))
+        mvc.perform(delete("/api/v1/goals/" + goalId).with(other).header("If-Match", "\"0\""))
             .andExpect(status().isNotFound());
-        mvc.perform(post("/goals/" + goalId + "/milestones").with(other)
+        mvc.perform(post("/api/v1/goals/" + goalId + "/milestones").with(other)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json").content("{\"title\":\"Hack\"}")).andExpect(status().isNotFound());
-        mvc.perform(patch("/goals/" + goalId + "/milestones/" + milestoneId).with(other).header("If-Match", "\"0\"")
+        mvc.perform(patch("/api/v1/goals/" + goalId + "/milestones/" + milestoneId).with(other).header("If-Match", "\"0\"")
             .contentType("application/json").content("{\"title\":\"Hack\"}")).andExpect(status().isNotFound());
-        mvc.perform(delete("/goals/" + goalId + "/milestones/" + milestoneId).with(other).header("If-Match", "\"0\""))
+        mvc.perform(delete("/api/v1/goals/" + goalId + "/milestones/" + milestoneId).with(other).header("If-Match", "\"0\""))
             .andExpect(status().isNotFound());
-        mvc.perform(put("/goals/" + goalId + "/milestones/order").with(other).header("If-Match", "\"0\"")
+        mvc.perform(put("/api/v1/goals/" + goalId + "/milestones/order").with(other).header("If-Match", "\"0\"")
             .contentType("application/json").content("{\"milestoneIds\":[" + milestoneId + "]}")).andExpect(status().isNotFound());
 
         // Habit link IDs belonging to another user -> 404
-        mvc.perform(post("/habits/user/" + stranger).with(other)
+        mvc.perform(post("/api/v1/habits/user/" + stranger).with(other)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content("{\"name\":\"Invasor\",\"weekdays\":[5],\"startDate\":\"2026-11-13\",\"goalId\":" + goalId + "}"))
@@ -148,7 +148,7 @@ class GoalsPostgresTest {
 
         JsonNode strangerGoal = createGoal(stranger, other, "{\"title\":\"Meta alheia\"}");
         long strangerGoalId = strangerGoal.path("id").asLong();
-        mvc.perform(post("/habits/user/" + stranger).with(other)
+        mvc.perform(post("/api/v1/habits/user/" + stranger).with(other)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content("{\"name\":\"Invasor Marco\",\"weekdays\":[5],\"startDate\":\"2026-11-13\",\"goalId\":"
@@ -156,17 +156,17 @@ class GoalsPostgresTest {
             .andExpect(status().isNotFound());
 
         // Task link IDs belonging to another user -> 404 on create and patch
-        mvc.perform(post("/task/user/" + stranger).with(other)
+        mvc.perform(post("/api/v1/task/user/" + stranger).with(other)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content("{\"title\":\"Tarefa invasora\",\"milestoneId\":" + milestoneId + "}"))
             .andExpect(status().isNotFound());
 
-        JsonNode strangerTask = body(mvc.perform(post("/task/user/" + stranger).with(other)
+        JsonNode strangerTask = body(mvc.perform(post("/api/v1/task/user/" + stranger).with(other)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content("{\"title\":\"Tarefa do estranho\"}")).andExpect(status().isCreated()).andReturn()).path("task");
-        mvc.perform(patch("/task/" + strangerTask.path("id").asLong()).with(other)
+        mvc.perform(patch("/api/v1/task/" + strangerTask.path("id").asLong()).with(other)
             .header("If-Match", "\"0\"")
             .contentType("application/json")
             .content("{\"version\":0,\"milestoneId\":" + milestoneId + "}"))
@@ -176,7 +176,7 @@ class GoalsPostgresTest {
     @Test
     void validatesIconCategoryDatesOutOfGoalRangeAndCompositeHabitConstraints() throws Exception {
         // Invalid icon -> 400
-        mvc.perform(post("/goals/user/" + owner).with(token)
+        mvc.perform(post("/api/v1/goals/user/" + owner).with(token)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content("{\"title\":\"Meta\",\"icon\":\"evil-svg\"}"))
@@ -184,14 +184,14 @@ class GoalsPostgresTest {
 
         // Category > 60 chars -> 400
         String longCat = "a".repeat(61);
-        mvc.perform(post("/goals/user/" + owner).with(token)
+        mvc.perform(post("/api/v1/goals/user/" + owner).with(token)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content("{\"title\":\"Meta\",\"category\":\"" + longCat + "\"}"))
             .andExpect(status().isBadRequest());
 
         // startDate > dueDate -> 400
-        mvc.perform(post("/goals/user/" + owner).with(token)
+        mvc.perform(post("/api/v1/goals/user/" + owner).with(token)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content("{\"title\":\"Meta\",\"startDate\":\"2026-12-10\",\"dueDate\":\"2026-12-01\"}"))
@@ -208,7 +208,7 @@ class GoalsPostgresTest {
         long goalBId = goalB.path("id").asLong();
 
         // Milestone with invalid dates -> 400
-        mvc.perform(post("/goals/" + goalAId + "/milestones").with(token)
+        mvc.perform(post("/api/v1/goals/" + goalAId + "/milestones").with(token)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content("{\"title\":\"Marco Inválido\",\"startDate\":\"2026-11-20\",\"dueDate\":\"2026-11-10\"}"))
@@ -224,14 +224,14 @@ class GoalsPostgresTest {
         long milestoneBId = milestoneB.path("id").asLong();
 
         // Habit with milestoneId but null goalId -> 400
-        mvc.perform(post("/habits/user/" + owner).with(token)
+        mvc.perform(post("/api/v1/habits/user/" + owner).with(token)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content("{\"name\":\"Sem meta\",\"weekdays\":[5],\"startDate\":\"2026-11-13\",\"milestoneId\":" + milestoneAId + "}"))
             .andExpect(status().isBadRequest());
 
         // Habit with goalA + milestoneB (different goal) -> 400
-        mvc.perform(post("/habits/user/" + owner).with(token)
+        mvc.perform(post("/api/v1/habits/user/" + owner).with(token)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content("{\"name\":\"Cruzado\",\"weekdays\":[5],\"startDate\":\"2026-11-13\",\"goalId\":" + goalAId + ",\"milestoneId\":" + milestoneBId + "}"))
@@ -254,7 +254,7 @@ class GoalsPostgresTest {
         // Idempotent goal creation
         String goalKey = UUID.randomUUID().toString();
         String goalPayload = "{\"title\":\"Aprender Go\",\"icon\":\"code\"}";
-        JsonNode createdGoal = body(mvc.perform(post("/goals/user/" + owner).with(token)
+        JsonNode createdGoal = body(mvc.perform(post("/api/v1/goals/user/" + owner).with(token)
             .header("Idempotency-Key", goalKey)
             .contentType("application/json").content(goalPayload))
             .andExpect(status().isCreated())
@@ -263,7 +263,7 @@ class GoalsPostgresTest {
         long goalId = createdGoal.path("id").asLong();
 
         // Replay returns same goal ID
-        JsonNode replayedGoal = body(mvc.perform(post("/goals/user/" + owner).with(token)
+        JsonNode replayedGoal = body(mvc.perform(post("/api/v1/goals/user/" + owner).with(token)
             .header("Idempotency-Key", goalKey)
             .contentType("application/json").content(goalPayload))
             .andExpect(status().isCreated())
@@ -271,19 +271,19 @@ class GoalsPostgresTest {
         assertThat(replayedGoal.path("id").asLong()).isEqualTo(goalId);
 
         // Same key with different payload -> 409 IDEMPOTENCY_CONFLICT
-        mvc.perform(post("/goals/user/" + owner).with(token)
+        mvc.perform(post("/api/v1/goals/user/" + owner).with(token)
             .header("Idempotency-Key", goalKey)
             .contentType("application/json").content("{\"title\":\"Outro título\"}"))
             .andExpect(status().isConflict());
 
         // PATCH without If-Match -> 428; stale If-Match -> 409; current If-Match -> 200 with ETag "1"
-        mvc.perform(patch("/goals/" + goalId).with(token)
+        mvc.perform(patch("/api/v1/goals/" + goalId).with(token)
             .contentType("application/json").content("{\"title\":\"Aprender Go 2\"}"))
             .andExpect(status().isPreconditionRequired());
-        mvc.perform(patch("/goals/" + goalId).with(token).header("If-Match", "\"9\"")
+        mvc.perform(patch("/api/v1/goals/" + goalId).with(token).header("If-Match", "\"9\"")
             .contentType("application/json").content("{\"title\":\"Aprender Go 2\"}"))
             .andExpect(status().isConflict());
-        JsonNode patchedGoal = body(mvc.perform(patch("/goals/" + goalId).with(token).header("If-Match", "\"0\"")
+        JsonNode patchedGoal = body(mvc.perform(patch("/api/v1/goals/" + goalId).with(token).header("If-Match", "\"0\"")
             .contentType("application/json").content("{\"title\":\"Aprender Go 2\",\"status\":\"ON_DOING\"}"))
             .andExpect(status().isOk())
             .andExpect(header().string("ETag", "\"1\""))
@@ -293,14 +293,14 @@ class GoalsPostgresTest {
         // Idempotent milestone creation
         String mKey = UUID.randomUUID().toString();
         String mPayload = "{\"title\":\"Sintaxe\"}";
-        JsonNode createdM = body(mvc.perform(post("/goals/" + goalId + "/milestones").with(token)
+        JsonNode createdM = body(mvc.perform(post("/api/v1/goals/" + goalId + "/milestones").with(token)
             .header("Idempotency-Key", mKey)
             .contentType("application/json").content(mPayload))
             .andExpect(status().isCreated())
             .andExpect(header().string("ETag", "\"0\""))
             .andReturn());
         long mId = createdM.path("id").asLong();
-        JsonNode replayedM = body(mvc.perform(post("/goals/" + goalId + "/milestones").with(token)
+        JsonNode replayedM = body(mvc.perform(post("/api/v1/goals/" + goalId + "/milestones").with(token)
             .header("Idempotency-Key", mKey)
             .contentType("application/json").content(mPayload))
             .andExpect(status().isCreated())
@@ -308,17 +308,17 @@ class GoalsPostgresTest {
         assertThat(replayedM.path("id").asLong()).isEqualTo(mId);
 
         // PATCH milestone stale If-Match -> 409; valid -> 200 with ETag "1"
-        mvc.perform(patch("/goals/" + goalId + "/milestones/" + mId).with(token).header("If-Match", "\"5\"")
+        mvc.perform(patch("/api/v1/goals/" + goalId + "/milestones/" + mId).with(token).header("If-Match", "\"5\"")
             .contentType("application/json").content("{\"status\":\"ON_DOING\"}"))
             .andExpect(status().isConflict());
-        mvc.perform(patch("/goals/" + goalId + "/milestones/" + mId).with(token).header("If-Match", "\"0\"")
+        mvc.perform(patch("/api/v1/goals/" + goalId + "/milestones/" + mId).with(token).header("If-Match", "\"0\"")
             .contentType("application/json").content("{\"status\":\"ON_DOING\"}"))
             .andExpect(status().isOk())
             .andExpect(header().string("ETag", "\"1\""));
 
         // Verify pre-V20 habit creation receipt hash compatibility (goalId & milestoneId omitted/null)
         String habitKey = UUID.randomUUID().toString();
-        mvc.perform(post("/habits/user/" + owner).with(token)
+        mvc.perform(post("/api/v1/habits/user/" + owner).with(token)
             .header("Idempotency-Key", habitKey)
             .contentType("application/json")
             .content("{\"name\":\"Meditar\",\"weekdays\":[5,1],\"startDate\":\"2026-11-13\"}"))
@@ -331,12 +331,12 @@ class GoalsPostgresTest {
 
         // Verify pre-V20 task creation receipt hash compatibility (milestoneId omitted/null)
         String taskKey = UUID.randomUUID().toString();
-        JsonNode firstTask = body(mvc.perform(post("/task/user/" + owner).with(token)
+        JsonNode firstTask = body(mvc.perform(post("/api/v1/task/user/" + owner).with(token)
             .header("Idempotency-Key", taskKey)
             .contentType("application/json")
             .content("{\"title\":\"Estudar\"}"))
             .andExpect(status().isCreated()).andReturn());
-        JsonNode replayedTask = body(mvc.perform(post("/task/user/" + owner).with(token)
+        JsonNode replayedTask = body(mvc.perform(post("/api/v1/task/user/" + owner).with(token)
             .header("Idempotency-Key", taskKey)
             .contentType("application/json")
             .content("{\"title\":\"Estudar\",\"milestoneId\":null}"))
@@ -354,7 +354,7 @@ class GoalsPostgresTest {
         long m2Id = m2.path("id").asLong();
 
         // Habit linked to m1, habit linked directly to goal, task linked to m1, task linked to m2
-        JsonNode hMilestone = body(mvc.perform(post("/habits/user/" + owner).with(token)
+        JsonNode hMilestone = body(mvc.perform(post("/api/v1/habits/user/" + owner).with(token)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content("{\"name\":\"Hábito Marco\",\"weekdays\":[5],\"startDate\":\"2026-11-13\",\"goalId\":" + goalId + ",\"milestoneId\":" + m1Id + "}"))
@@ -363,14 +363,14 @@ class GoalsPostgresTest {
         assertThat(hMilestone.at("/goal/id").asLong()).isEqualTo(goalId);
         assertThat(hMilestone.at("/milestone/id").asLong()).isEqualTo(m1Id);
 
-        JsonNode hDirect = body(mvc.perform(post("/habits/user/" + owner).with(token)
+        JsonNode hDirect = body(mvc.perform(post("/api/v1/habits/user/" + owner).with(token)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content("{\"name\":\"Hábito Direto\",\"weekdays\":[5],\"startDate\":\"2026-11-13\",\"goalId\":" + goalId + "}"))
             .andExpect(status().isCreated()).andReturn());
         long hDirectId = hDirect.path("id").asLong();
 
-        JsonNode t1 = body(mvc.perform(post("/task/user/" + owner).with(token)
+        JsonNode t1 = body(mvc.perform(post("/api/v1/task/user/" + owner).with(token)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content("{\"title\":\"Tarefa 1\",\"milestoneId\":" + m1Id + "}"))
@@ -378,7 +378,7 @@ class GoalsPostgresTest {
         long t1Id = t1.path("id").asLong();
         assertThat(t1.path("milestoneId").asLong()).isEqualTo(m1Id);
 
-        JsonNode t2 = body(mvc.perform(post("/task/user/" + owner).with(token)
+        JsonNode t2 = body(mvc.perform(post("/api/v1/task/user/" + owner).with(token)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content("{\"title\":\"Tarefa 2\",\"milestoneId\":" + m2Id + "}"))
@@ -386,7 +386,7 @@ class GoalsPostgresTest {
         long t2Id = t2.path("id").asLong();
 
         // Delete m1 -> detaches hMilestone.milestone_id (keeps goal_id!) and t1.milestone_id
-        JsonNode mDel = body(mvc.perform(delete("/goals/" + goalId + "/milestones/" + m1Id).with(token)
+        JsonNode mDel = body(mvc.perform(delete("/api/v1/goals/" + goalId + "/milestones/" + m1Id).with(token)
             .header("If-Match", "\"0\""))
             .andExpect(status().isOk()).andReturn());
         assertThat(mDel.path("detachedHabitsCount").asLong()).isEqualTo(1L);
@@ -397,7 +397,7 @@ class GoalsPostgresTest {
         assertThat(db.queryForObject("select milestone_id from tasks where id=?", Long.class, t1Id)).isNull();
 
         // Delete goal -> detaches both habits (goal_id = null) and t2 (milestone_id = null), deletes m2 and goal
-        JsonNode gDel = body(mvc.perform(delete("/goals/" + goalId).with(token)
+        JsonNode gDel = body(mvc.perform(delete("/api/v1/goals/" + goalId).with(token)
             .header("If-Match", "\"0\""))
             .andExpect(status().isOk()).andReturn());
         assertThat(gDel.path("deletedMilestonesCount").asLong()).isEqualTo(1L);
@@ -428,26 +428,26 @@ class GoalsPostgresTest {
 
         // In m2: 3 CONCLUDED, 1 PENDING, 1 CANCELLED -> completedTasks=3, nonCancelledTasks=4 (status stays ON_DOING!)
         for (int i = 1; i <= 3; i++) {
-            JsonNode t = body(mvc.perform(post("/task/user/" + owner).with(token)
+            JsonNode t = body(mvc.perform(post("/api/v1/task/user/" + owner).with(token)
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType("application/json")
                 .content("{\"title\":\"Concluída " + i + "\",\"milestoneId\":" + m2Id + "}"))
                 .andExpect(status().isCreated()).andReturn()).path("task");
-            mvc.perform(patch("/task/" + t.path("id").asLong()).with(token).header("If-Match", "\"0\"")
+            mvc.perform(patch("/api/v1/task/" + t.path("id").asLong()).with(token).header("If-Match", "\"0\"")
                 .contentType("application/json").content("{\"version\":0,\"status\":\"CONCLUDED\"}"))
                 .andExpect(status().isOk());
         }
-        mvc.perform(post("/task/user/" + owner).with(token)
+        mvc.perform(post("/api/v1/task/user/" + owner).with(token)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content("{\"title\":\"Em andamento\",\"milestoneId\":" + m2Id + "}"))
             .andExpect(status().isCreated());
-        JsonNode cancelledTask = body(mvc.perform(post("/task/user/" + owner).with(token)
+        JsonNode cancelledTask = body(mvc.perform(post("/api/v1/task/user/" + owner).with(token)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content("{\"title\":\"Cancelada\",\"milestoneId\":" + m2Id + "}"))
             .andExpect(status().isCreated()).andReturn()).path("task");
-        mvc.perform(patch("/task/" + cancelledTask.path("id").asLong()).with(token).header("If-Match", "\"0\"")
+        mvc.perform(patch("/api/v1/task/" + cancelledTask.path("id").asLong()).with(token).header("If-Match", "\"0\"")
             .contentType("application/json").content("{\"version\":0,\"status\":\"CANCELLED\"}"))
             .andExpect(status().isOk());
 
@@ -455,7 +455,7 @@ class GoalsPostgresTest {
         // Scheduled Wed/Sun in [2026-10-17..2026-11-13]:
         // Sun 10/18, Wed 10/21, Sun 10/25, Wed 10/28, Sun 11/01, Wed 11/04, Sun 11/08, Wed 11/11 -> 8 expected!
         // Mark 6 done, miss 11/08 and 11/11 -> 6/8 = 0.75 consistency, 2 MISSED in last 7 days!
-        JsonNode habit = body(mvc.perform(post("/habits/user/" + owner).with(token)
+        JsonNode habit = body(mvc.perform(post("/api/v1/habits/user/" + owner).with(token)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content("{\"name\":\"Estudar SQL\",\"weekdays\":[3,7],\"startDate\":\"2026-11-13\",\"goalId\":" + goalId + ",\"milestoneId\":" + m2Id + "}"))
@@ -468,7 +468,7 @@ class GoalsPostgresTest {
         }
 
         // Check /tree
-        JsonNode tree = body(mvc.perform(get("/goals/user/" + owner + "/tree?windowDays=28").with(token))
+        JsonNode tree = body(mvc.perform(get("/api/v1/goals/user/" + owner + "/tree?windowDays=28").with(token))
             .andExpect(status().isOk()).andReturn());
         JsonNode gNode = tree.path("goals").get(0);
         assertThat(gNode.path("completedMilestones").asLong()).isEqualTo(1L);
@@ -488,7 +488,7 @@ class GoalsPostgresTest {
         assertThat(m2Node.path("habits").get(0).path("expected").asLong()).isEqualTo(8L);
 
         // Check /summary (attention: GOAL_OVERDUE, MILESTONE_OVERDUE, HABIT_MISSED)
-        JsonNode summary = body(mvc.perform(get("/goals/user/" + owner + "/summary?windowDays=28&attentionDays=7&goalId=" + goalId).with(token))
+        JsonNode summary = body(mvc.perform(get("/api/v1/goals/user/" + owner + "/summary?windowDays=28&attentionDays=7&goalId=" + goalId).with(token))
             .andExpect(status().isOk()).andReturn());
         assertThat(summary.at("/weeklyPulse/activeGoals").asLong()).isEqualTo(1L);
         assertThat(summary.at("/weeklyPulse/inProgressMilestones").asLong()).isEqualTo(1L);
@@ -500,18 +500,18 @@ class GoalsPostgresTest {
         assertThat(kinds).containsExactlyInAnyOrder("GOAL_OVERDUE", "MILESTONE_OVERDUE", "HABIT_MISSED");
 
         // Check Habit summary & occurrences include goal and milestone links
-        JsonNode habitSummary = body(mvc.perform(get("/habits/user/" + owner + "?startDate=2026-11-11&endDate=2026-11-13").with(token))
+        JsonNode habitSummary = body(mvc.perform(get("/api/v1/habits/user/" + owner + "?startDate=2026-11-11&endDate=2026-11-13").with(token))
             .andExpect(status().isOk()).andReturn());
         assertThat(habitSummary.at("/habits/0/goal/title").asText()).isEqualTo("Engenheiro Júnior");
         assertThat(habitSummary.at("/habits/0/milestone/title").asText()).isEqualTo("02 Avançados");
 
-        JsonNode occurrences = body(mvc.perform(get("/habits/user/" + owner + "/occurrences?startDate=2026-11-11&endDate=2026-11-11").with(token))
+        JsonNode occurrences = body(mvc.perform(get("/api/v1/habits/user/" + owner + "/occurrences?startDate=2026-11-11&endDate=2026-11-11").with(token))
             .andExpect(status().isOk()).andReturn());
         assertThat(occurrences.at("/0/goal/id").asLong()).isEqualTo(goalId);
         assertThat(occurrences.at("/0/milestone/id").asLong()).isEqualTo(m2Id);
 
         // Reorder milestones
-        JsonNode reordered = body(mvc.perform(put("/goals/" + goalId + "/milestones/order").with(token)
+        JsonNode reordered = body(mvc.perform(put("/api/v1/goals/" + goalId + "/milestones/order").with(token)
             .header("If-Match", "\"0\"")
             .contentType("application/json")
             .content("{\"milestoneIds\":[" + m3Id + "," + m1Id + "," + m2Id + "]}"))
@@ -531,22 +531,22 @@ class GoalsPostgresTest {
         // Seed 1 goal with 1 milestone, 1 task, 1 habit
         seedGoalBundle(1);
         stats.clear();
-        mvc.perform(get("/goals/user/" + owner + "/tree").with(token)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/goals/user/" + owner + "/tree").with(token)).andExpect(status().isOk());
         long treeQueriesForOne = stats.getPrepareStatementCount();
 
         stats.clear();
-        mvc.perform(get("/goals/user/" + owner + "/summary").with(token)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/goals/user/" + owner + "/summary").with(token)).andExpect(status().isOk());
         long summaryQueriesForOne = stats.getPrepareStatementCount();
 
         // Seed 6 more goals (total 7 goals, 14 milestones, 14 tasks, 7 habits)
         for (int i = 2; i <= 7; i++) seedGoalBundle(i);
 
         stats.clear();
-        mvc.perform(get("/goals/user/" + owner + "/tree").with(token)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/goals/user/" + owner + "/tree").with(token)).andExpect(status().isOk());
         long treeQueriesForSeven = stats.getPrepareStatementCount();
 
         stats.clear();
-        mvc.perform(get("/goals/user/" + owner + "/summary").with(token)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/goals/user/" + owner + "/summary").with(token)).andExpect(status().isOk());
         long summaryQueriesForSeven = stats.getPrepareStatementCount();
 
         assertThat(treeQueriesForSeven).isEqualTo(treeQueriesForOne);
@@ -561,20 +561,20 @@ class GoalsPostgresTest {
         long milestoneId = milestone.path("id").asLong();
 
         // Two linked habits: one will be deleted (with execution + pause), one stays
-        JsonNode toDelete = body(mvc.perform(post("/habits/user/" + owner).with(token)
+        JsonNode toDelete = body(mvc.perform(post("/api/v1/habits/user/" + owner).with(token)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content("{\"name\":\"Praticar SQL\",\"weekdays\":[5],\"startDate\":\"2026-11-13\",\"goalId\":" + goalId + ",\"milestoneId\":" + milestoneId + "}"))
             .andExpect(status().isCreated()).andReturn());
         long deleteId = toDelete.path("id").asLong();
-        mvc.perform(put("/habits/user/" + owner + "/" + deleteId + "/executions/2026-11-13").with(token)
+        mvc.perform(put("/api/v1/habits/user/" + owner + "/" + deleteId + "/executions/2026-11-13").with(token)
             .contentType("application/json").content("{\"version\":0,\"completed\":true}"))
             .andExpect(status().isOk());
-        mvc.perform(post("/habits/user/" + owner + "/" + deleteId + "/pauses").with(token)
+        mvc.perform(post("/api/v1/habits/user/" + owner + "/" + deleteId + "/pauses").with(token)
             .contentType("application/json").content("{\"version\":1,\"startDate\":\"2026-11-20\",\"endDate\":\"2026-11-21\"}"))
             .andExpect(status().isOk());
 
-        JsonNode survivor = body(mvc.perform(post("/habits/user/" + owner).with(token)
+        JsonNode survivor = body(mvc.perform(post("/api/v1/habits/user/" + owner).with(token)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content("{\"name\":\"Ler docs\",\"weekdays\":[5],\"startDate\":\"2026-11-13\",\"goalId\":" + goalId + ",\"milestoneId\":" + milestoneId + "}"))
@@ -582,17 +582,17 @@ class GoalsPostgresTest {
         long survivorId = survivor.path("id").asLong();
 
         // Before deletion: 2 habits linked, 1/2 done (50%)
-        JsonNode summaryBefore = body(mvc.perform(get("/goals/user/" + owner + "/summary?goalId=" + goalId).with(token))
+        JsonNode summaryBefore = body(mvc.perform(get("/api/v1/goals/user/" + owner + "/summary?goalId=" + goalId).with(token))
             .andExpect(status().isOk()).andReturn());
         assertThat(summaryBefore.at("/consistency/0/completed").asLong()).isEqualTo(1L);
         assertThat(summaryBefore.at("/consistency/0/expected").asLong()).isEqualTo(2L);
 
         // Delete the executed habit -> 204
-        mvc.perform(delete("/habits/user/" + owner + "/" + deleteId).with(token).header("If-Match", "\"2\""))
+        mvc.perform(delete("/api/v1/habits/user/" + owner + "/" + deleteId).with(token).header("If-Match", "\"2\""))
             .andExpect(status().isNoContent());
 
         // Goal and milestone remain intact; only survivor habit appears and consistency recalculates to 0/1
-        JsonNode treeAfter = body(mvc.perform(get("/goals/user/" + owner + "/tree").with(token))
+        JsonNode treeAfter = body(mvc.perform(get("/api/v1/goals/user/" + owner + "/tree").with(token))
             .andExpect(status().isOk()).andReturn());
         assertThat(treeAfter.path("goals").size()).isEqualTo(1);
         assertThat(treeAfter.at("/goals/0/id").asLong()).isEqualTo(goalId);
@@ -600,7 +600,7 @@ class GoalsPostgresTest {
         assertThat(treeAfter.at("/goals/0/milestones/0/habits").size()).isEqualTo(1);
         assertThat(treeAfter.at("/goals/0/milestones/0/habits/0/id").asLong()).isEqualTo(survivorId);
 
-        JsonNode summaryAfter = body(mvc.perform(get("/goals/user/" + owner + "/summary?goalId=" + goalId).with(token))
+        JsonNode summaryAfter = body(mvc.perform(get("/api/v1/goals/user/" + owner + "/summary?goalId=" + goalId).with(token))
             .andExpect(status().isOk()).andReturn());
         assertThat(summaryAfter.at("/consistency/0/completed").asLong()).isZero();
         assertThat(summaryAfter.at("/consistency/0/expected").asLong()).isEqualTo(1L);
@@ -613,15 +613,15 @@ class GoalsPostgresTest {
         JsonNode m2 = createMilestone(gId, token, "{\"title\":\"M2-" + index + "\"}");
         long m1Id = m1.path("id").asLong();
         long m2Id = m2.path("id").asLong();
-        mvc.perform(post("/task/user/" + owner).with(token)
+        mvc.perform(post("/api/v1/task/user/" + owner).with(token)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json").content("{\"title\":\"T1-" + index + "\",\"milestoneId\":" + m1Id + "}"))
             .andExpect(status().isCreated());
-        mvc.perform(post("/task/user/" + owner).with(token)
+        mvc.perform(post("/api/v1/task/user/" + owner).with(token)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json").content("{\"title\":\"T2-" + index + "\",\"milestoneId\":" + m2Id + "}"))
             .andExpect(status().isCreated());
-        mvc.perform(post("/habits/user/" + owner).with(token)
+        mvc.perform(post("/api/v1/habits/user/" + owner).with(token)
             .header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json")
             .content("{\"name\":\"H-" + index + "\",\"weekdays\":[5],\"startDate\":\"2026-11-13\",\"goalId\":" + gId + ",\"milestoneId\":" + m1Id + "}"))

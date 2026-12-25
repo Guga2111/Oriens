@@ -46,7 +46,7 @@ class ObjectiveDetailsPostgresTest {
 
     @BeforeEach void fixture() throws Exception {
         User owner = user(); token = token(owner); other = token(user());
-        projectId = request(post("/project/user/" + owner.getId()), "{\"title\":\"Entrega\",\"mode\":\"DEVELOPMENT\"}", 201).path("id").asLong();
+        projectId = request(post("/api/v1/project/user/" + owner.getId()), "{\"title\":\"Entrega\",\"mode\":\"DEVELOPMENT\"}", 201).path("id").asLong();
     }
     User user() {
         User user = new User(); user.setName("Pessoa"); user.setEmail(UUID.randomUUID() + "@example.invalid"); user.setPassword("synthetic");
@@ -59,11 +59,11 @@ class ObjectiveDetailsPostgresTest {
         return json.readTree(mvc.perform(builder.with(token).header("Idempotency-Key", UUID.randomUUID().toString())
             .contentType("application/json").content(body)).andExpect(status().is(expected)).andReturn().getResponse().getContentAsString());
     }
-    JsonNode project() throws Exception { return request(get("/project/" + projectId), "", 200); }
+    JsonNode project() throws Exception { return request(get("/api/v1/project/" + projectId), "", 200); }
     JsonNode create(String fields) throws Exception {
-        return request(post("/project/" + projectId + "/objectives"), "{\"projectVersion\":" + project().path("version").asLong() + ",\"title\":\"Resultado\"" + fields + "}", 201).path("objective");
+        return request(post("/api/v1/project/" + projectId + "/objectives"), "{\"projectVersion\":" + project().path("version").asLong() + ",\"title\":\"Resultado\"" + fields + "}", 201).path("objective");
     }
-    String url(JsonNode objective) { return "/project/" + projectId + "/objectives/" + objective.path("id").asLong(); }
+    String url(JsonNode objective) { return "/api/v1/project/" + projectId + "/objectives/" + objective.path("id").asLong(); }
     String patchBody(JsonNode objective, String fields) { return "{\"version\":" + objective.path("version").asLong() + fields + "}"; }
 
     @Test void createsDetailsAndPreservesAbsentFieldsWhenEditingStatus() throws Exception {
@@ -92,7 +92,7 @@ class ObjectiveDetailsPostgresTest {
         assertThat(cleared.path("status").asText()).isEqualTo("PENDING");
     }
     @Test void rejectsInvalidCreationAndAcceptsEqualOrPartialDates() throws Exception {
-        request(post("/project/" + projectId + "/objectives"), "{\"projectVersion\":" + project().path("version").asLong() + ",\"title\":\"Inválido\",\"startDate\":\"2026-11-20\",\"dueDate\":\"2026-11-10\"}", 422);
+        request(post("/api/v1/project/" + projectId + "/objectives"), "{\"projectVersion\":" + project().path("version").asLong() + ",\"title\":\"Inválido\",\"startDate\":\"2026-11-20\",\"dueDate\":\"2026-11-10\"}", 422);
         create(",\"startDate\":\"2026-11-20\",\"dueDate\":\"2026-11-20\"");
         create(",\"startDate\":\"2026-11-20\"");
         create(",\"dueDate\":\"2026-11-20\"");
@@ -102,7 +102,7 @@ class ObjectiveDetailsPostgresTest {
         JsonNode objective = create(",\"description\":\"Original\"");
         var owner = token; token = other;
         request(patch(url(objective)), patchBody(objective, ",\"description\":\"Intrusão\",\"status\":\"PAUSED\""), 404);
-        request(post("/project/" + projectId + "/objectives"), "{\"projectVersion\":0,\"title\":\"Intrusão\",\"description\":\"Texto\"}", 404);
+        request(post("/api/v1/project/" + projectId + "/objectives"), "{\"projectVersion\":0,\"title\":\"Intrusão\",\"description\":\"Texto\"}", 404);
         mvc.perform(delete(url(objective)).with(token).header("If-Match", "\"0\"").header("X-Project-Version", "0"))
             .andExpect(status().isNotFound());
         token = owner;
@@ -144,12 +144,12 @@ class ObjectiveDetailsPostgresTest {
     @Test void creationReplaysAndDetectsChangesToNewFields() throws Exception {
         String key = UUID.randomUUID().toString();
         String body = "{\"projectVersion\":" + project().path("version").asLong() + ",\"title\":\"Entrega\",\"description\":\"Texto\",\"status\":\"PAUSED\"}";
-        var first = mvc.perform(post("/project/" + projectId + "/objectives").with(token).header("Idempotency-Key", key).contentType("application/json").content(body))
+        var first = mvc.perform(post("/api/v1/project/" + projectId + "/objectives").with(token).header("Idempotency-Key", key).contentType("application/json").content(body))
             .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        var replay = mvc.perform(post("/project/" + projectId + "/objectives").with(token).header("Idempotency-Key", key).contentType("application/json").content(body))
+        var replay = mvc.perform(post("/api/v1/project/" + projectId + "/objectives").with(token).header("Idempotency-Key", key).contentType("application/json").content(body))
             .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         assertThat(json.readTree(replay)).isEqualTo(json.readTree(first));
-        mvc.perform(post("/project/" + projectId + "/objectives").with(token).header("Idempotency-Key", key).contentType("application/json").content(body.replace("Texto", "Outro")))
+        mvc.perform(post("/api/v1/project/" + projectId + "/objectives").with(token).header("Idempotency-Key", key).contentType("application/json").content(body.replace("Texto", "Outro")))
             .andExpect(status().isConflict());
     }
 }

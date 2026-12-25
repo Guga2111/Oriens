@@ -35,7 +35,7 @@ async function postEntries(request: APIRequestContext, build: (tags: SeedTags) =
   const { userId, headers } = apiSession();
 
   const tagsResponse = await request.get(
-    `${API_BASE_URL}/financial/user/${userId}/tags`,
+    `${API_BASE_URL}/api/v1/financial/user/${userId}/tags`,
     { headers }
   );
   expect(tagsResponse.ok()).toBeTruthy();
@@ -48,7 +48,7 @@ async function postEntries(request: APIRequestContext, build: (tags: SeedTags) =
 
   for (const entry of entries) {
     const response = await request.post(
-      `${API_BASE_URL}/financial/user/${userId}/entries`,
+      `${API_BASE_URL}/api/v1/financial/user/${userId}/entries`,
       { headers: { ...headers, "Idempotency-Key": crypto.randomUUID() }, data: entry }
     );
     expect(response.ok()).toBeTruthy();

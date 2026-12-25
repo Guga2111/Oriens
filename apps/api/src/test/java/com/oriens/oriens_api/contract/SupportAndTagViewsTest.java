@@ -67,14 +67,14 @@ class SupportAndTagViewsTest {
 
     @Test
     void ticketAndTagEndpointsKeepTheirFields() throws Exception {
-        JsonNode created = json(mvc.perform(post("/support/user/" + user.getId() + "/ticket").with(token)
+        JsonNode created = json(mvc.perform(post("/api/v1/support/user/" + user.getId() + "/ticket").with(token)
             .contentType("application/json").content("{\"subject\":\" Ajuda \",\"message\":\"Texto\"}")).andReturn().getResponse(), 201);
         assertThat(names(created)).containsExactly("id", "subject", "message", "userEmail", "status", "priority", "createdAt", "updatedAt");
         assertThat(created.get("subject").asString()).isEqualTo("Ajuda");
         assertThat(created.get("priority").asString()).isEqualTo("MEDIUM");
-        JsonNode listed = json(mvc.perform(get("/support/admin/tickets").with(token)).andReturn().getResponse(), 200);
+        JsonNode listed = json(mvc.perform(get("/api/v1/support/admin/tickets").with(token)).andReturn().getResponse(), 200);
         assertThat(listed.get("content").get(0)).isEqualTo(created);
-        JsonNode tag = json(mvc.perform(post("/financial/user/" + user.getId() + "/tags").with(token)
+        JsonNode tag = json(mvc.perform(post("/api/v1/financial/user/" + user.getId() + "/tags").with(token)
             .contentType("application/json").content("{\"name\":\"Mercado\",\"color\":\"#112233\"}")).andReturn().getResponse(), 201);
         assertThat(names(tag)).containsExactly("id", "userId", "name", "color", "isDefault", "allowNegative", "systemKey", "createdAt");
     }
@@ -83,12 +83,12 @@ class SupportAndTagViewsTest {
     void invalidTicketsAnswer400WithTheField() throws Exception {
         for (String body : List.of("{\"message\":\"Texto\"}", "{\"subject\":\"   \",\"message\":\"Texto\"}",
                                    "{\"subject\":\"" + "a".repeat(256) + "\",\"message\":\"Texto\"}")) {
-            JsonNode error = json(mvc.perform(post("/support/user/" + user.getId() + "/ticket").with(token)
+            JsonNode error = json(mvc.perform(post("/api/v1/support/user/" + user.getId() + "/ticket").with(token)
                 .contentType("application/json").content(body)).andReturn().getResponse(), 400);
             assertThat(error.get("code").asString()).isEqualTo("INVALID_REQUEST");
             assertThat(error.get("errors").get(0).get("field").asString()).isEqualTo("subject");
         }
-        JsonNode error = json(mvc.perform(post("/support/user/" + user.getId() + "/ticket").with(token)
+        JsonNode error = json(mvc.perform(post("/api/v1/support/user/" + user.getId() + "/ticket").with(token)
             .contentType("application/json").content("{\"subject\":\"Ajuda\"}")).andReturn().getResponse(), 400);
         assertThat(error.get("errors").get(0).get("field").asString()).isEqualTo("message");
     }

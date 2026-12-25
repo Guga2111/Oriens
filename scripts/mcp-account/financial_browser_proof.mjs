@@ -23,15 +23,15 @@ const failures=[];
 const server=createServer(async(req,res)=>{
  try {
   const url=new URL(req.url,'http://fixture');
-  if(url.pathname.startsWith('/api/')) {
-   const path=url.pathname.slice(4)+url.search;
+  if(url.pathname.startsWith('/api/v1/')) {
+   const path=url.pathname.slice('/api/v1'.length)+url.search;
    let data;
    if(path.startsWith('/user/'))data={id:userId,name:'Conta sintética',profileImageUrl:null};
    else if(!live&&path==='/auth/me')data={id:userId,name:'Conta sintética',email:'fixture@example.invalid',role:'USER'};
    else if(!live&&path==='/auth/csrf')data={registrationEnabled:false};
    else if(live&&(path.startsWith('/financial/')||path.startsWith('/auth/'))) {
     const chunks=[];for await(const chunk of req)chunks.push(chunk);
-    const upstream=await fetch(process.env.P3_API+path,{method:req.method,headers:{...session,...(req.headers['content-type']?{'Content-Type':req.headers['content-type']}:{}),...(req.headers['idempotency-key']?{'Idempotency-Key':req.headers['idempotency-key']}:{}),...(req.headers['if-match']?{'If-Match':req.headers['if-match']}: {})},body:chunks.length?Buffer.concat(chunks):undefined});
+    const upstream=await fetch(process.env.P3_API+'/api/v1'+path,{method:req.method,headers:{...session,...(req.headers['content-type']?{'Content-Type':req.headers['content-type']}:{}),...(req.headers['idempotency-key']?{'Idempotency-Key':req.headers['idempotency-key']}:{}),...(req.headers['if-match']?{'If-Match':req.headers['if-match']}: {})},body:chunks.length?Buffer.concat(chunks):undefined});
     res.writeHead(upstream.status,{'Content-Type':'application/json'});return res.end(await upstream.text());
    } else if(path.includes('/tags'))data=categories;
    else if(path.includes('/entries/recurring'))data=entries.filter(e=>e.isRecurring);
@@ -49,7 +49,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const front='http://127.0.0.1:'+server.address().port;
-const build=spawnSync('bun',['run','build'],{cwd:root,env:{...process.env,VITE_API_BASE_URL:front+'/api'},encoding:'utf8'});
+const build=spawnSync('bun',['run','build'],{cwd:root,env:{...process.env,VITE_API_BASE_URL:front+'/api/v1'},encoding:'utf8'});
 if(build.status!==0)throw new Error(build.stderr);
 const out=resolve(projectFront,'.taste-skill/p3',mode);await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true});
@@ -77,7 +77,7 @@ try {
   await page.goto(front+'/financial');
   await page.getByRole('heading',{name:'Financeiro',exact:true}).waitFor();
   const posts=[];let losePost=true;
-  await page.route('**/api/financial/**/entries',async route=>{
+  await page.route('**/api/v1/financial/**/entries',async route=>{
    if(route.request().method()!=='POST')return route.continue();
    posts.push({key:route.request().headers()['idempotency-key'],body:route.request().postData()});
    const response=await route.fetch();assert.equal(response.status(),201);
@@ -111,7 +111,7 @@ try {
   await page.getByLabel('Valor',{exact:true}).fill('-20.10');
   await page.getByRole('button',{name:'Salvar Alterações',exact:true}).click();await page.getByRole('dialog').waitFor({state:'hidden'});
   const deletes=[];let loseDelete=true;
-  await page.route('**/api/financial/**/entries/'+id,async route=>{
+  await page.route('**/api/v1/financial/**/entries/'+id,async route=>{
    if(route.request().method()!=='DELETE')return route.continue();
    deletes.push({key:route.request().headers()['idempotency-key'],version:route.request().headers()['if-match']});
    const response=await route.fetch();assert.equal(response.status(),204);

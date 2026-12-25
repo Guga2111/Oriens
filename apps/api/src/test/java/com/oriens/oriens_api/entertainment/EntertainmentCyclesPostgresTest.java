@@ -96,7 +96,7 @@ class EntertainmentCyclesPostgresTest {
         assertThat(rewatch.path("cycle").path("rating").isNull()).isTrue();
         assertThat(rewatch.path("progress").path("watched").asBoolean()).as("the new cycle starts from zero").isFalse();
         assertThat(rewatch.path("rating").asInt()).as("not rated yet: the card keeps the 8").isEqualTo(8);
-        assertThat(listed(movie, get("/entertainment/library").param("ratingMin", "8")).path("rating").asInt()).isEqualTo(8);
+        assertThat(listed(movie, get("/api/v1/entertainment/library").param("ratingMin", "8")).path("rating").asInt()).isEqualTo(8);
 
         JsonNode second = rate(ok(post(path(movie, "/watch")), "{\"watchedOn\":\"2026-12-19\"}", owner), 10);
         assertThat(second.path("status").asString()).isEqualTo("COMPLETED");
@@ -107,9 +107,9 @@ class EntertainmentCyclesPostgresTest {
         assertThat(detail.path("cycles")).extracting(c -> c.path("rating").asInt()).containsExactly(8, 10);
         assertThat(detail.path("cycles")).extracting(c -> c.path("finishedOn").asString()).containsExactly("2026-12-02", "2026-12-19");
         assertThat(detail.path("entry").path("rating").asInt()).isEqualTo(10);
-        assertThat(listed(movie, get("/entertainment/library")).path("rating").asInt()).as("the card").isEqualTo(10);
-        assertThat(listed(movie, get("/entertainment/library").param("ratingMin", "10")).path("id").asLong()).isEqualTo(movie);
-        assertThat(ok(get("/entertainment/library").param("ratingMax", "9"), null, owner).path("content")).isEmpty();
+        assertThat(listed(movie, get("/api/v1/entertainment/library")).path("rating").asInt()).as("the card").isEqualTo(10);
+        assertThat(listed(movie, get("/api/v1/entertainment/library").param("ratingMin", "10")).path("id").asLong()).isEqualTo(movie);
+        assertThat(ok(get("/api/v1/entertainment/library").param("ratingMax", "9"), null, owner).path("content")).isEmpty();
     }
 
     @Test
@@ -189,11 +189,11 @@ class EntertainmentCyclesPostgresTest {
         ok(post(path(movie, "/cycles")).header("If-Match", match(first.path("version").asLong())), null, owner);
         ok(post(path(movie, "/watch")), "{\"watchedOn\":\"2026-12-19\"}", owner);
 
-        JsonNode indicators = ok(get("/entertainment/summary"), null, owner).path("indicators");
+        JsonNode indicators = ok(get("/api/v1/entertainment/summary"), null, owner).path("indicators");
         assertThat(indicators.path("completed").asInt()).isEqualTo(2);
         assertThat(indicators.path("watchedMinutes").asLong()).isEqualTo(200);
         List<JsonNode> history = new ArrayList<>();
-        ok(get("/entertainment/history"), null, owner).path("content").forEach(history::add);
+        ok(get("/api/v1/entertainment/history"), null, owner).path("content").forEach(history::add);
         assertThat(history).filteredOn(r -> r.path("record").path("type").asString().equals("WATCH"))
             .extracting(r -> r.path("cycleNumber").asInt()).containsExactlyInAnyOrder(1, 2);
     }
@@ -225,9 +225,9 @@ class EntertainmentCyclesPostgresTest {
 
         assertThat(cycles(game)).isEqualTo(1);
         assertThat(db.queryForObject("select count(*) from consumption_record where cycle_id = ?", Integer.class, cycle)).isZero();
-        assertThat(ok(get("/entertainment/summary"), null, owner).path("indicators").path("playedMinutes").asLong()).isEqualTo(90);
+        assertThat(ok(get("/api/v1/entertainment/summary"), null, owner).path("indicators").path("playedMinutes").asLong()).isEqualTo(90);
         List<JsonNode> history = new ArrayList<>();
-        ok(get("/entertainment/history"), null, owner).path("content").forEach(history::add);
+        ok(get("/api/v1/entertainment/history"), null, owner).path("content").forEach(history::add);
         assertThat(history).extracting(r -> r.path("cycleNumber").asInt()).containsOnly(1);
     }
 
@@ -294,15 +294,15 @@ class EntertainmentCyclesPostgresTest {
     void theListRatingAndTheDetailCyclesReadInAFixedNumberOfQueries() throws Exception {
         Statistics stats = emf.unwrap(SessionFactory.class).getStatistics();
         long movie = rewatchedAfterAnEight();
-        long one = queries(stats, get("/entertainment/library"));
+        long one = queries(stats, get("/api/v1/entertainment/library"));
         long detailOne = queries(stats, get(path(movie, "")));
         for (int k = 0; k < 4; k++) rewatchedAfterAnEight();
         JsonNode next = ok(post(path(movie, "/watch")), "{\"watchedOn\":\"2026-12-19\"}", owner);
         ok(post(path(movie, "/cycles")).header("If-Match", match(next.path("version").asLong())), null, owner);
 
-        assertThat(queries(stats, get("/entertainment/library"))).isEqualTo(one);
+        assertThat(queries(stats, get("/api/v1/entertainment/library"))).isEqualTo(one);
         assertThat(queries(stats, get(path(movie, "")))).as("three cycles read like two").isEqualTo(detailOne);
-        assertThat(ok(get("/entertainment/library"), null, owner).path("content"))
+        assertThat(ok(get("/api/v1/entertainment/library"), null, owner).path("content"))
             .extracting(e -> e.path("rating").asInt()).containsOnly(8);
     }
 
@@ -354,9 +354,9 @@ class EntertainmentCyclesPostgresTest {
     private long add(MediaType type, Function<CatalogItem, CatalogItem> change, RequestPostProcessor as) throws Exception {
         String externalId = type.name().toLowerCase(Locale.ROOT) + ":" + UUID.randomUUID();
         media.with(item("fake-media", externalId, type, "Obra " + externalId, change));
-        long item = ok(post("/entertainment/items/resolve"), "{\"type\":\"" + type + "\",\"provider\":\"fake-media\",\"externalId\":\""
+        long item = ok(post("/api/v1/entertainment/items/resolve"), "{\"type\":\"" + type + "\",\"provider\":\"fake-media\",\"externalId\":\""
             + externalId + "\"}", as).path("id").asLong();
-        return created(post("/entertainment/library"), "{\"mediaItemId\":" + item + "}", as).path("id").asLong();
+        return created(post("/api/v1/entertainment/library"), "{\"mediaItemId\":" + item + "}", as).path("id").asLong();
     }
 
     private static CatalogItem seasons(CatalogItem i, SeasonInfo... seasons) {
@@ -385,7 +385,7 @@ class EntertainmentCyclesPostgresTest {
     }
 
     private static String path(long entry, String suffix) {
-        return "/entertainment/library/" + entry + suffix;
+        return "/api/v1/entertainment/library/" + entry + suffix;
     }
 
     private JsonNode ok(MockHttpServletRequestBuilder request, String body, RequestPostProcessor as) throws Exception {

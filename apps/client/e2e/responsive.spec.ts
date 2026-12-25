@@ -16,7 +16,7 @@ const API_BASE_URL = process.env.E2E_API_BASE_URL ?? "http://localhost:8080";
 async function seedTask(title: string): Promise<void> {
   const { userId, headers } = apiSession();
 
-  const response = await fetch(`${API_BASE_URL}/task/user/${userId}`, {
+  const response = await fetch(`${API_BASE_URL}/api/v1/task/user/${userId}`, {
     method: "POST",
     headers: {
       ...headers,
@@ -38,7 +38,7 @@ async function seedTask(title: string): Promise<void> {
 async function seedProject(title: string): Promise<void> {
   const { userId, headers } = apiSession();
 
-  const response = await fetch(`${API_BASE_URL}/project/user/${userId}`, {
+  const response = await fetch(`${API_BASE_URL}/api/v1/project/user/${userId}`, {
     method: "POST",
     headers: {
       ...headers,

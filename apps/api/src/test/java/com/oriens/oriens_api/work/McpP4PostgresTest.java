@@ -24,7 +24,7 @@ class McpP4PostgresTest extends McpP3PostgresTest {
             String base="http://127.0.0.1:"+port;
             // The normal cookie login keeps working with MCP off, and the protocol routes stay absent for a signed-in user.
             var login=com.oriens.oriens_api.support.HttpLogin.signIn(http,base,users.findById(owner).orElseThrow().getEmail(),"synthetic-password");
-            for(String path:List.of("/mcp","/.well-known/oauth-authorization-server","/integrations/mcp/connections")) {
+            for(String path:List.of("/mcp","/.well-known/oauth-authorization-server","/api/v1/integrations/mcp/connections")) {
                 var response=http.send(login.apply(java.net.http.HttpRequest.newBuilder(java.net.URI.create(base+path))).GET().build(),java.net.http.HttpResponse.BodyHandlers.ofString());
                 assertThat(response.statusCode()).isEqualTo(404);
             }
@@ -41,15 +41,15 @@ class McpP4PostgresTest extends McpP3PostgresTest {
         var p=project("Planejamento P4");var hidden=project("Fora da seleção P4");
         db.update("update project set archived=true where id=?",p.getId());
         var c=store.create(owner,"oriens-codex","Revisão semanal",Set.of("mcp:context","projects:read"),Set.of(p.getId()),false);
-        var detail=body(mvc.perform(get("/integrations/mcp/connections/"+c.id()).with(session)).andExpect(status().isOk()).andReturn());
+        var detail=body(mvc.perform(get("/api/v1/integrations/mcp/connections/"+c.id()).with(session)).andExpect(status().isOk()).andReturn());
         assertThat(detail.path("allowedProjects")).hasSize(1);
         assertThat(detail.path("allowedProjects").get(0).path("title").asText()).isEqualTo(p.getTitle());
         assertThat(detail.path("allowedProjects").get(0).path("archived").asBoolean()).isTrue();
         assertThat(detail.toString()).doesNotContain(hidden.getTitle(),"Descrição sintética");
-        mvc.perform(get("/integrations/mcp/connections/"+c.id()).with(otherSession)).andExpect(status().isNotFound());
-        var history=body(mvc.perform(get("/integrations/mcp/connections/"+c.id()+"/events").with(session)).andExpect(status().isOk()).andReturn());
+        mvc.perform(get("/api/v1/integrations/mcp/connections/"+c.id()).with(otherSession)).andExpect(status().isNotFound());
+        var history=body(mvc.perform(get("/api/v1/integrations/mcp/connections/"+c.id()+"/events").with(session)).andExpect(status().isOk()).andReturn());
         assertThat(history.path("items")).hasSize(1);assertThat(history.path("items").get(0).path("action").asText()).isEqualTo("authorization");
-        var setup=body(mvc.perform(get("/integrations/mcp/setup").param("client","other").with(session)).andExpect(status().isOk()).andReturn());
+        var setup=body(mvc.perform(get("/api/v1/integrations/mcp/setup").param("client","other").with(session)).andExpect(status().isOk()).andReturn());
         assertThat(setup.path("registrationRequired").asBoolean()).isTrue();assertThat(setup.has("clientId")).isFalse();
         assertThat(setup.path("resource").asText()).isEqualTo(properties.resource());
     }

@@ -125,7 +125,7 @@ try {
   // are not in this test app, so its init request is fulfilled by a CDP fixture only.
   await inspect(front+'/config','inspect',session);
   const consentPage=await pageFor();await consentPage.goto(begin().url);await consentPage.getByLabel('Nome da conexão').waitFor();
-  // The correlation cookie is path-scoped to /integrations/mcp/...; querying cookies
+  // The correlation cookie is path-scoped to /api/v1/integrations/mcp/...; querying cookies
   // for the API origin root would omit it. Preserve its actual narrow path.
   const cookies=(await consentPage.context().cookies()).map(({name,value,domain,path,secure,httpOnly,sameSite,expires})=>({name,value,domain,path,secure,httpOnly,sameSite,expires}));
   assert.ok(cookies.some(c=>c.name.startsWith('oriens_mcp_browser_')&&c.httpOnly));

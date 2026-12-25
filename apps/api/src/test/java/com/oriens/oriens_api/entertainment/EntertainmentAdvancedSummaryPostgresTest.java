@@ -249,14 +249,14 @@ class EntertainmentAdvancedSummaryPostgresTest {
 
     private List<Long> entries(RequestPostProcessor as) throws Exception {
         List<Long> ids = new ArrayList<>();
-        ok(get("/entertainment/library"), null, as)
+        ok(get("/api/v1/entertainment/library"), null, as)
             .path("content").forEach(e -> ids.add(e.path("id").asLong()));
         ids.sort(Comparator.naturalOrder());
         return ids;
     }
 
     private JsonNode summary(String period, RequestPostProcessor as) throws Exception {
-        return ok(get("/entertainment/summary").param("period", period), null, as);
+        return ok(get("/api/v1/entertainment/summary").param("period", period), null, as);
     }
 
     private long queries(Statistics stats) throws Exception {
@@ -270,9 +270,9 @@ class EntertainmentAdvancedSummaryPostgresTest {
         FakeCatalogProvider source = source(type);
         String externalId = type.name().toLowerCase(Locale.ROOT) + ":" + UUID.randomUUID();
         source.with(item(source.id(), externalId, type, "Obra " + externalId, i -> genres(i, genres)));
-        long item = ok(post("/entertainment/items/resolve"), "{\"type\":\"" + type + "\",\"provider\":\"" + source.id()
+        long item = ok(post("/api/v1/entertainment/items/resolve"), "{\"type\":\"" + type + "\",\"provider\":\"" + source.id()
             + "\",\"externalId\":\"" + externalId + "\"}", as).path("id").asLong();
-        return created(post("/entertainment/library"), "{\"mediaItemId\":" + item + "}", as).path("id").asLong();
+        return created(post("/api/v1/entertainment/library"), "{\"mediaItemId\":" + item + "}", as).path("id").asLong();
     }
 
     private FakeCatalogProvider source(MediaType type) {
@@ -290,7 +290,7 @@ class EntertainmentAdvancedSummaryPostgresTest {
     }
 
     private static String path(long entry, String suffix) {
-        return "/entertainment/library/" + entry + suffix;
+        return "/api/v1/entertainment/library/" + entry + suffix;
     }
 
     private JsonNode ok(MockHttpServletRequestBuilder request, String body, RequestPostProcessor as) throws Exception {

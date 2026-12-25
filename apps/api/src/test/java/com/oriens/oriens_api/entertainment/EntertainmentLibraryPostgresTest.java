@@ -314,11 +314,11 @@ class EntertainmentLibraryPostgresTest {
         JsonNode pinned = ok(patch(path(second.path("id").asLong(), "")).header("If-Match", etag(second.path("version").asLong())),
             "{\"pinned\":true}", owner);
         assertThat(pinned.path("pinnedAt").isNull()).isFalse();
-        JsonNode list = ok(get("/entertainment/library"), null, owner);
+        JsonNode list = ok(get("/api/v1/entertainment/library"), null, owner);
         assertThat(list.path("totalElements").asInt()).isEqualTo(2);
         assertThat(list.path("content").get(0).path("id").asLong()).as("pinned first").isEqualTo(second.path("id").asLong());
-        assertThat(ok(get("/entertainment/library").param("status", "IN_PROGRESS"), null, owner).path("totalElements").asInt()).isEqualTo(1);
-        assertThat(ok(get("/entertainment/library").param("type", "MOVIE"), null, owner).path("content").get(0).path("id").asLong())
+        assertThat(ok(get("/api/v1/entertainment/library").param("status", "IN_PROGRESS"), null, owner).path("totalElements").asInt()).isEqualTo(1);
+        assertThat(ok(get("/api/v1/entertainment/library").param("type", "MOVIE"), null, owner).path("content").get(0).path("id").asLong())
             .isEqualTo(second.path("id").asLong());
     }
 
@@ -362,11 +362,11 @@ class EntertainmentLibraryPostgresTest {
             .containsExactly("Delta", "Gama", "Alfa 100%_", "Beta");
 
         assertThat(List.of(
-            send(get("/entertainment/library").param("ratingMin", "0"), null, owner),
-            send(get("/entertainment/library").param("ratingMin", "8").param("ratingMax", "7"), null, owner),
-            send(get("/entertainment/library").param("startedFrom", "2026-03-21").param("startedTo", "2026-03-20"), null, owner),
-            send(get("/entertainment/library").param("q", "x".repeat(201)), null, owner),
-            send(get("/entertainment/library").param("sort", "ID"), null, owner)))
+            send(get("/api/v1/entertainment/library").param("ratingMin", "0"), null, owner),
+            send(get("/api/v1/entertainment/library").param("ratingMin", "8").param("ratingMax", "7"), null, owner),
+            send(get("/api/v1/entertainment/library").param("startedFrom", "2026-03-21").param("startedTo", "2026-03-20"), null, owner),
+            send(get("/api/v1/entertainment/library").param("q", "x".repeat(201)), null, owner),
+            send(get("/api/v1/entertainment/library").param("sort", "ID"), null, owner)))
             .extracting(MockHttpServletResponse::getStatus).containsOnly(400);
     }
 
@@ -383,11 +383,11 @@ class EntertainmentLibraryPostgresTest {
     @Test
     void addingAnItemTwiceIsRefusedAndRemovingTheEntryRemovesItsCycleAndRecords() throws Exception {
         long item = resolve(MediaType.SERIES, i -> seasons(i, new SeasonInfo(1, 3, 3, null)));
-        JsonNode entry = created(post("/entertainment/library"), "{\"mediaItemId\":" + item + "}", UUID.randomUUID().toString(), owner);
-        MockHttpServletResponse twice = send(post("/entertainment/library").header("Idempotency-Key", UUID.randomUUID().toString()),
+        JsonNode entry = created(post("/api/v1/entertainment/library"), "{\"mediaItemId\":" + item + "}", UUID.randomUUID().toString(), owner);
+        MockHttpServletResponse twice = send(post("/api/v1/entertainment/library").header("Idempotency-Key", UUID.randomUUID().toString()),
             "{\"mediaItemId\":" + item + "}", owner);
         assertThat(code(twice)).isEqualTo("ALREADY_IN_LIBRARY");
-        assertThat(send(post("/entertainment/library").header("Idempotency-Key", UUID.randomUUID().toString()),
+        assertThat(send(post("/api/v1/entertainment/library").header("Idempotency-Key", UUID.randomUUID().toString()),
             "{\"mediaItemId\":999999999}", owner).getStatus()).isEqualTo(404);
 
         long id = entry.path("id").asLong();
@@ -434,7 +434,7 @@ class EntertainmentLibraryPostgresTest {
         assertThat(send(delete(path(foreign, "/records/" + record)), null, other).getStatus()).as("a record of another entry").isEqualTo(404);
         assertThat(send(patch(path(foreign, "/cycles/" + cycle)).header("If-Match", cycleTag), "{\"rating\":1}", other).getStatus())
             .as("a cycle of another entry").isEqualTo(404);
-        assertThat(ok(get("/entertainment/library"), null, other).path("totalElements").asInt()).isEqualTo(1);
+        assertThat(ok(get("/api/v1/entertainment/library"), null, other).path("totalElements").asInt()).isEqualTo(1);
 
         JsonNode after = ok(get(path(id, "")), null, owner);
         assertThat(after.path("entry").path("version").asLong()).isEqualTo(marked.path("version").asLong());
@@ -449,16 +449,16 @@ class EntertainmentLibraryPostgresTest {
     void listAndDetailRunAConstantNumberOfQueries() throws Exception {
         Statistics stats = emf.unwrap(SessionFactory.class).getStatistics();
         trackedEntries(1);
-        long one = queries(stats, get("/entertainment/library"));
-        long filteredOne = queries(stats, get("/entertainment/library").param("ratingMax", "10").param("sort", "PROGRESS"));
+        long one = queries(stats, get("/api/v1/entertainment/library"));
+        long filteredOne = queries(stats, get("/api/v1/entertainment/library").param("ratingMax", "10").param("sort", "PROGRESS"));
         long detailOne = queries(stats, get(path(firstEntry(), "")));
 
         trackedEntries(4);
-        long many = queries(stats, get("/entertainment/library"));
-        long filteredMany = queries(stats, get("/entertainment/library").param("ratingMax", "10").param("sort", "PROGRESS"));
+        long many = queries(stats, get("/api/v1/entertainment/library"));
+        long filteredMany = queries(stats, get("/api/v1/entertainment/library").param("ratingMax", "10").param("sort", "PROGRESS"));
         long detailMany = queries(stats, get(path(firstEntry(), "")));
 
-        assertThat(ok(get("/entertainment/library"), null, owner).path("totalElements").asInt()).isEqualTo(25);
+        assertThat(ok(get("/api/v1/entertainment/library"), null, owner).path("totalElements").asInt()).isEqualTo(25);
         assertThat(many).isEqualTo(one);
         assertThat(filteredMany).isEqualTo(filteredOne);
         assertThat(detailMany).isEqualTo(detailOne);
@@ -563,7 +563,7 @@ class EntertainmentLibraryPostgresTest {
         assertThat(unknown.path("timeToBeat").path("completionMinutes").asInt()).isEqualTo(5700);
         int calls = media.detailCalls.get();
         String resolve = "{\"type\":\"GAME\",\"provider\":\"fake-media\",\"externalId\":\"" + externalId + "\"}";
-        ok(post("/entertainment/items/resolve"), resolve, owner);
+        ok(post("/api/v1/entertainment/items/resolve"), resolve, owner);
         assertThat(media.detailCalls.get()).as("incomplete details are not cached for 24 h").isEqualTo(calls + 1);
 
         JsonNode none = reopened(MediaType.GAME, id, itemId, externalId, now, i -> i.withGameDetails(List.of(), new TimeToBeat(null, 5700)));
@@ -697,9 +697,9 @@ class EntertainmentLibraryPostgresTest {
             new EpisodeInfo(1, 9, "Nove", LocalDate.of(2026, 3, 27), null)));
         media.with(item("fake-media", externalId, MediaType.SERIES, "Em exibição",
             i -> seasons(i, new SeasonInfo(0, 1, 1, null), new SeasonInfo(1, 12, 8, LocalDate.of(2026, 3, 27)))));
-        long item = ok(post("/entertainment/items/resolve"), "{\"type\":\"SERIES\",\"provider\":\"fake-media\",\"externalId\":\""
+        long item = ok(post("/api/v1/entertainment/items/resolve"), "{\"type\":\"SERIES\",\"provider\":\"fake-media\",\"externalId\":\""
             + externalId + "\"}", owner).path("id").asLong();
-        long id = created(post("/entertainment/library"), "{\"mediaItemId\":" + item + "}", UUID.randomUUID().toString(), owner)
+        long id = created(post("/api/v1/entertainment/library"), "{\"mediaItemId\":" + item + "}", UUID.randomUUID().toString(), owner)
             .path("id").asLong();
         int calls = media.episodeCalls.get();
 
@@ -785,7 +785,7 @@ class EntertainmentLibraryPostgresTest {
         long mine = add(MediaType.MOVIE, Function.identity()).path("id").asLong();
         String current = externalId(mine);
         long shared = db.queryForObject("select media_item_id from library_entry where id = ?", Long.class, mine);
-        long theirs = created(post("/entertainment/library"), "{\"mediaItemId\":" + shared + "}", UUID.randomUUID().toString(), other).path("id").asLong();
+        long theirs = created(post("/api/v1/entertainment/library"), "{\"mediaItemId\":" + shared + "}", UUID.randomUUID().toString(), other).path("id").asLong();
         String myPart = externalId(add(MediaType.MOVIE, Function.identity()).path("id").asLong());
         String theirPart = externalId(add(MediaType.MOVIE, Function.identity(), other).path("id").asLong());
         media.withRelated(current, new RelatedContent(Stream.of(myPart, current, theirPart)
@@ -846,7 +846,7 @@ class EntertainmentLibraryPostgresTest {
         String mineRef = db.queryForObject("select external_id from media_external_ref where media_item_id = ?", String.class,
             mine.path("item").path("id").asLong());
         long theirs = resolve(MediaType.MOVIE, i -> i);
-        created(post("/entertainment/library"), "{\"mediaItemId\":" + theirs + "}", UUID.randomUUID().toString(), other);
+        created(post("/api/v1/entertainment/library"), "{\"mediaItemId\":" + theirs + "}", UUID.randomUUID().toString(), other);
         String theirsRef = db.queryForObject("select external_id from media_external_ref where media_item_id = ?", String.class, theirs);
 
         JsonNode found = searchItems(owner);
@@ -857,9 +857,9 @@ class EntertainmentLibraryPostgresTest {
         assertThat(byExternalId(found, theirsRef).path("entry").isNull()).as("another account's entry never shows").isTrue();
         assertThat(byExternalId(searchItems(other), mineRef).path("entry").isNull()).isTrue();
 
-        long one = queries(stats, get("/entertainment/search").param("q", "obra").param("types", "MOVIE"));
+        long one = queries(stats, get("/api/v1/entertainment/search").param("q", "obra").param("types", "MOVIE"));
         for (int i = 0; i < 4; i++) add(MediaType.MOVIE, c -> c);
-        long many = queries(stats, get("/entertainment/search").param("q", "obra").param("types", "MOVIE"));
+        long many = queries(stats, get("/api/v1/entertainment/search").param("q", "obra").param("types", "MOVIE"));
         assertThat(many).isEqualTo(one);
     }
 
@@ -869,7 +869,7 @@ class EntertainmentLibraryPostgresTest {
     }
 
     private JsonNode searchItems(RequestPostProcessor as) throws Exception {
-        JsonNode result = ok(get("/entertainment/search").param("q", "obra").param("types", "MOVIE"), null, as);
+        JsonNode result = ok(get("/api/v1/entertainment/search").param("q", "obra").param("types", "MOVIE"), null, as);
         assertThat(result.path("groups").get(0).path("status").asString()).isEqualTo("OK");
         return result.path("groups").get(0).path("items");
     }
@@ -896,18 +896,18 @@ class EntertainmentLibraryPostgresTest {
 
     private JsonNode add(MediaType type, Function<CatalogItem, CatalogItem> change, RequestPostProcessor as) throws Exception {
         long item = resolve(type, change);
-        return created(post("/entertainment/library"), "{\"mediaItemId\":" + item + "}", UUID.randomUUID().toString(), as);
+        return created(post("/api/v1/entertainment/library"), "{\"mediaItemId\":" + item + "}", UUID.randomUUID().toString(), as);
     }
 
     private long resolve(MediaType type, Function<CatalogItem, CatalogItem> change) throws Exception {
         String externalId = type.name().toLowerCase(Locale.ROOT) + ":" + UUID.randomUUID();
         media.with(item("fake-media", externalId, type, "Obra " + externalId, change));
-        return ok(post("/entertainment/items/resolve"), "{\"type\":\"" + type + "\",\"provider\":\"fake-media\",\"externalId\":\""
+        return ok(post("/api/v1/entertainment/items/resolve"), "{\"type\":\"" + type + "\",\"provider\":\"fake-media\",\"externalId\":\""
             + externalId + "\"}", owner).path("id").asLong();
     }
 
     private List<String> titles(Map<String, List<String>> params) throws Exception {
-        MockHttpServletRequestBuilder request = get("/entertainment/library");
+        MockHttpServletRequestBuilder request = get("/api/v1/entertainment/library");
         params.forEach((name, values) -> request.param(name, values.toArray(String[]::new)));
         List<String> titles = new ArrayList<>();
         ok(request, null, owner).path("content").forEach(e -> titles.add(e.path("item").path("title").asString()));
@@ -955,7 +955,7 @@ class EntertainmentLibraryPostgresTest {
     }
 
     private static String path(long entry, String suffix) {
-        return "/entertainment/library/" + entry + suffix;
+        return "/api/v1/entertainment/library/" + entry + suffix;
     }
 
     private static String etag(long version) {
