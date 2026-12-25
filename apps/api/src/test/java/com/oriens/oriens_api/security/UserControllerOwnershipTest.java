@@ -114,6 +114,15 @@ class UserControllerOwnershipTest {
         mvc.perform(as(patch(base + "/preferences").contentType(MediaType.APPLICATION_JSON).content("{\"theme\":\"dark\"}"), ownerToken))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.theme").value("dark"));
+        mvc.perform(as(patch(base + "/preferences").contentType(MediaType.APPLICATION_JSON).content("{\"theme\":\"system\"}"), ownerToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.theme").value("system"));
+        mvc.perform(as(get(base + "/preferences"), ownerToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.theme").value("system"));
+        mvc.perform(as(get(base), ownerToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.userPreferences.theme").value("system"));
 
         when(profileFiles.storeFile(any(), eq(owner.getId()))).thenReturn(owner.getId() + "_avatar.png");
         mvc.perform(as(multipart(HttpMethod.PUT, base + "/avatar").file(avatar()), ownerToken))
@@ -122,7 +131,7 @@ class UserControllerOwnershipTest {
 
         User updated = users.findById(owner.getId()).orElseThrow();
         assertThat(updated.getPhoneNumber()).isEqualTo("+5511988887777");
-        assertThat(updated.getUserPreferences().getTheme()).isEqualTo("dark");
+        assertThat(updated.getUserPreferences().getTheme()).isEqualTo("system");
         assertThat(updated.getProfileImageUrl()).endsWith(owner.getId() + "_avatar.png");
 
         mvc.perform(as(delete(base), ownerToken)).andExpect(status().isNoContent());

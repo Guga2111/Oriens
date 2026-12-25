@@ -2,17 +2,22 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useState,
   ReactNode,
   useCallback,
 } from "react";
-import { UserPreferences, Theme, TaskView } from "@/types/settings";
+import { UserPreferences, ResolvedTheme, Theme, TaskView } from "@/types/settings";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { applyTheme, DARK_DEVICE, resolveTheme } from "@/lib/theme";
 import settingsService from "@/services/settingsService";
 import { useAuth } from "./AuthContext";
 import { toast } from "sonner";
 
 interface SettingsContextType {
   preferences: UserPreferences | null;
+  /** The theme on screen: compare with this one, never with `preferences.theme`, which may be "system". */
+  resolvedTheme: ResolvedTheme;
   isLoading: boolean;
   isUpdating: boolean;
   updatePreference: (key: keyof UserPreferences, value: boolean | Theme | TaskView) => Promise<void>;
@@ -34,6 +39,14 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
   const [preferences, setPreferences] = useState<UserPreferences | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
+  const deviceIsDark = useMediaQuery(DARK_DEVICE);
+  const resolvedTheme = resolveTheme(preferences?.theme, deviceIsDark);
+
+  // Before the preferences arrive, the class that index.html chose stays.
+  const hasPreferences = preferences !== null;
+  useLayoutEffect(() => {
+    if (hasPreferences) applyTheme(resolvedTheme);
+  }, [hasPreferences, resolvedTheme]);
 
   const loadFromLocalStorage = useCallback((): UserPreferences | null => {
     try {
@@ -67,10 +80,6 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
       const data = await settingsService.getPreferences(userId);
       setPreferences(data);
       saveToLocalStorage(data);
-
-      const root = window.document.documentElement;
-      root.classList.remove("light", "dark");
-      root.classList.add(data.theme);
     } catch (error) {
       console.error("Erro ao buscar preferências:", error);
       const cached = loadFromLocalStorage();
@@ -105,12 +114,6 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
         setPreferences(updatedPreferences);
         saveToLocalStorage(updatedPreferences);
 
-        if (key === "theme") {
-          const root = window.document.documentElement;
-          root.classList.remove("light", "dark");
-          root.classList.add(value as Theme);
-        }
-
         const result = await settingsService.updatePreference(
           userId,
           key,
@@ -124,12 +127,6 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
 
         setPreferences(previousPreferences);
         saveToLocalStorage(previousPreferences);
-
-        if (key === "theme") {
-          const root = window.document.documentElement;
-          root.classList.remove("light", "dark");
-          root.classList.add(previousPreferences.theme);
-        }
 
         toast.error("Erro ao atualizar preferência");
         throw error;
@@ -145,9 +142,6 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
       const cached = loadFromLocalStorage();
       if (cached) {
         setPreferences(cached);
-        const root = window.document.documentElement;
-        root.classList.remove("light", "dark");
-        root.classList.add(cached.theme);
       }
       refreshPreferences();
     } else {
@@ -158,6 +152,7 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
 
   const value: SettingsContextType = {
     preferences,
+    resolvedTheme,
     isLoading,
     isUpdating,
     updatePreference,

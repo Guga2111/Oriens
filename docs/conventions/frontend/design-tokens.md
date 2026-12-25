@@ -29,6 +29,11 @@ O [HTML de entrada](../../../apps/client/index.html) aplica a classe em
 Após a autenticação, o [contexto de preferências](../../../apps/client/src/context/SettingsContext.tsx)
 aplica o tema da conta. Confira a classe efetiva no navegador ao testar.
 
+A preferência é `light`, `dark` ou `system`, que segue `prefers-color-scheme` e reage à troca do aparelho
+com o app aberto. [`lib/theme.ts`](../../../apps/client/src/lib/theme.ts) a resolve em claro ou escuro e aplica a
+classe; o script do HTML de entrada repete a mesma regra, então mude os dois juntos. `<html>` nunca recebe a classe
+`system`. Código que depende do tema usa `resolvedTheme`, de `useSettings`, e não `preferences.theme`.
+
 Use o mesmo utilitário de cor nos dois temas. Mantenha cores literais e
 valores da paleta Tailwind fora dos estilos da UI. Resolva as cores de tema
 pelos tokens e use `text-muted-foreground` para texto secundário.

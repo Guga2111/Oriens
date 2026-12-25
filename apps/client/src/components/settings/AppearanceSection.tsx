@@ -4,11 +4,12 @@ import { useSound } from "@/hooks/useSound";
 import { toast } from "sonner";
 import { SettingsSection, SettingRow } from "./SettingsSection";
 import { DEFAULT_TASK_VIEW, TASK_VIEWS } from "@/lib/task-view";
-import type { TaskView, Theme } from "@/types/settings";
+import { THEMES } from "@/lib/theme";
+import type { TaskView } from "@/types/settings";
 
 /**
- * Aparência (SPEC §11.8): o tema vira um `ToggleGroup` Claro/Escuro — dois
- * estados visíveis, com rótulo em texto.
+ * Aparência (SPEC §11.8): o tema é um `ToggleGroup` Claro/Escuro/Sistema, com
+ * todas as opções visíveis e rótulo em texto.
  */
 export function AppearanceSection() {
   const { preferences, isUpdating, updatePreference } = useSettings();
@@ -19,13 +20,15 @@ export function AppearanceSection() {
   }
 
   const handleThemeChange = async (value: string) => {
-    if (!value || value === preferences.theme) return;
-    const newTheme: Theme = value === "dark" ? "dark" : "light";
+    const next = THEMES.find(theme => theme.value === value);
+    if (!next || next.value === preferences.theme) return;
     try {
-      await updatePreference("theme", newTheme);
+      await updatePreference("theme", next.value);
       if (preferences.sound) playSwitchSound();
       toast.success(
-        `Tema alterado para ${newTheme === "light" ? "claro" : "escuro"}`
+        next.value === "system"
+          ? "O tema agora segue o aparelho"
+          : `Tema alterado para ${next.label.toLowerCase()}`
       );
     } catch (error) {
       // erro já exibido como toast pelo SettingsContext
@@ -51,7 +54,7 @@ export function AppearanceSection() {
     >
       <SettingRow
         label="Tema"
-        description="Claro ou escuro, com transição imediata."
+        description="Claro, escuro ou o mesmo do aparelho, com transição imediata."
       >
         <ToggleGroup
           type="single"
@@ -60,12 +63,11 @@ export function AppearanceSection() {
           disabled={isUpdating}
           aria-label="Tema"
         >
-          <ToggleGroupItem value="light" aria-label="Claro">
-            Claro
-          </ToggleGroupItem>
-          <ToggleGroupItem value="dark" aria-label="Escuro">
-            Escuro
-          </ToggleGroupItem>
+          {THEMES.map(theme => (
+            <ToggleGroupItem key={theme.value} value={theme.value} aria-label={theme.label}>
+              {theme.label}
+            </ToggleGroupItem>
+          ))}
         </ToggleGroup>
       </SettingRow>
       <SettingRow

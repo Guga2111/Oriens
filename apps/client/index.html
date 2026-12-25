@@ -47,7 +47,9 @@
           theme = localStorage.getItem("oriens-theme");
         }
 
-        if (theme === "dark") {
+        // Same rule as resolveTheme in src/lib/theme.ts, repeated here to run before the first paint.
+        const deviceIsDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (theme === "dark" || (theme === "system" && deviceIsDark)) {
           document.documentElement.classList.add("dark");
         } else {
           document.documentElement.classList.remove("dark");

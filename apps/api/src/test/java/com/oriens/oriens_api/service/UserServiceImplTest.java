@@ -174,6 +174,31 @@ class UserServiceImplTest {
         order.verify(eventPublisher).publishEvent(new UserAccessChangedEvent(1L));
     }
 
+    // === Theme preference ===
+
+    @Test
+    void themeAcceptsOnlyTheKnownValuesAndIgnoresTheOthers() {
+        User user = new User();
+        user.setId(7L);
+        // How Hibernate loads an account that never saved a preference.
+        user.setUserPreferences(null);
+        when(userRepository.findById(7L)).thenReturn(Optional.of(user));
+
+        assertThat(userService.getUserPreferences(7L).getTheme()).isEqualTo("light");
+
+        for (String theme : new String[] {"dark", "light", "system"}) {
+            UserPreferencesDTO known = new UserPreferencesDTO();
+            known.setTheme(theme);
+            assertThat(userService.updateUserPreferences(7L, known).getTheme()).isEqualTo(theme);
+            assertThat(userService.getUserPreferences(7L).getTheme()).isEqualTo(theme);
+        }
+
+        UserPreferencesDTO unknown = new UserPreferencesDTO();
+        unknown.setTheme("sepia");
+        assertThat(userService.updateUserPreferences(7L, unknown).getTheme()).isEqualTo("system");
+        assertThat(user.getUserPreferences().getTheme()).isEqualTo("system");
+    }
+
     // === Task view preference ===
 
     @Test
