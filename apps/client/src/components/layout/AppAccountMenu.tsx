@@ -41,8 +41,9 @@ export function AppAccountMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="size-7 max-desktop:size-10" aria-label="Menu da conta">
-          <Avatar className="size-6">
+        <Button variant="ghost" size="icon" className="size-7 max-desktop:size-10">
+          <span className="sr-only">Menu da conta</span>
+          <Avatar aria-hidden className="size-6">
             <AvatarImage src={profileImageUrl} alt="" />
             <AvatarFallback>{userFallback}</AvatarFallback>
           </Avatar>

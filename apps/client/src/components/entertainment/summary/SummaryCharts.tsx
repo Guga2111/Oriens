@@ -154,7 +154,7 @@ export function TypeChart({ summary }: { summary: LibrarySummary }) {
         <ChartContainer config={{}} className="aspect-square size-full">
           <PieChart margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
             <Pie data={rows} dataKey="value" nameKey="label" innerRadius={52} outerRadius={80} startAngle={90} endAngle={-270}
-              stroke="hsl(var(--card))" strokeWidth={1} isAnimationActive={false} activeIndex={activeIndex} activeShape={offset}
+              stroke="hsl(var(--card))" strokeWidth={1} isAnimationActive={false} rootTabIndex={-1} activeIndex={activeIndex} activeShape={offset}
               onMouseEnter={(_, index) => setActive(rows[index].type)}>
               {rows.map(row => (
                 <Cell key={row.type} fill={TYPE_COLOR[row.type]}

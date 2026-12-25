@@ -6,7 +6,7 @@ const BASE_URL = DEPLOYED_URL ?? "http://localhost:5173";
 
 export default defineConfig({
   testDir: "./e2e",
-  testIgnore: "**/visual/**",
+  testIgnore: ["**/visual/**", "**/accessibility/**"],
   globalSetup: "./e2e/global-setup.ts",
   timeout: 60_000,
   expect: { timeout: 10_000 },

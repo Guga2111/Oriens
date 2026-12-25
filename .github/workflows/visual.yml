@@ -10,7 +10,7 @@ permissions:
 jobs:
   test-visual:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     container:
       image: mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe
       options: --ipc=host
@@ -28,6 +28,10 @@ jobs:
           bun-version-file: apps/client/package.json
       - run: bun ci
       - run: bun run test:visual
+        id: visual
+      # Same image and simulated API (docs/conventions/frontend/tests.md); a visual diff does not hide its result.
+      - run: bun run test:a11y
+        if: ${{ !cancelled() && steps.visual.outcome != 'skipped' }}
       - name: Publicar relatório e diffs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -36,4 +40,6 @@ jobs:
           path: |
             apps/client/playwright-report/
             apps/client/test-results/visual/
+            apps/client/playwright-report-accessibility/
+            apps/client/test-results/accessibility/
           retention-days: 7
