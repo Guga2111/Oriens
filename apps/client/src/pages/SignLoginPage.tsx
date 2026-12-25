@@ -108,6 +108,7 @@ const SignLoginPage = () => {
                       variant="ghost"
                       size="icon"
                       className="absolute top-1/2 right-2 -translate-y-1/2 h-7 w-7"
+                      aria-label={isLoginPasswordVisible ? "Ocultar senha" : "Mostrar senha"}
                       onClick={() => setLoginPasswordVisible(!isLoginPasswordVisible)}
                     >
                       {isLoginPasswordVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -242,6 +243,7 @@ function RegisterForm() {
           variant="ghost"
           size="icon"
           className="absolute top-1/2 right-2 -translate-y-1/2 h-7 w-7"
+          aria-label={isRegisterPasswordVisible ? "Ocultar senha" : "Mostrar senha"}
           onClick={() => setRegisterPasswordVisible(!isRegisterPasswordVisible)}
         >
           {isRegisterPasswordVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -266,6 +268,7 @@ function RegisterForm() {
           variant="ghost"
           size="icon"
           className="absolute top-1/2 right-2 -translate-y-1/2 h-7 w-7"
+          aria-label={isConfirmPasswordVisible ? "Ocultar confirmação da senha" : "Mostrar confirmação da senha"}
           onClick={() => setConfirmPasswordVisible(!isConfirmPasswordVisible)}
         >
           {isConfirmPasswordVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

@@ -1,0 +1,145 @@
+import { expect, test, type Page } from "@playwright/test";
+import type { Theme } from "../../src/types/settings";
+import type { DayResponse } from "../../src/types/work";
+import { SUMMARY_NOW, routeEntertainment, routeSummary } from "../visual/entertainment-fixtures";
+import { prepareVisualPage } from "../visual/fixtures";
+import { board, project, task } from "../visual/project-board-fixtures";
+import { DATE, TIMEZONE, goalTree, habitsSummary, todayOccurrences, todayTasks } from "../visual/today-habits-fixtures";
+import { expectAccessible } from "./axe";
+import { routeAdmin, routeFinancial, routeMcp, routeStatistics } from "./fixtures";
+
+const themeOf = (colorScheme: string | null | undefined): Theme => (colorScheme === "dark" ? "dark" : "light");
+
+async function openToday(page: Page) {
+  const day: DayResponse = { date: DATE, timezone: TIMEZONE, planned: todayTasks, completed: [], previousPlans: [], deadlineAttention: [] };
+  await page.route("**/visual-api/task/user/1?*", (route) => route.fulfill({ json: day }));
+  await page.route("**/visual-api/habits/user/1/occurrences?*", (route) => route.fulfill({ json: todayOccurrences }));
+  await page.route("**/visual-api/goals/user/1/tree*", (route) => route.fulfill({ json: goalTree }));
+  await page.goto("/tasks");
+  await expect(page.getByRole("button", { name: "Revisar PR do Oriens", exact: true })).toBeVisible();
+  await expect(page.getByText("Estudar SQL", { exact: true })).toBeVisible();
+}
+
+async function openHabits(page: Page) {
+  await page.addInitScript(() => localStorage.setItem("oriens.habits.tour.v1", "seen"));
+  await page.route("**/visual-api/habits/user/1?*", (route) => route.fulfill({ json: habitsSummary }));
+  await page.route("**/visual-api/goals/user/1/tree*", (route) => route.fulfill({ json: goalTree }));
+  await page.goto("/habits");
+  await expect(page.getByRole("heading", { name: "Ligados a metas (3)" })).toBeVisible();
+}
+
+async function openSettings(page: Page) {
+  await routeMcp(page);
+  await page.goto("/config");
+  await expect(page.getByRole("button", { name: "Gerenciar Revisão semanal" })).toBeVisible();
+}
+
+async function openMcpSetup(page: Page) {
+  await openSettings(page);
+  await page.getByRole("button", { name: "Conectar via MCP" }).click();
+  await expect(page.getByRole("dialog").getByLabel("URL do servidor")).toHaveValue("https://oriens.test/mcp");
+}
+
+async function openMcpConnection(page: Page) {
+  await openSettings(page);
+  await page.getByRole("button", { name: "Gerenciar Revisão semanal" }).click();
+  await expect(page.getByRole("dialog").getByText("Conexão autorizada · Sucesso")).toBeVisible();
+}
+
+/** Each entry ends with the screen's own data on it. */
+const screens: { name: string; signedOut?: boolean; open: (page: Page) => Promise<void> }[] = [
+  { name: "login", signedOut: true, open: async (page) => {
+    await page.goto("/auth");
+    await expect(page.getByRole("tab", { name: "Registrar" })).toBeVisible();
+    await expect(page.getByLabel("E-mail")).toBeVisible();
+  } },
+  { name: "cadastro", signedOut: true, open: async (page) => {
+    await page.goto("/auth");
+    await page.getByRole("tab", { name: "Registrar" }).click();
+    await expect(page.getByLabel("Nome completo")).toBeVisible();
+  } },
+  { name: "hoje", open: openToday },
+  { name: "projetos", open: async (page) => {
+    await page.route("**/visual-api/project/user/1?*", (route) => route.fulfill({ json: { content: [project], totalElements: 1, totalPages: 1 } }));
+    await page.goto("/projects");
+    await expect(page.getByRole("main").getByText(project.title)).toBeVisible();
+  } },
+  { name: "quadro", open: async (page) => {
+    await page.route("**/visual-api/work/home/recents", (route) => route.fulfill({ status: 204 }));
+    await page.route("**/visual-api/project/9", (route) => route.fulfill({ json: project }));
+    await page.route("**/visual-api/project/9/board", (route) => route.fulfill({ json: board }));
+    await page.goto("/tasks/project/9?tab=board");
+    await expect(page.getByRole("button", { name: task.title, exact: true })).toBeVisible();
+  } },
+  { name: "hábitos", open: openHabits },
+  { name: "finanças", open: async (page) => {
+    await routeFinancial(page);
+    await page.goto("/financial");
+    await expect(page.getByRole("main").getByText("Moradia").first()).toBeVisible();
+  } },
+  { name: "estatísticas", open: async (page) => {
+    await routeStatistics(page);
+    await page.goto("/stats");
+    await expect(page.getByRole("region", { name: "Planejamento" })).toContainText("12 previstas");
+    await expect(page.getByRole("region", { name: "Hábitos" })).toContainText("Estudar SQL");
+    await expect(page.getByRole("region", { name: "Despesas por categoria" })).toContainText("Moradia");
+  } },
+  { name: "lazer", open: async (page) => {
+    await page.clock.setFixedTime(SUMMARY_NOW);
+    await routeEntertainment(page);
+    await routeSummary(page);
+    await page.goto("/entertainment");
+    await expect(page.getByRole("link", { name: "Frieren e a Jornada para o Além — 2ª temporada" }).first()).toBeVisible();
+  } },
+  { name: "lazer: minha lista", open: async (page) => {
+    await routeEntertainment(page);
+    await page.goto("/entertainment/library");
+    await expect(page.getByText("Mostrando 21 de 21 itens, fixados primeiro")).toBeVisible();
+  } },
+  { name: "configurações", open: openSettings },
+  { name: "admin: suporte", open: async (page) => {
+    await routeAdmin(page);
+    await page.goto("/admin/support");
+    await expect(page.getByText("Não consigo exportar os dados")).toBeVisible();
+    await expect(page.getByText("Tempo médio de resolução: 5.5 h")).toBeVisible();
+  } },
+  { name: "admin: permissões", open: async (page) => {
+    await routeAdmin(page);
+    await page.goto("/admin/management");
+    await expect(page.getByText("pessoa@oriens.test")).toBeVisible();
+  } },
+  { name: "diálogo: nova tarefa", open: async (page) => {
+    await openToday(page);
+    await page.getByRole("main").getByRole("button", { name: "Nova Tarefa", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Nova tarefa" }).getByText("0 outras tarefas ativas planejadas · 0 concluídas")).toBeVisible();
+  } },
+  { name: "menu: ações do hábito", open: async (page) => {
+    await openHabits(page);
+    await page.getByRole("button", { name: "Ações de Estudar SQL" }).click();
+    await expect(page.getByRole("menuitem", { name: "Editar" })).toBeVisible();
+  } },
+  { name: "diálogo: conectar via MCP", open: openMcpSetup },
+  { name: "diálogo: gerenciar conexão MCP", open: openMcpConnection },
+];
+
+for (const { name, signedOut, open } of screens) {
+  test(name, async ({ page, colorScheme }, testInfo) => {
+    const unexpected = await prepareVisualPage(page, themeOf(colorScheme), !signedOut);
+    await open(page);
+    await expect(page.locator("html")).toHaveClass(new RegExp(`\\b${themeOf(colorScheme)}\\b`));
+    await expectAccessible(page, name, testInfo);
+    expect(unexpected).toEqual([]);
+  });
+}
+
+test("campos do MCP têm ao menos 44 px no celular", async ({ page, colorScheme }, testInfo) => {
+  test.skip(testInfo.project.name !== "390-light", "Só a largura do celular muda a altura; o tema, não.");
+  const height = async (label: string) =>
+    (await page.getByRole("dialog").getByLabel(label, { exact: true }).boundingBox())?.height;
+  await prepareVisualPage(page, themeOf(colorScheme), true);
+  await openMcpSetup(page);
+  expect.soft(await height("Cliente"), "Cliente").toBeGreaterThanOrEqual(44);
+  expect.soft(await height("URL do servidor"), "URL do servidor").toBeGreaterThanOrEqual(44);
+  await openMcpConnection(page);
+  expect.soft(await height("Resultado"), "Resultado").toBeGreaterThanOrEqual(44);
+});

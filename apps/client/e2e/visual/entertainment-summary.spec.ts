@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SUMMARY_NOW, blankSummary, routeEntertainment, routeSummary } from "./entertainment-fixtures";
-import { prepareVisualPage } from "./fixtures";
+import { prepareVisualPage, showAll } from "./fixtures";
 
 async function waitForRender(page: Page, theme: "light" | "dark") {
   await expect(page.locator("html")).toHaveClass(new RegExp(`\\b${theme}\\b`));
@@ -16,15 +16,6 @@ async function waitForRender(page: Page, theme: "light" | "dark") {
     await page.evaluate(() => document.documentElement.clientWidth),
   );
   await page.mouse.move(-1, -1);
-}
-
-/** The shell scrolls inside its panel: grow the viewport by what is hidden so the capture shows the whole Resumo. */
-async function showAll(page: Page) {
-  const hidden = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll("*")]
-    .filter((element) => ["auto", "scroll"].includes(getComputedStyle(element).overflowY))
-    .map((element) => element.scrollHeight - element.clientHeight)));
-  const viewport = page.viewportSize()!;
-  await page.setViewportSize({ ...viewport, height: viewport.height + hidden });
 }
 
 const themeOf = (colorScheme: string | null | undefined) => (colorScheme === "dark" ? "dark" : "light");

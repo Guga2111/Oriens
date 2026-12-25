@@ -72,3 +72,12 @@ export async function prepareVisualPage(page: Page, theme: Theme, authenticated 
   await page.route("**/*", routeVisualRequest);
   return unexpected;
 }
+
+/** The shell scrolls inside its panel: grow the viewport by what is hidden so the whole screen is visible. */
+export async function showAll(page: Page) {
+  const hidden = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll("*")]
+    .filter((element) => ["auto", "scroll"].includes(getComputedStyle(element).overflowY))
+    .map((element) => element.scrollHeight - element.clientHeight)));
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ ...viewport, height: viewport.height + hidden });
+}
