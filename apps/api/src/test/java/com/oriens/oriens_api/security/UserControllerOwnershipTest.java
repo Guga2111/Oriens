@@ -178,6 +178,9 @@ class UserControllerOwnershipTest {
         mvc.perform(as(get("/user/admin/all-users"), strangerToken))
             .andExpect(status().isForbidden())
             .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        mvc.perform(as(get("/user/admin/stats"), strangerToken))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.code").value("FORBIDDEN"));
         mvc.perform(as(patch("/user/admin/" + stranger.getId() + "/role/ADMIN"), strangerToken))
             .andExpect(status().isForbidden());
         assertThat(users.findById(stranger.getId()).orElseThrow().getRole()).isEqualTo(UserRole.USER);
@@ -197,7 +200,7 @@ class UserControllerOwnershipTest {
             read(as(get("/user").param("email", owner.getEmail()), ownerToken)),
             read(as(patch(base).contentType(MediaType.APPLICATION_JSON).content("{\"phoneNumber\":null}"), ownerToken)),
             read(as(patch("/user/admin/" + stranger.getId() + "/role/USER"), adminToken)),
-            read(as(get("/user/admin/all-users"), adminToken)).get(0));
+            read(as(get("/user/admin/all-users"), adminToken)).get("content").get(0));
         for (JsonNode body : bodies) {
             assertThat(names(body)).containsExactlyElementsOf(fields);
             assertThat(names(body.get("userPreferences"))).containsExactly("notifications", "sound", "theme", "taskView");

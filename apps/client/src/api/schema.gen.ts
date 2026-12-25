@@ -1192,7 +1192,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["NotificationController_getNotifications"];
+        get?: never;
         put?: never;
         post?: never;
         delete: operations["NotificationController_clearAll"];
@@ -1681,22 +1681,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/support/admin/tickets/status/{status}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["SupportController_getTicketsByStatusAdmin"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/support/ticket/{ticketId}": {
         parameters: {
             query?: never;
@@ -1745,22 +1729,6 @@ export interface paths {
         patch: operations["SupportController_updateTicketStatus"];
         trace?: never;
     };
-    "/api/v1/support/tickets/admin": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["SupportController_getAllTickets"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/support/user/{userId}/ticket": {
         parameters: {
             query?: never;
@@ -1777,22 +1745,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/support/user/{userId}/tickets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["SupportController_getUserTickets"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/support/user/{userId}/tickets/count/open": {
         parameters: {
             query?: never;
@@ -1801,22 +1753,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["SupportController_countOpenTickets"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/support/user/{userId}/tickets/status/{status}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["SupportController_getUserTicketsByStatus"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2025,6 +1961,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["UserController_getAllUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/admin/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["UserController_getUserTotals"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3605,15 +3557,6 @@ export interface components {
             /** Format: int32 */
             updatedCount?: number;
         };
-        NotificationView: {
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: int64 */
-            id?: number;
-            linkTo?: string;
-            message?: string;
-            read?: boolean;
-        };
         ObjectiveDeletion: {
             /** Format: int64 */
             detachedTaskCount?: number;
@@ -3838,6 +3781,24 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        PageResponseSupportTicketView: {
+            content?: components["schemas"]["SupportTicketView"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         PageResponseTaskEvidence: {
             content?: components["schemas"]["TaskEvidence"][];
             empty?: boolean;
@@ -3858,6 +3819,24 @@ export interface components {
         };
         PageResponseTaskView: {
             content?: components["schemas"]["TaskView"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PageResponseUserView: {
+            content?: components["schemas"]["UserView"][];
             empty?: boolean;
             first?: boolean;
             last?: boolean;
@@ -4448,6 +4427,14 @@ export interface components {
             sound?: boolean;
             taskView?: string;
             theme?: string;
+        };
+        UserRoleTotals: {
+            /** Format: int64 */
+            admins?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int64 */
+            users?: number;
         };
         UserView: {
             /** Format: date-time */
@@ -7296,30 +7283,6 @@ export interface operations {
             "5XX": components["responses"]["Problem"];
         };
     };
-    NotificationController_getNotifications: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                userId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["NotificationView"][];
-                };
-            };
-            "4XX": components["responses"]["Problem"];
-            "5XX": components["responses"]["Problem"];
-        };
-    };
     NotificationController_clearAll: {
         parameters: {
             query?: never;
@@ -8272,7 +8235,11 @@ export interface operations {
     };
     SupportController_getAllTicketsAdmin: {
         parameters: {
-            query?: never;
+            query?: {
+                status?: "OPEN" | "IN_PROGRESS" | "CLOSED";
+                page?: number;
+                size?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -8285,31 +8252,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["SupportTicketView"][];
-                };
-            };
-            "4XX": components["responses"]["Problem"];
-            "5XX": components["responses"]["Problem"];
-        };
-    };
-    SupportController_getTicketsByStatusAdmin: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                status: "OPEN" | "IN_PROGRESS" | "CLOSED";
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SupportTicketView"][];
+                    "*/*": components["schemas"]["PageResponseSupportTicketView"];
                 };
             };
             "4XX": components["responses"]["Problem"];
@@ -8392,28 +8335,6 @@ export interface operations {
             "5XX": components["responses"]["Problem"];
         };
     };
-    SupportController_getAllTickets: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SupportTicketView"][];
-                };
-            };
-            "4XX": components["responses"]["Problem"];
-            "5XX": components["responses"]["Problem"];
-        };
-    };
     SupportController_createSupportTicket: {
         parameters: {
             query?: never;
@@ -8442,30 +8363,6 @@ export interface operations {
             "5XX": components["responses"]["Problem"];
         };
     };
-    SupportController_getUserTickets: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                userId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SupportTicketView"][];
-                };
-            };
-            "4XX": components["responses"]["Problem"];
-            "5XX": components["responses"]["Problem"];
-        };
-    };
     SupportController_countOpenTickets: {
         parameters: {
             query?: never;
@@ -8484,31 +8381,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": number;
-                };
-            };
-            "4XX": components["responses"]["Problem"];
-            "5XX": components["responses"]["Problem"];
-        };
-    };
-    SupportController_getUserTicketsByStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                userId: number;
-                status: "OPEN" | "IN_PROGRESS" | "CLOSED";
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SupportTicketView"][];
                 };
             };
             "4XX": components["responses"]["Problem"];
@@ -9004,6 +8876,31 @@ export interface operations {
     };
     UserController_getAllUsers: {
         parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseUserView"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    UserController_getUserTotals: {
+        parameters: {
             query?: never;
             header?: never;
             path?: never;
@@ -9017,7 +8914,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["UserView"][];
+                    "*/*": components["schemas"]["UserRoleTotals"];
                 };
             };
             "4XX": components["responses"]["Problem"];

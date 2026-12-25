@@ -1,23 +1,14 @@
 import { useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { HeaderActions } from "@/components/common/HeaderActions";
 import { HeaderFilterPanel, type HeaderFilterSection } from "@/components/common/HeaderFilterPanel";
 import { HeaderSearch } from "@/components/common/HeaderSearch";
+import { ListLoading, ListPagination, type ListPage } from "@/components/common/ListPagination";
 import { WorkFeedback } from "@/components/common/WorkFeedback";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { Pagination, PaginationContent, PaginationItem } from "@/components/ui/pagination";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Table } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import styles from "./explore-layout.module.css";
-
-export interface ExplorePage {
-  page: number;
-  size: number;
-  totalPages: number;
-  totalElements: number;
-}
 
 interface ExploreResultsProps {
   resources: "tarefas" | "projetos";
@@ -25,7 +16,7 @@ interface ExploreResultsProps {
   emptyDescription: string;
   search: { query: string; submit: (query: string) => void; inputLabel?: string };
   filters: { count: number; clear: () => void; sections: readonly HeaderFilterSection[] };
-  pagination: ExplorePage;
+  pagination: ListPage;
   onPageChange: (page: number) => void;
   isLoading: boolean;
   hasRows: boolean;
@@ -60,7 +51,7 @@ export function ExploreResults({ resources, emptyTitle, emptyDescription, search
         retry={feedback.retry} retryLabel="Tentar novamente" />}
 
       {children}
-      {isLoading ? <ExploreLoading resources={resources} /> : !hasRows && !feedback && (
+      {isLoading ? <ListLoading label={`Carregando ${resources}…`} /> : !hasRows && !feedback && (
         <Empty className="border border-solid">
           <EmptyHeader>
             <EmptyTitle>{count > 0 ? "Nenhum resultado encontrado" : emptyTitle}</EmptyTitle>
@@ -70,7 +61,7 @@ export function ExploreResults({ resources, emptyTitle, emptyDescription, search
         </Empty>
       )}
 
-      {!isLoading && pagination.totalElements > 0 && <ExplorePagination resources={resources} pagination={pagination} onPageChange={onPageChange} />}
+      {!isLoading && pagination.totalElements > 0 && <ListPagination resources={resources} pagination={pagination} onPageChange={onPageChange} />}
     </div>
   );
 }
@@ -90,57 +81,6 @@ export function ExploreList({ label, ordering, children }: { label: string; orde
     <div className={cn("gap-2", styles.list)}>
       {ordering}
       <ul aria-label={label} className="divide-y rounded-lg border bg-card empty:hidden">{children}</ul>
-    </div>
-  );
-}
-
-function ExploreLoading({ resources }: { resources: string }) {
-  return (
-    <div role="status" className="divide-y rounded-lg border bg-card">
-      <span className="sr-only">Carregando {resources}…</span>
-      {[0, 1, 2, 3].map(row => (
-        <div key={row} aria-hidden className="flex h-11 items-center justify-between gap-4 px-3">
-          <Skeleton className="h-3 w-1/3 motion-reduce:animate-none" />
-          <Skeleton className="h-3 w-1/6 motion-reduce:animate-none" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function ExplorePagination({ resources, pagination, onPageChange }: {
-  resources: ExploreResultsProps["resources"];
-  pagination: ExplorePage;
-  onPageChange: (page: number) => void;
-}) {
-  const { page, size, totalPages, totalElements } = pagination;
-  const first = page * size + 1;
-  const last = Math.min((page + 1) * size, totalElements);
-  const format = new Intl.NumberFormat("pt-BR");
-  const resourceLabel = totalElements === 1 ? resources.slice(0, -1) : resources;
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-      <p role="status" className="text-sm tabular-nums text-muted-foreground">
-        {first <= last ? `Mostrando ${format.format(first)} a ${format.format(last)} de ${format.format(totalElements)} ${resourceLabel}`
-          : `${format.format(totalElements)} ${resourceLabel}`}
-      </p>
-      <Pagination aria-label={`Paginação de ${resources}`} className="mx-0 w-auto">
-        <PaginationContent>
-          <PaginationItem>
-            <Button type="button" variant="outline" size="sm" onClick={() => onPageChange(page - 1)} disabled={page === 0} aria-label="Página anterior">
-              <ChevronLeft aria-hidden /><span className="hidden sm:inline">Anterior</span>
-            </Button>
-          </PaginationItem>
-          <PaginationItem>
-            <span className="whitespace-nowrap px-1 text-sm tabular-nums text-muted-foreground">Página {page + 1} de {totalPages}</span>
-          </PaginationItem>
-          <PaginationItem>
-            <Button type="button" variant="outline" size="sm" onClick={() => onPageChange(page + 1)} disabled={page >= totalPages - 1} aria-label="Próxima página">
-              <span className="hidden sm:inline">Próxima</span><ChevronRight aria-hidden />
-            </Button>
-          </PaginationItem>
-        </PaginationContent>
-      </Pagination>
     </div>
   );
 }

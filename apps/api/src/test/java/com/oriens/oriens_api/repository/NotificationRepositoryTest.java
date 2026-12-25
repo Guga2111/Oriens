@@ -50,22 +50,6 @@ class NotificationRepositoryTest {
     }
 
     @Test
-    void whenFindByUserOrderByCreatedAtDesc_thenShouldReturnNotificationsInCorrectOrder() {
-        createNotification("First message for user1", user1);
-        entityManager.flush();
-        createNotification("Second message for user1", user1);
-        entityManager.flush();
-        createNotification("Message for user2", user2);
-        entityManager.flush();
-
-        List<Notification> notifications = notificationRepository.findByUserOrderByCreatedAtDesc(user1);
-
-        assertThat(notifications).hasSize(2);
-        assertThat(notifications.get(0).getMessage()).isEqualTo("Second message for user1");
-        assertThat(notifications.get(1).getMessage()).isEqualTo("First message for user1");
-    }
-
-    @Test
     void whenFindTop5ByUserIdOrderByCreatedAtDesc_thenShouldReturnMaxFiveNotifications() {
         for (int i = 1; i <= 7; i++) {
             createNotification("Message " + i, user1);
@@ -94,7 +78,7 @@ class NotificationRepositoryTest {
         assertThat(updatedCount).isEqualTo(2);
 
         entityManager.clear();
-        List<Notification> user1Notifications = notificationRepository.findByUserOrderByCreatedAtDesc(user1);
+        List<Notification> user1Notifications = notificationRepository.findTop5ByUserIdOrderByCreatedAtDesc(user1.getId());
         assertThat(user1Notifications).allMatch(Notification::isRead);
     }
 
@@ -109,8 +93,8 @@ class NotificationRepositoryTest {
 
         assertThat(deletedCount).isEqualTo(2);
 
-        List<Notification> user1Notifications = notificationRepository.findByUserOrderByCreatedAtDesc(user1);
-        List<Notification> user2Notifications = notificationRepository.findByUserOrderByCreatedAtDesc(user2);
+        List<Notification> user1Notifications = notificationRepository.findTop5ByUserIdOrderByCreatedAtDesc(user1.getId());
+        List<Notification> user2Notifications = notificationRepository.findTop5ByUserIdOrderByCreatedAtDesc(user2.getId());
 
         assertThat(user1Notifications).isEmpty();
         assertThat(user2Notifications).hasSize(1);

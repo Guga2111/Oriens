@@ -1,20 +1,22 @@
 package com.oriens.oriens_api.controller;
 
+import com.oriens.oriens_api.entity.dto.PageResponse;
 import com.oriens.oriens_api.entity.dto.SupportDashboardStatsDTO;
 import com.oriens.oriens_api.entity.dto.SupportTicketDTO;
 import com.oriens.oriens_api.entity.dto.SupportTicketView;
 import com.oriens.oriens_api.entity.enums.TicketStatus;
 import com.oriens.oriens_api.security.WorkOwner;
 import com.oriens.oriens_api.service.SupportTicketService;
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @AllArgsConstructor
 @RestController
@@ -40,21 +42,19 @@ public class SupportController {
         return new ResponseEntity<>(ticket, HttpStatus.OK);
     }
 
-    @GetMapping("/user/{userId}/tickets")
-    public ResponseEntity<List<SupportTicketView>> getUserTickets(Authentication auth, @PathVariable Long userId) {
-        Long ownerId = owner.matching(auth, userId);
-        List<SupportTicketView> tickets = supportTicketService.getTicketsByUserId(ownerId).stream().map(SupportTicketView::of).toList();
-        return new ResponseEntity<>(tickets, HttpStatus.OK);
+    // Retired routes answer 410 Gone, under the access rule they had, and stay out of the contract.
+    @Hidden
+    @GetMapping({"/user/{userId}/tickets", "/user/{userId}/tickets/status/{status}"})
+    public void retiredUserTickets(Authentication auth, @PathVariable Long userId) {
+        owner.matching(auth, userId);
+        throw WorkHttp.retired();
     }
 
-    @GetMapping("/user/{userId}/tickets/status/{status}")
-    public ResponseEntity<List<SupportTicketView>> getUserTicketsByStatus(
-            Authentication auth,
-            @PathVariable Long userId,
-            @PathVariable TicketStatus status) {
-        Long ownerId = owner.matching(auth, userId);
-        List<SupportTicketView> tickets = supportTicketService.getTicketsByUserIdAndStatus(ownerId, status).stream().map(SupportTicketView::of).toList();
-        return new ResponseEntity<>(tickets, HttpStatus.OK);
+    @Hidden
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping({"/tickets/admin", "/admin/tickets/status/{status}"})
+    public void retiredAdminTickets() {
+        throw WorkHttp.retired();
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -75,13 +75,6 @@ public class SupportController {
         return new ResponseEntity<>(ticket, HttpStatus.OK);
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @GetMapping("/tickets/admin")
-    public ResponseEntity<List<SupportTicketView>> getAllTickets() {
-        List<SupportTicketView> tickets = supportTicketService.getAllTickets().stream().map(SupportTicketView::of).toList();
-        return new ResponseEntity<>(tickets, HttpStatus.OK);
-    }
-
     @GetMapping("/user/{userId}/tickets/count/open")
     public ResponseEntity<Long> countOpenTickets(Authentication auth, @PathVariable Long userId) {
         Long ownerId = owner.matching(auth, userId);
@@ -92,16 +85,12 @@ public class SupportController {
     // Admin endpoints
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/admin/tickets")
-    public ResponseEntity<List<SupportTicketView>> getAllTicketsAdmin() {
-        List<SupportTicketView> tickets = supportTicketService.getAllTickets().stream().map(SupportTicketView::of).toList();
-        return new ResponseEntity<>(tickets, HttpStatus.OK);
-    }
-
-    @PreAuthorize("hasRole('ADMIN')")
-    @GetMapping("/admin/tickets/status/{status}")
-    public ResponseEntity<List<SupportTicketView>> getTicketsByStatusAdmin(@PathVariable TicketStatus status) {
-        List<SupportTicketView> tickets = supportTicketService.getTicketsByStatus(status).stream().map(SupportTicketView::of).toList();
-        return new ResponseEntity<>(tickets, HttpStatus.OK);
+    public PageResponse<SupportTicketView> getAllTicketsAdmin(
+            @RequestParam(required = false) TicketStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        Pageable newestFirst = WorkPagination.fixed(page, size, 100, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+        return PageResponse.of(supportTicketService.getTickets(status, newestFirst).map(SupportTicketView::of));
     }
 
     @PreAuthorize("hasRole('ADMIN')")

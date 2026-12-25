@@ -185,6 +185,7 @@ session	GET /user/{id}/preferences
 session	PATCH /user/{id}/preferences
 admin	PATCH /user/admin/{userId}/role/{role}
 admin	GET /user/admin/all-users
+admin	GET /user/admin/stats
 denied	POST /user/init-admin
 public	POST /user/register
 session	GET /work/home/quick-links

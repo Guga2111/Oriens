@@ -1,8 +1,9 @@
 package com.oriens.oriens_api.repository;
 
 import com.oriens.oriens_api.entity.SupportTicket;
-import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.entity.enums.TicketStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
@@ -14,12 +15,8 @@ public interface SupportTicketRepository extends CrudRepository<SupportTicket, L
 
     Optional<SupportTicket> findByIdAndUserId(Long id, Long userId);
 
-    List<SupportTicket> findByUserOrderByCreatedAtDesc(User user);
-
-    List<SupportTicket> findByUserAndStatusOrderByCreatedAtDesc(User user, TicketStatus status);
-
-    @Query("SELECT s FROM SupportTicket s WHERE s.user.id = :userId ORDER BY s.createdAt DESC")
-    List<SupportTicket> findTicketsByUserId(@Param("userId") Long userId);
+    @Query("SELECT s FROM SupportTicket s WHERE (:status IS NULL OR s.status = :status)")
+    Page<SupportTicket> findPage(@Param("status") TicketStatus status, Pageable pageable);
 
     @Query("SELECT COUNT(s) FROM SupportTicket s WHERE s.user.id = :userId AND s.status = :status")
     long countByUserIdAndStatus(@Param("userId") Long userId, @Param("status") TicketStatus status);
