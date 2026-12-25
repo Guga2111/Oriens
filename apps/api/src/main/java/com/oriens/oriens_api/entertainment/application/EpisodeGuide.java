@@ -2,6 +2,7 @@ package com.oriens.oriens_api.entertainment.application;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.oriens.oriens_api.configuration.RequestId;
 import com.oriens.oriens_api.entertainment.domain.*;
 import com.oriens.oriens_api.exception.WorkDomainException;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -45,7 +46,7 @@ public class EpisodeGuide {
     private final Duration timeout;
     private final Cache<SeasonKey, List<EpisodeInfo>> episodes =
         Caffeine.newBuilder().expireAfterWrite(EPISODES_TTL).maximumSize(5_000).build();
-    private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+    private final ExecutorService executor = RequestId.newVirtualThreadExecutor();
 
     @Autowired
     public EpisodeGuide(LibraryEntryRepository entries, MediaItemRepository items, MediaExternalRefRepository refs,

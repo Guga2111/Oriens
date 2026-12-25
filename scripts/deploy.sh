@@ -265,7 +265,8 @@ preserve_readiness_diagnostics() {
         return
     fi
     # A failed or truncated sample must not delay restoring the previous container.
-    timeout 10s docker logs --tail 100 oriens-api 2>&1 | head -c 65536 > "$sample" || true
+    # Each line is a JSON event with its whole stack (ADR 024), so 100 may pass the limit: keep the newest, where the failure is.
+    timeout 10s docker logs --tail 100 oriens-api 2>&1 | tail -c 65536 > "$sample" || true
     if mv -T -- "$sample" .deploy-last-readiness.log; then
         echo "Amostra privada preservada no host em .deploy-last-readiness.log."
     else

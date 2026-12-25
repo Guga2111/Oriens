@@ -1,6 +1,7 @@
 """Run the real deploy shell, including its remote body, with local substitutes."""
 
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -345,8 +346,9 @@ class DeployTest(unittest.TestCase):
         self.assertFalse(any(command.startswith("docker compose ") for command in commands))
 
     def test_publish_tag_does_not_activate_spa_when_api_is_not_ready(self):
-        private_log = f"oriens-api | java.lang.IllegalStateException: configuração de assinatura {SIGNING_SECRET}\n"
-        private_log += "x" * 65_536
+        private_log = (json.dumps({"log": {"level": "INFO"}, "message": "x" * 65_536}) + "\n"
+                       + json.dumps({"log": {"level": "ERROR"}, "message": "Application run failed", "error": {
+                           "stack_trace": f"java.lang.IllegalStateException: assinatura {SIGNING_SECRET}\n\tat a.B.c"}}))
         result, commands = self.deploy("publish-tag", FAIL_READINESS="1", TEST_CONTAINER_LOG=private_log,
                                        **self.release_inputs())
         self.assertNotEqual(result.returncode, 0)
@@ -355,7 +357,8 @@ class DeployTest(unittest.TestCase):
         self.assertNotIn(SIGNING_SECRET, result.stdout + result.stderr)
         self.assertIn("Consulte os logs no host por um canal restrito", result.stdout)
         sample = self.remote / "projects/oriens/.deploy-last-readiness.log"
-        self.assertEqual(sample.read_bytes(), private_log.encode()[:65_536])
+        self.assertEqual(sample.read_bytes(), f"{private_log}\n".encode()[-65_536:])
+        self.assertEqual(json.loads(sample.read_text().splitlines()[-1])["message"], "Application run failed")
         self.assertEqual(stat.S_IMODE(sample.stat().st_mode), 0o600)
         self.assertLess(commands.index("docker logs --tail 100 oriens-api"), commands.index("docker container stop oriens-api"))
 

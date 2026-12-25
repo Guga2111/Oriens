@@ -138,7 +138,7 @@ public class McpSecurity {
                     }catch(com.oriens.oriens_api.exception.WorkDomainException | OAuth2AuthenticationException denied){
                         response.setStatus(401);response.setHeader("WWW-Authenticate","Bearer resource_metadata=\""+props.base()+"/.well-known/oauth-protected-resource/mcp\"");return;
                     }catch(RuntimeException unavailable){
-                        response.setStatus(503);response.setHeader("X-Request-Id",UUID.randomUUID().toString());return;
+                        response.setStatus(503);return;
                     }
                     if(request.getContentLengthLong()>262144){response.sendError(413);return;}
                     byte[] body=request.getInputStream().readNBytes(262145);
