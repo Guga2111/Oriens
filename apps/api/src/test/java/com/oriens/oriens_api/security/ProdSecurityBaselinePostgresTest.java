@@ -116,7 +116,7 @@ class ProdSecurityBaselinePostgresTest {
         String body = "{\"name\":\"Bloqueado\",\"email\":\"" + email + "\",\"password\":\"synthetic\"}";
 
         HttpResponse<String> anonymous = http.send(
-            HttpLogin.anonymous(http, base()).apply(HttpRequest.newBuilder(uri("/user/register")))
+            HttpLogin.anonymous(http, base()).apply(HttpRequest.newBuilder(uri("/api/v1/user/register")))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build(),
@@ -125,7 +125,7 @@ class ProdSecurityBaselinePostgresTest {
 
         User admin = createUser(UserRole.ADMIN);
         HttpResponse<String> authenticated = http.send(
-            signIn(admin).apply(HttpRequest.newBuilder(uri("/user/register")))
+            signIn(admin).apply(HttpRequest.newBuilder(uri("/api/v1/user/register")))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build(),
@@ -187,7 +187,7 @@ class ProdSecurityBaselinePostgresTest {
     void uploadedPicturesGetHttpsUrlsUnderThePublicApiPrefix() throws Exception {
         User owner = createUser(UserRole.USER);
         when(profileFiles.storeFile(any(), eq(owner.getId()))).thenReturn("avatar.png");
-        HttpResponse<String> avatar = upload(owner, "/user/" + owner.getId() + "/avatar", "profileImage", 3);
+        HttpResponse<String> avatar = upload(owner, "/api/v1/user/" + owner.getId() + "/avatar", "profileImage", 3);
         assertThat(avatar.statusCode()).isEqualTo(200);
         assertThat(avatar.body()).contains("\"https://127.0.0.1/api/profile-pictures/avatar.png\"");
         assertThat(users.findById(owner.getId()).orElseThrow().getProfileImageUrl())
@@ -195,7 +195,7 @@ class ProdSecurityBaselinePostgresTest {
 
         long project = createProject(owner);
         when(projectFiles.storeFile(any(), eq(project))).thenReturn("cover.png");
-        HttpResponse<String> cover = upload(owner, "/project/" + project + "/picture", "projectImage", 3);
+        HttpResponse<String> cover = upload(owner, "/api/v1/project/" + project + "/picture", "projectImage", 3);
         assertThat(cover.statusCode()).isEqualTo(200);
         assertThat(cover.body()).contains("\"imageUrl\":\"https://127.0.0.1/api/projects-pictures/cover.png\"");
     }
@@ -204,7 +204,7 @@ class ProdSecurityBaselinePostgresTest {
     void aPictureOfExactlyTheAdvertisedLimitFitsTheMultipartRequest() throws Exception {
         User owner = createUser(UserRole.USER);
         when(profileFiles.storeFile(any(), eq(owner.getId()))).thenReturn("avatar.png");
-        assertThat(upload(owner, "/user/" + owner.getId() + "/avatar", "profileImage", 2 * 1024 * 1024).statusCode()).isEqualTo(200);
+        assertThat(upload(owner, "/api/v1/user/" + owner.getId() + "/avatar", "profileImage", 2 * 1024 * 1024).statusCode()).isEqualTo(200);
     }
 
     @Test
@@ -213,7 +213,7 @@ class ProdSecurityBaselinePostgresTest {
         assertThat(webContext.getBeanNamesForType(com.oriens.oriens_api.auth.WebSessions.class)).hasSize(1);
         assertThat(webContext.containsBean("webSessionFilter")).isTrue();
 
-        HttpResponse<String> csrf = http.send(HttpRequest.newBuilder(uri("/auth/csrf")).GET().build(), HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> csrf = http.send(HttpRequest.newBuilder(uri("/api/v1/auth/csrf")).GET().build(), HttpResponse.BodyHandlers.ofString());
         assertThat(csrf.statusCode()).isEqualTo(200);
         assertThat(csrf.headers().allValues("Set-Cookie")).anyMatch(cookie -> cookie.startsWith("__Host-XSRF-TOKEN="));
 
@@ -247,7 +247,7 @@ class ProdSecurityBaselinePostgresTest {
 
     private HttpResponse<String> preflight(String origin, String requestHeaders) throws Exception {
         return http.send(
-            HttpRequest.newBuilder(uri("/user/1"))
+            HttpRequest.newBuilder(uri("/api/v1/user/1"))
                 .header("Origin", origin)
                 .header("Access-Control-Request-Method", "PATCH")
                 .header("Access-Control-Request-Headers", requestHeaders)
@@ -270,7 +270,7 @@ class ProdSecurityBaselinePostgresTest {
 
     private long createProject(User owner) throws Exception {
         HttpResponse<String> created = http.send(
-            signIn(owner).apply(HttpRequest.newBuilder(uri("/project/user/" + owner.getId())))
+            signIn(owner).apply(HttpRequest.newBuilder(uri("/api/v1/project/user/" + owner.getId())))
                 .header("Content-Type", "application/json")
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .POST(HttpRequest.BodyPublishers.ofString("{\"title\":\"Capa\",\"mode\":\"SIMPLE\"}"))

@@ -77,7 +77,7 @@ class EntertainmentDiscoverPostgresTest {
 
     @Test
     void sourcesCarryEachTypesFiltersWithLabelsOrWhyItCannotDiscover() throws Exception {
-        mvc.perform(get("/entertainment/discover/sources").with(signedIn))
+        mvc.perform(get("/api/v1/entertainment/discover/sources").with(signedIn))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.length()").value(5))
             .andExpect(jsonPath("$[0].type").value("MOVIE"))
@@ -97,14 +97,14 @@ class EntertainmentDiscoverPostgresTest {
     void aPageCarriesOnlyTheCallersOwnEntriesAndTheSourcesRating() throws Exception {
         String id = "movie:" + UUID.randomUUID();
         video.with(item("fake-video", id, MediaType.MOVIE, "Duna: Parte Dois"));
-        long mediaItem = json.readTree(mvc.perform(post("/entertainment/items/resolve").with(signedIn).contentType("application/json")
+        long mediaItem = json.readTree(mvc.perform(post("/api/v1/entertainment/items/resolve").with(signedIn).contentType("application/json")
                 .content("{\"type\":\"MOVIE\",\"provider\":\"fake-video\",\"externalId\":\"" + id + "\"}"))
             .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("id").asLong();
-        mvc.perform(post("/entertainment/library").with(signedIn).header("Idempotency-Key", UUID.randomUUID().toString())
+        mvc.perform(post("/api/v1/entertainment/library").with(signedIn).header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType("application/json").content("{\"mediaItemId\":" + mediaItem + "}"))
             .andExpect(status().isCreated());
 
-        mvc.perform(get("/entertainment/discover").param("type", "MOVIE").param("genre", "FANTASY", "ACTION")
+        mvc.perform(get("/api/v1/entertainment/discover").param("type", "MOVIE").param("genre", "FANTASY", "ACTION")
                 .param("ageRating", "AGE_12").param("ratingMin", "6.5").param("page", "2").with(signedIn))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.type").value("MOVIE"))
@@ -112,7 +112,7 @@ class EntertainmentDiscoverPostgresTest {
             .andExpect(jsonPath("$.hasMore").value(false))
             .andExpect(jsonPath("$.items[0].title").value("Duna: Parte Dois"))
             .andExpect(jsonPath("$.items[0].entry.status").value("PLANNED"));
-        mvc.perform(get("/entertainment/discover").param("type", "MOVIE").param("genre", "FANTASY", "ACTION")
+        mvc.perform(get("/api/v1/entertainment/discover").param("type", "MOVIE").param("genre", "FANTASY", "ACTION")
                 .param("ageRating", "AGE_12").param("ratingMin", "6.5").param("page", "2").with(account()))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.items[0].title").value("Duna: Parte Dois"))
@@ -122,32 +122,32 @@ class EntertainmentDiscoverPostgresTest {
 
     @Test
     void valuesOutsideTheWhitelistsOrTheSourceAre400AndNeverReachTheSource() throws Exception {
-        mvc.perform(get("/entertainment/discover").param("type", "MOVIE").param("platform", "PC").with(signedIn))
+        mvc.perform(get("/api/v1/entertainment/discover").param("type", "MOVIE").param("platform", "PC").with(signedIn))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
             .andExpect(jsonPath("$.errors[0].field").value("platform"));
-        mvc.perform(get("/entertainment/discover").param("type", "MOVIE").param("genre", "28|35").with(signedIn))
+        mvc.perform(get("/api/v1/entertainment/discover").param("type", "MOVIE").param("genre", "28|35").with(signedIn))
             .andExpect(status().isBadRequest());
-        mvc.perform(get("/entertainment/discover").param("type", "MOVIE").param("ratingMin", "6.3").with(signedIn))
+        mvc.perform(get("/api/v1/entertainment/discover").param("type", "MOVIE").param("ratingMin", "6.3").with(signedIn))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.errors[0].field").value("ratingMin"));
-        mvc.perform(get("/entertainment/discover").param("type", "MOVIE").param("page", "999").with(signedIn))
+        mvc.perform(get("/api/v1/entertainment/discover").param("type", "MOVIE").param("page", "999").with(signedIn))
             .andExpect(status().isBadRequest());
-        mvc.perform(get("/entertainment/discover").param("type", "MOVIE").param("order", "TITLE").with(signedIn))
+        mvc.perform(get("/api/v1/entertainment/discover").param("type", "MOVIE").param("order", "TITLE").with(signedIn))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.errors[0].field").value("order"));
-        mvc.perform(get("/entertainment/discover").with(signedIn)).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/entertainment/discover").with(signedIn)).andExpect(status().isBadRequest());
         assertThat(video.discoverCalls).hasValue(0);
     }
 
     @Test
     void aSourceWithoutKeyOrFailingIs503AndOtherTypesStillDiscover() throws Exception {
-        mvc.perform(get("/entertainment/discover").param("type", "GAME").with(signedIn))
+        mvc.perform(get("/api/v1/entertainment/discover").param("type", "GAME").with(signedIn))
             .andExpect(status().isServiceUnavailable())
             .andExpect(jsonPath("$.code").value("TEMPORARILY_UNAVAILABLE"))
             .andExpect(jsonPath("$.detail").value("Jogos indisponíveis no momento."));
         video.failing(FakeCatalogProvider.down());
-        mvc.perform(get("/entertainment/discover").param("type", "MOVIE").param("page", "3").with(signedIn))
+        mvc.perform(get("/api/v1/entertainment/discover").param("type", "MOVIE").param("page", "3").with(signedIn))
             .andExpect(status().isServiceUnavailable())
             .andExpect(jsonPath("$.detail").value("Filmes indisponíveis no momento. Tente de novo."));
         assertThat(video.discoverCalls).as("no retry loop").hasValue(1);
@@ -155,8 +155,8 @@ class EntertainmentDiscoverPostgresTest {
 
     @Test
     void discoveryRequiresASignedInAccount() throws Exception {
-        mvc.perform(get("/entertainment/discover").param("type", "MOVIE")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/entertainment/discover/sources")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/entertainment/discover").param("type", "MOVIE")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/entertainment/discover/sources")).andExpect(status().isUnauthorized());
     }
 
     private RequestPostProcessor account() {

@@ -74,7 +74,7 @@ test.describe("sessão por cookie", () => {
     expect((await context.cookies()).some((cookie) => isSession(cookie.name))).toBe(false);
 
     // Replaying the old cookie no longer authenticates: the row was deleted.
-    const replay = await request.get(`${API_BASE_URL}/auth/me`, { headers: { Cookie: `${session.name}=${session.value}` } });
+    const replay = await request.get(`${API_BASE_URL}/api/v1/auth/me`, { headers: { Cookie: `${session.name}=${session.value}` } });
     expect(replay.status()).toBe(401);
     // A fresh tab of the same browser is not signed in either. It avoids a late navigation of the tab that
     // signed out, and the guard redirects while /tasks may still be loading, so wait only for the commit.

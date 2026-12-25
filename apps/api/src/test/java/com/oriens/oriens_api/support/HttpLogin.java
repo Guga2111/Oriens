@@ -17,13 +17,13 @@ public final class HttpLogin {
     /** Only the CSRF cookie, as the SPA holds it before signing in. */
     public static HttpLogin anonymous(HttpClient http, String base) throws Exception {
         HttpLogin login = new HttpLogin();
-        login.keep(http.send(HttpRequest.newBuilder(URI.create(base + "/auth/csrf")).GET().build(), HttpResponse.BodyHandlers.ofString()));
+        login.keep(http.send(HttpRequest.newBuilder(URI.create(base + "/api/v1/auth/csrf")).GET().build(), HttpResponse.BodyHandlers.ofString()));
         return login;
     }
 
     public static HttpLogin signIn(HttpClient http, String base, String email, String password) throws Exception {
         HttpLogin login = anonymous(http, base);
-        var response = http.send(login.apply(HttpRequest.newBuilder(URI.create(base + "/auth/login")))
+        var response = http.send(login.apply(HttpRequest.newBuilder(URI.create(base + "/api/v1/auth/login")))
             .header("Content-Type", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}")).build(),
             HttpResponse.BodyHandlers.ofString());

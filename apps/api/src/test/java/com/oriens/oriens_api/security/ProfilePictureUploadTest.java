@@ -64,7 +64,7 @@ class ProfilePictureUploadTest {
                 new MockMultipartFile("profileImage", "evil.html", "text/html", HTML),
                 new MockMultipartFile("profileImage", "evil.svg", "image/svg+xml", "<svg onload=\"alert(1)\"/>".getBytes(StandardCharsets.UTF_8)),
                 new MockMultipartFile("profileImage", "evil.png", "image/png", HTML)}) {
-            mvc.perform(multipart(HttpMethod.PUT, "/user/" + owner.getId() + "/avatar").file(evil).with(token))
+            mvc.perform(multipart(HttpMethod.PUT, "/api/v1/user/" + owner.getId() + "/avatar").file(evil).with(token))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("DOMAIN_VIOLATION"))
                 .andExpect(jsonPath("$.errors[0].field").value("profileImage"));
@@ -77,7 +77,7 @@ class ProfilePictureUploadTest {
 
     @Test
     void aRealImageIsStoredAndServedAsAnImage() throws Exception {
-        String url = mvc.perform(multipart(HttpMethod.PUT, "/user/" + owner.getId() + "/avatar")
+        String url = mvc.perform(multipart(HttpMethod.PUT, "/api/v1/user/" + owner.getId() + "/avatar")
                 .file(new MockMultipartFile("profileImage", "me.PNG", "image/png", PNG)).with(token))
             .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()
             .replaceAll(".*\"profileImageUrl\":\"http://localhost([^\"]+)\".*", "$1");

@@ -23,7 +23,7 @@ function cookieHeaders(jar: Jar): Record<string, string> {
 }
 
 async function call(path: string, init: { method?: string; body?: unknown; jar?: Jar } = {}) {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+  const res = await fetch(`${API_BASE_URL}/api/v1${path}`, {
     method: init.method ?? "POST",
     headers: { "Content-Type": "application/json", ...(init.jar ? cookieHeaders(init.jar) : {}) },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
@@ -38,7 +38,7 @@ async function call(path: string, init: { method?: string; body?: unknown; jar?:
 
 /** Asks GET /auth/csrf, as the SPA does, and keeps the CSRF cookie in the jar (ADR 018). */
 async function loadCsrf(jar: Jar): Promise<void> {
-  const res = await fetch(`${API_BASE_URL}/auth/csrf`);
+  const res = await fetch(`${API_BASE_URL}/api/v1/auth/csrf`);
   if (!res.ok) throw new Error(`globalSetup: GET /auth/csrf -> ${res.status}`);
   keep(jar, res);
 }

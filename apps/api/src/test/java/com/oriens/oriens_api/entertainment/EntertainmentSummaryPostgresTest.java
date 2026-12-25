@@ -95,7 +95,7 @@ class EntertainmentSummaryPostgresTest {
         long theirGame = add(MediaType.GAME, Function.identity(), other);
         created(post(path(theirGame, "/game-sessions")), "{\"minutes\":600,\"playedOn\":\"2026-12-04\"}", other);
 
-        JsonNode summary = ok(get("/entertainment/summary").param("period", "MONTH"), null, owner);
+        JsonNode summary = ok(get("/api/v1/entertainment/summary").param("period", "MONTH"), null, owner);
 
         assertThat(summary.path("from").asString()).isEqualTo("2026-12-01");
         assertThat(summary.path("to").asString()).isEqualTo("2026-12-20");
@@ -157,14 +157,14 @@ class EntertainmentSummaryPostgresTest {
         long theirGame = add(MediaType.GAME, Function.identity(), other);
         created(post(path(theirGame, "/game-sessions")), "{\"minutes\":600,\"playedOn\":\"2026-12-04\"}", other);
 
-        JsonNode theirs = ok(get("/entertainment/summary"), null, other);
+        JsonNode theirs = ok(get("/api/v1/entertainment/summary"), null, other);
         assertThat(theirs.path("indicators").path("playedMinutes").asLong()).isEqualTo(600);
         assertThat(theirs.path("indicators").path("watchedMinutes").asLong()).isZero();
         assertThat(theirs.path("indicators").path("averageRating").isNull()).isTrue();
         assertThat(theirs.path("indicators").path("completionRate").isNull()).isTrue();
         assertThat(theirs.path("continueItems")).hasSize(1);
 
-        JsonNode empty = ok(get("/entertainment/summary"), null, SignedIn.as(user().getEmail(), "USER"));
+        JsonNode empty = ok(get("/api/v1/entertainment/summary"), null, SignedIn.as(user().getEmail(), "USER"));
         assertThat(empty.path("inProgress").asInt()).isZero();
         assertThat(empty.path("continueItems")).isEmpty();
         assertThat(empty.path("activity")).isEmpty();
@@ -175,19 +175,19 @@ class EntertainmentSummaryPostgresTest {
     void theYearAndTheWholeHistoryGroupByMonthAndByYear() throws Exception {
         december(owner);
 
-        JsonNode year = ok(get("/entertainment/summary").param("period", "YEAR"), null, owner);
+        JsonNode year = ok(get("/api/v1/entertainment/summary").param("period", "YEAR"), null, owner);
         assertThat(year.path("timeline")).hasSize(12);
         assertThat(year.path("timeline").get(10).path("episodes").asInt()).isEqualTo(8);
         assertThat(year.path("indicators").path("episodes").asInt()).isEqualTo(14);
         assertThat(year.path("previous").path("from").asString()).isEqualTo("2025-01-01");
 
-        JsonNode all = ok(get("/entertainment/summary").param("period", "ALL"), null, owner);
+        JsonNode all = ok(get("/api/v1/entertainment/summary").param("period", "ALL"), null, owner);
         assertThat(all.path("timeline")).hasSize(1);
         assertThat(all.path("timeline").get(0).path("start").asString()).isEqualTo("2026-01-01");
         assertThat(all.path("previous").isNull()).isTrue();
         assertThat(all.path("indicators").path("watchedMinutes").asLong()).isEqualTo(264 + 192);
 
-        assertThat(send(get("/entertainment/summary").param("period", "WEEK"), null, owner).getStatus()).isEqualTo(400);
+        assertThat(send(get("/api/v1/entertainment/summary").param("period", "WEEK"), null, owner).getStatus()).isEqualTo(400);
     }
 
     @Test
@@ -239,16 +239,16 @@ class EntertainmentSummaryPostgresTest {
     private long queries(Statistics stats) throws Exception {
         stats.setStatisticsEnabled(true);
         stats.clear();
-        ok(get("/entertainment/summary"), null, owner);
+        ok(get("/api/v1/entertainment/summary"), null, owner);
         return stats.getPrepareStatementCount();
     }
 
     private long add(MediaType type, Function<CatalogItem, CatalogItem> change, RequestPostProcessor as) throws Exception {
         String externalId = type.name().toLowerCase(Locale.ROOT) + ":" + UUID.randomUUID();
         media.with(item("fake-media", externalId, type, "Obra " + externalId, change));
-        long item = ok(post("/entertainment/items/resolve"), "{\"type\":\"" + type + "\",\"provider\":\"fake-media\",\"externalId\":\""
+        long item = ok(post("/api/v1/entertainment/items/resolve"), "{\"type\":\"" + type + "\",\"provider\":\"fake-media\",\"externalId\":\""
             + externalId + "\"}", as).path("id").asLong();
-        return created(post("/entertainment/library"), "{\"mediaItemId\":" + item + "}", as).path("id").asLong();
+        return created(post("/api/v1/entertainment/library"), "{\"mediaItemId\":" + item + "}", as).path("id").asLong();
     }
 
     private static CatalogItem runtime(CatalogItem i, int minutes) {
@@ -278,7 +278,7 @@ class EntertainmentSummaryPostgresTest {
     }
 
     private static String path(long entry, String suffix) {
-        return "/entertainment/library/" + entry + suffix;
+        return "/api/v1/entertainment/library/" + entry + suffix;
     }
 
     private JsonNode ok(MockHttpServletRequestBuilder request, String body, RequestPostProcessor as) throws Exception {

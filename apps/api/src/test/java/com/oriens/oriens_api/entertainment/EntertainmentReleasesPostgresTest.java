@@ -48,8 +48,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @PostgresTest
 class EntertainmentReleasesPostgresTest {
-    private static final String ROUTE = "/entertainment/releases";
-    private static final String LIBRARY = "/entertainment/library";
+    private static final String ROUTE = "/api/v1/entertainment/releases";
+    private static final String LIBRARY = "/api/v1/entertainment/library";
     private static final LocalDate NEXT = LocalDate.of(2026, 3, 27);
 
     @TestConfiguration

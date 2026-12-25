@@ -48,8 +48,8 @@ class WorkHomePostgresTest {
     @Autowired EntityManagerFactory emf;
     RequestPostProcessor token, other;
     long owner;
-    static final String LINKS = "/work/home/quick-links";
-    static final String RECENTS = "/work/home/recents";
+    static final String LINKS = "/api/v1/work/home/quick-links";
+    static final String RECENTS = "/api/v1/work/home/recents";
     static final String INPUT = "{\"name\":\"Projetos\",\"url\":\"/projects\"}";
 
     @BeforeEach void fixture() {
@@ -72,10 +72,10 @@ class WorkHomePostgresTest {
         return result.isBlank() ? json.nullNode() : json.readTree(result);
     }
     long project() throws Exception {
-        return request(post("/project/user/" + owner), "{\"title\":\"Projeto recente\",\"mode\":\"SIMPLE\"}", 201).path("id").asLong();
+        return request(post("/api/v1/project/user/" + owner), "{\"title\":\"Projeto recente\",\"mode\":\"SIMPLE\"}", 201).path("id").asLong();
     }
     long task() throws Exception {
-        return request(post("/task/user/" + owner), "{\"title\":\"Tarefa recente\"}", 201).path("task").path("id").asLong();
+        return request(post("/api/v1/task/user/" + owner), "{\"title\":\"Tarefa recente\"}", 201).path("task").path("id").asLong();
     }
     void visit(String type, long id) throws Exception {
         request(post(RECENTS), "{\"type\":\"" + type + "\",\"resourceId\":" + id + "}", 204);
@@ -128,25 +128,25 @@ class WorkHomePostgresTest {
         JsonNode recent = request(get(RECENTS), "", 200);
         assertThat(recent).hasSize(2);
         assertThat(recent.get(0).path("type").asText()).isEqualTo("PROJECT");
-        assertThat(request(get("/project/" + project), "", 200).path("version").asLong()).isZero();
-        assertThat(request(get("/task/" + task), "", 200).path("version").asLong()).isZero();
+        assertThat(request(get("/api/v1/project/" + project), "", 200).path("version").asLong()).isZero();
+        assertThat(request(get("/api/v1/task/" + task), "", 200).path("version").asLong()).isZero();
         var mine = token; token = other;
         request(post(RECENTS), "{\"type\":\"PROJECT\",\"resourceId\":" + project + "}", 404);
         request(post(RECENTS), "{\"type\":\"TASK\",\"resourceId\":" + task + "}", 404);
         assertThat(request(get(RECENTS), "", 200)).isEmpty();
         token = mine;
-        request(patch("/project/" + project + "/archive"), "{\"version\":0,\"archived\":true}", 200);
+        request(patch("/api/v1/project/" + project + "/archive"), "{\"version\":0,\"archived\":true}", 200);
         assertThat(request(get(RECENTS), "", 200)).hasSize(1);
-        request(delete("/task/" + task).header("If-Match", "\"0\""), "", 200);
+        request(delete("/api/v1/task/" + task).header("If-Match", "\"0\""), "", 200);
         assertThat(request(get(RECENTS), "", 200)).isEmpty();
     }
     @Test void archivedProjectTasksDisappearAndInvalidVisitsAreRejected() throws Exception {
-        JsonNode project = request(post("/project/user/" + owner), "{\"title\":\"Projeto\",\"mode\":\"DEVELOPMENT\"}", 201);
+        JsonNode project = request(post("/api/v1/project/user/" + owner), "{\"title\":\"Projeto\",\"mode\":\"DEVELOPMENT\"}", 201);
         long projectId = project.path("id").asLong();
-        JsonNode task = request(post("/task/user/" + owner), "{\"title\":\"Tarefa\",\"projectId\":" + projectId + ",\"projectVersion\":" + project.path("version").asLong() + "}", 201).path("task");
+        JsonNode task = request(post("/api/v1/task/user/" + owner), "{\"title\":\"Tarefa\",\"projectId\":" + projectId + ",\"projectVersion\":" + project.path("version").asLong() + "}", 201).path("task");
         visit("TASK", task.path("id").asLong());
-        JsonNode current = request(get("/project/" + projectId), "", 200);
-        request(patch("/project/" + projectId + "/archive"), "{\"version\":" + current.path("version").asLong() + ",\"archived\":true}", 200);
+        JsonNode current = request(get("/api/v1/project/" + projectId), "", 200);
+        request(patch("/api/v1/project/" + projectId + "/archive"), "{\"version\":" + current.path("version").asLong() + ",\"archived\":true}", 200);
         assertThat(request(get(RECENTS), "", 200)).isEmpty();
         request(post(RECENTS), "{\"type\":\"TASK\",\"resourceId\":" + task.path("id").asLong() + "}", 404);
         request(post(RECENTS), "{\"type\":\"PROJECT\",\"resourceId\":0}", 400);

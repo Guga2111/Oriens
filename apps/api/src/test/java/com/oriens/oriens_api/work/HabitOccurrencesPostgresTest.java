@@ -103,7 +103,7 @@ class HabitOccurrencesPostgresTest {
 
     @Test
     void occurrencesEnforcesOwnershipAndRangeValidation() throws Exception {
-        String base = "/habits/user/" + owner + "/occurrences";
+        String base = "/api/v1/habits/user/" + owner + "/occurrences";
         // Foreign user gets 404 (IDOR protection)
         mvc.perform(get(base + "?startDate=2026-11-13&endDate=2026-11-13").with(other))
             .andExpect(status().isNotFound());
@@ -134,7 +134,7 @@ class HabitOccurrencesPostgresTest {
         habits.execute(owner, weekly.id(), LocalDate.parse("2026-11-11"), new HabitViews.Execution(0L, true));
 
         // Today (2026-11-13): fixed PENDING, weekly PENDING (1 of 4), archived PENDING (still active today), paused omitted
-        JsonNode todayOccurrences = body(mvc.perform(get("/habits/user/" + owner + "/occurrences?startDate=2026-11-13&endDate=2026-11-13")
+        JsonNode todayOccurrences = body(mvc.perform(get("/api/v1/habits/user/" + owner + "/occurrences?startDate=2026-11-13&endDate=2026-11-13")
             .with(token)).andExpect(status().isOk()).andReturn());
         assertThat(todayOccurrences.size()).isEqualTo(3);
 
@@ -149,7 +149,7 @@ class HabitOccurrencesPostgresTest {
         assertThat(treinarToday.path("weekDone").asInt()).isEqualTo(1);
 
         // Thursday 2026-11-12: weekly is OPTIONAL (open day without charged quota), fixed is OUTSIDE
-        JsonNode thuOccurrences = body(mvc.perform(get("/habits/user/" + owner + "/occurrences?startDate=2026-11-12&endDate=2026-11-12")
+        JsonNode thuOccurrences = body(mvc.perform(get("/api/v1/habits/user/" + owner + "/occurrences?startDate=2026-11-12&endDate=2026-11-12")
             .with(token)).andExpect(status().isOk()).andReturn());
         assertThat(thuOccurrences.size()).isEqualTo(1);
         assertThat(thuOccurrences.get(0).path("habitId").asLong()).isEqualTo(weekly.id());
@@ -158,7 +158,7 @@ class HabitOccurrencesPostgresTest {
         assertThat(thuOccurrences.get(0).path("weekDone").asInt()).isEqualTo(1);
 
         // Future Saturday 2026-11-14: fixed is UPCOMING, weekly is omitted, archived is omitted
-        JsonNode futureOccurrences = body(mvc.perform(get("/habits/user/" + owner + "/occurrences?startDate=2026-11-14&endDate=2026-11-14")
+        JsonNode futureOccurrences = body(mvc.perform(get("/api/v1/habits/user/" + owner + "/occurrences?startDate=2026-11-14&endDate=2026-11-14")
             .with(token)).andExpect(status().isOk()).andReturn());
         assertThat(futureOccurrences.size()).isEqualTo(1);
         assertThat(futureOccurrences.get(0).path("habitId").asLong()).isEqualTo(fixed.id());
@@ -192,7 +192,7 @@ class HabitOccurrencesPostgresTest {
     @Test
     void executeToggleIsIdempotentHandlesVersionConflictAndUsesForNoKeyUpdateLock() throws Exception {
         var habit = habits.create(owner, new HabitViews.Input("Alongar", List.of(5), null, LocalDate.parse("2026-11-13"), null, null));
-        String execPath = "/habits/user/" + owner + "/" + habit.id() + "/executions/2026-11-13";
+        String execPath = "/api/v1/habits/user/" + owner + "/" + habit.id() + "/executions/2026-11-13";
 
         // Mark done -> version 1
         JsonNode marked = body(mvc.perform(put(execPath).with(token).contentType("application/json")
@@ -260,7 +260,7 @@ class HabitOccurrencesPostgresTest {
 
     @Test
     void startTimePersistsAcrossRevisionsTakesEffectTomorrowAndAllowsNullLegacyRevisions() throws Exception {
-        String base = "/habits/user/" + owner;
+        String base = "/api/v1/habits/user/" + owner;
 
         // Create habit with startTime 07:00:00 (today is 2026-11-13, Friday)
         JsonNode timed = body(mvc.perform(post(base).with(token)
@@ -323,7 +323,7 @@ class HabitOccurrencesPostgresTest {
 
     @Test
     void idempotencyHashWithoutStartTimeMatchesPreV19Receipts() throws Exception {
-        String base = "/habits/user/" + owner;
+        String base = "/api/v1/habits/user/" + owner;
         String key = UUID.randomUUID().toString();
         String legacyPayload = "{\"name\":\"Meditar\",\"weekdays\":[5,1],\"startDate\":\"2026-11-13\"}";
 
@@ -372,7 +372,7 @@ class HabitOccurrencesPostgresTest {
         // Also create a future pause (2026-11-20..2026-11-25) via API (version 0 -> 1)
         habits.pause(owner, habit.id(), new HabitViews.PauseInput(0L, LocalDate.parse("2026-11-20"), LocalDate.parse("2026-11-25")));
 
-        String base = "/habits/user/" + owner + "/" + habit.id() + "/pauses";
+        String base = "/api/v1/habits/user/" + owner + "/" + habit.id() + "/pauses";
 
         // Foreign user -> 404
         mvc.perform(delete(base + "/2026-11-10").with(other).header("If-Match", "\"1\""))
@@ -432,14 +432,14 @@ class HabitOccurrencesPostgresTest {
         }
 
         // Query only a narrow 3-day window (Nov 11..13) — streak must still reflect the full history (longest=5, current=3)
-        JsonNode summary = body(mvc.perform(get("/habits/user/" + owner + "?startDate=2026-11-11&endDate=2026-11-13").with(token))
+        JsonNode summary = body(mvc.perform(get("/api/v1/habits/user/" + owner + "?startDate=2026-11-11&endDate=2026-11-13").with(token))
             .andExpect(status().isOk()).andReturn());
         JsonNode habitNode = summary.path("habits").get(0);
         assertThat(habitNode.path("currentStreak").asInt()).isEqualTo(3);
         assertThat(habitNode.path("longestStreak").asInt()).isEqualTo(5);
 
         // Marking today DONE increments currentStreak to 4 while longestStreak remains 5
-        JsonNode afterDone = body(mvc.perform(put("/habits/user/" + owner + "/" + fixed.id() + "/executions/2026-11-13")
+        JsonNode afterDone = body(mvc.perform(put("/api/v1/habits/user/" + owner + "/" + fixed.id() + "/executions/2026-11-13")
             .with(token).contentType("application/json").content("{\"version\":0,\"completed\":true}"))
             .andExpect(status().isOk()).andReturn());
         assertThat(afterDone.path("currentStreak").asInt()).isEqualTo(4);
@@ -448,7 +448,7 @@ class HabitOccurrencesPostgresTest {
 
     @Test
     void unarchiveArchivedTodayClearsArchivedOnWithoutExtraPausesAndIsIdempotent() throws Exception {
-        String base = "/habits/user/" + owner;
+        String base = "/api/v1/habits/user/" + owner;
         var habit = habits.create(owner, new HabitViews.Input("Ler", List.of(5, 6), null, LocalDate.parse("2026-11-13"), null, null));
         // Archive today (2026-11-13) -> archived_on = 2026-11-14, version 0 -> 1
         var archived = habits.archive(owner, habit.id(), 0L);
@@ -481,7 +481,7 @@ class HabitOccurrencesPostgresTest {
     @Test
     void unarchiveArchivedInPastInsertsAutomaticPauseAndPreservesHistoryAndStreak() throws Exception {
         // Test clock is 2026-11-13 (Friday).
-        String base = "/habits/user/" + owner;
+        String base = "/api/v1/habits/user/" + owner;
         var habit = habits.create(owner, new HabitViews.Input("Correr", List.of(1, 2, 3, 4, 5, 6, 7), null, LocalDate.parse("2026-11-13"), null, null));
         db.update("update habits set created_on='2026-11-01', start_date='2026-11-01', archived_on='2026-11-05' where id=?", habit.id());
         db.update("update habit_schedules set start_date='2026-11-01' where habit_id=?", habit.id());
@@ -526,7 +526,7 @@ class HabitOccurrencesPostgresTest {
     @Test
     void unarchiveWithOverlappingPausesAndExecutionsAvoidsPkCollisionAndOverlaps() throws Exception {
         // Test clock is 2026-11-13 (Friday).
-        String base = "/habits/user/" + owner;
+        String base = "/api/v1/habits/user/" + owner;
         var habit = habits.create(owner, new HabitViews.Input("Escrever", List.of(1, 2, 3, 4, 5, 6, 7), null, LocalDate.parse("2026-11-13"), null, null));
         db.update("update habits set created_on='2026-11-01', start_date='2026-11-01', archived_on='2026-11-04' where id=?", habit.id());
         db.update("update habit_schedules set start_date='2026-11-01' where habit_id=?", habit.id());
@@ -569,8 +569,8 @@ class HabitOccurrencesPostgresTest {
         db.update("update habits set created_on='2026-11-01', start_date='2026-11-01', end_date='2026-11-12', archived_on='2026-11-10', version=2 where id=?", ended.id());
         db.update("update habit_schedules set start_date='2026-11-01' where habit_id=?", ended.id());
 
-        String ownerPath = "/habits/user/" + owner + "/" + ended.id() + "/unarchive";
-        String strangerPath = "/habits/user/" + stranger + "/" + ended.id() + "/unarchive";
+        String ownerPath = "/api/v1/habits/user/" + owner + "/" + ended.id() + "/unarchive";
+        String strangerPath = "/api/v1/habits/user/" + stranger + "/" + ended.id() + "/unarchive";
 
         // Foreign user (both URLs) -> 404
         mvc.perform(post(ownerPath).with(other).contentType("application/json").content("{\"version\":2}"))
@@ -578,7 +578,7 @@ class HabitOccurrencesPostgresTest {
         mvc.perform(post(strangerPath).with(other).contentType("application/json").content("{\"version\":2}"))
             .andExpect(status().isNotFound());
         // Non-existent habit -> 404
-        mvc.perform(post("/habits/user/" + owner + "/999999/unarchive").with(token).contentType("application/json").content("{\"version\":0}"))
+        mvc.perform(post("/api/v1/habits/user/" + owner + "/999999/unarchive").with(token).contentType("application/json").content("{\"version\":0}"))
             .andExpect(status().isNotFound());
         // Stale version -> 409
         mvc.perform(post(ownerPath).with(token).contentType("application/json").content("{\"version\":1}"))
@@ -593,7 +593,7 @@ class HabitOccurrencesPostgresTest {
 
     @Test
     void deleteRemovesActivePausedAndArchivedHabitsAndEnforcesOwnershipAndIfMatch() throws Exception {
-        String base = "/habits/user/" + owner;
+        String base = "/api/v1/habits/user/" + owner;
         String createKey = UUID.randomUUID().toString();
 
         // 1. Active habit created with Idempotency-Key, updated (2 schedules), executed today, and with a future pause
@@ -621,7 +621,7 @@ class HabitOccurrencesPostgresTest {
         // Foreign user -> 404 (both with and without If-Match, on owner URL and stranger URL) and habit remains intact
         mvc.perform(delete(base + "/" + activeId).with(other)).andExpect(status().isNotFound());
         mvc.perform(delete(base + "/" + activeId).with(other).header("If-Match", "\"3\"")).andExpect(status().isNotFound());
-        mvc.perform(delete("/habits/user/" + stranger + "/" + activeId).with(other).header("If-Match", "\"3\"")).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/v1/habits/user/" + stranger + "/" + activeId).with(other).header("If-Match", "\"3\"")).andExpect(status().isNotFound());
         assertThat(db.queryForObject("select count(*) from habits where id=?", Long.class, activeId)).isEqualTo(1L);
 
         // Non-existent habit -> 404

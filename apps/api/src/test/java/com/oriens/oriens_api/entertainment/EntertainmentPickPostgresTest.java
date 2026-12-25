@@ -90,7 +90,7 @@ class EntertainmentPickPostgresTest {
         example(other);
         int calls = media.detailCalls.get();
 
-        JsonNode pool = ok(specExample(get("/entertainment/pick/pool")), owner);
+        JsonNode pool = ok(specExample(get("/api/v1/entertainment/pick/pool")), owner);
         assertThat(pool.path("eligible").asInt()).isEqualTo(1);
         assertThat(pool.path("preview")).extracting(i -> i.path("title").asString()).containsExactly("Frieren — 2ª temporada");
         assertThat(count(pool.path("types"), "type", "GAME")).as("the game alone, with the duration filter on").isZero();
@@ -100,7 +100,7 @@ class EntertainmentPickPostgresTest {
         assertThat(pool.path("statuses")).as("the finished history is read only when asked for")
             .extracting(s -> s.path("status").asString()).containsExactly("PLANNED", "IN_PROGRESS");
 
-        JsonNode pick = ok(specExample(get("/entertainment/pick")), owner);
+        JsonNode pick = ok(specExample(get("/api/v1/entertainment/pick")), owner);
         assertThat(pick.path("entry").path("id").asLong()).isEqualTo(mine.frieren);
         assertThat(pick.path("minutes").asInt()).as("the next episode").isEqualTo(24);
         assertThat(pick.path("episode").path("season").asInt()).isEqualTo(1);
@@ -109,7 +109,7 @@ class EntertainmentPickPostgresTest {
         assertThat(pick.path("repeated").asBoolean()).isFalse();
         assertThat(media.detailCalls.get()).as("the draw reads only the stored snapshot").isEqualTo(calls);
 
-        JsonNode durationOff = ok(get("/entertainment/pick/pool").param("genre", "Fantasia"), owner);
+        JsonNode durationOff = ok(get("/api/v1/entertainment/pick/pool").param("genre", "Fantasia"), owner);
         assertThat(durationOff.path("eligible").asInt()).as("movie, Frieren and the game").isEqualTo(3);
     }
 
@@ -119,14 +119,14 @@ class EntertainmentPickPostgresTest {
         long second = add(MediaType.ANIME, i -> episodic(i, 23, "Fantasia"), owner);
         long last = 0;
         for (int round = 0; round < 12; round++) {
-            JsonNode pick = ok(specExample(get("/entertainment/pick")).param("exclude", String.valueOf(last)), owner);
+            JsonNode pick = ok(specExample(get("/api/v1/entertainment/pick")).param("exclude", String.valueOf(last)), owner);
             long drawn = pick.path("entry").path("id").asLong();
             assertThat(drawn).isNotEqualTo(last).isIn(mine.frieren, second);
             assertThat(pick.path("repeated").asBoolean()).isFalse();
             last = drawn;
         }
 
-        JsonNode repeated = ok(specExample(get("/entertainment/pick"))
+        JsonNode repeated = ok(specExample(get("/api/v1/entertainment/pick"))
             .param("exclude", String.valueOf(mine.frieren), String.valueOf(second)), owner);
         assertThat(repeated.path("entry").path("id").asLong()).isIn(mine.frieren, second);
         assertThat(repeated.path("repeated").asBoolean()).isTrue();
@@ -137,39 +137,39 @@ class EntertainmentPickPostgresTest {
         Example mine = example(owner);
         Example theirs = example(other);
 
-        JsonNode pick = ok(specExample(get("/entertainment/pick")).param("exclude", String.valueOf(theirs.frieren)), owner);
+        JsonNode pick = ok(specExample(get("/api/v1/entertainment/pick")).param("exclude", String.valueOf(theirs.frieren)), owner);
         assertThat(pick.path("entry").path("id").asLong()).isEqualTo(mine.frieren);
         assertThat(pick.path("repeated").asBoolean()).isFalse();
 
-        JsonNode empty = ok(specExample(get("/entertainment/pick")), SignedIn.as(user().getEmail(), "USER"));
+        JsonNode empty = ok(specExample(get("/api/v1/entertainment/pick")), SignedIn.as(user().getEmail(), "USER"));
         assertThat(empty.path("entry").isNull()).isTrue();
         assertThat(empty.path("eligible").asInt()).isZero();
-        assertThat(ok(get("/entertainment/pick/pool"), SignedIn.as(user().getEmail(), "USER")).path("genres")).isEmpty();
+        assertThat(ok(get("/api/v1/entertainment/pick/pool"), SignedIn.as(user().getEmail(), "USER")).path("genres")).isEmpty();
     }
 
     @Test
     void invalidFiltersAnswer400() throws Exception {
         example(owner);
         String[] tooMany = LongStream.rangeClosed(1, 21).mapToObj(String::valueOf).toArray(String[]::new);
-        assertThat(send(get("/entertainment/pick").param("exclude", tooMany), owner).getStatus()).isEqualTo(400);
-        assertThat(send(get("/entertainment/pick").param("maxMinutes", "0"), owner).getStatus()).isEqualTo(400);
-        assertThat(send(get("/entertainment/pick/pool").param("minRating", "11"), owner).getStatus()).isEqualTo(400);
-        assertThat(send(get("/entertainment/pick/pool").param("yearFrom", "2020").param("yearTo", "2010"), owner).getStatus())
+        assertThat(send(get("/api/v1/entertainment/pick").param("exclude", tooMany), owner).getStatus()).isEqualTo(400);
+        assertThat(send(get("/api/v1/entertainment/pick").param("maxMinutes", "0"), owner).getStatus()).isEqualTo(400);
+        assertThat(send(get("/api/v1/entertainment/pick/pool").param("minRating", "11"), owner).getStatus()).isEqualTo(400);
+        assertThat(send(get("/api/v1/entertainment/pick/pool").param("yearFrom", "2020").param("yearTo", "2010"), owner).getStatus())
             .isEqualTo(400);
-        assertThat(send(get("/entertainment/pick/pool").param("type", "PODCAST"), owner).getStatus()).isEqualTo(400);
-        assertThat(send(get("/entertainment/pick").param("exclude", ""), owner).getStatus()).as("an empty exclude is none").isEqualTo(200);
+        assertThat(send(get("/api/v1/entertainment/pick/pool").param("type", "PODCAST"), owner).getStatus()).isEqualTo(400);
+        assertThat(send(get("/api/v1/entertainment/pick").param("exclude", ""), owner).getStatus()).as("an empty exclude is none").isEqualTo(200);
     }
 
     @Test
     void thePoolAndTheDrawReadInAFixedNumberOfQueries() throws Exception {
         Statistics stats = emf.unwrap(SessionFactory.class).getStatistics();
         example(owner);
-        long few = queries(stats, "/entertainment/pick/pool");
-        long fewDraw = queries(stats, "/entertainment/pick");
+        long few = queries(stats, "/api/v1/entertainment/pick/pool");
+        long fewDraw = queries(stats, "/api/v1/entertainment/pick");
         example(owner);
         for (int i = 0; i < 3; i++) add(MediaType.SERIES, s -> episodic(s, 40, "Drama"), owner);
-        assertThat(queries(stats, "/entertainment/pick/pool")).isEqualTo(few);
-        assertThat(queries(stats, "/entertainment/pick")).isEqualTo(fewDraw);
+        assertThat(queries(stats, "/api/v1/entertainment/pick/pool")).isEqualTo(few);
+        assertThat(queries(stats, "/api/v1/entertainment/pick")).isEqualTo(fewDraw);
     }
 
     /** The spec's example: a 140 min fantasy movie, Frieren's second season in progress (4 of 10) and a fantasy game. */
@@ -203,9 +203,9 @@ class EntertainmentPickPostgresTest {
     private long add(MediaType type, Function<CatalogItem, CatalogItem> change, RequestPostProcessor as) throws Exception {
         String externalId = type.name().toLowerCase(Locale.ROOT) + ":" + UUID.randomUUID();
         media.with(item("fake-media", externalId, type, "Obra " + externalId, change));
-        long item = ok(post("/entertainment/items/resolve"), "{\"type\":\"" + type + "\",\"provider\":\"fake-media\",\"externalId\":\""
+        long item = ok(post("/api/v1/entertainment/items/resolve"), "{\"type\":\"" + type + "\",\"provider\":\"fake-media\",\"externalId\":\""
             + externalId + "\"}", as).path("id").asLong();
-        return created(post("/entertainment/library"), "{\"mediaItemId\":" + item + "}", as).path("id").asLong();
+        return created(post("/api/v1/entertainment/library"), "{\"mediaItemId\":" + item + "}", as).path("id").asLong();
     }
 
     private static CatalogItem movie(CatalogItem i, int minutes) {
@@ -230,7 +230,7 @@ class EntertainmentPickPostgresTest {
     }
 
     private static String path(long entry, String suffix) {
-        return "/entertainment/library/" + entry + suffix;
+        return "/api/v1/entertainment/library/" + entry + suffix;
     }
 
     private JsonNode ok(MockHttpServletRequestBuilder request, RequestPostProcessor as) throws Exception {

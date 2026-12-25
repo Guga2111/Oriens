@@ -15,7 +15,7 @@ const session = apiSession;
 async function seedTimeline(request: APIRequestContext, suffix: string, today: string) {
   const { userId, headers } = session();
   const day = (offset: number) => format(addDays(productDate(today), offset), "yyyy-MM-dd");
-  const created = await request.post(`${API_BASE_URL}/project/user/${userId}`, {
+  const created = await request.post(`${API_BASE_URL}/api/v1/project/user/${userId}`, {
     headers: { ...headers, "Idempotency-Key": randomUUID() },
     data: { title: `Timeline ${suffix}`, mode: "DEVELOPMENT", objectives: [{ title: `Entrega ${suffix}`, dueDate: day(7) }] },
   });
@@ -23,8 +23,8 @@ async function seedTimeline(request: APIRequestContext, suffix: string, today: s
   const project = await created.json();
 
   const addTask = async (title: string, dates: { plannedDate?: string; dueDate?: string }) => {
-    const current = await (await request.get(`${API_BASE_URL}/project/${project.id}`, { headers })).json();
-    const response = await request.post(`${API_BASE_URL}/task/user/${userId}`, {
+    const current = await (await request.get(`${API_BASE_URL}/api/v1/project/${project.id}`, { headers })).json();
+    const response = await request.post(`${API_BASE_URL}/api/v1/task/user/${userId}`, {
       headers: { ...headers, "Idempotency-Key": randomUUID() },
       data: { title, projectId: project.id, projectVersion: current.version, objectiveId: project.objectives[0].id, priority: "MEDIUM", ...dates },
     });

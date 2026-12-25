@@ -88,7 +88,7 @@ class EntertainmentCatalogPostgresTest {
         video.with(item("fake-video", "movie:" + UUID.randomUUID(), MediaType.MOVIE, "Frieren: o filme"));
         games.failing(FakeCatalogProvider.down());
 
-        mvc.perform(get("/entertainment/search").param("q", "frieren " + UUID.randomUUID())
+        mvc.perform(get("/api/v1/entertainment/search").param("q", "frieren " + UUID.randomUUID())
                 .param("types", "MOVIE", "GAME").with(signedIn))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.groups.length()").value(2))
@@ -104,16 +104,16 @@ class EntertainmentCatalogPostgresTest {
 
     @Test
     void typeWithoutKeyAnswers503AndTheRestOfTheSearchStillWorks() throws Exception {
-        mvc.perform(get("/entertainment/search").param("q", "duna").param("types", "BOOK").with(signedIn))
+        mvc.perform(get("/api/v1/entertainment/search").param("q", "duna").param("types", "BOOK").with(signedIn))
             .andExpect(status().isServiceUnavailable())
             .andExpect(jsonPath("$.code").value("TEMPORARILY_UNAVAILABLE"));
-        mvc.perform(get("/entertainment/search").param("q", "duna").param("types", "ANIME").with(signedIn))
+        mvc.perform(get("/api/v1/entertainment/search").param("q", "duna").param("types", "ANIME").with(signedIn))
             .andExpect(status().isServiceUnavailable());
-        mvc.perform(post("/entertainment/items/resolve").with(signedIn).contentType("application/json")
+        mvc.perform(post("/api/v1/entertainment/items/resolve").with(signedIn).contentType("application/json")
                 .content("{\"type\":\"BOOK\",\"provider\":\"google-books\",\"externalId\":\"abc\"}"))
             .andExpect(status().isServiceUnavailable())
             .andExpect(jsonPath("$.code").value("TEMPORARILY_UNAVAILABLE"));
-        mvc.perform(get("/entertainment/search").param("q", "duna " + UUID.randomUUID()).with(signedIn))
+        mvc.perform(get("/api/v1/entertainment/search").param("q", "duna " + UUID.randomUUID()).with(signedIn))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.groups.length()").value(5))
             .andExpect(jsonPath("$.groups[2].type").value("ANIME"))
@@ -171,15 +171,15 @@ class EntertainmentCatalogPostgresTest {
 
     @Test
     void theClientOnlyNamesTheReference() throws Exception {
-        mvc.perform(post("/entertainment/items/resolve").with(signedIn).contentType("application/json")
+        mvc.perform(post("/api/v1/entertainment/items/resolve").with(signedIn).contentType("application/json")
                 .content("{\"type\":\"MOVIE\",\"provider\":\"fake-video\",\"externalId\":\"movie:1\",\"title\":\"Forjado\"}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        mvc.perform(post("/entertainment/items/resolve").with(signedIn).contentType("application/json")
+        mvc.perform(post("/api/v1/entertainment/items/resolve").with(signedIn).contentType("application/json")
                 .content("{\"type\":\"MOVIE\",\"provider\":\"fake-video\",\"externalId\":\"../../x?y\"}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.errors[0].field").value("externalId"));
-        mvc.perform(post("/entertainment/items/resolve").with(signedIn).contentType("application/json")
+        mvc.perform(post("/api/v1/entertainment/items/resolve").with(signedIn).contentType("application/json")
                 .content("{\"type\":\"MOVIE\",\"provider\":\"fake-video\",\"externalId\":\"..\"}"))
             .andExpect(status().isBadRequest());
         assertThat(video.detailCalls).hasValue(0);
@@ -187,14 +187,14 @@ class EntertainmentCatalogPostgresTest {
 
     @Test
     void unknownReferencesAndSourceFailuresAreReported() throws Exception {
-        mvc.perform(post("/entertainment/items/resolve").with(signedIn).contentType("application/json")
+        mvc.perform(post("/api/v1/entertainment/items/resolve").with(signedIn).contentType("application/json")
                 .content("{\"type\":\"MOVIE\",\"provider\":\"fake-video\",\"externalId\":\"movie:missing\"}"))
             .andExpect(status().isNotFound());
-        mvc.perform(post("/entertainment/items/resolve").with(signedIn).contentType("application/json")
+        mvc.perform(post("/api/v1/entertainment/items/resolve").with(signedIn).contentType("application/json")
                 .content("{\"type\":\"MOVIE\",\"provider\":\"fake-games\",\"externalId\":\"10\"}"))
             .andExpect(status().isNotFound());
         games.failing(FakeCatalogProvider.down());
-        mvc.perform(post("/entertainment/items/resolve").with(signedIn).contentType("application/json")
+        mvc.perform(post("/api/v1/entertainment/items/resolve").with(signedIn).contentType("application/json")
                 .content("{\"type\":\"GAME\",\"provider\":\"fake-games\",\"externalId\":\"" + UUID.randomUUID() + "\"}"))
             .andExpect(status().isServiceUnavailable())
             .andExpect(jsonPath("$.code").value("TEMPORARILY_UNAVAILABLE"));
@@ -202,16 +202,16 @@ class EntertainmentCatalogPostgresTest {
 
     @Test
     void catalogRoutesRequireASignedInAccount() throws Exception {
-        mvc.perform(get("/entertainment/search").param("q", "frieren")).andExpect(status().isUnauthorized());
-        mvc.perform(post("/entertainment/items/resolve").with(SignedIn.csrf()).contentType("application/json")
+        mvc.perform(get("/api/v1/entertainment/search").param("q", "frieren")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/entertainment/items/resolve").with(SignedIn.csrf()).contentType("application/json")
                 .content("{\"type\":\"MOVIE\",\"provider\":\"fake-video\",\"externalId\":\"movie:1\"}"))
             .andExpect(status().isUnauthorized());
-        mvc.perform(get("/entertainment/search").param("q", "frieren").with(SignedIn.as(UUID.randomUUID() + "@example.invalid", "USER")))
+        mvc.perform(get("/api/v1/entertainment/search").param("q", "frieren").with(SignedIn.as(UUID.randomUUID() + "@example.invalid", "USER")))
             .andExpect(status().isUnauthorized());
     }
 
     private JsonNode resolve(String type, String provider, String externalId) throws Exception {
-        var response = mvc.perform(post("/entertainment/items/resolve").with(signedIn).contentType("application/json")
+        var response = mvc.perform(post("/api/v1/entertainment/items/resolve").with(signedIn).contentType("application/json")
                 .content("{\"type\":\"" + type + "\",\"provider\":\"" + provider + "\",\"externalId\":\"" + externalId + "\"}"))
             .andReturn().getResponse();
         assertThat(response.getStatus()).as(response.getContentAsString()).isEqualTo(200);

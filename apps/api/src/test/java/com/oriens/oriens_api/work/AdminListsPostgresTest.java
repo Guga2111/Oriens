@@ -26,11 +26,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import static com.oriens.oriens_api.security.ApiPrefix.V1;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
-/** Task #178, G4: the two admin lists are paged by the server, at /api/v1 and at the old path. */
+/** Task #178, G4: the two admin lists are paged by the server. */
 @PostgresTest
 @SpringBootTest(properties = {
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
@@ -39,7 +38,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 })
 @AutoConfigureMockMvc
 class AdminListsPostgresTest {
-    private static final String TICKETS = "/support/admin/tickets", USERS = "/user/admin/all-users";
+    private static final String TICKETS = "/api/v1/support/admin/tickets", USERS = "/api/v1/user/admin/all-users";
 
     @Autowired MockMvc mvc;
     @Autowired JsonMapper json;
@@ -57,26 +56,24 @@ class AdminListsPostgresTest {
     }
 
     @Test
-    void listsDefaultToTwentyPerPageAtBothPrefixes() throws Exception {
+    void listsDefaultToTwentyPerPage() throws Exception {
         for (int i = 0; i < 21; i++) ticket(user(UserRole.USER), TicketStatus.OPEN);
-        for (String prefix : List.of("", V1)) {
-            JsonNode first = page(prefix + TICKETS);
-            assertThat(first.get("content")).hasSize(20);
-            assertThat(first.get("size").asInt()).isEqualTo(20);
-            assertThat(first.get("number").asInt()).isZero();
-            assertThat(first.get("totalElements").asLong()).isEqualTo(21);
-            assertThat(first.get("totalPages").asInt()).isEqualTo(2);
-            assertThat(page(prefix + TICKETS + "?page=1").get("content")).hasSize(1);
+        JsonNode first = page(TICKETS);
+        assertThat(first.get("content")).hasSize(20);
+        assertThat(first.get("size").asInt()).isEqualTo(20);
+        assertThat(first.get("number").asInt()).isZero();
+        assertThat(first.get("totalElements").asLong()).isEqualTo(21);
+        assertThat(first.get("totalPages").asInt()).isEqualTo(2);
+        assertThat(page(TICKETS + "?page=1").get("content")).hasSize(1);
 
-            assertThat(page(prefix + USERS).get("content")).hasSize(20);
-            assertThat(page(prefix + USERS).get("totalElements").asLong()).isEqualTo(22);
-            assertThat(page(prefix + USERS + "?page=1").get("content")).hasSize(2);
-        }
+        assertThat(page(USERS).get("content")).hasSize(20);
+        assertThat(page(USERS).get("totalElements").asLong()).isEqualTo(22);
+        assertThat(page(USERS + "?page=1").get("content")).hasSize(2);
     }
 
     @Test
     void invalidPagesAndFiltersAnswer400() throws Exception {
-        for (String route : List.of(TICKETS, V1 + TICKETS, USERS, V1 + USERS)) {
+        for (String route : List.of(TICKETS, USERS)) {
             for (String query : List.of("page=-1", "size=0", "size=-1", "size=101", "page=x", "size=x", "page=2147483647&size=100"))
                 assertThat(answer(route + "?" + query, admin, 400).get("code").asString()).as(route + query).isEqualTo("INVALID_REQUEST");
             assertThat(page(route + "?size=100").get("size").asInt()).isEqualTo(100);
@@ -135,18 +132,14 @@ class AdminListsPostgresTest {
     void userTotalsCountEveryAccountByRole() throws Exception {
         for (int i = 0; i < 25; i++) user(UserRole.USER);
         user(UserRole.ADMIN);
-        for (String prefix : List.of("", V1)) {
-            JsonNode totals = answer(prefix + "/user/admin/stats", admin, 200);
-            assertThat(totals.toString()).isEqualTo("{\"total\":27,\"users\":25,\"admins\":2}");
-        }
+        assertThat(answer("/api/v1/user/admin/stats", admin, 200).toString()).isEqualTo("{\"total\":27,\"users\":25,\"admins\":2}");
     }
 
     @Test
     void ordinaryUsersAreForbidden() throws Exception {
         User ordinary = user(UserRole.USER);
-        for (String path : List.of(TICKETS, USERS, "/user/admin/stats", TICKETS + "?size=0"))
-            for (String prefix : List.of("", V1))
-                assertThat(answer(prefix + path, ordinary, 403).get("code").asString()).as(prefix + path).isEqualTo("FORBIDDEN");
+        for (String path : List.of(TICKETS, USERS, "/api/v1/user/admin/stats", TICKETS + "?size=0"))
+            assertThat(answer(path, ordinary, 403).get("code").asString()).as(path).isEqualTo("FORBIDDEN");
     }
 
     @Test
@@ -154,7 +147,7 @@ class AdminListsPostgresTest {
         for (int i = 0; i < 25; i++) ticket(user(UserRole.USER), TicketStatus.OPEN);
         for (String route : List.of(TICKETS + "?status=OPEN&", TICKETS + "?", USERS + "?"))
             assertThat(queries(route + "size=20")).as(route).isEqualTo(queries(route + "size=1")).isEqualTo(2);
-        assertThat(queries("/user/admin/stats")).isEqualTo(1);
+        assertThat(queries("/api/v1/user/admin/stats")).isEqualTo(1);
     }
 
     private long queries(String path) throws Exception {

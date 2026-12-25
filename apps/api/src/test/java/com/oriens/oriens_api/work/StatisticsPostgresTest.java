@@ -57,7 +57,7 @@ class StatisticsPostgresTest {
     JsonNode body(MvcResult r)throws Exception{return json.readTree(r.getResponse().getContentAsString());}
     JsonNode get(String path)throws Exception{return body(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path).with(token)).andExpect(status().isOk()).andReturn());}
     JsonNode post(String path,Object payload)throws Exception{return body(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path).with(token).header("Idempotency-Key",UUID.randomUUID().toString()).contentType("application/json").content(json.writeValueAsString(payload))).andExpect(status().isCreated()).andReturn());}
-    String root(){return "/statistics/user/"+owner;}
+    String root(){return "/api/v1/statistics/user/"+owner;}
     void task(Long user,String name,String planned,String completed,String due,String status){db.update("insert into tasks(user_id,title,planned_date,completed_at,due_date,status,created_at) values(?,?,?,?,?,?,?::timestamptz)",user,name,planned==null?null:LocalDate.parse(planned),completed==null?null:LocalDate.parse(completed),due==null?null:LocalDate.parse(due),status,"2026-10-01T12:00:00Z");}
     Long tag(String name){return db.queryForObject("insert into tags(user_id,name,color,is_default,allow_negative,created_at) values(?,?,'#781336',false,true,now()) returning id",Long.class,owner,name);}
     Long entry(Long tag,String amount,String date,String description){return db.queryForObject("insert into financial_entry(user_id,tag_id,amount,entry_date,description,is_recurring,created_at) values(?,?,?,?::date,?,false,now()) returning id",Long.class,owner,tag,new BigDecimal(amount),date,description);}
@@ -82,7 +82,7 @@ class StatisticsPostgresTest {
         // Re-execute today, then delete the habit -> streak drops back to 2 (from remaining tasks only)
         habits.execute(owner,h.id(),LocalDate.parse("2026-11-13"),new com.oriens.oriens_api.entity.dto.statistics.HabitViews.Execution(2L,true));
         assertThat(get(root()+"/streak").path("days").asLong()).isEqualTo(3);
-        mvc.perform(delete("/habits/user/"+owner+"/"+h.id()).with(token).header("If-Match","\"3\"")).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/v1/habits/user/"+owner+"/"+h.id()).with(token).header("If-Match","\"3\"")).andExpect(status().isNoContent());
         assertThat(get(root()+"/streak").path("days").asLong()).isEqualTo(2);
         db.update("delete from tasks where user_id=? and completed_at='2026-11-12'",owner);
         assertThat(get(root()+"/streak").path("days").asLong()).isZero();
@@ -138,10 +138,10 @@ class StatisticsPostgresTest {
         assertThat(get(root()+"/tasks"+range+"&kind=completed&size=2").path("totalElements").asLong()).isEqualTo(3);
         assertThat(get(root()+"/tasks"+range+"&kind=planned").path("totalElements").asLong()).isEqualTo(5);
         assertThat(get(root()+"/tasks"+range+"&kind=overdue&unassigned=true").path("totalElements").asLong()).isEqualTo(1);
-        for(String path:List.of(root()+"/activity"+range,root()+"/planning"+range,root()+"/finance"+range,"/habits/user/"+owner+range,"/financial/user/"+owner+"/entries","/financial/user/"+owner+"/tags"))
+        for(String path:List.of(root()+"/activity"+range,root()+"/planning"+range,root()+"/finance"+range,"/api/v1/habits/user/"+owner+range,"/api/v1/financial/user/"+owner+"/entries","/api/v1/financial/user/"+owner+"/tags"))
             mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path).with(other)).andExpect(status().isNotFound());
-        mvc.perform(delete("/financial/user/"+owner+"/entries/123").with(other)).andExpect(status().isNotFound());
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/habits/user/"+owner).with(other).header("Idempotency-Key",UUID.randomUUID().toString()).contentType("application/json").content("{\"name\":\"Invadido\",\"weekdays\":[5],\"startDate\":\"2026-11-13\"}")).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/v1/financial/user/"+owner+"/entries/123").with(other)).andExpect(status().isNotFound());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/habits/user/"+owner).with(other).header("Idempotency-Key",UUID.randomUUID().toString()).contentType("application/json").content("{\"name\":\"Invadido\",\"weekdays\":[5],\"startDate\":\"2026-11-13\"}")).andExpect(status().isNotFound());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(root()+"/activity?startDate=2026-11-14&endDate=2026-11-13").with(token)).andExpect(status().isBadRequest());
         db.update("update tasks set status='PENDING',completed_at=null where user_id=? and title='Avulsa'",owner);
         assertThat(get(root()+"/activity"+range).path("total").asLong()).isEqualTo(2);
@@ -162,12 +162,12 @@ class StatisticsPostgresTest {
         // Amounts are decimal strings, deliberately not lossy JSON binary floats.
         BigDecimal categories=BigDecimal.ZERO;for(JsonNode c:summary.path("categories"))categories=categories.add(new BigDecimal(c.path("amount").asText()));
         assertThat(categories).isEqualByComparingTo("5.20");
-        JsonNode page=get("/financial/user/"+owner+"/entries?startDate=2026-11-10&endDate=2026-11-13&tagId="+a+"&search=Café&size=20&page=1");
+        JsonNode page=get("/api/v1/financial/user/"+owner+"/entries?startDate=2026-11-10&endDate=2026-11-13&tagId="+a+"&search=Café&size=20&page=1");
         assertThat(page.path("content").size()).isEqualTo(20);assertThat(page.path("totalElements").asLong()).isEqualTo(50);
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/financial/user/"+owner+"/entries").with(token).contentType("application/json").content("{\"amount\":0.001,\"tagId\":"+a+",\"entryDate\":\"2026-11-13\",\"isRecurring\":false}")).andExpect(status().isBadRequest());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/financial/user/"+owner+"/entries").with(token).contentType("application/json").content("{\"amount\":0.001,\"tagId\":"+a+",\"entryDate\":\"2026-11-13\",\"isRecurring\":false}")).andExpect(status().isBadRequest());
     }
     @Test void habitDefinitionsAreProspectiveAndExecutionsAreUnique()throws Exception {
-        String path="/habits/user/"+owner;Map<String,Object> input=Map.of("name","Ler","weekdays",List.of(5),"startDate","2026-11-13");
+        String path="/api/v1/habits/user/"+owner;Map<String,Object> input=Map.of("name","Ler","weekdays",List.of(5),"startDate","2026-11-13");
         JsonNode habit=post(path,input);long id=habit.path("id").asLong();
         JsonNode before=get(path+"?startDate=2026-11-12&endDate=2026-11-13");assertThat(before.path("expected").asLong()).isEqualTo(1);
         assertThat(before.path("habits").get(0).path("days").get(0).path("state").asText()).isEqualTo("OUTSIDE");
@@ -187,7 +187,7 @@ class StatisticsPostgresTest {
     }
     // Regression: "5x per week" habits were bound to fixed weekdays, so any other day was a miss.
     @Test void weeklyTargetHabitsCountAnyDayAndOnlyMissWhatTheWeekCanNoLongerReach()throws Exception {
-        String path="/habits/user/"+owner;
+        String path="/api/v1/habits/user/"+owner;
         for(String invalid:List.of("{\"name\":\"Treino\",\"weekdays\":[1],\"weeklyTarget\":5,\"startDate\":\"2026-11-13\"}",
                 "{\"name\":\"Treino\",\"weeklyTarget\":8,\"startDate\":\"2026-11-13\"}","{\"name\":\"Treino\",\"startDate\":\"2026-11-13\"}"))
             mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path).with(token).header("Idempotency-Key",UUID.randomUUID().toString()).contentType("application/json").content(invalid)).andExpect(status().isBadRequest());
@@ -219,7 +219,7 @@ class StatisticsPostgresTest {
         assertThat(switched.path("schedules").get(0).path("weeklyTarget").isNull()).isTrue();
     }
     @Test void pauseAndIdempotentCreationPreserveDenominators()throws Exception {
-        String path="/habits/user/"+owner,key=UUID.randomUUID().toString();String payload="{\"name\":\"Alongar\",\"weekdays\":[5],\"startDate\":\"2026-11-13\"}";
+        String path="/api/v1/habits/user/"+owner,key=UUID.randomUUID().toString();String payload="{\"name\":\"Alongar\",\"weekdays\":[5],\"startDate\":\"2026-11-13\"}";
         JsonNode first=null;for(int i=0;i<2;i++){JsonNode result=body(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path).with(token).header("Idempotency-Key",key).contentType("application/json").content(payload)).andExpect(status().isCreated()).andReturn());if(first==null)first=result;else assertThat(result.path("id")).isEqualTo(first.path("id"));}
         long id=first.path("id").asLong();
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path+"/"+id+"/pauses").with(token).contentType("application/json").content("{\"version\":0,\"startDate\":\"2026-11-13\",\"endDate\":\"2026-11-14\"}")).andExpect(status().isOk());
@@ -243,7 +243,7 @@ class StatisticsPostgresTest {
         db.update("update users set statistics_started_on='2026-11-13' where id=?",owner);
         assertThat(get(root()+"/activity?startDate=2026-11-10&endDate=2026-11-13").path("coverageFrom").asText()).isEqualTo("2026-11-13");
         Long category=tag("Registrada hoje");
-        JsonNode parent=post("/financial/user/"+owner+"/entries",Map.of("tagId",category,"description","Recorrência retrodatada","amount",new BigDecimal("-0.10"),"entryDate","2020-01-01","isRecurring",true,"recurrencePattern","DAILY"));
+        JsonNode parent=post("/api/v1/financial/user/"+owner+"/entries",Map.of("tagId",category,"description","Recorrência retrodatada","amount",new BigDecimal("-0.10"),"entryDate","2020-01-01","isRecurring",true,"recurrencePattern","DAILY"));
         assertThat(db.queryForObject("select recurrence_started_on::text from financial_entry where id=?",String.class,parent.path("id").asLong())).isEqualTo("2026-11-13");
         new org.springframework.transaction.support.TransactionTemplate(transactions).execute(status->new RecurringFinancialService(db,Clock.fixed(Instant.parse("2026-11-13T15:00:00Z"),ZoneOffset.UTC)).generate());
         assertThat(db.queryForObject("select count(*) from financial_entry where parent_entry_id=? and entry_date<'2026-11-13'",Long.class,parent.path("id").asLong())).isZero();

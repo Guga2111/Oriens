@@ -104,7 +104,7 @@ class AccountDeletionPostgresTest {
         assertThat(deleted.statusCode()).isEqualTo(204);
         assertThat(deleted.headers().allValues("Set-Cookie")).anyMatch(cookie -> cookie.contains("SESSION=;") && cookie.contains("Max-Age=0"));
         assertThat(contents()).isEqualTo(before);
-        for (HttpLogin device : List.of(phone, laptop)) assertThat(send("GET", "/auth/me", device, null).statusCode()).isEqualTo(401);
+        for (HttpLogin device : List.of(phone, laptop)) assertThat(send("GET", "/api/v1/auth/me", device, null).statusCode()).isEqualTo(401);
     }
 
     @Test
@@ -140,7 +140,7 @@ class AccountDeletionPostgresTest {
         assertThat(withoutSessions(contents())).isEqualTo(withoutSessions(before));
         assertThat(pendingOf(id)).isZero();
         assertThat(disk.resolve("profile").resolve(id + "_a.png")).exists();
-        assertThat(send("GET", "/auth/me", login, null).statusCode()).isEqualTo(200);
+        assertThat(send("GET", "/api/v1/auth/me", login, null).statusCode()).isEqualTo(200);
     }
 
     @Test
@@ -208,8 +208,8 @@ class AccountDeletionPostgresTest {
         for (int round = 0; round < 8; round++) {
             long id = register();
             HttpLogin login = signIn(id);
-            var creations = List.of("/project/user/" + id, "/task/user/" + id, "/project/user/" + id).stream()
-                .map(path -> CompletableFuture.supplyAsync(() -> send("POST", path, login, "{\"title\":\"Corrida\"" + (path.startsWith("/project") ? ",\"mode\":\"DEVELOPMENT\"}" : "}")))).toList();
+            var creations = List.of("/api/v1/project/user/" + id, "/api/v1/task/user/" + id, "/api/v1/project/user/" + id).stream()
+                .map(path -> CompletableFuture.supplyAsync(() -> send("POST", path, login, "{\"title\":\"Corrida\"" + (path.startsWith("/api/v1/project") ? ",\"mode\":\"DEVELOPMENT\"}" : "}")))).toList();
             var deletion = CompletableFuture.supplyAsync(() -> delete(id, login));
 
             assertThat(deletion.get(20, TimeUnit.SECONDS).statusCode()).isEqualTo(204);
@@ -320,7 +320,7 @@ class AccountDeletionPostgresTest {
     private long register() throws Exception {
         db.update("delete from mcp_rate_windows");
         String email = UUID.randomUUID() + "@example.invalid";
-        var created = send("POST", "/user/register", HttpLogin.anonymous(http, base()),
+        var created = send("POST", "/api/v1/user/register", HttpLogin.anonymous(http, base()),
             "{\"name\":\"Pessoa\",\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}");
         assertThat(created.statusCode()).isEqualTo(201);
         return users.findByEmail(email).orElseThrow().getId();
@@ -331,7 +331,7 @@ class AccountDeletionPostgresTest {
     }
 
     private HttpResponse<String> delete(long id, HttpLogin login) {
-        return send("DELETE", "/user/" + id, login, null);
+        return send("DELETE", "/api/v1/user/" + id, login, null);
     }
 
     private HttpResponse<String> send(String method, String path, HttpLogin login, String json) {

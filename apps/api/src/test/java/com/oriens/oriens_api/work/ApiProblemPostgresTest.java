@@ -71,17 +71,17 @@ class ApiProblemPostgresTest {
 
     @Test
     void requestAndDomainFailuresKeepTheirStatusAndCode() throws Exception {
-        expect(send("POST", "/auth/login", "{", JSON), 400, "INVALID_REQUEST");
-        expect(send("GET", "/user/abc", null, null), 400, "INVALID_REQUEST");
+        expect(send("POST", "/api/v1/auth/login", "{", JSON), 400, "INVALID_REQUEST");
+        expect(send("GET", "/api/v1/user/abc", null, null), 400, "INVALID_REQUEST");
         // This controller was missing from the list the handler used to have.
-        expect(send("GET", "/entertainment/summary?period=BAD", null, null), 400, "INVALID_REQUEST");
-        expect(send("PUT", "/task/1", "", null), 410, "CLIENT_UPGRADE_REQUIRED");
+        expect(send("GET", "/api/v1/entertainment/summary?period=BAD", null, null), 400, "INVALID_REQUEST");
+        expect(send("PUT", "/api/v1/task/1", "", null), 410, "CLIENT_UPGRADE_REQUIRED");
 
         long project = createProject();
-        expect(send("DELETE", "/project/" + project, null, null), 428, "PRECONDITION_REQUIRED");
-        expect(send("DELETE", "/project/" + project, null, null, "If-Match", "\"99\""), 409, "VERSION_CONFLICT");
+        expect(send("DELETE", "/api/v1/project/" + project, null, null), 428, "PRECONDITION_REQUIRED");
+        expect(send("DELETE", "/api/v1/project/" + project, null, null, "If-Match", "\"99\""), 409, "VERSION_CONFLICT");
 
-        String tags = "/financial/user/" + owner.getId() + "/tags";
+        String tags = "/api/v1/financial/user/" + owner.getId() + "/tags";
         String tag = "{\"name\":\"Viagem\",\"color\":\"#112233\"}";
         assertThat(send("POST", tags, tag, JSON).statusCode()).isEqualTo(201);
         expect(send("POST", tags, tag, JSON), 422, "DOMAIN_VIOLATION");
@@ -90,7 +90,7 @@ class ApiProblemPostgresTest {
     @Test
     void aRefusedFieldIsNamedInErrors() throws Exception {
         for (String body : new String[] {"{}", "{\"phoneNumber\":\"abc\"}"}) {
-            JsonNode problem = expect(send("PATCH", "/user/" + owner.getId(), body, JSON), 400, "INVALID_REQUEST");
+            JsonNode problem = expect(send("PATCH", "/api/v1/user/" + owner.getId(), body, JSON), 400, "INVALID_REQUEST");
             assertThat(problem.get("errors")).hasSize(1);
             assertThat(problem.get("errors").get(0).get("field").asString()).isEqualTo("phoneNumber");
             assertThat(problem.get("errors").get(0).get("message")).isEqualTo(problem.get("detail"));
@@ -101,13 +101,13 @@ class ApiProblemPostgresTest {
     void theSecurityChainAnswersInTheSameFormat() throws Exception {
         HttpLogin signedIn = session;
         session = HttpLogin.anonymous(http, base());
-        JsonNode anonymous = expect(send("GET", "/auth/me", null, null), 401, "UNAUTHENTICATED");
+        JsonNode anonymous = expect(send("GET", "/api/v1/auth/me", null, null), 401, "UNAUTHENTICATED");
         assertThat(anonymous.get("detail").asString()).isEqualTo("Entre novamente para continuar.");
         session = signedIn;
-        expect(send("GET", "/user/admin/all-users", null, null), 403, "FORBIDDEN");
-        expect(send("POST", "/user/init-admin", "", null), 403, "FORBIDDEN");
+        expect(send("GET", "/api/v1/user/admin/all-users", null, null), 403, "FORBIDDEN");
+        expect(send("POST", "/api/v1/user/init-admin", "", null), 403, "FORBIDDEN");
         // No CSRF token: refused by the filter, before any controller.
-        JsonNode csrf = expect(http.send(HttpRequest.newBuilder(uri("/auth/login")).header("Content-Type", JSON)
+        JsonNode csrf = expect(http.send(HttpRequest.newBuilder(uri("/api/v1/auth/login")).header("Content-Type", JSON)
             .POST(HttpRequest.BodyPublishers.ofString("{}")).build(), HttpResponse.BodyHandlers.ofString()), 403, "FORBIDDEN");
         assertThat(csrf.get("detail").asString()).isEqualTo("Você não tem permissão para esta ação.");
     }
@@ -116,24 +116,24 @@ class ApiProblemPostgresTest {
     void springRequestFailuresNeitherBecome500NorLookLikeAnExpiredSession() throws Exception {
         expect(send("GET", "/no-such-route", null, null), 404, "NOT_FOUND");
         expect(send("GET", "/profile-pictures/missing.png", null, null, "Accept", "image/*"), 404, "NOT_FOUND");
-        HttpResponse<String> method = send("DELETE", "/auth/me", null, null);
+        HttpResponse<String> method = send("DELETE", "/api/v1/auth/me", null, null);
         expect(method, 405, "METHOD_NOT_ALLOWED");
         assertThat(method.headers().firstValue("Allow")).hasValueSatisfying(allow -> assertThat(allow).contains("GET"));
-        expect(send("GET", "/auth/me", null, null, "Accept", "text/csv"), 406, "NOT_ACCEPTABLE");
+        expect(send("GET", "/api/v1/auth/me", null, null, "Accept", "text/csv"), 406, "NOT_ACCEPTABLE");
         // Refused while choosing the handler, and while reading the body of a chosen one.
-        expect(send("POST", "/task/1/attachments?kind=IMAGE", "{}", JSON), 415, "UNSUPPORTED_MEDIA_TYPE");
-        expect(send("POST", "/auth/login", "a=b", "text/plain"), 415, "UNSUPPORTED_MEDIA_TYPE");
+        expect(send("POST", "/api/v1/task/1/attachments?kind=IMAGE", "{}", JSON), 415, "UNSUPPORTED_MEDIA_TYPE");
+        expect(send("POST", "/api/v1/auth/login", "a=b", "text/plain"), 415, "UNSUPPORTED_MEDIA_TYPE");
         expect(avatar(2_200_000), 413, "PAYLOAD_TOO_LARGE");
-        expect(send("PUT", "/user/" + owner.getId() + "/avatar", "garbage", "multipart/form-data"), 400, "INVALID_REQUEST");
+        expect(send("PUT", "/api/v1/user/" + owner.getId() + "/avatar", "garbage", "multipart/form-data"), 400, "INVALID_REQUEST");
     }
 
     /** Tomcat closes the connection of a refused large body, which cut a chunked error short. */
     @Test
     void aRefusedLargeUploadStillDeliversTheWholeError() throws Exception {
         String large = "P".repeat(8_000_000);
-        expect(send("POST", "/task/999999/attachments?kind=IMAGE", large, "application/octet-stream"), 404, "NOT_FOUND");
+        expect(send("POST", "/api/v1/task/999999/attachments?kind=IMAGE", large, "application/octet-stream"), 404, "NOT_FOUND");
         session = HttpLogin.anonymous(http, base());
-        expect(send("POST", "/task/999999/attachments?kind=IMAGE", large, "application/octet-stream"), 401, "UNAUTHENTICATED");
+        expect(send("POST", "/api/v1/task/999999/attachments?kind=IMAGE", large, "application/octet-stream"), 401, "UNAUTHENTICATED");
     }
 
     @Test
@@ -141,8 +141,8 @@ class ApiProblemPostgresTest {
         long project = createProject();
         User other = createUser();
         session = HttpLogin.signIn(http, base(), other.getEmail(), PASSWORD);
-        for (String[] pair : new String[][] {{"/project/" + project, "/project/999999"},
-                {"/user/" + owner.getId(), "/user/999999"}}) {
+        for (String[] pair : new String[][] {{"/api/v1/project/" + project, "/api/v1/project/999999"},
+                {"/api/v1/user/" + owner.getId(), "/api/v1/user/999999"}}) {
             JsonNode foreign = expect(send("GET", pair[0], null, null), 404, "NOT_FOUND");
             JsonNode missing = expect(send("GET", pair[1], null, null), 404, "NOT_FOUND");
             assertThat(((ObjectNode) foreign).without("traceId")).isEqualTo(((ObjectNode) missing).without("traceId"));
@@ -152,11 +152,11 @@ class ApiProblemPostgresTest {
     @Test
     void tooManyLoginsKeepRetryAfter() throws Exception {
         String body = "{\"email\":\"" + UUID.randomUUID() + "@example.invalid\",\"password\":\"wrong\"}";
-        HttpResponse<String> last = send("POST", "/auth/login", body, JSON);
+        HttpResponse<String> last = send("POST", "/api/v1/auth/login", body, JSON);
         JsonNode refused = expect(last, 401, "UNAUTHENTICATED");
         assertThat(refused.get("detail").asString()).isEqualTo("E-mail ou senha inválidos.");
         // Two windows of the per-minute limit, in case the minute turns meanwhile.
-        for (int i = 0; i < 21 && last.statusCode() == 401; i++) last = send("POST", "/auth/login", body, JSON);
+        for (int i = 0; i < 21 && last.statusCode() == 401; i++) last = send("POST", "/api/v1/auth/login", body, JSON);
         expect(last, 429, "RATE_LIMITED");
         assertThat(Integer.parseInt(last.headers().firstValue("Retry-After").orElseThrow())).isBetween(1, 60);
     }
@@ -196,7 +196,7 @@ class ApiProblemPostgresTest {
     }
 
     private HttpResponse<String> avatar(int bytes) throws Exception {
-        return send("PUT", "/user/" + owner.getId() + "/avatar", "--b\r\n"
+        return send("PUT", "/api/v1/user/" + owner.getId() + "/avatar", "--b\r\n"
             + "Content-Disposition: form-data; name=\"profileImage\"; filename=\"p.png\"\r\nContent-Type: image/png\r\n\r\n"
             + "P".repeat(bytes) + "\r\n--b--\r\n", "multipart/form-data; boundary=b");
     }
@@ -210,7 +210,7 @@ class ApiProblemPostgresTest {
     }
 
     private long createProject() throws Exception {
-        HttpResponse<String> created = send("POST", "/project/user/" + owner.getId(), "{\"title\":\"Projeto\",\"mode\":\"SIMPLE\"}",
+        HttpResponse<String> created = send("POST", "/api/v1/project/user/" + owner.getId(), "{\"title\":\"Projeto\",\"mode\":\"SIMPLE\"}",
             JSON, "Idempotency-Key", UUID.randomUUID().toString());
         assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
         return json.readTree(created.body()).get("id").asLong();

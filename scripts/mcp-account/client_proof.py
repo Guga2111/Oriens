@@ -55,7 +55,7 @@ def consent(url):
         location=response.headers['Location']
     assert location.startswith(frontend+'/config?mcpFlow=')
     flow=urllib.parse.parse_qs(urllib.parse.urlsplit(location).query)['mcpFlow'][0]
-    endpoint=issuer+'/integrations/mcp/authorization-requests/'+flow
+    endpoint=issuer+'/api/v1/integrations/mcp/authorization-requests/'+flow
     add_session(jar,issuer)
     headers={'Origin':frontend}
     summary=json.load(browser.open(urllib.request.Request(endpoint,headers=headers),timeout=10))
@@ -73,7 +73,7 @@ def consent(url):
 
 def setup_configuration(client):
     """Consume exactly the public setup and formatter used by the production UI."""
-    request=urllib.request.Request(os.environ['MCP_PROOF_ISSUER']+'/integrations/mcp/setup?client='+client,
+    request=urllib.request.Request(os.environ['MCP_PROOF_ISSUER']+'/api/v1/integrations/mcp/setup?client='+client,
         headers={'Cookie':os.environ['MCP_PROOF_COOKIE']})
     setup=json.load(urllib.request.urlopen(request,timeout=10))
     script="import {readFileSync} from 'node:fs';import {mcpSetupText} from './src/lib/mcp-setup.ts';process.stdout.write(mcpSetupText(JSON.parse(readFileSync(0,'utf8'))));"
@@ -248,7 +248,7 @@ def claude():
 if __name__=='__main__':
     if P4:
         subprocess.run(['bun','run','build'],cwd=CLIENT_DIR,
-            env=dict(os.environ,VITE_API_BASE_URL=os.environ['MCP_PROOF_ISSUER']),stdout=subprocess.DEVNULL,check=True,timeout=45)
+            env=dict(os.environ,VITE_API_BASE_URL=os.environ['MCP_PROOF_ISSUER']+'/api/v1'),stdout=subprocess.DEVNULL,check=True,timeout=45)
     evidence={'codex':codex()}
     Path('target/mcp-client-proof.json').write_text(json.dumps(evidence,indent=2,ensure_ascii=False)+'\n')
     evidence['claude']=claude()

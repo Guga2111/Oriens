@@ -5,10 +5,13 @@ import com.oriens.oriens_api.entity.enums.UserRole;
 import com.oriens.oriens_api.repository.UserRepository;
 import com.oriens.oriens_api.support.HttpLogin;
 import com.oriens.oriens_api.support.PostgresTest;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.core.DefaultParameterNameDiscoverer;
 import org.springframework.core.MethodParameter;
@@ -16,6 +19,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import java.net.URI;
@@ -28,19 +34,18 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static com.oriens.oriens_api.security.ApiPrefix.V1;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Who reaches each controller route, at /api/v1 and at the path without prefix that older clients use. Every route
- * has a line in access-matrix.tsv; a route without one fails here, so its access is always a decision:
+ * Who reaches each controller route at /api/v1, the only prefix that answers (ADR 023). Every route has a line in access-matrix.tsv; a route without one fails here, so its access is always a decision:
  * public (no session), session (any signed-in user), admin (ROLE_ADMIN) or denied (nobody).
  * Requests go through a real Tomcat with placeholder ids, so past the access rules they end in 2xx, 4xx or 503.
  */
@@ -61,6 +66,24 @@ class AccessMatrixPostgresTest {
     private static final DefaultParameterNameDiscoverer NAMES = new DefaultParameterNameDiscoverer();
     private static final Set<String> READS = Set.of("GET", "HEAD", "OPTIONS");
 
+    /** Controllers of the application that ran since the last clear. */
+    private static final Set<String> reached = ConcurrentHashMap.newKeySet();
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class ReachedControllers implements WebMvcConfigurer {
+        @Override
+        public void addInterceptors(InterceptorRegistry registry) {
+            registry.addInterceptor(new HandlerInterceptor() {
+                @Override
+                public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+                    if (handler instanceof HandlerMethod method && method.getBeanType().getName().startsWith("com.oriens."))
+                        reached.add(method.getBeanType().getSimpleName());
+                    return true;
+                }
+            });
+        }
+    }
+
     @LocalServerPort int port;
     @Autowired @Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping mappings;
     @Autowired UserRepository users;
@@ -70,8 +93,10 @@ class AccessMatrixPostgresTest {
     record Route(String method, String path, HandlerMethod handler) {
         String key() { return method + " " + path; }
 
-        /** Protocol metadata has one fixed path; the API answers at the prefix and at the old path. */
-        List<String> prefixes() { return path.startsWith("/.well-known/") ? List.of("") : List.of("", V1); }
+        boolean metadata() { return path.startsWith("/.well-known/"); }
+
+        /** Where the route answers. RFC 9728 fixes the metadata path at the root. */
+        String prefix() { return metadata() ? "" : V1; }
     }
 
     /** Status without CSRF token, without session, as USER and as ADMIN. */
@@ -81,7 +106,7 @@ class AccessMatrixPostgresTest {
     Map<String, String> overrides() throws Exception { return Map.of(); }
 
     @Test
-    void everyRouteAppliesItsDeclaredAccessAtBothPrefixes() throws Exception {
+    void everyRouteAppliesItsDeclaredAccess() throws Exception {
         Map<String, String> expected = declared(), overrides = overrides();
         List<Route> routes = routes();
         overrides.keySet().stream().filter(key -> overrides.get(key).equals("absent")).map(key -> key.split(" "))
@@ -94,21 +119,44 @@ class AccessMatrixPostgresTest {
         List<String> report = new ArrayList<>(), wrong = new ArrayList<>();
         for (Route route : routes) {
             String access = expected.get(route.key());
-            Set<Seen> answers = new HashSet<>();
-            for (String prefix : route.prefixes()) {
-                String uri = prefix + fill(route);
-                // Signed-in calls to a public route prove nothing here, and POST /auth/logout would end the sessions.
-                boolean open = access.equals("public");
-                Seen seen = new Seen(status(route.method(), uri, null), status(route.method(), uri, anonymous),
-                    open ? 0 : status(route.method(), uri, user), open ? 0 : status(route.method(), uri, admin));
-                report.add("%-7s %-8s %-70s %s".formatted(prefix.isEmpty() ? "-" : prefix, access, route.key(), seen));
-                if (!allowed(access, READS.contains(route.method()), seen)) wrong.add(access + " expected: " + prefix + " " + route.key() + " " + seen);
-                answers.add(seen);
-            }
-            if (answers.size() > 1) wrong.add("different answers per prefix: " + route.key() + " " + answers);
+            String uri = route.prefix() + fill(route);
+            // Signed-in calls to a public route prove nothing here, and POST /auth/logout would end the sessions.
+            boolean open = access.equals("public");
+            Seen seen = new Seen(status(route.method(), uri, null), status(route.method(), uri, anonymous),
+                open ? 0 : status(route.method(), uri, user), open ? 0 : status(route.method(), uri, admin));
+            report.add("%-8s %-70s %s".formatted(access, route.key(), seen));
+            if (!allowed(access, READS.contains(route.method()), seen)) wrong.add(access + " expected: " + route.key() + " " + seen);
         }
         Files.write(Path.of("target", getClass().getSimpleName() + ".txt"), report);
         assertThat(wrong).isEmpty();
+    }
+
+    /**
+     * The paths from before /api/v1, plain and disguised, called by an administrator with a CSRF token: the access rules
+     * let such a call through, so only the missing route stops it. A 404 alone could come from a controller that did not
+     * find the placeholder id, so the interceptor says which ones ran.
+     */
+    @Test
+    void noOldPathReachesAController() throws Exception {
+        HttpLogin admin = signIn(UserRole.ADMIN);
+        reached.clear();
+        status("GET", V1 + "/auth/me", admin);
+        assertThat(reached).as("the interceptor sees what reaches a controller").containsExactly("AuthController");
+        reached.clear();
+        List<String> wrong = new ArrayList<>();
+        for (Route route : routes()) {
+            if (route.metadata()) continue;
+            for (String prefix : List.of("", "/api", "/api/api", "/api" + V1, "/api/v2", "/", "/api/", "/%61pi", "/api/%2e", "/api%2F", "/api;v=1",
+                    "/api/v1/..", V1 + V1, "/mcp/../api", "/profile-pictures/..", "/profile-pictures/../api")) {
+                String uri = prefix + fill(route);
+                int signedIn = status(route.method(), uri, admin), anonymous = status(route.method(), uri, null);
+                // The firewall refuses a disguised path before the session, so that answer may be 401 even when signed in.
+                if (signedIn != 404 && signedIn != 400 && signedIn != 401) wrong.add("administrator " + signedIn + " " + route.method() + " " + uri);
+                if (anonymous != 401 && anonymous != 403 && anonymous != 400) wrong.add("anonymous " + anonymous + " " + route.method() + " " + uri);
+            }
+        }
+        assertThat(wrong).isEmpty();
+        assertThat(reached).as("controllers reached outside " + V1).isEmpty();
     }
 
     /** The handler answers 410, so any other status means that the denyAll rule or the firewall stopped the request. */

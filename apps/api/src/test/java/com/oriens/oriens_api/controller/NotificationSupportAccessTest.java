@@ -11,7 +11,6 @@ import com.oriens.oriens_api.entity.enums.UserRole;
 import com.oriens.oriens_api.repository.NotificationRepository;
 import com.oriens.oriens_api.repository.SupportTicketRepository;
 import com.oriens.oriens_api.repository.UserRepository;
-import com.oriens.oriens_api.security.ApiPrefix;
 import com.oriens.oriens_api.service.FileStorageProjectService;
 import com.oriens.oriens_api.service.FileStorageService;
 import org.junit.jupiter.api.BeforeEach;
@@ -67,14 +66,14 @@ class NotificationSupportAccessTest {
     void otherUserCannotReadOwnersNotifications() throws Exception {
         notification(owner);
 
-        expectNotFound(get("/notifications/user/" + owner.getId() + "/last-notifications"), stranger);
+        expectNotFound(get("/api/v1/notifications/user/" + owner.getId() + "/last-notifications"), stranger);
     }
 
     @Test
     void otherUserCannotMarkOwnersNotificationAsRead() throws Exception {
         Notification target = notification(owner);
 
-        expectNotFound(post("/notifications/" + target.getId() + "/read"), stranger);
+        expectNotFound(post("/api/v1/notifications/" + target.getId() + "/read"), stranger);
 
         assertThat(notifications.findById(target.getId())).get().extracting(Notification::isRead).isEqualTo(false);
     }
@@ -83,8 +82,8 @@ class NotificationSupportAccessTest {
     void otherUserCannotMarkAllOrClearOwnersNotifications() throws Exception {
         Notification target = notification(owner);
 
-        expectNotFound(patch("/notifications/user/" + owner.getId() + "/read-all"), stranger);
-        expectNotFound(delete("/notifications/user/" + owner.getId()), stranger);
+        expectNotFound(patch("/api/v1/notifications/user/" + owner.getId() + "/read-all"), stranger);
+        expectNotFound(delete("/api/v1/notifications/user/" + owner.getId()), stranger);
 
         assertThat(notifications.findById(target.getId())).get().extracting(Notification::isRead).isEqualTo(false);
     }
@@ -95,15 +94,15 @@ class NotificationSupportAccessTest {
         notification(owner);
         Notification foreign = notification(stranger);
 
-        mvc.perform(as(get("/notifications/user/" + owner.getId() + "/last-notifications"), owner))
+        mvc.perform(as(get("/api/v1/notifications/user/" + owner.getId() + "/last-notifications"), owner))
             .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
 
-        mvc.perform(as(post("/notifications/" + first.getId() + "/read"), owner)).andExpect(status().isOk());
+        mvc.perform(as(post("/api/v1/notifications/" + first.getId() + "/read"), owner)).andExpect(status().isOk());
         assertThat(notifications.findById(first.getId())).get().extracting(Notification::isRead).isEqualTo(true);
 
-        mvc.perform(as(patch("/notifications/user/" + owner.getId() + "/read-all"), owner))
+        mvc.perform(as(patch("/api/v1/notifications/user/" + owner.getId() + "/read-all"), owner))
             .andExpect(status().isOk()).andExpect(jsonPath("$.updatedCount").value(1));
-        mvc.perform(as(delete("/notifications/user/" + owner.getId()), owner))
+        mvc.perform(as(delete("/api/v1/notifications/user/" + owner.getId()), owner))
             .andExpect(status().isNoContent()).andExpect(jsonPath("$.deletedCount").value(2));
 
         assertThat(notifications.findById(foreign.getId())).get().extracting(Notification::isRead).isEqualTo(false);
@@ -115,13 +114,13 @@ class NotificationSupportAccessTest {
     void otherUserCannotReadOwnersTicketOrListings() throws Exception {
         SupportTicket target = ticket(owner);
 
-        expectNotFound(get("/support/ticket/" + target.getId()), stranger);
-        expectNotFound(get("/support/user/" + owner.getId() + "/tickets/count/open"), stranger);
+        expectNotFound(get("/api/v1/support/ticket/" + target.getId()), stranger);
+        expectNotFound(get("/api/v1/support/user/" + owner.getId() + "/tickets/count/open"), stranger);
     }
 
     @Test
     void otherUserCannotOpenTicketOnOwnersBehalf() throws Exception {
-        expectNotFound(post("/support/user/" + owner.getId() + "/ticket")
+        expectNotFound(post("/api/v1/support/user/" + owner.getId() + "/ticket")
             .contentType("application/json").content("{\"subject\":\"Ajuda\",\"message\":\"Texto\"}"), stranger);
 
         assertThat(tickets.countByUserIdAndStatus(owner.getId(), TicketStatus.OPEN)).isZero();
@@ -129,15 +128,15 @@ class NotificationSupportAccessTest {
 
     @Test
     void ownerOpensAndReadsOwnTickets() throws Exception {
-        String created = mvc.perform(as(post("/support/user/" + owner.getId() + "/ticket")
+        String created = mvc.perform(as(post("/api/v1/support/user/" + owner.getId() + "/ticket")
                 .contentType("application/json").content("{\"subject\":\"Ajuda\",\"message\":\"Texto\"}"), owner))
             .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("OPEN"))
             .andReturn().getResponse().getContentAsString();
         long id = new tools.jackson.databind.ObjectMapper().readTree(created).get("id").asLong();
 
-        mvc.perform(as(get("/support/ticket/" + id), owner))
+        mvc.perform(as(get("/api/v1/support/ticket/" + id), owner))
             .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id));
-        mvc.perform(as(get("/support/user/" + owner.getId() + "/tickets/count/open"), owner))
+        mvc.perform(as(get("/api/v1/support/user/" + owner.getId() + "/tickets/count/open"), owner))
             .andExpect(status().isOk()).andExpect(jsonPath("$").value(1));
     }
 
@@ -145,10 +144,10 @@ class NotificationSupportAccessTest {
     void nonAdminCannotUseAdminTicketActions() throws Exception {
         SupportTicket target = ticket(owner);
 
-        expectForbidden(get("/support/admin/tickets"), owner);
-        expectForbidden(get("/support/admin/stats"), owner);
-        expectForbidden(patch("/support/ticket/" + target.getId() + "/status").param("status", "CLOSED"), owner);
-        expectForbidden(patch("/support/ticket/" + target.getId() + "/priority").param("priority", "2"), owner);
+        expectForbidden(get("/api/v1/support/admin/tickets"), owner);
+        expectForbidden(get("/api/v1/support/admin/stats"), owner);
+        expectForbidden(patch("/api/v1/support/ticket/" + target.getId() + "/status").param("status", "CLOSED"), owner);
+        expectForbidden(patch("/api/v1/support/ticket/" + target.getId() + "/priority").param("priority", "2"), owner);
 
         SupportTicket unchanged = tickets.findById(target.getId()).orElseThrow();
         assertThat(unchanged.getStatus()).isEqualTo(TicketStatus.OPEN);
@@ -159,12 +158,12 @@ class NotificationSupportAccessTest {
     void adminManagesAnyTicket() throws Exception {
         SupportTicket target = ticket(owner);
 
-        mvc.perform(as(get("/support/admin/tickets"), admin)).andExpect(status().isOk());
-        mvc.perform(as(patch("/support/ticket/" + target.getId() + "/status").param("status", "IN_PROGRESS"), admin))
+        mvc.perform(as(get("/api/v1/support/admin/tickets"), admin)).andExpect(status().isOk());
+        mvc.perform(as(patch("/api/v1/support/ticket/" + target.getId() + "/status").param("status", "IN_PROGRESS"), admin))
             .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("IN_PROGRESS"));
-        mvc.perform(as(patch("/support/ticket/" + target.getId() + "/priority").param("priority", "2"), admin))
+        mvc.perform(as(patch("/api/v1/support/ticket/" + target.getId() + "/priority").param("priority", "2"), admin))
             .andExpect(status().isOk()).andExpect(jsonPath("$.priority").value("HIGH"));
-        expectNotFound(patch("/support/ticket/" + Long.MAX_VALUE + "/status").param("status", "CLOSED"), admin);
+        expectNotFound(patch("/api/v1/support/ticket/" + Long.MAX_VALUE + "/status").param("status", "CLOSED"), admin);
     }
 
     // ----------------------------------------------------------------- retired lists
@@ -172,19 +171,14 @@ class NotificationSupportAccessTest {
     /** The access rule still comes first: only who could read the list learns that it is gone. */
     @Test
     void retiredListsAnswerGoneOnlyToWhoCouldReadThem() throws Exception {
-        for (String prefix : List.of("", ApiPrefix.V1)) {
-            for (String path : List.of("/notifications/user/", "/support/user/")) {
-                String own = prefix + path + owner.getId() + (path.startsWith("/support") ? "/tickets" : "");
-                expectGone(get(own), owner);
-                expectNotFound(get(own), stranger);
-            }
-            String byStatus = prefix + "/support/user/" + owner.getId() + "/tickets/status/OPEN";
-            expectGone(get(byStatus), owner);
-            expectNotFound(get(byStatus), stranger);
-            for (String path : List.of("/support/tickets/admin", "/support/admin/tickets/status/OPEN")) {
-                expectGone(get(prefix + path), admin);
-                expectForbidden(get(prefix + path), owner);
-            }
+        for (String own : List.of("/api/v1/notifications/user/" + owner.getId(), "/api/v1/support/user/" + owner.getId() + "/tickets",
+                "/api/v1/support/user/" + owner.getId() + "/tickets/status/OPEN")) {
+            expectGone(get(own), owner);
+            expectNotFound(get(own), stranger);
+        }
+        for (String path : List.of("/api/v1/support/tickets/admin", "/api/v1/support/admin/tickets/status/OPEN")) {
+            expectGone(get(path), admin);
+            expectForbidden(get(path), owner);
         }
     }
 

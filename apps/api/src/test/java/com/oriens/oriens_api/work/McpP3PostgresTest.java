@@ -29,7 +29,7 @@ class McpP3PostgresTest extends McpP2PostgresTest {
     Grant financial()throws Exception {return grant(FINANCE,Set.of(),false);}
     Map<String,Object> entryIntent(long tag,String amount) {return intent("tagId",id(tag),"amount",amount,"entryDate",productToday().toString(),"description","Café sintético","isRecurring",false);}
     JsonNode create(Grant g,long tag,String amount)throws Exception {return success(g,"create_financial_entry",entryIntent(tag,amount)).path("data");}
-    String rest() {return "/financial/user/"+owner+"/entries";}
+    String rest() {return "/api/v1/financial/user/"+owner+"/entries";}
     Map<String,Object> restInput(long tag,String amount) {return fields("tagId",tag,"amount",new BigDecimal(amount),"entryDate",productToday().toString(),"description","REST sintético","isRecurring",false);}
     JsonNode restCreate(long tag,String amount,String key)throws Exception {return body(mvc.perform(post(rest()).with(session).header("Idempotency-Key",key).contentType("application/json").content(str(restInput(tag,amount)))).andExpect(status().isCreated()).andReturn());}
 
