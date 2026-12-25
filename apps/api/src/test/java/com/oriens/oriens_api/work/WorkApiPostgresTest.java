@@ -250,7 +250,7 @@ class WorkApiPostgresTest {
         String assetId = uploaded.path("id").asText();
         mvc.perform(get(path + "/" + assetId).with(other)).andExpect(status().isNotFound());
         var signed = getJson(path + "/" + assetId);
-        String url = signed.path("url").asText();
+        String url = "/api/v1" + signed.path("url").asText(); // relative to the prefix, which the SPA adds
         assertThat(signed.path("expiresAt").asText()).isEqualTo("2026-11-14T02:35:00Z");
         mvc.perform(get(url.substring(0, url.indexOf('?')))).andExpect(status().isNotFound());
         mvc.perform(get(url)).andExpect(status().isOk()).andExpect(content().bytes(png)).andExpect(header().string("Cache-Control", "no-store"));
@@ -279,7 +279,7 @@ class WorkApiPostgresTest {
         var uploaded = body(mvc.perform(post(path).queryParam("kind", "video").with(token)
             .contentType("application/octet-stream").content(video)).andExpect(status().isCreated()).andReturn());
         assertThat(uploaded.path("contentType").asText()).isEqualTo("video/webm");
-        String url = getJson(path + "/" + uploaded.path("id").asText()).path("url").asText();
+        String url = "/api/v1" + getJson(path + "/" + uploaded.path("id").asText()).path("url").asText();
         mvc.perform(get(url).header("Range", "bytes=100-199")).andExpect(status().isPartialContent())
             .andExpect(content().contentTypeCompatibleWith("video/webm")).andExpect(content().bytes(Arrays.copyOfRange(video, 100, 200)));
     }
