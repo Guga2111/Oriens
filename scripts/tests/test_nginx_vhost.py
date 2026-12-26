@@ -57,6 +57,12 @@ def effective_headers(locations, name):
 
 
 class NginxVhostSecurityTest(unittest.TestCase):
+    def test_https_listens_with_http2_in_the_nginx_1_24_syntax(self):
+        # Oriens #181: production runs 1.24, which refuses the `http2 on;` directive of 1.25.1.
+        vhost = re.sub(r"#[^\n]*", "", (ROOT / "ops/nginx/oriens.conf").read_text(encoding="utf-8"))
+        self.assertEqual(re.findall(r"^\s*listen ([^;]+);", vhost, re.M), ["443 ssl http2", "80"])
+        self.assertNotRegex(vhost, r"(?m)^\s*http2\s")
+
     def test_every_proxy_pass_sets_forwarded_proto_and_clears_spoofable_headers(self):
         locations = parse_https_locations()
         proxied = [name for name, info in locations.items() if info["proxy_pass"]]

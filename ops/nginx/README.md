@@ -61,6 +61,32 @@ entrarem. Se a API nova não ficar pronta, o rollback do deploy restaura a API, 
 o vhost, e o app continua fora. Reinstale o `previous.conf` com o comando acima para
 voltar ao par anterior. O mesmo vale para reverter manualmente até a v1.8.0.
 
+## HTTP/2
+
+O `listen 443 ssl http2` usa a sintaxe do Nginx 1.24. A diretiva `http2 on;` só existe
+a partir da 1.25.1, e a 1.24 a recusa no `nginx -t`.
+
+**Vale para o servidor todo.** Na 1.24, a opção pertence ao endereço e à porta. Todo site
+que escuta em `443` no mesmo endereço passa a oferecer HTTP/2, mesmo sem `http2` no
+próprio `listen`, e o `nginx -t` não avisa. Um `listen` em outro endereço, como
+`[::]:443`, não muda. Quem só fala HTTP/1.1 continua atendido. O WebSocket de outro site,
+como o `/api/live/` do Grafana, segue em HTTP/1.1: o navegador abre uma conexão à parte.
+
+Depois do deploy, confira cada site do servidor. A primeira linha deve dar `2`, e a
+segunda, `1.1`. Se a primeira der `1.1` num site que também atende em IPv6, repita com
+`-4`. Abra também um painel do Grafana e veja se ele atualiza ao vivo.
+
+```sh
+curl -sI --http2 -o /dev/null -w '%{http_version}\n' URL
+curl -sI --http1.1 -o /dev/null -w '%{http_version}\n' URL
+```
+
+Para desfazer, reinstale o `previous.conf` da troca com o comando de
+[Instalação e rollback](#instalação-e-rollback) e repita a conferência: a primeira linha
+volta a `1.1` em todos os sites, salvo se outro vhost também declarar `http2`. O próximo
+deploy com `ORIENS_NGINX_APPLY=true` reinstala o vhost da tag publicada, então reverta
+também a linha no repositório.
+
 ## Teste isolado
 
 ```sh
@@ -69,7 +95,8 @@ python3 -B -m unittest discover -s scripts/tests -p 'test_install_nginx.py' -v
 ```
 
 A prova de integração usa o vhost versionado, imagens locais e rede Docker
-interna. Na raiz, construa a API e uma imagem de teste com Nginx do Ubuntu 24.04.
+interna, e repete os fluxos em HTTP/1.1 e em HTTP/2. Na raiz, construa a API e uma
+imagem de teste com Nginx do Ubuntu 24.04.
 
 ```sh
 docker build -t oriens-api:proxy-proof apps/api

@@ -47,6 +47,13 @@ bun run --cwd apps/client build
 wait "$image"
 "${compose[@]}" up --detach --wait --wait-timeout 180
 
+# ALPN gives h2 to who offers it and keeps serving who only speaks HTTP/1.1 (#181).
+for version in 2 1.1; do
+  got="$(curl -sS "--http$version" --noproxy '*' --cacert "$tls/live/localhost/fullchain.pem" \
+    -o /dev/null -w '%{http_version} %{http_code}' https://localhost/)"
+  [ "$got" = "$version 200" ] || { echo "Expected HTTP/$version and 200, got: $got" >&2; exit 1; }
+done
+
 # A subshell keeps the cleanup at the repository root.
 (
   cd apps/client

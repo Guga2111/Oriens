@@ -26,6 +26,8 @@ scripts/e2e.sh
 
 Os argumentos vão para o `playwright test`; sem eles, roda a suíte completa.
 `make e2e` continua usando o Vite e a [API local](setup.md#cliente).
+Antes do Playwright, o script confere que o Nginx responde em HTTP/2 e que um cliente
+só com HTTP/1.1 continua atendido.
 Em falha, os traces e o log dos contêineres (`stack.log`) ficam em
 `apps/client/test-results/`.
 
