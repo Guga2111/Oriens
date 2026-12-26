@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.0](https://github.com/Guga2111/Oriens/compare/v1.11.0...v1.12.0) (2026-12-26)
+
+
+### Features
+
+* **nginx:** serve HTTPS over HTTP/2 ([#181](https://github.com/Guga2111/Oriens/issues/181)) ([#233](https://github.com/Guga2111/Oriens/issues/233)) ([4945beb](https://github.com/Guga2111/Oriens/commit/4945beb85f92d34cec9e0c525af5a6c04917fdcf))
+
 ## [1.11.0](https://github.com/Guga2111/Oriens/compare/v1.10.0...v1.11.0) (2026-12-26)
 
 
