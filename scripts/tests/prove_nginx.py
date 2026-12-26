@@ -151,6 +151,8 @@ def verify_proxy_security(request_fn):
         assert set(statuses) == {200, 429} and statuses.count(200) <= budget, (path, statuses)
         for disguise in (V1 + path, V1 + path.replace("/", "//"), V1 + path.replace("r", "%72").replace("l", "%6c")):
             status, headers, _ = request_fn(disguise, method="POST", data=b"{}")
+            if status == 200:  # One slot may drain meanwhile, and the next is at least 6 s away.
+                status, headers, _ = request_fn(disguise, method="POST", data=b"{}")
             assert status == 429, (disguise, status)
             assert headers.get_all("X-Robots-Tag") == ["noindex"], disguise
 
@@ -168,6 +170,7 @@ class ProxyProof:
         self.uploads = f"{self.network}-uploads"
         self.api_image = api_image
         self.nginx_image = nginx_image
+        self.protocol = "2"
 
     def start(self):
         docker("network", "create", "--internal", self.network)
@@ -234,7 +237,8 @@ class ProxyProof:
             data = json.dumps(data).encode()
             headers["Content-Type"] = "application/json"
         scheme, port = ("https", 443) if tls else ("http", 80)
-        args = ["exec", "-i", self.nginx, "curl", "-sS", "-i", "--http1.1", "--noproxy", "*", "--max-time", "15",
+        version = self.protocol if tls else "1.1"
+        args = ["exec", "-i", self.nginx, "curl", "-sS", "-i", f"--http{version}", "--noproxy", "*", "--max-time", "15",
                 "--resolve", f"{HOST}:{port}:127.0.0.1", "--cacert", f"{TLS}/fullchain.pem", "-X", method]
         for name, value in headers.items():
             args.extend(("-H", f"{name}: {value}"))
@@ -245,6 +249,8 @@ class ProxyProof:
             return 0, {}, b""
         head, _, body = response.stdout.partition(b"\r\n\r\n")
         status_line, _, fields = head.partition(b"\r\n")
+        # ALPN must give what the client asked for: a silent fallback would prove the wrong protocol.
+        assert not tls or status_line.startswith(f"HTTP/{version} ".encode()), (path.split("?")[0], status_line)
         return int(status_line.split()[1]), BytesHeaderParser().parsebytes(fields), body
 
     def expect(self, expected, path, **kwargs):
@@ -424,7 +430,10 @@ class ProxyProof:
         everything(session, owner)
 
     def proxy_security(self, vhost):
+        # Zones of its own: each protocol starts with the whole budget, whatever the previous steps spent.
+        zones = f"oriens_{self.protocol.replace('.', '_')}_".encode()
         echo_vhost = (vhost.replace(b"127.0.0.1:8080", b"127.0.0.1:18081")
+                      .replace(b"zone=oriens_", b"zone=" + zones)
                       + echo_upstream_server(18081).encode("utf-8"))
         backup = self.install(echo_vhost).stdout.decode().split()[-1].removesuffix(".")
         wait_until(lambda: self.request("/api/v1/ping")[0] == 200)
@@ -517,7 +526,7 @@ class LocalNginxProof:
                 .replace(f"{TLS}/privkey.pem", str(root / "tls/privkey.pem"))
                 .replace("/etc/letsencrypt/options-ssl-nginx.conf", str(root / "tls/options-ssl-nginx.conf"))
                 .replace("/etc/letsencrypt/ssl-dhparams.pem", str(root / "tls/ssl-dhparams.pem"))
-                .replace("listen 443 ssl;", f"listen 127.0.0.1:{self.https_port} ssl;")
+                .replace("listen 443 ssl http2;", f"listen 127.0.0.1:{self.https_port} ssl http2;")
                 .replace("listen 80;", f"listen 127.0.0.1:{self.http_port};")
                 .replace("127.0.0.1:8080", f"127.0.0.1:{self.upstream_port}")
             )
@@ -583,13 +592,15 @@ if __name__ == "__main__":
             sys.exit(0)
         proof.start()
         vhost, original = proof.routes()
-        session, owner = proof.login()
-        proof.oauth(session)
-        signed_url = proof.attachments(session, owner)
-        proof.picture(session, owner)
-        proof.old_paths_answer_404(session, signed_url)
-        proof.proxy_security(vhost)
+        for proof.protocol in ("1.1", "2"):
+            session, owner = proof.login()
+            proof.oauth(session)
+            signed_url = proof.attachments(session, owner)
+            proof.picture(session, owner)
+            proof.old_paths_answer_404(session, signed_url)
+        for proof.protocol in ("1.1", "2"):
+            proof.proxy_security(vhost)
         proof.rollback(vhost, original, signed_url)
-        print("Nginx Ubuntu 1.24 validado com HTTPS, SPA, MCP/OAuth, imagens, caminho antigo em 404, anti-spoofing, 429, vídeo 20 MiB, Range, logs e rollback.")
+        print("Nginx Ubuntu 1.24 validado em HTTP/1.1 e HTTP/2, com HTTPS, SPA, MCP/OAuth, imagens, caminho antigo em 404, anti-spoofing, 429, vídeo 20 MiB, Range, logs e rollback.")
     finally:
         proof.stop()
