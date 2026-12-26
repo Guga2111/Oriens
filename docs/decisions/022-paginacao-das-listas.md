@@ -1,6 +1,6 @@
 # ADR 022 · Paginação das listas da API
 
-- **Status:** proposto (aceito com o merge do PR pelo dono)
+- **Status:** aceito (merge do [PR #224](https://github.com/Guga2111/Oriens/pull/224) pelo dono, 2026-12-25)
 - **Substitui:** — | **Substituído por:** —
 - **Data:** 2026-12-25
 - **Tarefa:** [Oriens #178](https://oriens.luisgosampaio.com/tasks?task=178), etapa G4

@@ -1,6 +1,6 @@
 # ADR 023 · Remoção do caminho antigo da API
 
-- **Status:** proposto (aceito com o merge do PR pelo dono)
+- **Status:** aceito (merge do [PR #225](https://github.com/Guga2111/Oriens/pull/225) pelo dono, 2026-12-25)
 - **Substitui:** [ADR 021](021-prefixo-api-v1.md), só na parte que mantinha o caminho antigo | **Substituído por:** —
 - **Data:** 2026-12-25
 - **Tarefa:** [Oriens #178](https://oriens.luisgosampaio.com/tasks?task=178), etapa G5
