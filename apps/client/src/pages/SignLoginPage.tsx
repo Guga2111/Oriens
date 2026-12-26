@@ -283,7 +283,7 @@ function RegisterForm() {
         />
         <Label htmlFor="terms" className="text-xs text-muted-foreground">
           Eu li e concordo com os{" "}
-          <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+          <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">
             Termos de Serviço
           </Link>
           .

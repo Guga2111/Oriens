@@ -138,7 +138,7 @@ function KpiTile({ summary, field }: { summary: LibrarySummary; field: KpiKey })
       <span className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] text-muted-foreground">
         <Icon aria-hidden className="size-3.5 shrink-0" /><span className="truncate">{meta.label}</span>
       </span>
-      <div className="flex items-center gap-x-2 gap-y-1 max-md:flex-wrap">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <RollingValue text={formatKpi(meta.kind, value)} />
         {value != null && before != null && <TrendPill kind={meta.kind} delta={value - before} />}
       </div>

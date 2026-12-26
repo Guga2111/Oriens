@@ -19,8 +19,8 @@ export async function expectAccessible(page: Page, screen: string, testInfo: Tes
 
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   const accepted = exceptions
-    .filter(({ screen: name, projects, platform }) => name === screen
-      && (!projects || projects.includes(testInfo.project.name)) && (!platform || platform === process.platform))
+    .filter(({ screen: name, projects }) => name === screen
+      && (!projects || projects.includes(testInfo.project.name)))
     .map((exception) => ({ ...exception, occurs: false }));
   const unexpected: string[] = [];
   for (const { id, impact, help, helpUrl, nodes } of violations) {
