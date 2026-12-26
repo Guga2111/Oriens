@@ -45,6 +45,10 @@ gravados antes da correção deixam de ser servidos. `System.out.println` removi
 
 **Resolvido em 2026-11-25** (branch `fix/mcp-p3-product-date`): entre 00h e 03h UTC, quatro testes de finanças do `McpP3PostgresTest` falhavam no CI. Os testes calculavam hoje com `LocalDate.now()`, no fuso da JVM (UTC nos runners), enquanto o domínio usa o fuso do produto. Agora usam `LocalDate.now(ProductClockConfiguration.ZONE)`. Em teste que compara datas com o domínio, use o fuso do produto, nunca o da JVM.
 
+**Resolvido em 2026-12-26** (tarefa #213): os testes desligavam os jobs com uma propriedade que não existe no
+Spring Boot, e os `@Scheduled` rodavam nos contextos de teste. `SchedulingConfiguration` liga os jobs por padrão, e
+os testes os desligam em um lugar só ([jobs agendados nos testes](backend/tests.md#jobs-agendados)).
+
 ## Cliente
 
 Levantamento de 2026-11-16 (fora de `components/ui/`). Não copie estes padrões; ao tocar no arquivo por
@@ -63,7 +67,6 @@ outro motivo, não amplie o problema.
 | `docs/contracts/openapi.json` | Records homônimos colapsam num schema só (`Summary`, `Patch`, `Input`); não use esses nomes como alias no cliente |
 | `src/__tests__/task-labels.test.tsx`, `project-detail-a9-dialogs.test.tsx` | Instáveis sob carga (timeout de 5 s) |
 | Provas de navegador opcionais (`P5_BROWSER_PROOF`, `LABEL_BROWSER_PROOF`, `MCP_P3_BROWSER_PROOF`) | Desatualizadas pela UI: a tarefa abre no painel de detalhes, sem `#task-planned`, e o Financeiro lista lançamentos fora do resumo. Entram pela sessão em cookie (#196, PR5); `task-labels` e `statistics` ainda fixam o Brave do macOS |
-| `spring.task.scheduling.enabled=false` nos testes | Não é propriedade do Spring Boot e não desliga nada: os `@Scheduled` rodam nos contextos de teste. Um teste que chama job com `@SchedulerLock` pelo proxy pode ser pulado pela trava; chame o alvo (`AopTestUtils`) como em `SessionAuthPostgresTest` |
 
 **Resolvido em 2026-11-16** (branch `fix/security-and-ui-conventions`): regras de [ESLint](frontend/design-tokens.md#cores-só-tokens-semânticos); migração de
 todos os `<button>`, `<input>`, `<select>`, `<label>` e `<table>` crus para shadcn (restam só as duas exceções

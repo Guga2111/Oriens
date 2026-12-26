@@ -46,7 +46,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @PostgresTest
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     SessionAuthPostgresTest.ATTACHMENTS_PROPERTY,
-    "management.server.port=0", "spring.task.scheduling.enabled=false",
+    "management.server.port=0",
     "file.upload-dir=${java.io.tmpdir}/oriens-session-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-session-project",
     "file.upload-task-dir=${java.io.tmpdir}/oriens-session-tasks",
@@ -291,16 +291,20 @@ class SessionAuthPostgresTest {
         String idle = insertSession(now - 1000, now - 1);
         String overage = insertSession(now - Duration.ofDays(7).toMillis() - 1000, now + 60_000);
         String valid = insertSession(now - 1000, now + 60_000);
-        // The scheduled run (every 10 min, in this context too) or another instance may hold the lock for a minute:
-        // the proxy would then skip the call, so the cleanup itself runs on the target, lock held or not.
+        // Another instance may hold the lock: the proxy would then skip the call, so the cleanup itself runs on the
+        // target, lock held or not. ShedLock stores UTC times.
         db.update("""
-            INSERT INTO shedlock (name, lock_until, locked_at, locked_by) VALUES ('web-session-cleanup', now() + interval '1 minute', now(), 'other')
+            INSERT INTO shedlock (name, lock_until, locked_at, locked_by) VALUES ('web-session-cleanup', timezone('utc', now()) + interval '1 minute', timezone('utc', now()), 'other')
             ON CONFLICT (name) DO UPDATE SET lock_until = EXCLUDED.lock_until, locked_at = EXCLUDED.locked_at, locked_by = EXCLUDED.locked_by""");
 
-        AopTestUtils.<WebSessions>getUltimateTargetObject(sessions).cleanUp();
+        try {
+            AopTestUtils.<WebSessions>getUltimateTargetObject(sessions).cleanUp();
 
-        assertThat(db.queryForList("SELECT primary_id FROM spring_session WHERE primary_id IN (?, ?, ?)", String.class, idle, overage, valid))
-            .containsExactly(valid);
+            assertThat(db.queryForList("SELECT primary_id FROM spring_session WHERE primary_id IN (?, ?, ?)", String.class, idle, overage, valid))
+                .containsExactly(valid);
+        } finally {
+            db.update("UPDATE shedlock SET lock_until = timezone('utc', now()) WHERE name = 'web-session-cleanup'");
+        }
     }
 
     @Test
@@ -353,7 +357,7 @@ class SessionAuthPostgresTest {
     private String[] restartArguments() {
         // No JWT_SECRET: the API never reads it (Oriens #196, PR6).
         List<String> arguments = new ArrayList<>(List.of("--" + ATTACHMENTS_PROPERTY, "--server.port=0",
-            "--management.server.port=0", "--spring.task.scheduling.enabled=false"));
+            "--management.server.port=0"));
         for (String name : List.of("spring.datasource.url", "spring.datasource.username", "spring.datasource.password",
                 "file.upload-dir", "file.upload-project-dir", "file.upload-task-dir")) {
             arguments.add("--" + name + "=" + environment.getProperty(name));

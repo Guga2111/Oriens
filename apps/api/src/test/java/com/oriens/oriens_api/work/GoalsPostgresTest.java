@@ -51,8 +51,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
     "spring.jpa.open-in-view=false",
     "spring.jpa.show-sql=false",
     "spring.jpa.properties.hibernate.generate_statistics=true",
-    "spring.jpa.properties.hibernate.jdbc.time_zone=UTC",
-    "spring.task.scheduling.enabled=false"
+    "spring.jpa.properties.hibernate.jdbc.time_zone=UTC"
 })
 @AutoConfigureMockMvc
 @Import({GoalController.class, GoalService.class, HabitController.class, HabitService.class})

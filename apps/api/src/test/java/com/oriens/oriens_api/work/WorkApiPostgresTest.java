@@ -39,7 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Real security chain, MVC binding, principal lookup, transaction services and baseline PostgreSQL. */
 @SpringBootTest(classes=WorkApiPostgresTest.App.class, webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties={
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz", "spring.jpa.hibernate.ddl-auto=validate", "spring.jpa.open-in-view=false", "spring.jpa.show-sql=false",
-    "spring.jpa.properties.hibernate.jdbc.time_zone=UTC", "spring.task.scheduling.enabled=false"
+    "spring.jpa.properties.hibernate.jdbc.time_zone=UTC"
 })
 @AutoConfigureMockMvc
 @PostgresTest

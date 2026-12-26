@@ -24,7 +24,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @PostgresTest
 @SpringBootTest(properties = {
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
-    "spring.task.scheduling.enabled=false",
     "file.upload-dir=${java.io.tmpdir}/oriens-preflight-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-preflight-project",
     "oriens.mcp.enabled=true", "oriens.mcp.issuer=https://oriens.example.invalid",

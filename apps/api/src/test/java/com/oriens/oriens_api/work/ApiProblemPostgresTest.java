@@ -42,7 +42,6 @@ import static org.mockito.Mockito.doThrow;
 @PostgresTest
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
-    "spring.task.scheduling.enabled=false",
     "spring.servlet.multipart.max-file-size=2MB", "spring.servlet.multipart.max-request-size=3MB",
     "file.upload-dir=${java.io.tmpdir}/oriens-problem-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-problem-project",
