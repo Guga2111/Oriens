@@ -40,7 +40,7 @@ registra o comando na tarefa do incidente. Versão nova sempre espera a aprovaç
 
 ## Fluxo
 
-1. Em **Actions → Deploy → Run workflow**, selecione `main` e informe a tag estável publicada.
+1. Atualize o [par da volta automática](#falha-e-rollback). Em **Actions → Deploy → Run workflow**, selecione `main` e informe a tag estável publicada.
    O workflow confere os dois atores (disparo e reexecução), o commit da tag no histórico da `main`
    e os hashes do manifesto atestado por `release-artifacts.yml` no SHA da tag. As notas servem para consulta.
 2. Após os [checks](../../.github/workflows/checks.yml), o Trivy no digest autenticado e a aprovação em `production`, o workflow
@@ -76,12 +76,12 @@ Consulte a amostra por canal restrito. Se a imagem em execução diverge da `lat
 A configuração ativa, `latest` e a SPA anterior ficam disponíveis. Preserve as imagens necessárias na política de limpeza.
 O vhost já instalado continua no mesmo upstream. Para atualizar o scan depois de uma falha, faça novo despacho na `main`.
 
-Para autorizar rollback automático, configure no ambiente `production` do
-GitHub a variável `ROLLBACK_COMPATIBLE_PAIR` com `SHA_CANDIDATA:SHA_ANTERIOR`
-após provar o par em PostgreSQL isolado com o schema e dados representativos da
-candidata. O script exige que a tag e o rótulo OCI do SHA anterior identifiquem
-a mesma imagem que a `latest` e que ela traga healthcheck. A versão anterior é
-recriada com o Compose e o `.env` anteriores. Confira a prontidão no log do job.
+**Volta automática.** Antes de disparar cada deploy, grave na variável `ROLLBACK_COMPATIBLE_PAIR` do repositório no GitHub o par `<commit da versão nova>:<commit em produção>`, com os SHAs
+completos das tags (`git rev-parse 'vX.Y.Z^{commit}'`). Só autorize o par se as duas versões funcionam com o mesmo banco, já com as migrações da nova, e isso foi provado em PostgreSQL isolado com
+dados representativos. Senão, apague a variável. Um par malformado interrompe o deploy antes da VPS. Um par ausente ou de outras versões não impede a troca: só é conferido se a API nova não ficar
+pronta ou a ativação falhar. Nesse caso, o script para a API nova, não sobe a anterior e registra `Rollback automático indisponível ou falhou`. A API fica fora do ar até a recuperação manual. Com
+o par certo, recria a anterior com o Compose e o `.env` dela, se a tag local e o rótulo OCI do SHA anterior identificarem a imagem `latest` e ela tiver healthcheck. Confira a prontidão no log do
+job. Republicar a versão ativa dispensa o par.
 
 Em recuperação manual, mantenha as escritas suspensas. Identifique o SHA e o
 ID da imagem exata, os checksums/histórico do Flyway e a configuração da versão.
