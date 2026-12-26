@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.11.0](https://github.com/Guga2111/Oriens/compare/v1.10.0...v1.11.0) (2026-12-26)
+
+
+### Features
+
+* **api:** log JSON in production and name every request ([#181](https://github.com/Guga2111/Oriens/issues/181)) ([#227](https://github.com/Guga2111/Oriens/issues/227)) ([debd8e5](https://github.com/Guga2111/Oriens/commit/debd8e543925f1ec9a5ea6e1db7665f09ad5bc0e))
+* follow the device theme with a System option ([#181](https://github.com/Guga2111/Oriens/issues/181)) ([#231](https://github.com/Guga2111/Oriens/issues/231)) ([bf482ce](https://github.com/Guga2111/Oriens/commit/bf482ce94907e5e947ef677c728eabdd405453d8))
+
+
+### Bug Fixes
+
+* **client:** meet AA contrast, target size and link cues ([#181](https://github.com/Guga2111/Oriens/issues/181)) ([#232](https://github.com/Guga2111/Oriens/issues/232)) ([a719736](https://github.com/Guga2111/Oriens/commit/a719736bec7544909bfa5fc52f336b77cc8e1a9f))
+* **client:** name controls and check accessibility with axe in CI ([#181](https://github.com/Guga2111/Oriens/issues/181)) ([#230](https://github.com/Guga2111/Oriens/issues/230)) ([9daf07e](https://github.com/Guga2111/Oriens/commit/9daf07eb66ba2df2adf1084b05069f9f5a2432a5))
+
 ## [1.10.0](https://github.com/Guga2111/Oriens/compare/v1.9.0...v1.10.0) (2026-12-25)
 
 
