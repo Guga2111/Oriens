@@ -58,18 +58,18 @@ registra o comando na tarefa do incidente. Versão nova sempre espera a aprovaç
 
 Na janela autorizada, como usuário SSH do deploy na VPS, use `umask 077` e `openssl rand -hex 32` com saída redirecionada
 para o novo arquivo `~/projects/oriens/.attachment-signing-secret` de modo `0600`. Preserve um arquivo já provisionado.
-O script o inclui em `.env.next` antes de validar o Compose. A chave fica na VPS,
-fora dos logs. O deploy não envia mais `JWT_SECRET` e o remove do ambiente remoto. Só as tags da lista fechada do
-script (`v1.0.0`) recebem, quando o Compose as exige, um valor descartável gerado na VPS a cada deploy
-(`umask 077`, `openssl rand -hex 64`, sem impressão). Outra tag que exigir `JWT_SECRET` falha antes do pull. Preserve o arquivo privado no procedimento de recuperação do host.
+O script o inclui em `.env.next` antes de validar o Compose. A chave fica na VPS, fora dos logs. Preserve o arquivo
+privado no procedimento de recuperação do host. O deploy não fornece `JWT_SECRET` e descarta um valor que tenha sobrado no
+`.env` da VPS. Uma tag cujo Compose exija a variável é recusada no runner, antes do primeiro acesso à VPS.
 
 ## Falha e rollback
 
-O script só publica tags (`scripts/deploy.sh publish-tag`). O caminho antigo por
-SHA, com build no runner e `docker save` até a VPS, foi removido (#177, R4). Para
-reverter, dispare o workflow com a tag anterior ensaiada, mantendo API e SPA da
-mesma release. A política de aprovação de cada deploy e a exceção de emergência
-permanecem vigentes.
+O script só publica tags (`scripts/deploy.sh publish-tag`). Para reverter, dispare o workflow com a tag anterior ensaiada,
+mantendo API e SPA da mesma release. A política de aprovação de cada deploy e a exceção de emergência permanecem vigentes.
+
+**Alvos de rollback em 26/12/2026:** `v1.9.0`, `v1.10.0` e `v1.11.0`, que têm o mesmo Compose e schema (V29) da `v1.12.0`,
+atendem em `/api/v1` e já rodaram em produção. O ensaio da volta segue pendente (#177). A `v1.0.0` não é mais alvo: o Compose
+dela exige `JWT_SECRET`. Da `v1.1.0` à `v1.8.0`, o script aceita, mas [só há o caminho antigo](../../ops/nginx/README.md#versão-anterior-sem-apiv1): não são alvo.
 
 Na falha de prontidão, o script guarda os últimos 64 KiB do log, um evento JSON por linha (a primeira pode vir cortada), em `.deploy-last-readiness.log` no host (modo `0600`), antes da reversão.
 Consulte a amostra por canal restrito. Se a imagem em execução diverge da `latest`, o script aborta e registra IDs e revisões.
