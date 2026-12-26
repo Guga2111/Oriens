@@ -76,29 +76,29 @@ Consulte a amostra por canal restrito. Se a imagem em execução diverge da `lat
 A configuração ativa, `latest` e a SPA anterior ficam disponíveis. Preserve as imagens necessárias na política de limpeza.
 O vhost já instalado continua no mesmo upstream. Para atualizar o scan depois de uma falha, faça novo despacho na `main`.
 
-**Volta automática.** Antes de disparar cada deploy, grave na variável `ROLLBACK_COMPATIBLE_PAIR` do repositório no GitHub o par `<commit da versão nova>:<commit em produção>`, com os SHAs
-completos das tags (`git rev-parse 'vX.Y.Z^{commit}'`). Só autorize o par se as duas versões funcionam com o mesmo banco, já com as migrações da nova, e isso foi provado em PostgreSQL isolado com
-dados representativos. Senão, apague a variável. Um par malformado interrompe o deploy antes da VPS. Um par ausente ou de outras versões não impede a troca: só é conferido se a API nova não ficar
-pronta ou a ativação falhar. Nesse caso, o script para a API nova, não sobe a anterior e registra `Rollback automático indisponível ou falhou`. A API fica fora do ar até a recuperação manual. Com
-o par certo, recria a anterior com o Compose e o `.env` dela, se a tag local e o rótulo OCI do SHA anterior identificarem a imagem `latest` e ela tiver healthcheck. Confira a prontidão no log do
-job. Republicar a versão ativa dispensa o par.
+**Volta automática.** Antes de disparar cada deploy, grave o par no ambiente `production` do GitHub, com os SHAs completos dos
+commits das tags (`git rev-parse 'vX.Y.Z^{commit}'`). Uma variável de mesmo nome no repositório seria ignorada. O comando é
+`gh variable set ROLLBACK_COMPATIBLE_PAIR --env production --body "<nova>:<em produção>"`.
+As duas versões precisam funcionar com o mesmo banco. Confira se há migração entre as tags com
+`git diff --stat <anterior> <nova> -- apps/api/src/main/resources/db`. Sem migração, basta a anterior já ter rodado em produção
+com esse schema. Com migração, prove o par em PostgreSQL isolado com dados representativos. Sem prova, apague a variável.
+Um par malformado interrompe o deploy antes da VPS. Ausente ou de outras versões, só faz diferença se a API nova não ficar pronta
+ou a ativação falhar: o script para a API nova, não sobe a anterior e registra `Rollback automático indisponível ou falhou`.
+A API fica fora do ar até a recuperação manual. Com o par certo, recria a anterior com o Compose e o `.env` dela, se a tag local
+e o rótulo OCI do SHA anterior identificarem a imagem `latest` e ela tiver healthcheck. Confira a prontidão no log do job.
+Republicar a versão ativa dispensa o par.
 
-Em recuperação manual, mantenha as escritas suspensas. Identifique o SHA e o
-ID da imagem exata, os checksums/histórico do Flyway e a configuração da versão.
-Ensaie a volta com um movimento de carteira e seu lançamento já vinculados.
-A V15 mantém o lançamento acessível ao escritor anterior ao PR #51. Esse escritor
-pode editar o valor e a data do lançamento sem atualizar o movimento. Valide que
-a edição direta é recusada e que valores, datas e vínculo coincidem antes de
-reabrir escritas. Inclua metadados e arquivos de anexos no ensaio. [PR #51](https://github.com/Guga2111/Oriens/pull/51)
+Em recuperação manual, mantenha as escritas suspensas. Identifique o SHA e o ID da imagem exata, os checksums/histórico do
+Flyway e a configuração da versão. Ensaie a volta com um movimento de carteira e seu lançamento já vinculados. A V15 mantém o
+lançamento acessível ao escritor anterior ao PR #51. Esse escritor pode editar o valor e a data do lançamento sem atualizar o
+movimento. Valide que a edição direta é recusada e que valores, datas e vínculo coincidem antes de reabrir escritas. Inclua
+metadados e arquivos de anexos no ensaio. [PR #51](https://github.com/Guga2111/Oriens/pull/51)
 
-Com a versão comprovada e a recuperação autorizada, aponte `oriens-api:latest`
-para o SHA aprovado e recrie só `api` com a configuração e o `.env` compatíveis
-em `~/projects/oriens`. Reponha a distribuição correspondente se a extração da
-SPA já tiver começado. Valide API, uploads, rotas e métricas antes de liberar
-tráfego. Com incompatibilidade, mantenha manutenção e corrija para frente.
-Uma restauração do banco e do volume exige decisão explícita sobre as escritas
-posteriores ao backup. [Backup e restore](database-operations.md) ·
-[Operação do MCP](mcp-operations.md).
+Com a versão comprovada e a recuperação autorizada, aponte `oriens-api:latest` para o SHA aprovado e recrie só `api` com a
+configuração e o `.env` compatíveis em `~/projects/oriens`. Reponha a distribuição correspondente se a extração da SPA já
+tiver começado. Valide API, uploads, rotas e métricas antes de liberar tráfego. Com incompatibilidade, mantenha manutenção e
+corrija para frente. Uma restauração do banco e do volume exige decisão explícita sobre as escritas posteriores ao backup.
+[Backup e restore](database-operations.md) · [Operação do MCP](mcp-operations.md).
 
 ## Prova isolada
 
