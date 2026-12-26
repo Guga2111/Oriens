@@ -1,6 +1,6 @@
 # ADR 017 · Erros da API em Problem Details
 
-- **Status:** proposto (aceito com o merge do PR pelo dono)
+- **Status:** aceito (merge do [PR #212](https://github.com/Guga2111/Oriens/pull/212) pelo dono, 2026-12-24)
 - **Substitui:** — | **Substituído por:** —
 - **Data:** 2026-12-24
 - **Tarefa:** [Oriens #178](https://oriens.luisgosampaio.com/tasks?task=178), etapa G2
