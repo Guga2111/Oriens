@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(classes = WorkApiPostgresTest.App.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
     "spring.jpa.hibernate.ddl-auto=validate", "spring.jpa.open-in-view=false", "spring.jpa.show-sql=false",
-    "spring.jpa.properties.hibernate.generate_statistics=true", "spring.task.scheduling.enabled=false"
+    "spring.jpa.properties.hibernate.generate_statistics=true"
 })
 @org.springframework.context.annotation.Import({com.oriens.oriens_api.controller.WorkHomeController.class, com.oriens.oriens_api.service.WorkHomeService.class})
 @AutoConfigureMockMvc

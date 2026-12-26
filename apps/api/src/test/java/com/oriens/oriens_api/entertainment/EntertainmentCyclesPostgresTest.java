@@ -46,7 +46,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  */
 @SpringBootTest(properties = {
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
-    "spring.task.scheduling.enabled=false",
     "spring.jpa.properties.hibernate.generate_statistics=true",
     "file.upload-dir=${java.io.tmpdir}/oriens-cycles-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-cycles-project",

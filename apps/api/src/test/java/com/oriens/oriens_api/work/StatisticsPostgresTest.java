@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(classes=WorkApiPostgresTest.App.class,webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz", "spring.jpa.hibernate.ddl-auto=validate",
-    "spring.jpa.open-in-view=false","spring.jpa.show-sql=false","spring.jpa.properties.hibernate.jdbc.time_zone=UTC","spring.task.scheduling.enabled=false"
+    "spring.jpa.open-in-view=false","spring.jpa.show-sql=false","spring.jpa.properties.hibernate.jdbc.time_zone=UTC"
 })
 @AutoConfigureMockMvc
 @Import({HabitController.class,HabitService.class,FinancialEntryController.class,FinancialEntryServiceImpl.class,

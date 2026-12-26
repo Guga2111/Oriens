@@ -43,8 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  "server.port=${MCP_HTTP_PORT:8764}","management.server.port=0","oriens.mcp.enabled=true","oriens.mcp.issuer=http://127.0.0.1:${MCP_HTTP_PORT:8764}","oriens.mcp.frontend=http://127.0.0.1:${MCP_FRONTEND_PORT:5173}",
  "oriens.mcp.encryption-password=synthetic-encryption-password-only-1234567890","oriens.mcp.encryption-salt=0123456789abcdef0123456789abcdef",
  "oriens.mcp.codex-redirects=http://127.0.0.1/callback","oriens.mcp.claude-redirects=http://localhost:8765/callback",
- "oriens.mcp.openbot-enabled=true",
- "spring.task.scheduling.enabled=false"})
+ "oriens.mcp.openbot-enabled=true"})
 @AutoConfigureMockMvc
 @PostgresTest
 class McpPostgresTest {

@@ -8,7 +8,7 @@ import java.util.stream.Collectors;
 /** The same routes with public sign-up and MCP off: sign-up is refused to everyone and the MCP routes do not exist. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
-    "management.server.port=0", "spring.task.scheduling.enabled=false",
+    "management.server.port=0",
     "file.upload-dir=${java.io.tmpdir}/oriens-matrix-profile", "file.upload-project-dir=${java.io.tmpdir}/oriens-matrix-project",
     "file.upload-task-dir=${java.io.tmpdir}/oriens-matrix-task",
     "oriens.auth.registration-enabled=false", "oriens.cors.allowed-origins=https://oriens.example.invalid", "oriens.mcp.enabled=false"

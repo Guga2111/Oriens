@@ -49,7 +49,6 @@ import static org.mockito.Mockito.when;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-prod-baseline-attachment-0123456789-abcdefghijklmnop",
     "management.server.port=0",
-    "spring.task.scheduling.enabled=false",
     "file.upload-dir=${java.io.tmpdir}/oriens-prod-baseline-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-prod-baseline-project",
     "file.upload-task-dir=${java.io.tmpdir}/oriens-prod-baseline-tasks"

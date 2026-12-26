@@ -44,7 +44,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest(properties = {
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
-    "spring.task.scheduling.enabled=false",
     "file.upload-dir=${java.io.tmpdir}/oriens-entertainment-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-entertainment-project",
     "oriens.entertainment.providers.movie=fake-video",
