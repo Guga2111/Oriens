@@ -50,8 +50,6 @@ cd ~/"${REMOTE_DIR}"
 # Compose gives inherited variables precedence over --env-file.
 unset ORIENS_ATTACHMENT_SIGNING_SECRET JWT_SECRET
 unset TMDB_API_READ_TOKEN IGDB_CLIENT_ID IGDB_CLIENT_SECRET GOOGLE_BOOKS_API_KEY
-# Tags whose Compose still requires JWT_SECRET (Oriens #196 PR6). Close the list; remove it in Oriens #208.
-legacy_jwt_tags=(v1.0.0)
 spa_stage=''
 docker_config=''
 web_index=''
@@ -69,7 +67,7 @@ cleanup() {
 trap cleanup EXIT
 
 prepare_signing_secret() {
-    local secret_file=.attachment-signing-secret secret entry
+    local secret_file=.attachment-signing-secret secret
     if [[ ! -f "$secret_file" || -L "$secret_file" || ! -O "$secret_file" \
         || "$(stat -c '%a' "$secret_file")" != 600 ]]; then
         echo "::error::Provisione .attachment-signing-secret como arquivo privado do usuário de deploy."
@@ -80,38 +78,10 @@ prepare_signing_secret() {
         echo "::error::A chave de anexos precisa ser gerada com openssl rand -hex 32."
         return 1
     fi
-    while IFS= read -r entry; do
-        if [[ "$entry" == "JWT_SECRET='$secret'" ]]; then
-            echo "::error::A chave de anexos precisa ser diferente de JWT_SECRET."
-            return 1
-        fi
-    done < .env.next
     printf "ORIENS_ATTACHMENT_SIGNING_SECRET='%s'\n" "$secret" >> .env.next
 }
 
-# The listed tags declare JWT_SECRET as required in Compose, although their API only used it to verify
-# attachment links signed before Oriens #196 PR2. Give them a throwaway value generated here, never from
-# GitHub and never printed, so a rollback to them still starts. Any other tag requiring it is refused.
-prepare_legacy_jwt_secret() {
-    local tag value listed=false
-    grep -Eq '[$][{]JWT_SECRET:?[?]' docker-compose-prod.next.yml || return 0
-    for tag in "${legacy_jwt_tags[@]}"; do
-        if [[ "$tag" == "$RELEASE_TAG" ]]; then listed=true; fi
-    done
-    if [[ "$listed" != true ]]; then
-        echo "::error::O Compose de $RELEASE_TAG exige JWT_SECRET, e só ${legacy_jwt_tags[*]} pode recebê-lo."
-        return 1
-    fi
-    value=$(umask 077 && openssl rand -hex 64) || return 1
-    if [[ ! "$value" =~ ^[0-9a-f]{128}$ ]]; then
-        echo "::error::Não foi possível gerar o JWT_SECRET descartável da tag."
-        return 1
-    fi
-    printf "JWT_SECRET='%s'\n" "$value" >> .env.next
-}
-
 prepare_tag_artifacts() {
-    prepare_legacy_jwt_secret
     prepare_signing_secret
     printf '%s  .spa.next.tar.gz\n' "$SPA_SHA256" | sha256sum --check --strict
     spa_stage=$(mktemp -d .spa.next.XXXXXX)
@@ -356,5 +326,9 @@ publish_release() {
 [[ "${IMAGE_REF:-}" =~ ^ghcr\.io/guga2111/oriens-api@sha256:[a-f0-9]{64}$ ]] || fail "Informe o digest da API da release"
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 [[ -s "${DEPLOY_CONFIG_DIR:?}/docker-compose-prod.yml" && -s "$DEPLOY_CONFIG_DIR/oriens.conf" ]] || fail "Compose ou vhost da tag ausente"
+# The deploy has no JWT_SECRET to give (Oriens #208): refuse a tag that requires it before contacting the host.
+if grep -Eq '[$][{]JWT_SECRET:?[?]' "$DEPLOY_CONFIG_DIR/docker-compose-prod.yml"; then
+    fail "O Compose de $RELEASE_TAG exige JWT_SECRET, que o deploy não fornece mais. Escolha outra tag: docs/guides/deploy.md#falha-e-rollback"
+fi
 python3 -B scripts/deploy_release.py verify-spa "${SPA_DIR:?}/oriens-spa-$RELEASE_TAG.tar.gz" "${SPA_SHA256:?}"
 publish_release

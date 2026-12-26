@@ -14,12 +14,13 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 IMAGE_TAG = "a" * 40
 PREVIOUS_TAG = "b" * 40
-RELEASE_TAG = "v1.0.0"
-NEXT_TAG = "v1.0.1"
+RELEASE_TAG = "v1.12.0"
+# Commits of two published tags, for the rollback between current versions.
+V1_12_0 = "3ec4838abbd895ba40ad42033c8480251d21132d"
+V1_11_0 = "9cae90db6b2205f4c1c85755657415694dece1b0"
 IMAGE_REF = "ghcr.io/guga2111/oriens-api@sha256:" + "c" * 64
 SIGNING_SECRET = "d" * 64
-GITHUB_JWT_SECRET = "e" * 64
-LEGACY_JWT_LINE = "      JWT_SECRET: ${JWT_SECRET:?Configure JWT_SECRET no ambiente}\n"
+STALE_JWT_SECRET = "e" * 64
 STUB = r"""#!/usr/bin/env bash
 set -euo pipefail
 command=${0##*/}
@@ -208,7 +209,7 @@ class DeployTest(unittest.TestCase):
                                 capture_output=True, text=True, timeout=20, check=False)
         return result, self.log.read_text(encoding="utf-8").splitlines()
 
-    def release_inputs(self, *, signing_secret=SIGNING_SECRET, legacy_jwt_compose=False, tag=RELEASE_TAG):
+    def release_inputs(self, *, signing_secret=SIGNING_SECRET, tag=RELEASE_TAG):
         prior = self.seed_previous_config()
         if signing_secret is not None:
             secret = prior / ".attachment-signing-secret"
@@ -226,12 +227,7 @@ class DeployTest(unittest.TestCase):
         )
         config = self.root / "release-config"
         config.mkdir()
-        compose = Path(shutil.copy2(self.compose, config))
-        if legacy_jwt_compose:
-            # The Compose of v1.0.0 and older tags still requires JWT_SECRET.
-            text = compose.read_text(encoding="utf-8")
-            compose.write_text(text.replace("    environment:\n", "    environment:\n" + LEGACY_JWT_LINE, 1),
-                               encoding="utf-8")
+        shutil.copy2(self.compose, config)
         shutil.copy2(self.vhost, config)
         (self.remote / "running").write_text("original image", encoding="utf-8")
         self.web.mkdir()
@@ -272,71 +268,58 @@ class DeployTest(unittest.TestCase):
         self.assertEqual((self.web / "index.html").read_text(), "old SPA")
         self.assertFalse(any(command.startswith("docker ") for command in commands))
 
-    def jwt_entries(self):
+    def test_tag_whose_compose_requires_jwt_is_refused_without_touching_the_host(self):
+        def host_state():
+            return {path.relative_to(self.remote): path.read_bytes() for path in self.remote.rglob("*") if path.is_file()}
+
+        inputs = self.release_inputs()
+        compose = Path(inputs["DEPLOY_CONFIG_DIR"]) / "docker-compose-prod.yml"
+        # v1.0.0 has its own valid SPA, so only the Compose can refuse it.
+        archive = shutil.copy2(self.root / f"oriens-spa-{RELEASE_TAG}.tar.gz", self.root / "oriens-spa-v1.0.0.tar.gz")
+        archive.with_name(archive.name + ".sha256").write_text(f"{inputs['SPA_SHA256']}  {archive.name}\n", encoding="utf-8")
+        before = host_state()
+        # The Compose decides, whatever the version and even when a value is available.
+        for tag in ("v1.0.0", RELEASE_TAG):
+            for operator in (":?", "?"):
+                with self.subTest(tag=tag, operator=operator):
+                    line = f"      JWT_SECRET: ${{JWT_SECRET{operator}Configure JWT_SECRET no ambiente}}\n"
+                    compose.write_text(self.compose.read_text(encoding="utf-8").replace(
+                        "    environment:\n", "    environment:\n" + line, 1), encoding="utf-8")
+                    result, commands = self.deploy(JWT_SECRET=STALE_JWT_SECRET, **{**inputs, "RELEASE_TAG": tag})
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(f"O Compose de {tag} exige JWT_SECRET", result.stderr)
+                    self.assertNotIn(STALE_JWT_SECRET, result.stdout + result.stderr)
+                    self.assertEqual(commands, [])
+                    self.assertEqual(host_state(), before)
+
+    def test_stale_jwt_secret_on_the_host_or_runner_is_dropped_and_never_logged(self):
+        inputs = self.release_inputs()
         env_file = self.remote / "projects/oriens/.env"
-        return [line for line in env_file.read_text(encoding="utf-8").splitlines() if line.startswith("JWT_SECRET=")]
-
-    def test_tag_without_jwt_in_compose_gets_no_jwt_secret_even_if_github_still_has_one(self):
-        result, commands = self.deploy(JWT_SECRET=GITHUB_JWT_SECRET, **self.release_inputs(tag=NEXT_TAG))
+        env_file.write_text(f"DB_URL='synthetic'\nJWT_SECRET='{STALE_JWT_SECRET}'\n", encoding="utf-8")
+        # The substitute for Docker also refuses a JWT_SECRET inherited by Compose.
+        result, commands = self.deploy(JWT_SECRET=STALE_JWT_SECRET, **inputs)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.jwt_entries(), [])
-        self.assertNotIn(GITHUB_JWT_SECRET, (self.remote / "projects/oriens/.env").read_text(encoding="utf-8"))
+        self.assertNotIn("JWT_SECRET", env_file.read_text(encoding="utf-8"))
+        self.assertNotIn(STALE_JWT_SECRET, result.stdout + result.stderr + "\n".join(commands))
 
-    def test_unlisted_tag_whose_compose_requires_jwt_fails_before_touching_the_host(self):
-        result, commands = self.deploy(JWT_SECRET=GITHUB_JWT_SECRET,
-                                       **self.release_inputs(legacy_jwt_compose=True, tag=NEXT_TAG))
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn(f"O Compose de {NEXT_TAG} exige JWT_SECRET", result.stdout)
-        self.assertFalse(any(command.startswith("docker ") for command in commands))
+    def test_failed_v1_12_0_restores_v1_11_0_with_its_own_environment(self):
+        inputs = self.release_inputs(tag="v1.12.0")
         prior = self.remote / "projects/oriens"
-        self.assertEqual((prior / ".env").read_text(encoding="utf-8"), "original environment")
-        self.assertFalse((prior / ".env.next").exists())
-        self.assertEqual((self.web / "index.html").read_text(encoding="utf-8"), "old SPA")
-
-    def test_failed_next_tag_restores_the_listed_tag_with_its_own_environment(self):
-        inputs = self.release_inputs(tag=NEXT_TAG)
-        prior = self.remote / "projects/oriens"
-        legacy_environment = "DB_URL='synthetic'\nJWT_SECRET='" + "f" * 128 + "'\n"
-        (prior / ".env").write_text(legacy_environment, encoding="utf-8")
-        result, commands = self.deploy(FAIL_READINESS="1", ROLLBACK_COMPATIBLE_PAIR=f"{IMAGE_TAG}:{PREVIOUS_TAG}",
-                                       **inputs)
+        (self.remote / PREVIOUS_TAG).rename(self.remote / V1_11_0)
+        previous_environment = f"DB_URL='synthetic'\nJWT_SECRET='{STALE_JWT_SECRET}'\n"
+        (prior / ".env").write_text(previous_environment, encoding="utf-8")
+        result, commands = self.deploy(IMAGE_TAG=V1_12_0, PREVIOUS_TAG=V1_11_0, FAIL_READINESS="1",
+                                       ROLLBACK_COMPATIBLE_PAIR=f"{V1_12_0}:{V1_11_0}", **inputs)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn(f"Versão anterior {PREVIOUS_TAG} restaurada e pronta", result.stdout)
+        self.assertIn(f"Versão anterior {V1_11_0} restaurada e pronta", result.stdout)
         self.assertIn("docker compose --env-file .env -f docker-compose-prod.yml up -d --wait "
                       "--wait-timeout 360 api", commands)
         self.assertEqual((self.remote / "running").read_text(encoding="utf-8"), "original image")
-        self.assertEqual((prior / ".env").read_text(encoding="utf-8"), legacy_environment)
+        self.assertEqual((self.remote / "latest").read_text(encoding="utf-8"), "original image")
+        self.assertEqual((self.web / "index.html").read_text(encoding="utf-8"), "old SPA")
+        self.assertEqual((prior / ".env").read_text(encoding="utf-8"), previous_environment)
         self.assertFalse((prior / ".env.next").exists())
-        self.assertNotIn("f" * 128, result.stdout + result.stderr)
-
-    def redeploy_inputs(self, **options):
-        """Prepare a new release on top of the previous run's remote state."""
-        shutil.rmtree(self.root / "release-config")
-        shutil.rmtree(self.repo / "apps/client/dist/assets")
-        shutil.rmtree(self.web)
-        (self.remote / "latest").write_text("original image", encoding="utf-8")
-        return self.release_inputs(**options)
-
-    def test_tag_requiring_jwt_gets_a_private_throwaway_value_generated_on_the_host(self):
-        values = []
-        for inputs in (lambda: self.release_inputs(legacy_jwt_compose=True),
-                       lambda: self.redeploy_inputs(legacy_jwt_compose=True)):
-            # No JWT_SECRET from GitHub: the listed tag still starts.
-            result, commands = self.deploy(**inputs())
-            self.assertEqual(result.returncode, 0, result.stderr)
-            entries = self.jwt_entries()
-            self.assertEqual(len(entries), 1)
-            value = entries[0].removeprefix("JWT_SECRET='").removesuffix("'")
-            self.assertRegex(value, r"^[0-9a-f]{128}$")
-            self.assertNotIn(value, (GITHUB_JWT_SECRET, SIGNING_SECRET))
-            self.assertEqual(stat.S_IMODE((self.remote / "projects/oriens/.env").stat().st_mode), 0o600)
-            self.assertNotIn(value, result.stdout + result.stderr + "\n".join(commands))
-            values.append(value)
-        self.assertNotEqual(values[0], values[1])
-        # Moving to a tag whose Compose no longer declares it discards the value.
-        result, _ = self.deploy(JWT_SECRET=GITHUB_JWT_SECRET, **self.redeploy_inputs(tag=NEXT_TAG))
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.jwt_entries(), [])
+        self.assertNotIn(STALE_JWT_SECRET, result.stdout + result.stderr + "\n".join(commands))
 
     def test_publish_tag_rejects_unexpected_remote_digest(self):
         result, commands = self.deploy("publish-tag", PULLED_REF="unexpected", **self.release_inputs())
