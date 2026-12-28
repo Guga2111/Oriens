@@ -2,6 +2,7 @@
 
 Spec de 25/12/2026 para o novo módulo **Saúde** do projeto Oriens, registrado nos objetivos **#42** (Fatia 1, MVP), **#43** (Fatia 2) e **#44** (Fatia 3), com as tarefas ativas **#321** a **#330** e **#332** a **#336** (`#331` cancelada no Design Discovery).
 Estado: escopo de produto aprovado em 25/12/2026. A aprovação encerra a etapa de descoberta/brainstorming e libera a divisão de tarefas e a prototipação visual (desktop e mobile); nenhuma linha de código de produção, migração ou dependência foi escrita nesta etapa.
+Protótipo visual: aprovado pelo dono em 28/12/2026 (tarefa #321), com [capturas em desktop e celular, claro e escuro](../screenshots/health/). A aprovação vale para a aparência e a navegação; schema, contratos e licenças seguem pendentes na tabela de [decisões](#decisões-que-exigem-aprovação).
 
 O módulo aparece no app como **Saúde** (ícone `Barbell` no rail). Ele reúne em um só lugar **musculação**, **dieta adaptada ao Brasil (calorias e macros)** e **acompanhamento de peso corporal com tendência**, conectados por um **boneco anatômico de fadiga muscular na Home** e por uma visão unificada de evolução que cruza treino, alimentação e peso sob uma experiência **anti-culpa** e de **baixa fricção**.
 
@@ -158,7 +159,7 @@ As entregas seguem o modelo fatiado em objetivos sequenciais no Oriens.
 
 | Decisão | Proposta | Estado |
 | --- | --- | --- |
-| Novo contexto visual no rail | Adicionar **Saúde** (`/health`) com ícone `Barbell` (Phosphor `fill`) e 4 itens na sidebar (`Resumo`, `Treinos`, `Dieta`, `Evolução`) | Aprovada no brainstorm em 25/12/2026; protótipo a validar na #321 e implementação na #327 |
+| Novo contexto visual no rail | Adicionar **Saúde** (`/health`) com ícone `Barbell` (Phosphor `fill`) e 4 itens na sidebar (`Resumo`, `Treinos`, `Dieta`, `Evolução`) | Aprovada no brainstorm em 25/12/2026 e no protótipo em 28/12/2026 (#321); implementação na #327 |
 | Novo schema Flyway (`health_*`) | Criar tabelas isoladas a partir de `V30` para catálogo/treinos/dieta/peso + índice único parcial para sessão ativa | Pendente de aprovação na #322 (fundação); as tabelas seguintes, na #323, #324, #325 e #326 |
 | Contrato público `/api/v1/health/**` | Novo conjunto de endpoints sob `/api/v1/health/**` com Problem Details, `If-Match` e `Idempotency-Key` | Pendente de aprovação na #322 (contrato base); as rotas seguintes, na #323, #324, #325 e #326 |
 | Primeiros passos e tour | Campos do perfil em `health_profile` (sexo, data de nascimento, altura, atividade, objetivo, meta, ritmo e calorias manuais) e registro de que o convite já foi visto | Fluxo pedido pelo dono em 27/12/2026; fórmula, limites e schema pendentes de aprovação na #322 |
@@ -220,7 +221,7 @@ Os 3 objetivos e as tarefas foram registrados no projeto Oriens pelo MCP em 25/1
 - Branch base e alvo dos PRs: `main`. Cada tarefa parte da `main` e abre PR contra ela, com merge por squash ([política de merge](../guides/merge-policy.md)).
 - Branch da tarefa: `<tipo>/health-<tarefa>-<resumo>`.
 - Antes de abrir o PR, rodar `code-review` e `security-review` sobre o diff contra a `main` e registrar o resultado na descrição ([fluxo de revisão](../guides/pull-request-review.md)).
-- Portões de aprovação: validação do protótipo visual desktop/mobile antes do código de UI, e aprovação formal das decisões pendentes da tabela acima (schema, contratos, licenças de catálogo de exercícios e base BR).
+- Portões de aprovação: protótipo visual desktop/mobile, aprovado em 28/12/2026, e aprovação formal das decisões pendentes da tabela acima (schema, contratos, licenças de catálogo de exercícios e base BR).
 - Encerramento: cada PR completo vai para a `main` por squash; funcionalidades ainda incompletas entram atrás de flag de ambiente ou em fatias completas por PR.
 
 ## Validação e evidência
