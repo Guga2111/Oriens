@@ -17,7 +17,7 @@ import type { BodyPart, BodySlug } from "../anatomy/types";
 import { ExerciseMediaPlayer } from "./ExerciseMediaPlayer";
 import {
   fmt1,
-  INITIAL_MUSCLES,
+  INITIAL_MUSCLES, shortSessionName,
   type ExerciseItem,
   type MuscleId,
 } from "../data/healthFixtures";
@@ -117,15 +117,22 @@ function ExerciseMusclePreview({
 interface ExerciseDemoDialogProps {
   exercise: ExerciseItem | null;
   onClose: () => void;
-  onStartLive?: (sessionLabel?: string) => void;
+  activeSession: string | null;
+  /** O exercício já está no treino em andamento */
+  inSession: boolean;
+  /** Ausente dentro do treino ao vivo: ali o painel é só consulta */
+  onTrain?: (exercise: ExerciseItem) => void;
 }
 
 export function ExerciseDemoDialog({
   exercise,
   onClose,
-  onStartLive,
+  activeSession,
+  inSession,
+  onTrain,
 }: ExerciseDemoDialogProps) {
   const { isMobile } = useViewportModal();
+  const trainLabel = !activeSession ? "Treinar agora" : inSession ? "Ir para o exercício" : `Adicionar ao ${shortSessionName(activeSession)}`;
   return (
     <Dialog open={exercise !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent
@@ -187,7 +194,7 @@ export function ExerciseDemoDialog({
                 <ol className="flex flex-col gap-2.5">
                   {exercise.steps.map((step, i) => (
                     <li key={i} className="flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground">
-                      <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-semibold tabular-nums text-foreground">
+                      <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-2xs font-semibold tabular-nums text-foreground">
                         {i + 1}
                       </span>
                       <span>{step}</span>
@@ -204,19 +211,18 @@ export function ExerciseDemoDialog({
 
             </div>
 
-            {/* Dentro do próprio treino ao vivo não há ação a oferecer: o painel é só consulta */}
-            {onStartLive && (
-              <ModalActions onCancel={onClose}>
+            {onTrain && (
+              <ModalActions onCancel={onClose} cancelLabel="Fechar">
                 <Button
                   type="button"
                   size="sm"
                   onClick={() => {
                     onClose();
-                    onStartLive();
+                    onTrain(exercise);
                   }}
                 >
                   <Play aria-hidden />
-                  Abrir treino ao vivo
+                  {trainLabel}
                 </Button>
               </ModalActions>
             )}

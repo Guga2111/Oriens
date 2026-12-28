@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ButtonSurface } from "./ButtonSurface";
 import { cn } from "@/lib/utils";
 import { fmtClock, shortSessionName } from "../data/healthFixtures";
+import { FREE_SESSION } from "../data/workout";
 import { LiveWorkoutSheet } from "./LiveWorkoutSheet";
 
 /* ══ Transitions.dev — Dropdown menu morph ═════════════════
@@ -162,6 +163,7 @@ function LiveWorkoutDropdown({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
+  const isFree = activeSession === FREE_SESSION;
 
   const close = () => {
     setOpen(false);
@@ -201,7 +203,7 @@ function LiveWorkoutDropdown({
         className="t-live-morph"
         data-open={open ? "true" : "false"}
         data-align={align}
-        data-session={activeSession ? "true" : "false"}
+        data-session={activeSession && !isFree ? "true" : "false"}
       >
         <Button
           ref={triggerRef}
@@ -267,18 +269,18 @@ function LiveWorkoutDropdown({
             </div>
           </ButtonSurface>
 
-          <ButtonSurface
+          {!isFree && <ButtonSurface
             data-session-option
-            onClick={() => pick("Treino Livre")}
+            onClick={() => pick(FREE_SESSION)}
             className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors hover:bg-accent [&_svg]:size-4"
           >
             <Zap className="size-4 shrink-0 text-muted-foreground" />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-xs font-medium text-foreground">Treino livre rápido</div>
-              <div className="text-2xs text-muted-foreground">Começar sem ficha fixa</div>
+              <div className="truncate text-xs font-medium text-foreground">Treino livre</div>
+              <div className="text-2xs text-muted-foreground">Escolha os exercícios na hora</div>
             </div>
             <Plus className="size-3.5 text-muted-foreground" />
-          </ButtonSurface>
+          </ButtonSurface>}
         </div>
       </div>
     </div>

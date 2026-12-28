@@ -1,16 +1,18 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import {
-  Area,
-  AreaChart,
   CartesianGrid,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
 import { Badge } from "@/components/ui/badge";
+import { SlidingIndicator } from "@/components/ui/sliding-indicator";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
+import { kgTicks } from "../data/ticks";
 import { EXERCISE_PROGRESS, fmt1, progressDelta } from "../data/healthFixtures";
 
 type ExKey = keyof typeof EXERCISE_PROGRESS;
@@ -33,8 +35,8 @@ function StrengthTooltip({
 }) {
   if (!active || !payload?.length || payload[0]?.value == null) return null;
   return (
-    <div className="rounded-lg border border-border bg-popover/95 px-2.5 py-2 text-xs text-popover-foreground shadow-lg backdrop-blur-sm">
-      <div className="text-[11px] text-muted-foreground">{label}</div>
+    <div className="rounded-lg border border-border bg-popover px-2.5 py-2 text-xs text-popover-foreground shadow-lg">
+      <div className="text-2xs text-muted-foreground">{label}</div>
       <div className="mt-0.5 font-semibold tabular-nums text-foreground">
         {fmt1(Number(payload[0].value))} kg{" "}
         <span className="font-normal text-muted-foreground">1RM est.</span>
@@ -43,17 +45,13 @@ function StrengthTooltip({
   );
 }
 
-/**
- * Progresso 1RM Epley inspirado no BoardUI Area Chart + Hevy exercise selector:
- * - Pílulas de 1 toque para alternar entre os principais levantamentos (muito mais rápido no celular).
- * - Headline dinâmico no hover + tooltip customizado + faixa limpa de Início / Atual / Ganho.
- */
+/** 1RM estimado ao longo do tempo; passar o dedo ou o cursor mostra cada data */
 export function StrengthAreaCard({ framed = true }: { framed?: boolean }) {
-  const gradId = useId();
   const [exKey, setExKey] = useState<ExKey>("supino-reto");
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
   const exProg = EXERCISE_PROGRESS[exKey];
+  const ticks = kgTicks(exProg.data.map((point) => point.rm1));
   const firstPt = exProg.data[0];
   const lastPt = exProg.data[exProg.data.length - 1];
   const focused = hoverIdx !== null && exProg.data[hoverIdx] ? exProg.data[hoverIdx] : lastPt;
@@ -73,7 +71,6 @@ export function StrengthAreaCard({ framed = true }: { framed?: boolean }) {
         </Badge>
       </div>
 
-      {/* Pílulas de 1 toque para alternar exercício */}
       <ToggleGroup
         type="single"
         value={exKey}
@@ -83,13 +80,14 @@ export function StrengthAreaCard({ framed = true }: { framed?: boolean }) {
           setHoverIdx(null);
         }}
         aria-label="Escolher exercício"
-        className="justify-start gap-1.5 overflow-x-auto p-0.5"
+        className="relative justify-start gap-1.5 overflow-x-auto p-0.5"
       >
+        <SlidingIndicator className="rounded-lg bg-secondary" />
         {(Object.keys(EXERCISE_PROGRESS) as ExKey[]).map((key) => (
           <ToggleGroupItem
             key={key}
             value={key}
-            className="h-9 shrink-0 rounded-full bg-muted/60 text-xs text-muted-foreground hover:text-foreground data-[state=on]:bg-foreground data-[state=on]:text-background data-[state=on]:hover:bg-foreground/90 data-[state=on]:hover:text-background"
+            className="h-9 shrink-0 text-xs font-normal text-muted-foreground hover:text-foreground data-[state=on]:bg-secondary data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:hover:bg-secondary data-[state=on]:hover:text-foreground"
           >
             {SHORT_NAMES[key]}
           </ToggleGroupItem>
@@ -110,23 +108,18 @@ export function StrengthAreaCard({ framed = true }: { framed?: boolean }) {
         </span>
       </div>
 
-      <div className={cn("w-full", framed ? "min-h-[220px] flex-1 [contain:size]" : "h-[210px]")}>
+      <div className={cn("w-full", framed ? "min-h-[220px] flex-1 [contain:size]" : "h-[210px]")} aria-hidden>
         <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
-          <AreaChart
+          <LineChart
             data={exProg.data}
-            margin={{ top: 10, right: 8, left: -20, bottom: 0 }}
+            accessibilityLayer={false}
+            margin={{ top: 10, right: 8, left: 0, bottom: 0 }}
             onMouseMove={(state) => {
               const idx = state?.activeTooltipIndex;
               if (typeof idx === "number") setHoverIdx(idx);
             }}
             onMouseLeave={() => setHoverIdx(null)}
           >
-            <defs>
-              <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.28} />
-                <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0.02} />
-              </linearGradient>
-            </defs>
             <CartesianGrid strokeDasharray="3 4" stroke="hsl(var(--border))" vertical={false} />
             <XAxis
               dataKey="date"
@@ -135,23 +128,26 @@ export function StrengthAreaCard({ framed = true }: { framed?: boolean }) {
               tickLine={false}
             />
             <YAxis
-              domain={["dataMin - 4", "dataMax + 3"]}
+              width={38}
+              ticks={ticks}
+              domain={[ticks[0], ticks[ticks.length - 1]]}
+              interval={0}
+              tickFormatter={(v) => Number(v).toLocaleString("pt-BR")}
               tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }}
               axisLine={false}
               tickLine={false}
             />
             <Tooltip content={<StrengthTooltip />} />
-            <Area
+            <Line
               type="monotone"
               dataKey="rm1"
               stroke="hsl(var(--chart-1))"
               strokeWidth={2.5}
-              fill={`url(#${gradId})`}
               dot={{ r: 3.5, fill: "hsl(var(--chart-1))", stroke: "hsl(var(--card))", strokeWidth: 1.5 }}
               activeDot={{ r: 5.5, fill: "hsl(var(--chart-1))", stroke: "hsl(var(--card))", strokeWidth: 2 }}
               isAnimationActive={false}
             />
-          </AreaChart>
+          </LineChart>
         </ResponsiveContainer>
       </div>
 

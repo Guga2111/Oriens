@@ -6,10 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { shake } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { DateWheelPicker } from "./DateWheelPicker";
 import { HealthPlanSummary } from "./HealthPlanSummary";
-import { dialogTitleFocusCls, dialogTitleProps, focusDialogTitle } from "./dialogFocus";
+import { dialogTitleProps, focusDialogTitle } from "./dialogFocus";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, ModalActions, useViewportModal } from "./ResponsiveModal";
 import { fmt1, fmtInt } from "../data/healthFixtures";
 import {
@@ -145,7 +146,7 @@ function Field({ label, hint, error, unit, ...input }: { label: string; hint?: s
 function FieldNote({ id, error, hint }: { id?: string; error?: string; hint?: string }) {
   if (!error && !hint) return null;
   return (
-    <p id={id} role={error ? "alert" : undefined} className={cn("text-xs leading-relaxed", error ? "text-now" : "text-muted-foreground")}>
+    <p id={id} role={error ? "alert" : undefined} className={cn("text-xs leading-relaxed", error ? "t-error text-now" : "text-muted-foreground")}>
       {error ?? hint}
     </p>
   );
@@ -180,6 +181,7 @@ function Choice<T extends string>({
         value={value}
         onValueChange={(v) => v && onChange(v as T)}
         aria-labelledby={id}
+        data-invalid={Boolean(error)}
         className={cn("gap-2", stacked && "flex-col")}
       >
         {options.map((o) => (
@@ -295,7 +297,11 @@ export function HealthOnboarding({ open, profile, currentKg, onClose, onSave }: 
     const found = validate(step, draft, kg);
     if (Object.values(found).some(Boolean)) {
       setErrors(found);
-      requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      requestAnimationFrame(() => {
+        const invalid = Array.from(formRef.current?.querySelectorAll<HTMLElement>('[aria-invalid="true"], [data-invalid="true"]') ?? []);
+        invalid.forEach(shake);
+        invalid.find((el) => el.ariaInvalid === "true")?.focus();
+      });
       return;
     }
     if (step < STEPS.length - 1) goTo(step + 1);
@@ -320,7 +326,8 @@ export function HealthOnboarding({ open, profile, currentKg, onClose, onSave }: 
               <DialogDescription className="text-xs tabular-nums">
                 {editing ? "Perfil e metas" : "Primeiros passos"} · {step + 1} de {STEPS.length}
               </DialogDescription>
-              <DialogTitle ref={titleRef} {...dialogTitleProps} className={cn("mt-1 text-base font-semibold leading-5", dialogTitleFocusCls)}>
+              {/* Abre sozinho no primeiro acesso, e o navegador mostraria o anel de teclado: o título recebe foco sem anel */}
+              <DialogTitle ref={titleRef} {...dialogTitleProps} className="mt-1 text-base font-semibold leading-5 focus:outline-none">
                 {STEPS[step]}
               </DialogTitle>
             </div>

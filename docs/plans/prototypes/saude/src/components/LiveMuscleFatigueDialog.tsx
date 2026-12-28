@@ -152,7 +152,7 @@ export function LiveMuscleFatigueDialog({
             );
           })}
         </svg>
-        <span className="text-[11px] font-medium text-muted-foreground">
+        <span className="text-2xs font-medium text-muted-foreground">
           {side === "front" ? "Frente" : "Costas"}
         </span>
       </div>
@@ -239,7 +239,7 @@ export function LiveMuscleFatigueDialog({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <strong className="text-sm font-semibold text-foreground">{selectedInfo.name}</strong>
-              <span data-fatigue={selectedInfo.state} className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground">
+              <span data-fatigue={selectedInfo.state} className="rounded-md bg-primary px-2 py-0.5 text-2xs font-medium text-primary-foreground">
                 {bandLabel(selectedInfo.state)}
               </span>
             </div>
@@ -252,7 +252,7 @@ export function LiveMuscleFatigueDialog({
           </div>
           <div className="shrink-0 text-right tabular-nums">
             <div className="text-lg font-semibold leading-none text-foreground">{selectedInfo.pct}%</div>
-            <div className="mt-0.5 text-[11px] text-muted-foreground">prontidão</div>
+            <div className="mt-0.5 text-2xs text-muted-foreground">prontidão</div>
           </div>
         </div>
 
@@ -276,7 +276,7 @@ export function LiveMuscleFatigueDialog({
                   >
                     <span className="flex items-center gap-2 font-medium text-foreground">
                       <span>{m.name}</span>
-                      <span data-fatigue={m.state} className="rounded-full bg-primary px-1.5 py-0.5 text-[11px] text-primary-foreground">
+                      <span data-fatigue={m.state} className="rounded-md bg-primary px-1.5 py-0.5 text-2xs text-primary-foreground">
                         {bandLabel(m.state)}
                       </span>
                     </span>

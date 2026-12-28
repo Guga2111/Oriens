@@ -9,9 +9,17 @@ import {
   type ExerciseItem,
   type MuscleId,
   type MuscleInfo,
+  type SessionRecord,
+  fmtInt,
 } from "../data/healthFixtures";
+import { SAMPLE_SESSION } from "../data/liveSample";
+
+export const TODAY_SESSION = SAMPLE_SESSION;
 
 interface TodayWorkoutCardProps {
+  /** Séries feitas quando a sessão está em andamento */
+  progress: { done: number; total: number } | null;
+  finished?: SessionRecord;
   muscles: Record<MuscleId, MuscleInfo>;
   onOpenDemo?: (ex: ExerciseItem) => void;
 }
@@ -23,19 +31,14 @@ const TODAY_PLAN: { exId: string; plan: string; prev: string }[] = [
   { exId: "rosca-w", plan: "3×10", prev: "34 kg" },
 ];
 
-/**
- * Inspirado nos cards de ação + métrica do 21st.dev e shadcn.io,
- * refinado pela auditoria Unslop/Impeccable:
- * - Zero caixas aninhadas (superfície única com separação por espaço e tipografia).
- * - Faixa de miniaturas interativas do free-exercise-db sem truncamento em colunas estreitas.
- * - Sem botões próprios: iniciar fica no "Ao vivo" do header e a ficha, em Treinos.
- * - Badge com contraste WCAG AA (>= 4,5:1) e piso tipográfico >= 12px.
- */
+/** Treino do dia e o que já foi feito dele. Iniciar ou continuar fica no "Ao vivo" do header */
 export function TodayWorkoutCard({
   muscles,
+  progress,
+  finished,
   onOpenDemo,
 }: TodayWorkoutCardProps) {
-  /** A coluna do desktop é estreita: lá só as miniaturas crescem */
+  /** No computador o cartão ocupa uma linha, ou duas quando a coluna aperta */
   const { isMobile } = useViewportModal();
   const [activeId, setActiveId] = useState<string>(TODAY_PLAN[0].exId);
 
@@ -49,10 +52,9 @@ export function TodayWorkoutCard({
   const bicepsRec = muscles.BICEPS.rec;
 
   return (
-    <article className="flex min-w-0 flex-col gap-4">
-      {/* Cabeçalho: título objetivo + badge WCAG AA */}
-      <div>
-        <div className="flex items-center justify-between gap-2">
+    <article className={cn("flex min-w-0", isMobile ? "flex-col gap-4" : "flex-wrap items-center gap-x-6 gap-y-4")}>
+      <div className={cn("min-w-0", !isMobile && "grow basis-44")}>
+        <div className={cn("flex items-center gap-2", isMobile && "justify-between")}>
           <h2
             className={cn(
               "min-w-0 font-semibold leading-tight tracking-tight text-foreground",
@@ -62,16 +64,19 @@ export function TodayWorkoutCard({
             Pull B · Costas e Bíceps
           </h2>
           <Badge variant="outline" className="shrink-0 border-primary/45 bg-card text-primary">
-            Próximo
+            {finished ? "Feito" : progress ? "Em andamento" : "Próximo"}
           </Badge>
         </div>
         <p className={cn("mt-1 tabular-nums text-muted-foreground", isMobile ? "text-sm" : "text-xs")}>
-          {items.length} exerc. · ~52 min · Costas {backRec}% · Bíceps {bicepsRec}%
+          {finished
+            ? `${finished.dur} · ${fmtInt(finished.vol)} kg · ${finished.sets} séries`
+            : progress
+              ? `${progress.done} de ${progress.total} séries feitas`
+              : `${items.length} exercícios · ~52 min · Costas ${backRec}% · Bíceps ${bicepsRec}%`}
         </p>
       </div>
 
-      {/* Prévia visual tátil dos movimentos da sessão */}
-      <div className="flex flex-col gap-3">
+      <div className={cn("flex flex-col", isMobile ? "gap-3" : "grow basis-64 gap-2")}>
         <div className="grid grid-cols-4 gap-2.5" role="group" aria-label="Exercícios do treino de hoje">
           {items.map(({ exId, exercise, plan }) => {
             const isSelected = activeId === exId;
@@ -83,7 +88,7 @@ export function TodayWorkoutCard({
                 onClick={() => onOpenDemo?.(exercise)}
                 aria-label={`Ver demonstração de ${exercise.name} (${plan})`}
                 className={cn(
-                  "group relative aspect-square w-full overflow-hidden rounded-xl bg-muted transition-all",
+                  "group relative aspect-square w-full overflow-hidden rounded-xl bg-muted transition-opacity",
                   isSelected
                     ? "ring-2 ring-ring ring-offset-2 ring-offset-card"
                     : "opacity-80 hover:opacity-100",
@@ -100,7 +105,7 @@ export function TodayWorkoutCard({
             {focused.exercise.name}
           </span>
           <span className="shrink-0 tabular-nums text-muted-foreground">
-            {focused.plan} · ant. {focused.prev}
+            {focused.plan} · última {focused.prev}
           </span>
         </div>
       </div>

@@ -58,6 +58,75 @@ interface DietaViewProps {
   onToast: (msg: string) => void;
 }
 
+/** Dia mostrado e o botão de adicionar, publicados no cabeçalho da página */
+function DietHeader({
+  isMobile,
+  showScanner,
+  dayKey,
+  onChangeDay,
+  onScanBarcode,
+  onAdd,
+}: Pick<DietaViewProps, "isMobile" | "dayKey" | "onChangeDay" | "onScanBarcode"> & { showScanner: boolean; onAdd: () => void }) {
+  const curIdx = DIET_DAYS.findIndex((d) => d.key === dayKey);
+  return (
+    <HeaderActions>
+      <div className="inline-flex h-7 items-center rounded-lg bg-muted p-0.5">
+        <Button
+          size="icon"
+          variant="ghost"
+          disabled={curIdx <= 0}
+          onClick={() => curIdx > 0 && onChangeDay(DIET_DAYS[curIdx - 1].key)}
+          aria-label="Dia anterior"
+          className="size-6 rounded-md max-md:min-h-0 max-md:min-w-0"
+        >
+          <ChevronLeft aria-hidden />
+        </Button>
+        <span className="px-2 text-xs font-normal text-foreground">
+          {isMobile ? DIET_DAYS[curIdx]?.shortLabel : DIET_DAYS[curIdx]?.label}
+        </span>
+        <Button
+          size="icon"
+          variant="ghost"
+          disabled={curIdx >= DIET_DAYS.length - 1}
+          onClick={() => curIdx < DIET_DAYS.length - 1 && onChangeDay(DIET_DAYS[curIdx + 1].key)}
+          aria-label="Próximo dia"
+          className="size-6 rounded-md max-md:min-h-0 max-md:min-w-0"
+        >
+          <ChevronRight aria-hidden />
+        </Button>
+      </div>
+      {showScanner && (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={onScanBarcode}
+          aria-label="Scanner: ler código de barras"
+          className={cn(isMobile && "size-7 px-0 max-md:min-h-0 max-md:min-w-0")}
+        >
+          <Barcode aria-hidden />
+          {!isMobile && (
+            <>
+              Scanner
+              <Badge variant="outline" className="ml-0.5 border-dashed border-primary/60 px-1 text-2xs text-primary">
+                F3
+              </Badge>
+            </>
+          )}
+        </Button>
+      )}
+      <Button
+        size="sm"
+        aria-label="Adicionar alimento"
+        className={cn(isMobile && "size-7 px-0 max-md:min-h-0 max-md:min-w-0")}
+        onClick={onAdd}
+      >
+        <Plus aria-hidden />
+        {!isMobile && <span>Adicionar</span>}
+      </Button>
+    </HeaderActions>
+  );
+}
+
 export function DietaView({
   isMobile,
   showSlices,
@@ -99,7 +168,6 @@ export function DietaView({
     entry: null,
   });
 
-  const curIdx = DIET_DAYS.findIndex((d) => d.key === dayKey);
   const eaten = eatenEntries(day);
   const tot = sumEntries(eaten);
   const planned = MEAL_SLOTS.filter((s) => day.meals[s.key].items.length > 0 || day.meals[s.key].status === "skipped");
@@ -139,64 +207,16 @@ export function DietaView({
   return (
     <>
       <h1 className="sr-only">Dieta</h1>
-      <HeaderActions>
-        <div className="inline-flex h-7 items-center rounded-lg bg-muted p-0.5">
-          <Button
-            size="icon"
-            variant="ghost"
-            disabled={curIdx <= 0}
-            onClick={() => curIdx > 0 && onChangeDay(DIET_DAYS[curIdx - 1].key)}
-            aria-label="Dia anterior"
-            className="size-6 rounded-md max-md:min-h-0 max-md:min-w-0"
-          >
-            <ChevronLeft aria-hidden />
-          </Button>
-          <span className="px-2 text-xs font-normal text-foreground">
-            {isMobile ? DIET_DAYS[curIdx]?.shortLabel : DIET_DAYS[curIdx]?.label}
-          </span>
-          <Button
-            size="icon"
-            variant="ghost"
-            disabled={curIdx >= DIET_DAYS.length - 1}
-            onClick={() => curIdx < DIET_DAYS.length - 1 && onChangeDay(DIET_DAYS[curIdx + 1].key)}
-            aria-label="Próximo dia"
-            className="size-6 rounded-md max-md:min-h-0 max-md:min-w-0"
-          >
-            <ChevronRight aria-hidden />
-          </Button>
-        </div>
-        {showSlices && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={onScanBarcode}
-            aria-label="Scanner de código de barras"
-            className={cn(isMobile && "size-7 px-0 max-md:min-h-0 max-md:min-w-0")}
-          >
-            <Barcode aria-hidden />
-            {!isMobile && (
-              <>
-                Scanner
-                <Badge variant="outline" className="ml-0.5 border-dashed border-primary/60 px-1 text-[11px] text-primary">
-                  F3
-                </Badge>
-              </>
-            )}
-          </Button>
-        )}
-        <Button
-          size="sm"
-          aria-label="Adicionar alimento"
-          className={cn(isMobile && "size-7 px-0 max-md:min-h-0 max-md:min-w-0")}
-          onClick={() => openAddForSlot(freeSlot, "buscar")}
-        >
-          <Plus aria-hidden />
-          {!isMobile && <span>Adicionar</span>}
-        </Button>
-      </HeaderActions>
+      <DietHeader
+        isMobile={isMobile}
+        showScanner={showSlices}
+        dayKey={dayKey}
+        onChangeDay={onChangeDay}
+        onScanBarcode={onScanBarcode}
+        onAdd={() => openAddForSlot(freeSlot, "buscar")}
+      />
 
-      <div className={cn("flex flex-col", isMobile ? "gap-6" : "gap-6")}>
-        {/* 1. Resumo do dia */}
+      <div className={"flex flex-col gap-6"}>
         <section
           data-tour="dieta-metas"
           aria-label="Resumo nutricional do dia"
@@ -280,7 +300,6 @@ export function DietaView({
         onSwap={(entry) => onSwapEntry(editing.slot, entry)}
       />
 
-      {/* Dialog centralizado + Adicionar alimento (mesma família visual Oriens) */}
       <AddFoodDialog
         open={sheetOpen}
         initialSlot={sheetSlot}

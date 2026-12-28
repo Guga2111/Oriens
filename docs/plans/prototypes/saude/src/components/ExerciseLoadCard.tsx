@@ -5,7 +5,10 @@ import { ListPagination } from "@/components/common/ListPagination";
 import { useViewportModal } from "./ResponsiveModal";
 import { LoadExercisePicker } from "./LoadExercisePicker";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableSortHead } from "@/components/ui/table-sort-head";
+import { useFlipList } from "@/hooks/useFlipList";
 import { cn } from "@/lib/utils";
+import { kgTicks } from "../data/ticks";
 import { LOAD_HISTORY, TODAY } from "../data/healthFixtures";
 
 const dateLabel = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", timeZone: "UTC" });
@@ -22,6 +25,7 @@ export function ExerciseLoadCard({ days, framed }: { days: number; framed: boole
       label: dateLabel.format(Date.parse(session.date)).replace(" de ", " ").replace(".", ""),
     }));
   const latest = sessions[sessions.length - 1];
+  const ticks = latest ? kgTicks(sessions.map((session) => session.kg)) : [];
   const change = latest ? latest.kg - sessions[0].kg : 0;
 
   return (
@@ -51,12 +55,13 @@ export function ExerciseLoadCard({ days, framed }: { days: number; framed: boole
           </div>
           <div className="min-h-[144px] flex-1 [contain:size]" aria-hidden>
             <ResponsiveContainer width="100%" height="100%" minHeight={132} minWidth={1}>
-              <LineChart data={sessions} margin={{ top: 10, right: 18, left: 0, bottom: 0 }}>
+              <LineChart data={sessions} accessibilityLayer={false} margin={{ top: 10, right: 18, left: 0, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 4" />
                 <YAxis
                   width={38}
-                  ticks={Array.from(new Set(sessions.map((session) => session.kg))).sort((a, b) => a - b)}
-                  domain={["dataMin - 1", "dataMax + 1"]}
+                  ticks={ticks}
+                  domain={[ticks[0], ticks[ticks.length - 1]]}
+                  interval={0}
                   tick={tick}
                   tickFormatter={(v) => v.toLocaleString("pt-BR")}
                   axisLine={false}
@@ -114,9 +119,19 @@ function LoadTable({
 }) {
   const { isMobile } = useViewportModal();
   const [page, setPage] = useState(0);
+  const [sort, setSort] = useState<{ key: "date" | "kg"; desc: boolean }>({ key: "date", desc: true });
+  const body = useFlipList<HTMLTableSectionElement>(`${sort.key}-${sort.desc}`);
   const totalPages = Math.ceil(sessions.length / PAGE_SIZE);
-  const end = sessions.length - page * PAGE_SIZE;
-  const first = Math.max(0, end - PAGE_SIZE);
+  // As sessões chegam por data, então cargas iguais mantêm a mais recente antes
+  const sorted = [...sessions].reverse().sort((a, b) => {
+    const order = sort.key === "kg" ? a.kg - b.kg : a.date.localeCompare(b.date);
+    return sort.desc ? -order : order;
+  });
+  const sortBy = (key: typeof sort.key) => {
+    setSort({ key, desc: sort.key === key ? !sort.desc : true });
+    setPage(0);
+  };
+  const directionOf = (key: typeof sort.key) => (sort.key === key ? (sort.desc ? "desc" : "asc") : undefined);
 
   return (
     <>
@@ -124,15 +139,14 @@ function LoadTable({
         <Table aria-label={`Histórico de ${name}`} className="min-w-0 text-xs tabular-nums">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="h-7 px-0">Treino</TableHead>
-              <TableHead className="h-7 px-0">{perDumbbell ? "Por halter" : "Carga"}</TableHead>
+              <TableSortHead className="h-8 w-24 px-0 pr-4" direction={directionOf("date")} onSort={() => sortBy("date")}>Treino</TableSortHead>
+              <TableSortHead className="h-8 w-28 px-0 pr-4" direction={directionOf("kg")} onSort={() => sortBy("kg")}>{perDumbbell ? "Por halter" : "Carga"}</TableSortHead>
               <TableHead className="h-7 px-0 text-right">Reps por série</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {sessions
-              .slice(first, end)
-              .reverse()
+          <TableBody ref={body}>
+            {sorted
+              .slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
               .map(({ date, label, kg, reps }) => (
                 <TableRow key={date} className="hover:bg-transparent">
                   <TableHead scope="row" className="h-auto px-0 py-2 font-normal">

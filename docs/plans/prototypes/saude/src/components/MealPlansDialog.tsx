@@ -76,7 +76,8 @@ export function MealPlansDialog({ open, onClose, plans, foodCatalog, savedMeals,
             <ul className="divide-y divide-border/60">
               {plans.map((plan) => (
                 <li key={plan.id}>
-                  <ButtonSurface onClick={() => setDraft(plan)} aria-label={`Editar ${plan.name}`} className="flex w-full items-center gap-3 py-3.5">
+                  <ButtonSurface onClick={() => setDraft(plan)} className="flex w-full items-center gap-3 py-3.5">
+                    <span className="sr-only">Editar</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{plan.name}</span>
                       <span className="mt-0.5 block text-xs text-muted-foreground">{plan.days.join(" · ") || "Sem dia fixo"}</span>
@@ -145,9 +146,9 @@ function PlanForm({ draft, onChange, plans, foodCatalog, savedMeals, goalKcal, o
                   key={day}
                   type="button"
                   size="sm"
-                  variant={selected ? "default" : "secondary"}
+                  variant={selected ? "secondary" : "ghost"}
                   aria-pressed={selected}
-                  className={cn("px-0", isMobile && "h-10")}
+                  className={cn("px-0", !selected && "font-normal text-muted-foreground", isMobile && "h-10")}
                   onClick={() => onChange({ ...draft, days: selected ? draft.days.filter((d) => d !== day) : sortDays([...draft.days, day]) })}
                 >
                   {day}

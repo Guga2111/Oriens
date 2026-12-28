@@ -3,6 +3,7 @@ import { Check } from "lucide-react";
 import { HeaderActions } from "@/components/common/HeaderActions";
 import { SegmentedControl } from "@/components/common/SegmentedControl";
 import { Button } from "@/components/ui/button";
+import { CardResize } from "@/components/ui/card-resize";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { MuscleBodyMap } from "../anatomy/MuscleBodyMap";
@@ -10,7 +11,7 @@ import { ActivityRingsPulse } from "../components/ActivityRingsPulse";
 import { LiveWorkoutMorph } from "../components/LiveWorkoutMorph";
 import { MobilePulseStrip } from "../components/MobilePulseStrip";
 import { NutritionIntakeCard } from "../components/NutritionIntakeCard";
-import { TodayWorkoutCard } from "../components/TodayWorkoutCard";
+import { TODAY_SESSION, TodayWorkoutCard } from "../components/TodayWorkoutCard";
 import { WeightTrendCard } from "../components/WeightTrendCard";
 import {
   bandOf,
@@ -23,6 +24,7 @@ import {
   type MuscleId,
   type MuscleInfo,
   type PulseDay,
+  type SessionRecord,
   type SummaryRange,
   type WeightLog,
 } from "../data/healthFixtures";
@@ -40,7 +42,6 @@ interface ResumoViewProps {
   onSelectPulse: (key: string) => void;
   todayDiet: { kcal: number; p: number; c: number; g: number; fib: number };
   dietGoals: { kcal: number; p: number; c: number; g: number; water: number };
-  waterToday: number;
   onAddWater: (ml: number) => void;
   latestWeight: WeightLog;
   sampleShift: number;
@@ -52,6 +53,8 @@ interface ResumoViewProps {
   onStartLiveSession: (sessionLabel?: string) => void;
   activeSession: string | null;
   liveElapsedSec: number;
+  liveTotals: { done: number; total: number };
+  sessionsToday: SessionRecord[];
 }
 
 type MobileLens = "diet" | "body" | "weight";
@@ -69,7 +72,6 @@ export function ResumoView({
   onSelectPulse,
   todayDiet,
   dietGoals,
-  waterToday,
   onAddWater,
   latestWeight,
   sampleShift,
@@ -81,6 +83,8 @@ export function ResumoView({
   onStartLiveSession,
   activeSession,
   liveElapsedSec,
+  liveTotals,
+  sessionsToday,
 }: ResumoViewProps) {
   const [mobileLens, setMobileLens] = useState<MobileLens>("diet");
 
@@ -90,9 +94,10 @@ export function ResumoView({
 
   /** Números do período escolhido no cabeçalho (7d | 30d | 90d) */
   const periodStats = (
-    <dl className="grid grid-cols-3 divide-x divide-border text-xs">
+    <dl className={cn("grid divide-x divide-border text-xs", isMobile ? "grid-cols-3" : "grid-cols-2")}>
       {[
-        ["Peso", `${fmtSigned2(period.trendDelta)} kg`],
+        // No computador a variação do peso já está no cartão ao lado
+        ...(isMobile ? [["Peso", `${fmtSigned2(period.trendDelta)} kg`]] : []),
         ["Média diária", `${fmtInt(period.avgKcal)} kcal`],
         ["Proteína/dia", `${fmtInt(period.avgProt)} g`],
       ].map(([label, value]) => (
@@ -102,6 +107,19 @@ export function ResumoView({
         </div>
       ))}
     </dl>
+  );
+
+  const workoutCard = (
+    <TodayWorkoutCard
+      muscles={muscles}
+      progress={activeSession === TODAY_SESSION ? liveTotals : null}
+      finished={sessionsToday.find((session) => session.name === TODAY_SESSION)}
+      onOpenDemo={onOpenDemo}
+    />
+  );
+
+  const weightCard = (
+    <WeightTrendCard key={summaryRange} period={period} goalKg={goalKg} onOpenWeigh={onOpenWeigh} onOpenEvolution={() => onNavigate("evolucao")} />
   );
 
   const nutritionCard = (
@@ -153,15 +171,12 @@ export function ResumoView({
     </>
   );
 
-  const pulseSection = (title: string, subtitle: string) => (
+  const pulseSection = (title: string) => (
     <section
       aria-label={title}
       className="flex flex-col gap-4 border-t border-border pt-6"
     >
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-        <span className="text-xs text-muted-foreground">{subtitle}</span>
-      </div>
+      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
       {periodStats}
       <ActivityRingsPulse
         days={pulseDays}
@@ -170,7 +185,6 @@ export function ResumoView({
         kcalGoal={dietGoals.kcal}
         proteinGoal={dietGoals.p}
         waterGoal={dietGoals.water}
-        todayWaterMl={waterToday}
       />
     </section>
   );
@@ -178,7 +192,7 @@ export function ResumoView({
   const anatomySection = (title: string, subtitle: string, compact = false) => (
     <section
       aria-label={title}
-      className={cn("flex flex-col gap-3", !isMobile && "border-l border-border pl-8")}
+      className={cn("flex flex-col gap-3", !isMobile && "border-t border-border pt-6 desktop:border-l desktop:border-t-0 desktop:pl-8 desktop:pt-0")}
     >
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold text-foreground">{title}</h2>
@@ -201,11 +215,6 @@ export function ResumoView({
       <HeaderActions>{headerActions}</HeaderActions>
 
       {isMobile ? (
-        /* VISÃO MOBILE DEDICADA (390px) — inspirada em Bevel / WHOOP / Apple Fitness / 21st.dev:
-           1. Pulso compacto de 3 segundos no topo (3 mini-anéis + 7 dias sem duplicação)
-           2. Foco único no Treino de hoje
-           3. Seletor de métricas com valores ao vivo (Ingestão | Fadiga | Peso EWMA) para
-              revelação progressiva em 1 toque sem 2.200px de scroll empilhado */
         <div className="flex flex-col gap-6">
           <div data-tour="resumo">
           <MobilePulseStrip
@@ -214,8 +223,7 @@ export function ResumoView({
             onSelect={onSelectPulse}
             proteinGoal={dietGoals.p}
             waterGoal={dietGoals.water}
-            todayWaterMl={waterToday}
-            onQuickWater={() => onAddWater(250)}
+                onQuickWater={() => onAddWater(250)}
           />
           </div>
 
@@ -224,16 +232,11 @@ export function ResumoView({
             {periodStats}
           </section>
 
-          <TodayWorkoutCard
-            muscles={muscles}
-            onOpenDemo={onOpenDemo}
-          />
-
-          {/* Seletor tátil de foco (3 métricas ao vivo em 1 linha — padrão 21st.dev / shadcn.io) */}
+          {workoutCard}
           <section aria-label="Indicadores detalhados de hoje">
             <Tabs value={mobileLens} onValueChange={(v) => setMobileLens(v as typeof mobileLens)} className="flex flex-col gap-4">
             <TabsList
-              aria-label="Escolher detalhe do resumo"
+              aria-label="Escolher detalhe do resumo" indicatorClassName="bg-card"
               className="grid h-auto grid-cols-3 gap-1 max-md:h-auto"
             >
               {(
@@ -246,9 +249,9 @@ export function ResumoView({
                   <TabsTrigger
                     key={tab.id}
                     value={tab.id}
-                    className="flex-col items-start px-2.5 py-2 text-left data-[state=active]:bg-card max-md:h-auto max-md:py-2"
+                    className="flex-col items-start px-2.5 py-2 text-left max-md:h-auto max-md:py-2"
                   >
-                    <span className="text-[11px] font-medium">{tab.label}</span>
+                    <span className="text-2xs font-medium">{tab.label}</span>
                     <span className="mt-0.5 truncate text-xs font-semibold tabular-nums text-foreground">
                       {tab.value}
                     </span>
@@ -256,6 +259,7 @@ export function ResumoView({
               ))}
             </TabsList>
 
+            <CardResize>
             <TabsContent value="diet" className="mt-0">
               {nutritionCard}
             </TabsContent>
@@ -265,44 +269,31 @@ export function ResumoView({
             </TabsContent>
 
             <TabsContent value="weight" className="mt-0">
-                <WeightTrendCard
-                  key={summaryRange}
-                  period={period}
-                  goalKg={goalKg}
-                  onOpenWeigh={onOpenWeigh}
-                  onOpenEvolution={() => onNavigate("evolucao")}
-                />
-              </TabsContent>
+              {weightCard}
+            </TabsContent>
+            </CardResize>
             </Tabs>
           </section>
         </div>
       ) : (
-        /* VISÃO DESKTOP (1440px) — Caderno de Campo em 2 colunas: o painel do shell é a única superfície,
-           as seções se separam por espaço e linhas finas */
-        <div className="grid grid-cols-[minmax(0,1.22fr)_minmax(0,0.98fr)] gap-8">
+        /* Computador: o painel do shell é a única superfície; duas colunas só quando há largura */
+        <div className="grid grid-cols-1 gap-6 desktop:grid-cols-[minmax(0,1.22fr)_minmax(0,0.98fr)] desktop:gap-8">
           <div className="flex flex-col gap-6">
-            <section data-tour="resumo" aria-label="Treino e peso hoje" className="grid grid-cols-2 divide-x divide-border [&>*:first-child]:pr-6 [&>*:last-child]:pl-6">
-              <TodayWorkoutCard
-                muscles={muscles}
-                onOpenDemo={onOpenDemo}
-              />
-              <WeightTrendCard
-                key={summaryRange}
-                period={period}
-                  goalKg={goalKg}
-                onOpenWeigh={onOpenWeigh}
-                onOpenEvolution={() => onNavigate("evolucao")}
-              />
+            <section data-tour="resumo" aria-label="Treino de hoje">
+              {workoutCard}
+            </section>
+            <section aria-label="Peso" className="border-t border-border pt-6">
+              {weightCard}
             </section>
 
             <section aria-label="Ingestão de hoje" className="border-t border-border pt-6">
               {nutritionCard}
             </section>
 
-            {pulseSection(`Pulso dos ${period.label}`, "Anéis: dia selecionado na semana")}
+            {pulseSection(`Metas e médias dos ${period.label}`)}
           </div>
 
-          {anatomySection("Fadiga muscular", "Toque em um músculo", true)}
+          {anatomySection("Fadiga muscular", "Clique em um músculo", true)}
         </div>
       )}
     </>

@@ -37,14 +37,8 @@ export function UnslopReviewDialog({
           </li>
           <li className="py-2.5">
             <strong className="text-foreground">Componentes curados:</strong> <code>TodayWorkoutCard</code> (prévia
-            visual + prontidão), <code>WeightTrendCard</code> (sparkline EWMA com scrub), <code>ContextMeter</code>{" "}
-            (Bencho MIT), <code>ActivityRingsPulse</code> + Combo/Area/Stage/Heatmap (BoardUI),{" "}
+            visual + prontidão), <code>WeightTrendCard</code> (curva de tendência), <code>ActivityRingsPulse</code> + Combo/Area/Stage/Heatmap (BoardUI),{" "}
             <code>MuscleBodyMap</code> esculpido (MIT) e fluxo ao vivo estilo openGym + <code>transitions.dev</code>.
-          </li>
-          <li className="py-2.5">
-            <strong className="text-foreground">Detector automático (impeccable detect):</strong> 0{" "}
-            <code>tiny-text</code>, 0 <code>undersized-ui-text</code>, 0 erros de contraste nos novos componentes e 0
-            erros no console do Playwright em desktop e mobile.
           </li>
         </ul>
       </DialogContent>

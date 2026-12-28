@@ -17,51 +17,13 @@ interface ExerciseMediaPlayerProps {
 
 function PhaseIndicator({ paused, frameIdx }: { paused: boolean; frameIdx: 0 | 1 }) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 via-black/20 to-transparent px-3 pb-2.5 pt-8">
-      <div className="flex items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/90">
-            <span
-              className={cn(
-                "size-1.5 rounded-full",
-                paused ? "bg-white/50" : "bg-primary",
-              )}
-              aria-hidden
-            />
-            {paused
-              ? "Pausado"
-              : frameIdx === 0
-                ? "1/2 · Início"
-                : "2/2 · Contração"}
-          </span>
-          <div className="flex items-center gap-1">
-            <span
-              className={cn(
-                "h-[2.5px] w-7 rounded-full transition-colors",
-                frameIdx === 0 ? "bg-white" : "bg-white/35",
-              )}
-            />
-            <span
-              className={cn(
-                "h-[2.5px] w-7 rounded-full transition-colors",
-                frameIdx === 1 ? "bg-white" : "bg-white/35",
-              )}
-            />
-          </div>
-        </div>
-      </div>
-    </div>
+    <span aria-hidden className="pointer-events-none absolute bottom-2.5 left-2.5 rounded-md bg-popover/90 px-2 py-1 text-2xs font-medium tabular-nums text-popover-foreground">
+      {paused ? "Pausado" : frameIdx === 0 ? "1/2 · Início" : "2/2 · Contração"}
+    </span>
   );
 }
 
-/**
- * Player de demonstração do movimento inspirado no openGym:
- * - Alterna suavemente entre os quadros de início e pico de contração
- *   (imagens reais em Domínio Público do yuhonas/free-exercise-db — Unlicense;
- *   pronto para receber <video> MP4/WebM quando licenciado na #323).
- * - Toque em qualquer ponto pausa/retoma a animação (único controle de pausa: o ícone no canto é só visual).
- * - Botão "Minimizar" recolhe o palco para dar máxima área às séries no celular.
- */
+/** Alterna entre o início e o pico do movimento. Tocar na foto pausa; o ícone do canto é só visual */
 export function ExerciseMediaPlayer({
   name,
   frames,
@@ -75,13 +37,14 @@ export function ExerciseMediaPlayer({
   const [minimized, setMinimized] = useState(false);
   const [failed, setFailed] = useState(false);
   const [portrait, setPortrait] = useState(false);
+  const [start, peak] = frames;
   const animated = frames.length > 1;
 
   useEffect(() => {
     setFrameIdx(0);
     setFailed(false);
     setPortrait(false);
-  }, [frames[0], frames[1]]);
+  }, [start, peak]);
 
   useEffect(() => {
     if (paused || minimized || !animated) return;
@@ -142,7 +105,7 @@ export function ExerciseMediaPlayer({
         disabled={!animated}
         aria-label={!animated ? `Foto de ${name}` : paused ? `Retomar demonstração de ${name}` : `Pausar demonstração de ${name}`}
         className={cn(
-          "relative block w-full bg-black/5 text-left focus-visible:ring-inset disabled:opacity-100",
+          "relative block w-full bg-muted text-left focus-visible:ring-inset disabled:opacity-100",
           animated ? "cursor-pointer" : "disabled:cursor-default",
           aspectClass,
         )}
@@ -179,17 +142,14 @@ export function ExerciseMediaPlayer({
             Prévia offline indisponível para {name}
           </div>
         )}
-
-        {/* Scrim sutil apenas na base com fase + barras de progresso (sem 3 pills pesados cobrindo a foto) */}
-        {animated && <PhaseIndicator paused={paused} frameIdx={frameIdx} />}
       </ButtonSurface>
+      {animated && <PhaseIndicator paused={paused} frameIdx={frameIdx} />}
 
-      {/* Controles compactos de vidro no canto inferior direito */}
       <div className="pointer-events-none absolute bottom-2.5 right-2.5 z-10 flex items-center gap-1.5">
         {animated && (
           <span
             aria-hidden
-            className="flex size-9 items-center justify-center rounded-lg bg-black/50 text-white backdrop-blur-sm"
+            className="flex size-9 items-center justify-center rounded-lg bg-popover/90 text-popover-foreground"
           >
             {paused ? <Play className="size-3.5 fill-current" /> : <Pause className="size-3.5 fill-current" />}
           </span>
@@ -200,7 +160,7 @@ export function ExerciseMediaPlayer({
             onClick={() => (onMinimize ? onMinimize() : setMinimized(true))}
             aria-label="Recolher demonstração"
             title="Recolher vídeo"
-            variant="overlay" size="icon" className="pointer-events-auto size-9"
+            variant="ghost" size="icon" className="pointer-events-auto size-9 bg-popover/90 text-popover-foreground hover:bg-popover hover:text-popover-foreground"
           >
             <Minimize2 aria-hidden />
           </Button>

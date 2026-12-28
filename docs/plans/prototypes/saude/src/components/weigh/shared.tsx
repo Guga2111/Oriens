@@ -2,9 +2,10 @@ import { useId, useState } from "react";
 import { ArrowRight, MessageSquarePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SlidingIndicator } from "@/components/ui/sliding-indicator";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
-import { EWMA_HELP, HelpTip } from "../HelpTip";
+import { TREND_HELP, HelpTip } from "../HelpTip";
 import { useViewportModal } from "../ResponsiveModal";
 import { fmt1, fmt2 } from "../../data/healthFixtures";
 
@@ -49,7 +50,7 @@ export function TrendChange({ from, to }: { from: number; to: number | null }) {
     <div className="flex items-center justify-between gap-3 border-t border-border pt-4 text-sm">
       <span className="flex items-center gap-0.5 text-muted-foreground">
         Tendência
-        <HelpTip term="tendência">{EWMA_HELP}</HelpTip>
+        <HelpTip term="tendência">{TREND_HELP}</HelpTip>
       </span>
       <span role="status" className="flex items-center gap-1.5 tabular-nums">
         <span className="text-muted-foreground">{fmt2(from)}</span>
@@ -75,14 +76,13 @@ export function NoteField({ note, onNote }: { note: string; onNote: (note: strin
   return (
     <div className="flex flex-col gap-2.5">
       <span id={id} className="text-sm font-medium">Observação</span>
-      <ToggleGroup type="single" value={note} onValueChange={onNote} aria-labelledby={id} className="flex-wrap justify-start gap-1.5">
+      <ToggleGroup type="single" value={note} onValueChange={onNote} aria-labelledby={id} className="relative flex-wrap justify-start gap-1.5">
+        <SlidingIndicator className="rounded-lg bg-secondary" />
         {NOTES.map((n) => (
           <ToggleGroupItem
             key={n}
             value={n}
-            variant="outline"
-            size="sm"
-            className={cn("rounded-full px-3 font-normal data-[state=on]:border-foreground data-[state=on]:bg-muted data-[state=on]:text-foreground data-[state=on]:hover:bg-muted data-[state=on]:hover:text-foreground", isMobile && "h-10")}
+            className={cn("h-8 px-3 text-xs font-normal text-muted-foreground hover:text-foreground data-[state=on]:bg-secondary data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:hover:bg-secondary data-[state=on]:hover:text-foreground", isMobile && "h-10")}
           >
             {n}
           </ToggleGroupItem>

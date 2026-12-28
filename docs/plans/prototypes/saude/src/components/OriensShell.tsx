@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "framer-motion";
 import { IconContext } from "@phosphor-icons/react/dist/lib/context";
 import { BarbellIcon } from "@phosphor-icons/react/dist/csr/Barbell";
 import { ChartDonutIcon } from "@phosphor-icons/react/dist/csr/ChartDonut";
@@ -28,10 +28,10 @@ import { Button } from "@/components/ui/button";
 import { ButtonSurface } from "./ButtonSurface";
 import { cn } from "@/lib/utils";
 import { fmtClock, shortSessionName, type HealthRoute } from "../data/healthFixtures";
+import { MobileNav, type MobileNavHandle } from "./MobileNav";
 import { EmptyResult } from "./EmptyResult";
 import { AreaTransition, GooeyAreaMenu, type AreaOption } from "./GooeyAreaMenu";
 
-const MotionButton = motion.create(Button);
 
 const RAIL_ICONS = { weight: "fill" } as const;
 
@@ -190,6 +190,121 @@ function HealthSidebar({
   );
 }
 
+const WIDE = "(min-width: 1100px)";
+
+/** Em janela estreita o menu começa recolhido, para o conteúdo não ficar espremido */
+function useSidebarOpen() {
+  const [open, setOpen] = useState(() => window.matchMedia(WIDE).matches);
+  useEffect(() => {
+    const query = window.matchMedia(WIDE);
+    const sync = () => setOpen(query.matches);
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+  return [open, setOpen] as const;
+}
+
+/** Cabeçalho da página: nome da tela e as ações que cada uma publica */
+function PageHeader({ route, onOpenMenu }: { route: HealthRoute; onOpenMenu?: () => void }) {
+  const { label, icon: PageIcon } = ROUTE_META[route];
+  return (
+    <header data-page-header className="relative z-30 flex h-app-header shrink-0 items-center gap-2 border-b border-sidebar-border bg-card px-3 md:px-5">
+      {onOpenMenu ? (
+        <Button type="button" variant="ghost" size="icon" className="size-7 shrink-0" aria-label="Mostrar menu" aria-expanded={false} onClick={onOpenMenu}>
+          <PanelLeftOpen aria-hidden />
+        </Button>
+      ) : (
+        <PageIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      )}
+      <Breadcrumb aria-label="Breadcrumb" className="min-w-0 flex-1">
+        <BreadcrumbList className="flex-nowrap">
+          <BreadcrumbItem className="min-w-0">
+            <BreadcrumbPage className="truncate" title={label}>
+              {label}
+            </BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+      <HeaderActionsSlot />
+    </header>
+  );
+}
+
+function PageBody({ route, isMobile, onOpenMenu, onScroll, children }: { route: HealthRoute; isMobile: boolean; onOpenMenu?: () => void; onScroll: () => void; children: ReactNode }) {
+  return (
+    <HeaderActionsProvider>
+      <PageHeader route={route} onOpenMenu={onOpenMenu} />
+      <div
+        onScroll={onScroll}
+        className={cn(
+          "min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain",
+          isMobile ? "px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4" : "px-6 pb-8 pt-6 desktop:px-12",
+        )}
+      >
+        <div className="mx-auto flex max-w-6xl flex-col gap-5">{children}</div>
+      </div>
+    </HeaderActionsProvider>
+  );
+}
+
+/** Área do Oriens aberta; fora de Saúde o protótipo mostra só um aviso */
+function useArea(route: HealthRoute, isMobile: boolean, onSwitch: () => void) {
+  const [area, setArea] = useState<AreaId>("health");
+  const [areaTransition, setAreaTransition] = useState<{ area: AreaOption<AreaId>; at: { x: number; y: number } } | null>(null);
+  const reducedMotion = useReducedMotion();
+
+  // Escolher outra tela na barra do protótipo traz de volta para Saúde
+  useEffect(() => setArea("health"), [route]);
+
+  return {
+    area,
+    setArea,
+    areaLabel: MOBILE_AREAS.find((a) => a.id === area)?.label ?? "",
+    areaTransition,
+    switchArea: (id: AreaId, at: { x: number; y: number }) => {
+      onSwitch();
+      const next = MOBILE_AREAS.find((a) => a.id === id);
+      if (id === area || !next) return;
+      if (!isMobile || reducedMotion) setArea(id);
+      else setAreaTransition({ area: next, at });
+    },
+    finishTransition: () => {
+      if (areaTransition) setArea(areaTransition.area.id);
+      setAreaTransition(null);
+    },
+  };
+}
+
+function TopBar({ areaLabel, actions, children }: { areaLabel?: string; actions?: ReactNode; children: ReactNode }) {
+  return (
+    <header className="flex h-top-bar shrink-0 items-center gap-2 px-3">
+      {children}
+      <OriensLogo className="size-6" />
+      <span className="text-sm font-semibold tracking-tight text-foreground">Oriens</span>
+      {areaLabel && <span className="text-xs text-muted-foreground">· {areaLabel}</span>}
+      <div className="ml-auto flex items-center gap-2">
+        {actions}
+        <span aria-label="Conta" className="flex size-7 items-center justify-center rounded-full border border-border bg-muted text-2xs font-semibold text-foreground">
+          LG
+        </span>
+      </div>
+    </header>
+  );
+}
+
+function OutsideHealth({ label, onBack }: { label: string; onBack: () => void }) {
+  return (
+    <div className="flex flex-1 items-center justify-center">
+      <h1 className="sr-only">{label}</h1>
+      <EmptyResult title={label} description="Esta área já existe no Oriens e fica fora deste protótipo.">
+        <Button size="sm" className="h-10 px-4" onClick={onBack}>
+          Voltar para Saúde
+        </Button>
+      </EmptyResult>
+    </div>
+  );
+}
+
 export function OriensShell({
   route,
   onNavigate,
@@ -201,72 +316,29 @@ export function OriensShell({
   headerActions,
   children,
 }: OriensShellProps) {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  /** Área aberta; fora de Saúde o protótipo mostra só um aviso */
-  const [area, setArea] = useState<AreaId>("health");
-  const [areaTransition, setAreaTransition] = useState<{ area: AreaOption<AreaId>; at: { x: number; y: number } } | null>(null);
-  const reducedMotion = useReducedMotion();
+  const [sidebarOpen, setSidebarOpen] = useSidebarOpen();
+  const { area, setArea, areaLabel, switchArea, areaTransition, finishTransition } = useArea(route, isMobile, () => onMobileNavChange(false));
   const outsideHealth = area !== "health";
-  const areaLabel = MOBILE_AREAS.find((a) => a.id === area)?.label ?? "";
-
-  const switchArea = (id: AreaId, at: { x: number; y: number }) => {
-    onMobileNavChange(false);
-    const next = MOBILE_AREAS.find((a) => a.id === id);
-    if (id === area || !next) return;
-    if (!isMobile || reducedMotion) setArea(id);
-    else setAreaTransition({ area: next, at });
-  };
-
-  // Escolher outra tela na barra do protótipo traz de volta para Saúde
-  useEffect(() => setArea("health"), [route]);
-
-  const [navCompact, setNavCompact] = useState(false);
-  const expandNavTimer = useRef<number | undefined>(undefined);
-  const PageIcon = ROUTE_META[route].icon;
-
-  useEffect(() => {
-    setNavCompact(false);
-    return () => window.clearTimeout(expandNavTimer.current);
-  }, [route, isMobile, outsideHealth]);
-
-  const handleContentScroll = () => {
-    if (!isMobile || route === "live") return;
-    setNavCompact(true);
-    window.clearTimeout(expandNavTimer.current);
-    expandNavTimer.current = window.setTimeout(() => setNavCompact(false), 180);
-  };
+  const isLive = route === "live";
+  /** O treino ao vivo no computador esconde trilho e menu */
+  const desktopNav = !isMobile && !isLive;
+  const navRef = useRef<MobileNavHandle>(null);
 
   return (
     <div className={cn("relative flex h-full min-h-0 flex-col bg-background text-foreground", isMobile && "pt-[env(safe-area-inset-top)]")}>
-      {/* AppTopBar exata (h-top-bar = 2.5rem). No treino ao vivo mobile ela sai: a tela é toda da sessão */}
-      <header className={cn("flex h-top-bar shrink-0 items-center gap-2 px-3", isMobile && route === "live" && "hidden")}>
-        {isMobile && (
-          <IconContext.Provider value={RAIL_ICONS}>
-            <GooeyAreaMenu
-              open={mobileNavOpen}
-              onOpenChange={onMobileNavChange}
-              areas={MOBILE_AREAS}
-              current={area}
-              onSelect={switchArea}
-            />
-          </IconContext.Provider>
-        )}
-        <OriensLogo className="size-6" />
-        <span className="text-sm font-semibold tracking-tight text-foreground">Oriens</span>
-        {!isMobile && <span className="text-xs text-muted-foreground">· {areaLabel}</span>}
-        <div className="ml-auto flex items-center gap-2">
-          {headerActions}
-          <span
-            aria-label="Conta"
-            className="flex size-7 items-center justify-center rounded-full border border-border bg-muted text-2xs font-semibold text-foreground"
-          >
-            LG
-          </span>
-        </div>
-      </header>
+      {/* No treino ao vivo do celular a barra sai: a tela é toda da sessão */}
+      {!(isMobile && isLive) && (
+        <TopBar areaLabel={isMobile ? undefined : areaLabel} actions={headerActions}>
+          {isMobile && (
+            <IconContext.Provider value={RAIL_ICONS}>
+              <GooeyAreaMenu open={mobileNavOpen} onOpenChange={onMobileNavChange} areas={MOBILE_AREAS} current={area} onSelect={switchArea} />
+            </IconContext.Provider>
+          )}
+        </TopBar>
+      )}
 
       <div className="flex min-h-0 flex-1">
-        {!isMobile && route !== "live" && (
+        {desktopNav && (
           <ContextRail area={area} onSelect={(id) => {
             setArea(id);
             if (id === "health") onNavigate("resumo");
@@ -275,14 +347,9 @@ export function OriensShell({
 
         <div
           data-app-panel
-          className={cn(
-            "flex min-w-0 flex-1 overflow-hidden border-border",
-            !isMobile && "mb-2 mr-2 rounded-lg border",
-            isMobile && "border-t",
-            "bg-card",
-          )}
+          className={cn("flex min-w-0 flex-1 overflow-hidden border-border bg-card", isMobile ? "border-t" : "mb-2 mr-2 rounded-lg border")}
         >
-          {!isMobile && route !== "live" && !outsideHealth && sidebarOpen && (
+          {desktopNav && !outsideHealth && sidebarOpen && (
             <HealthSidebar
               route={route}
               onNavigate={onNavigate}
@@ -294,196 +361,33 @@ export function OriensShell({
 
           <main className="flex min-w-0 flex-1 flex-col overflow-x-clip">
             {outsideHealth ? (
-              <div className="flex flex-1 items-center justify-center">
-                <h1 className="sr-only">{areaLabel}</h1>
-                <EmptyResult title={areaLabel} description="Esta área já existe no Oriens e fica fora deste protótipo.">
-                  <Button
-                    size="sm"
-                    className="h-10 px-4"
-                    onClick={() => switchArea("health", { x: 186, y: 440 })}
-                  >
-                    Voltar para Saúde
-                  </Button>
-                </EmptyResult>
-              </div>
-            ) : route === "live" ? (
+              <OutsideHealth label={areaLabel} onBack={() => switchArea("health", { x: 186, y: 440 })} />
+            ) : isLive ? (
               children
             ) : (
-              <HeaderActionsProvider>
-                <header
-                  data-page-header
-                  className={cn(
-                    "relative z-30 flex h-app-header shrink-0 items-center gap-2 border-b border-sidebar-border bg-card",
-                    isMobile ? "px-3" : "px-5",
-                  )}
-                >
-                  {!isMobile && !sidebarOpen ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="size-7 shrink-0"
-                      aria-label="Alternar menu de navegação"
-                      aria-expanded={false}
-                      onClick={() => setSidebarOpen(true)}
-                    >
-                      <PanelLeftOpen aria-hidden />
-                    </Button>
-                  ) : (
-                    <PageIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                  )}
-                  <Breadcrumb aria-label="Breadcrumb" className="min-w-0 flex-1">
-                    <BreadcrumbList className="flex-nowrap">
-                      <BreadcrumbItem className="min-w-0">
-                        <BreadcrumbPage className="truncate" title={ROUTE_META[route].label}>
-                          {ROUTE_META[route].label}
-                        </BreadcrumbPage>
-                      </BreadcrumbItem>
-                    </BreadcrumbList>
-                  </Breadcrumb>
-                  <HeaderActionsSlot />
-                </header>
-                <div
-                  onScroll={handleContentScroll}
-                  className={cn(
-                    "min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain",
-                    isMobile ? "px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4" : "px-12 pb-8 pt-6",
-                  )}
-                >
-                  <div className="mx-auto flex max-w-6xl flex-col gap-5">{children}</div>
-                </div>
-              </HeaderActionsProvider>
+              <PageBody
+                route={route}
+                isMobile={isMobile}
+                onOpenMenu={isMobile || sidebarOpen ? undefined : () => setSidebarOpen(true)}
+                onScroll={() => navRef.current?.shrink()}
+              >
+                {children}
+              </PageBody>
             )}
           </main>
         </div>
       </div>
 
-      {/* Navegação flutuante mobile em cápsula com chip expansível na aba ativa (compacta durante a rolagem) */}
-      {isMobile && route !== "live" && !outsideHealth && (
-        <MotionConfig reducedMotion="user">
-          <div
-            aria-hidden
-            className={cn(
-              "pointer-events-none absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-card/95 via-card/60 to-transparent transition-all duration-300",
-              navCompact ? "h-14 opacity-70" : "h-20 opacity-100",
-            )}
-          />
-          <nav
-            aria-label="Navegação de Saúde"
-            onFocus={() => navCompact && setNavCompact(false)}
-            className={cn(
-              "pointer-events-none absolute inset-x-0 z-40 flex justify-center px-4 pb-[env(safe-area-inset-bottom)] transition-[bottom] duration-300",
-              navCompact ? "bottom-2" : "bottom-3",
-            )}
-          >
-            <motion.div
-              layout
-              transition={{ type: "spring", stiffness: 420, damping: 36, mass: 0.85 }}
-              data-compact={navCompact || undefined}
-              className={cn(
-                "pointer-events-auto inline-flex items-center rounded-full border border-border/90 bg-popover/95 shadow-[0_10px_28px_-8px_hsl(0_0%_0%/0.22)] backdrop-blur-md transition-colors dark:border-border dark:bg-card/95 dark:shadow-[0_14px_34px_-8px_hsl(0_0%_0%/0.65)]",
-                navCompact ? "gap-0 p-1" : "gap-1 p-1.5",
-              )}
-            >
-              <AnimatePresence initial={false} mode="popLayout">
-                {SIDEBAR_ITEMS.filter((item) => !navCompact || item.key === route).map((item) => {
-                  const active = route === item.key;
-                  const Icon = item.icon;
-                  const showLiveDot = item.key === "treinos" && Boolean(activeSession) && !active;
-                  return (
-                    <MotionButton
-                      variant="ghost"
-                      key={item.key}
-                      layout
-                      initial={{ opacity: 0, scale: 0.8 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.8 }}
-                      transition={{ type: "spring", stiffness: 440, damping: 36, mass: 0.85 }}
-                      type="button"
-                      onClick={() => {
-                        if (navCompact) {
-                          setNavCompact(false);
-                          return;
-                        }
-                        onNavigate(item.key);
-                      }}
-                      aria-label={
-                        navCompact && active
-                          ? `${item.label} — expandir barra de navegação`
-                          : item.label
-                      }
-                      aria-current={active ? "page" : undefined}
-                      aria-expanded={navCompact && active ? false : undefined}
-                      title={navCompact && active ? "Expandir navegação" : item.label}
-                      className={cn(
-                        "relative rounded-full transition-[color,padding,height] duration-200 hover:no-underline max-md:min-h-0 focus-visible:ring-offset-1 focus-visible:ring-offset-popover",
-                        active
-                          ? navCompact
-                            ? "h-8 px-3 text-foreground [&_svg]:size-4"
-                            : "h-10 px-4 text-foreground [&_svg]:size-[18px]"
-                          : "h-10 w-11 px-0 text-muted-foreground hover:bg-muted/70 [&_svg]:size-[18px]",
-                      )}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="oriens-mobile-nav-chip"
-                          transition={{ type: "spring", stiffness: 440, damping: 36, mass: 0.85 }}
-                          className="absolute inset-0 rounded-full bg-muted shadow-sm"
-                          aria-hidden
-                        />
-                      )}
-                      <span className="relative z-10 inline-flex items-center gap-1.5">
-                        <Icon
-                          className={cn(
-                            "shrink-0 transition-[width,height] duration-200",
-                            navCompact && active ? "size-4" : "size-[18px]",
-                          )}
-                          aria-hidden
-                        />
-                        <AnimatePresence initial={false} mode="popLayout">
-                          {active && (
-                            <motion.span
-                              key={item.key}
-                              initial={{ opacity: 0, width: 0 }}
-                              animate={{ opacity: 1, width: "auto" }}
-                              exit={{ opacity: 0, width: 0 }}
-                              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                              className={cn(
-                                "overflow-hidden whitespace-nowrap font-semibold tracking-tight",
-                                navCompact ? "text-[11px]" : "text-xs",
-                              )}
-                            >
-                              {item.label}
-                            </motion.span>
-                          )}
-                        </AnimatePresence>
-                      </span>
-                      {showLiveDot && (
-                        <span
-                          aria-hidden
-                          className="absolute right-2.5 top-2 z-10 size-1.5 rounded-full bg-primary"
-                        />
-                      )}
-                    </MotionButton>
-                  );
-                })}
-              </AnimatePresence>
-            </motion.div>
-          </nav>
-        </MotionConfig>
+      {isMobile && !isLive && !outsideHealth && (
+        <MobileNav items={SIDEBAR_ITEMS} current={route} markedKey={activeSession ? "treinos" : undefined} handleRef={navRef} onNavigate={onNavigate} />
       )}
 
-      {isMobile && (
-        <IconContext.Provider value={RAIL_ICONS}>
-          <AreaTransition
-            transition={areaTransition}
-            onCovered={() => {
-              if (areaTransition) setArea(areaTransition.area.id);
-              setAreaTransition(null);
-            }}
-          />
-        </IconContext.Provider>
-      )}
+      <IconContext.Provider value={RAIL_ICONS}>
+        <AreaTransition
+          transition={areaTransition}
+          onCovered={finishTransition}
+        />
+      </IconContext.Provider>
     </div>
   );
 }

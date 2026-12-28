@@ -1,6 +1,9 @@
 import type { LiveExercise, LiveSet } from "../views/LiveWorkoutView";
 import { bandOf, INITIAL_MUSCLES, type ExerciseItem, type MuscleId } from "./healthFixtures";
 
+/** Sessão sem ficha: abre vazia e a pessoa monta na hora */
+export const FREE_SESSION = "Treino livre";
+
 export function buildWorkout(plan: { id: string; sets: string }[], library: ExerciseItem[]): LiveExercise[] {
   return plan.flatMap(({ id, sets }) => {
     const exercise = library.find((item) => item.id === id);

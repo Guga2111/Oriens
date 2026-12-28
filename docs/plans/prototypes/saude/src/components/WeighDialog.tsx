@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Mo
 import { dialogTitleFocusCls, dialogTitleProps, focusDialogTitle } from "./dialogFocus";
 import { KG_MAX, KG_MIN, NoteField, parseKg, TrendChange } from "./weigh/shared";
 import { WeightRuler } from "./weigh/WeightRuler";
-import { fmt1, type WeightLog } from "../data/healthFixtures";
+import { fmt1, TODAY, type WeightLog } from "../data/healthFixtures";
 
 interface WeighDialogProps {
   open: boolean;
@@ -17,11 +17,13 @@ interface WeighDialogProps {
 
 function WeighForm({ history, onOpenChange, onSave }: Omit<WeighDialogProps, "open">) {
   const last = history[0];
+  // A tendência parte do dia anterior: pesar de novo hoje não pode empurrá-la duas vezes
+  const previous = history.find((w) => w.date !== TODAY);
   const [text, setText] = useState(fmt1(last.raw));
   const [note, setNote] = useState("");
   const [showError, setShowError] = useState(false);
   const kg = parseKg(text);
-  const nextTrend = kg === null ? null : +(last.trend + 0.1 * (kg - last.trend)).toFixed(2);
+  const nextTrend = kg === null ? null : previous ? +(previous.trend + 0.1 * (kg - previous.trend)).toFixed(2) : kg;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (kg === null || nextTrend === null) {
@@ -38,7 +40,7 @@ function WeighForm({ history, onOpenChange, onSave }: Omit<WeighDialogProps, "op
         <WeightRuler
           text={text}
           kg={kg}
-          lastKg={last.raw}
+          lastKg={(previous ?? last).raw}
           onText={(next) => {
             setShowError(false);
             setText(next);
@@ -49,7 +51,7 @@ function WeighForm({ history, onOpenChange, onSave }: Omit<WeighDialogProps, "op
             Informe um peso de {KG_MIN} a {KG_MAX} kg.
           </p>
         )}
-        <TrendChange from={last.trend} to={nextTrend} />
+        <TrendChange from={(previous ?? last).trend} to={nextTrend} />
         <NoteField note={note} onNote={setNote} />
       </div>
       <ModalActions onCancel={() => onOpenChange(false)}>
@@ -72,7 +74,9 @@ export function WeighDialog({ open, ...form }: WeighDialogProps) {
           <DialogTitle {...dialogTitleProps} className={cn("text-base font-semibold leading-5", dialogTitleFocusCls)}>
             Registrar pesagem
           </DialogTitle>
-          <DialogDescription className="mt-1 text-xs">Hoje, 25 dez</DialogDescription>
+          <DialogDescription className="mt-1 text-xs">
+            {form.history[0].date === TODAY ? "Hoje, 25 dez · corrige a pesagem de hoje" : "Hoje, 25 dez"}
+          </DialogDescription>
         </DialogHeader>
         <WeighForm {...form} />
       </DialogContent>

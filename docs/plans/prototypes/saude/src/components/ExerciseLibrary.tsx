@@ -3,8 +3,11 @@ import { ListFilter, Plus, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
+import { TableSortHead } from "@/components/ui/table-sort-head";
+import { SlidingIndicator } from "@/components/ui/sliding-indicator";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useFlipList } from "@/hooks/useFlipList";
 import { cn } from "@/lib/utils";
 import { bodyBack } from "../anatomy/bodyBack";
 import { bodyFront } from "../anatomy/bodyFront";
@@ -91,6 +94,7 @@ function MuscleChips({ muscle, onMuscle }: MuscleSelection) {
       aria-label="Filtrar por músculo"
       className="relative -mx-4 justify-start gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
+      <SlidingIndicator className="rounded-lg bg-secondary" />
       {[{ id: ALL, name: "Todos" }, ...MUSCLES].map((m) => (
         <ToggleGroupItem
           key={m.id}
@@ -172,20 +176,42 @@ interface ResultsProps {
   onOpen: (ex: ExerciseItem) => void;
 }
 
+const COLUMNS = [
+  { key: "name", label: "Exercício", value: (ex: ExerciseItem) => ex.name },
+  { key: "muscle", label: "Músculo", width: "w-28", value: (ex: ExerciseItem) => INITIAL_MUSCLES[ex.primary].name },
+  { key: "equip", label: "Equipamento", width: "w-32", value: (ex: ExerciseItem) => ex.equip },
+  { key: "best", label: "Melhor série", width: "w-28", desc: true, value: (ex: ExerciseItem) => ex.rm1 },
+];
+
 function ResultsTable({ label, exercises, onOpen }: ResultsProps) {
+  // Sem coluna escolhida, vale a ordem da biblioteca
+  const [sort, setSort] = useState<{ key: string; desc: boolean } | null>(null);
+  const column = COLUMNS.find((c) => c.key === sort?.key);
+  const rows = column
+    ? [...exercises].sort((a, b) => {
+        const [x, y] = [column.value(a), column.value(b)];
+        const order = typeof x === "number" ? x - Number(y) : x.localeCompare(String(y), "pt-BR");
+        return sort?.desc ? -order : order;
+      })
+    : exercises;
+  const body = useFlipList<HTMLTableSectionElement>(sort ? `${sort.key}-${sort.desc}` : "");
   return (
     <div className="rounded-lg border bg-card">
       <Table aria-label={label} className="table-fixed [&_td:not(:last-child)]:border-r [&_td]:px-3 [&_td]:py-1 [&_th:not(:last-child)]:border-r [&_th]:h-11 [&_th]:px-3 [&_th]:text-xs [&_thead]:bg-muted/50">
         <TableHeader>
           <TableRow>
-            <TableHead scope="col">Exercício</TableHead>
-            <TableHead scope="col" className="w-28">Músculo</TableHead>
-            <TableHead scope="col" className="w-32">Equipamento</TableHead>
-            <TableHead scope="col" className="w-28">Melhor série</TableHead>
+            {COLUMNS.map(({ key, label: title, width, desc = false }) => {
+              const active = sort?.key === key;
+              return (
+                <TableSortHead key={key} className={width} direction={active ? (sort.desc ? "desc" : "asc") : undefined} onSort={() => setSort({ key, desc: active ? !sort.desc : desc })}>
+                  {title}
+                </TableSortHead>
+              );
+            })}
           </TableRow>
         </TableHeader>
-        <TableBody>
-          {exercises.map((ex) => (
+        <TableBody ref={body}>
+          {rows.map((ex) => (
             <TableRow key={ex.id} className="relative">
               <TableCell>
                 <Identity ex={ex} onOpen={onOpen} detail={ex.secondary.length ? `Também ${ex.secondary.map((id) => INITIAL_MUSCLES[id].name).join(", ")}` : undefined} />

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Bell, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { NotificationBadge } from "@/components/ui/notification-badge";
 import { ButtonSurface } from "./ButtonSurface";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ResponsiveModal";
 import { dialogTitleFocusCls, dialogTitleProps, focusDialogTitle } from "./dialogFocus";
@@ -21,7 +22,7 @@ export function MealReminders({ reminders, onOpenDay }: { reminders: MealReminde
         className="relative size-7 after:absolute after:-inset-1.5 max-md:min-h-0 max-md:min-w-0"
       >
         <Bell aria-hidden />
-        {count > 0 && <span className="absolute right-0.5 top-0.5 size-2 rounded-full bg-primary ring-2 ring-background" aria-hidden />}
+        <NotificationBadge show={count > 0} count={count} />
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent

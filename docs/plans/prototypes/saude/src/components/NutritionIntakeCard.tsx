@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, Droplet, Drumstick, Wheat } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ButtonSurface } from "./ButtonSurface";
+import { NumberTicker } from "@/components/ui/number-ticker";
 import { cn } from "@/lib/utils";
 import { fmtInt } from "../data/healthFixtures";
 
@@ -25,14 +26,7 @@ const DOT_COLS = 6;
 const DOT_ROWS = 6;
 const TOTAL_DOTS = DOT_COLS * DOT_ROWS;
 
-/**
- * Cartão "Alimentos de hoje" inspirado no card de Nutrição do Bevel:
- * - Disco circular à esquerda preenchido na cor principal do Oriens (--primary)
- *   exibindo calorias consumidas e meta diária (com postura anti-culpa em --now se passar).
- * - 3 matrizes de pontos à direita (Gordura, Carboidrato e Proteína) preenchidas de baixo
- *   para cima conforme o avanço do dia; tocar ou passar o mouse detalha o macro no rodapé.
- * - Rodapé limpo em kcal (substituindo Glicemia / mmol/L).
- */
+/** Calorias do dia no disco e os três macros em matrizes de pontos, na mesma ordem da Dieta */
 export function NutritionIntakeCard({
   kcal,
   goalKcal,
@@ -66,31 +60,32 @@ export function NutritionIntakeCard({
     value: number;
     goal: number;
     color: string;
-    icon: typeof Droplet;
+    /** Cabe na coluna estreita do celular */
+    short: string;
   }[] = [
     {
-      key: "fat",
-      label: "Gordura",
-      value: Math.round(fat),
-      goal: goalFat,
-      color: "hsl(var(--chart-5))",
-      icon: Droplet,
+      key: "protein",
+      label: "Proteína",
+      short: "Proteína",
+      value: Math.round(protein),
+      goal: goalProtein,
+      color: "hsl(var(--chart-3))",
     },
     {
       key: "carbs",
       label: "Carboidrato",
+      short: isMobile ? "Carbo" : "Carboidrato",
       value: Math.round(carbs),
       goal: goalCarbs,
       color: "hsl(var(--chart-4))",
-      icon: Wheat,
     },
     {
-      key: "protein",
-      label: "Proteína",
-      value: Math.round(protein),
-      goal: goalProtein,
-      color: "hsl(var(--chart-3))",
-      icon: Drumstick,
+      key: "fat",
+      label: "Gordura",
+      short: "Gordura",
+      value: Math.round(fat),
+      goal: goalFat,
+      color: "hsl(var(--chart-5))",
     },
   ];
 
@@ -114,7 +109,7 @@ export function NutritionIntakeCard({
           onClick={onOpenDiary}
           aria-label="Abrir diário alimentar completo"
           title="Abrir diário alimentar"
-          variant="ghost" size="icon" className="size-7"
+          variant="ghost" size="icon" className="relative size-7 after:absolute after:-inset-2"
         >
           <ArrowRight aria-hidden />
         </Button>
@@ -176,13 +171,10 @@ export function NutritionIntakeCard({
                 isMobile ? "text-base" : "text-lg",
               )}
             >
-              {fmtInt(kcal)}
+              <NumberTicker value={kcal} />
             </span>
-            <span className="mt-1 text-[10px] font-medium leading-none tabular-nums text-muted-foreground">
-              / {fmtInt(safeGoal)}
-            </span>
-            <span className="mt-0.5 text-[9px] font-medium uppercase tracking-wide text-muted-foreground/80">
-              kcal
+            <span className="mt-1 text-2xs font-medium leading-none tabular-nums text-muted-foreground">
+              de {fmtInt(safeGoal)}
             </span>
           </div>
         </div>
@@ -190,7 +182,6 @@ export function NutritionIntakeCard({
         {/* 3 colunas de matriz de pontos (Gordura · Carboidrato · Proteína) */}
         <div className={cn("grid min-w-0 flex-1 grid-cols-3", isMobile ? "gap-2" : "gap-4")}>
           {macros.map((m) => {
-            const Icon = m.icon;
             const ratio = Math.max(0, Math.min(1, m.value / Math.max(1, m.goal)));
             const filledCount = Math.round(ratio * TOTAL_DOTS);
             const isDimmed = activeMacro !== null && activeMacro !== m.key;
@@ -203,18 +194,21 @@ export function NutritionIntakeCard({
                 onBlur={() => setActiveMacro(null)}
                 onClick={() => setActiveMacro((cur) => (cur === m.key ? null : m.key))}
                 aria-pressed={activeMacro === m.key}
-                aria-label={`${m.label}: ${m.value} de ${m.goal} gramas (${Math.round(ratio * 100)}%)`}
                 className={cn(
                   "group flex min-w-0 flex-col items-start gap-2 rounded-lg p-0.5 text-left transition-opacity duration-150 [&_svg]:size-3.5",
                   isDimmed && "opacity-40",
                 )}
               >
-                <div className="flex items-center gap-1 whitespace-nowrap">
-                  <Icon className="size-3.5 shrink-0" style={{ color: m.color }} aria-hidden />
-                  <span className={cn("font-semibold tabular-nums text-foreground", isMobile ? "text-[11px]" : "text-xs")}>
-                    {m.value} g
+                <span className="block min-w-0 max-w-full leading-tight">
+                  <span className="flex items-center gap-1 text-2xs text-muted-foreground">
+                    <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: m.color }} />
+                    <span className="truncate">{m.short}</span>
                   </span>
-                </div>
+                  <span className="mt-0.5 block text-xs font-semibold tabular-nums text-foreground">{m.value} g</span>
+                  <span className="sr-only">
+                    de {m.goal} g, {Math.round(ratio * 100)}%
+                  </span>
+                </span>
 
                 {/* Grade 6×6 preenchida de baixo para cima */}
                 <div
@@ -245,49 +239,20 @@ export function NutritionIntakeCard({
         </div>
       </div>
 
-      {/* Rodapé em kcal (no lugar de Glicemia / mmol/L) */}
-      <div className="flex items-center justify-between gap-2 border-t border-border/55 pt-3 text-xs">
-        <div className="flex min-w-0 items-center gap-2">
-          <span
-            aria-hidden
-            className="size-2 shrink-0 rounded-full"
-            style={{
-              backgroundColor: inspected
-                ? inspected.color
-                : isOver
-                  ? "hsl(var(--now))"
-                  : "hsl(var(--primary))",
-            }}
-          />
-          <span className="truncate font-medium text-foreground">
-            {inspected ? inspected.label : "Calorias"}
-          </span>
-          {!inspected && (
-            <span className="hidden text-muted-foreground sm:inline">
-              {isOver
-                ? `· +${fmtInt(kcal - safeGoal)} acima`
-                : `· ${fmtInt(remaining)} restam`}
-            </span>
-          )}
-        </div>
-
-        <div className="shrink-0 tabular-nums">
-          {inspected ? (
-            <>
-              <span className="font-semibold text-foreground">{inspected.value}</span>
-              <span className="text-muted-foreground">
-                {" "}
-                / {inspected.goal} g · {Math.round((inspected.value / Math.max(1, inspected.goal)) * 100)}%
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="font-semibold text-foreground">{fmtInt(kcal)}</span>
-              <span className="text-muted-foreground"> / {fmtInt(safeGoal)} kcal</span>
-            </>
-          )}
-        </div>
-      </div>
+      {/* O consumido já está no disco: aqui entra só o que falta, ou o macro em foco */}
+      <p role="status" className="border-t border-border/55 pt-3 text-xs tabular-nums text-muted-foreground">
+        {inspected ? (
+          <>
+            <strong className="font-semibold text-foreground">{inspected.label}</strong>: {inspected.value} de {inspected.goal} g ·{" "}
+            {Math.round((inspected.value / Math.max(1, inspected.goal)) * 100)}%
+          </>
+        ) : (
+          <>
+            <strong className="font-semibold text-foreground">{fmtInt(isOver ? kcal - safeGoal : remaining)} kcal</strong>{" "}
+            {isOver ? "acima da meta" : "restam hoje"}
+          </>
+        )}
+      </p>
     </div>
   );
 }

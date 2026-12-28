@@ -17,6 +17,8 @@ import { Input } from "@/components/ui/input";
 import { ExercisePhoto } from "./ExercisePhoto";
 import { ButtonSurface } from "./ButtonSurface";
 import { Label } from "@/components/ui/label";
+import { Collapse } from "@/components/ui/collapse";
+import { shake } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { dialogTitleFocusCls, dialogTitleProps, focusDialogTitle } from "./dialogFocus";
 import { INITIAL_MUSCLES, WEEK_DAYS, type WeekDay, type ExerciseItem, type Routine } from "../data/healthFixtures";
@@ -43,6 +45,173 @@ interface RoutineEditorDialogProps {
   onRequestCustomExercise?: () => void;
 }
 
+function DivisionTitle({
+  value,
+  inputRef,
+  onChange,
+  onRemove,
+  onDone,
+}: {
+  value: string;
+  inputRef: React.Ref<HTMLInputElement>;
+  onChange: (title: string) => void;
+  /** Ausente quando só resta uma divisão */
+  onRemove?: () => void;
+  onDone: () => void;
+}) {
+  const { isMobile } = useViewportModal();
+  return (
+    <div className="flex items-center gap-2 py-2">
+      <Input
+        ref={inputRef}
+        aria-label="Nome da divisão"
+        value={value}
+        autoFocus={!isMobile}
+        className={cn("min-w-0", isMobile && "h-10")}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          onDone();
+        }}
+      />
+      {onRemove && (
+        <Button type="button" variant="ghost" size="icon" aria-label="Remover divisão" className={cn("shrink-0", isMobile && "size-10")} onClick={onRemove}>
+          <Trash2 aria-hidden />
+        </Button>
+      )}
+      <Button type="button" variant="secondary" size="icon" aria-label="Confirmar nome" className={cn("shrink-0", isMobile && "size-10")} onClick={onDone}>
+        <Check aria-hidden />
+      </Button>
+    </div>
+  );
+}
+
+function DayPicker({
+  title,
+  days,
+  missing,
+  errorRef,
+  onDays,
+}: {
+  title: string;
+  days: DraftSlot["days"];
+  missing: boolean;
+  errorRef: React.Ref<HTMLParagraphElement>;
+  onDays: (days: DraftSlot["days"]) => void;
+}) {
+  const { isMobile } = useViewportModal();
+  return (
+    <fieldset className="mb-2 min-w-0">
+      <legend className="sr-only">Dias de treino de {title}</legend>
+      <div className="grid grid-cols-7 gap-1 py-1">
+        {WEEK_DAYS.map((day) => {
+          const selected = days.includes(day);
+          return (
+            <Button
+              key={day}
+              type="button"
+              size="sm"
+              variant={selected ? "secondary" : "ghost"}
+              aria-pressed={selected}
+              className={cn("px-0", !selected && "font-normal text-muted-foreground", isMobile && "h-10")}
+              onClick={() => onDays(WEEK_DAYS.filter((d) => (d === day ? !selected : days.includes(d))))}
+            >
+              {day}
+            </Button>
+          );
+        })}
+      </div>
+      {missing && (
+        <p role="alert" tabIndex={-1} ref={errorRef} className="text-xs text-now">
+          Escolha pelo menos um dia para esta divisão.
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+function ExercisePicker({
+  exercises,
+  picked,
+  onToggle,
+  onDone,
+  onRequestCustom,
+}: {
+  exercises: ExerciseItem[];
+  picked: SlotExerciseConfig[];
+  onToggle: (id: string) => void;
+  onDone: () => void;
+  onRequestCustom?: () => void;
+}) {
+  const { isMobile } = useViewportModal();
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const results = exercises.filter((ex) => [ex.name, ex.equip, INITIAL_MUSCLES[ex.primary].name].some((text) => text.toLowerCase().includes(q)));
+  return (
+    <div className="flex flex-col gap-2 py-2">
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1">
+          <Search aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar exercício"
+            aria-label="Buscar exercício, músculo ou equipamento"
+            className={cn("pl-8", isMobile && "h-10")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.preventDefault();
+            }}
+          />
+        </div>
+        <Button type="button" onClick={onDone} variant="link" className="h-10 px-2">
+          Pronto
+        </Button>
+      </div>
+      <div className="flex max-h-40 flex-col divide-y divide-border/50 overflow-y-auto">
+        {results.length === 0 && (
+          <p role="status" className="py-2 text-xs text-muted-foreground">
+            Nenhum exercício para “{query.trim()}”.
+          </p>
+        )}
+        {results.map((ex) => {
+          const selected = picked.some((x) => x.id === ex.id);
+          return (
+            <ButtonSurface
+              key={ex.id}
+              aria-pressed={selected}
+              onClick={() => onToggle(ex.id)}
+              className="flex shrink-0 items-center justify-between gap-2 py-1.5 text-left transition-colors hover:bg-muted/40 [&_svg]:size-3.5"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <ExercisePhoto src={ex.frames[0]} className="size-8 rounded-md" />
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium text-foreground">{ex.name}</span>
+                  <span className="block text-2xs text-muted-foreground">
+                    {INITIAL_MUSCLES[ex.primary].name} · {ex.equip}
+                  </span>
+                </span>
+              </span>
+              <span
+                aria-hidden
+                className={cn("flex size-6 shrink-0 items-center justify-center rounded-md", selected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}
+              >
+                {selected ? <Check /> : <Plus />}
+              </span>
+            </ButtonSurface>
+          );
+        })}
+      </div>
+      {onRequestCustom && (
+        <Button type="button" onClick={onRequestCustom} variant="link" size="sm" className="h-auto justify-start rounded-none border-t border-border/60 px-0 pt-2">
+          Não encontrou? Criar exercício
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function RoutineEditorDialog({
   open,
   onOpenChange,
@@ -61,7 +230,6 @@ export function RoutineEditorDialog({
   const divisionInput = useRef<HTMLInputElement>(null);
   const [editingTitle, setEditingTitle] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [pickerQuery, setPickerQuery] = useState("");
 
   useEffect(() => {
     if (!open) return;
@@ -105,7 +273,6 @@ export function RoutineEditorDialog({
     setActiveSlotIdx(0);
     setEditingTitle(false);
     setPickerOpen(false);
-    setPickerQuery("");
   }, [open, initialRoutine, slotExerciseMap]);
 
   const { isMobile } = useViewportModal();
@@ -116,14 +283,15 @@ export function RoutineEditorDialog({
   }, [editingTitle, activeSlotIdx]);
 
   useEffect(() => {
-    if (missingDays) dayError.current?.focus();
+    if (!missingDays || !dayError.current) return;
+    dayError.current.focus();
+    shake(dayError.current);
   }, [missingDays, activeSlotIdx]);
 
   const openDivision = (index: number) => {
     setActiveSlotIdx(index);
     setEditingTitle(false);
     setPickerOpen(false);
-    setPickerQuery("");
   };
 
   const addDivision = () => {
@@ -165,16 +333,6 @@ export function RoutineEditorDialog({
   };
 
   const totalExercises = slots.reduce((sum, s) => sum + s.items.length, 0);
-  const filteredCatalog = exercises.filter((ex) => {
-    const q = pickerQuery.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      ex.name.toLowerCase().includes(q) ||
-      ex.equip.toLowerCase().includes(q) ||
-      INITIAL_MUSCLES[ex.primary].name.toLowerCase().includes(q)
-    );
-  });
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const missingIndex = slots.findIndex((slot) => !slot.days.length);
@@ -294,7 +452,7 @@ export function RoutineEditorDialog({
                       >
                         <ChevronDown
                           aria-hidden
-                          className={cn("text-muted-foreground", !expanded && "-rotate-90")}
+                          className="t-chevron text-muted-foreground"
                         />
                         <span className="min-w-0 flex-1 break-words">
                           {title}
@@ -322,84 +480,30 @@ export function RoutineEditorDialog({
                         <Pencil aria-hidden />
                       </Button>
                     </div>
-                    {expanded && (
+                    <Collapse open={expanded} className="-mx-1 px-1">
                       <div className="pb-2">
-                        {editingTitle && (
-                          <div className="flex items-center gap-2 py-2">
-                            <Input
-                              ref={divisionInput}
-                              aria-label="Nome da divisão"
-                              value={slot.title}
-                              autoFocus={!isMobile}
-                              className={cn("min-w-0", isMobile && "h-10")}
-                              onChange={(e) => updateDivision({ title: e.target.value })}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                  e.preventDefault();
-                                  setEditingTitle(false);
-                                }
-                              }}
-                            />
-                            {slots.length > 1 && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                aria-label="Remover divisão"
-                                className={cn("shrink-0", isMobile && "size-10")}
-                                onClick={removeDivision}
-                              >
-                                <Trash2 aria-hidden />
-                              </Button>
-                            )}
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              size="icon"
-                              aria-label="Confirmar nome"
-                              className={cn("shrink-0", isMobile && "size-10")}
-                              onClick={() => setEditingTitle(false)}
-                            >
-                              <Check aria-hidden />
-                            </Button>
-                          </div>
+                        {expanded && editingTitle && (
+                          <DivisionTitle
+                            value={slot.title}
+                            inputRef={divisionInput}
+                            onChange={(next) => updateDivision({ title: next })}
+                            onRemove={slots.length > 1 ? removeDivision : undefined}
+                            onDone={() => setEditingTitle(false)}
+                          />
                         )}
                         {mode === "FIXED_DAYS" && (
-                          <fieldset className="mb-2 min-w-0">
-                            <legend className="sr-only">Dias de treino de {title}</legend>
-                            <div className="grid grid-cols-7 gap-1 py-1">
-                              {WEEK_DAYS.map((day) => {
-                                const selected = slot.days.includes(day);
-                                return (
-                                  <Button
-                                    key={day}
-                                    type="button"
-                                    size="sm"
-                                    variant={selected ? "default" : "secondary"}
-                                    aria-pressed={selected}
-                                    className={cn("px-0", isMobile && "h-10")}
-                                    onClick={() => {
-                                      setMissingDays(false);
-                                      updateDivision({
-                                        days: WEEK_DAYS.filter((d) =>
-                                          d === day ? !selected : slot.days.includes(d),
-                                        ),
-                                      });
-                                    }}
-                                  >
-                                    {day}
-                                  </Button>
-                                );
-                              })}
-                            </div>
-                            {missingDays && !slot.days.length && (
-                              <p role="alert" tabIndex={-1} ref={dayError} className="text-xs text-now">
-                                Escolha pelo menos um dia para esta divisão.
-                              </p>
-                            )}
-                          </fieldset>
+                          <DayPicker
+                            title={title}
+                            days={slot.days}
+                            missing={missingDays && !slot.days.length}
+                            errorRef={expanded ? dayError : undefined}
+                            onDays={(next) => {
+                              setMissingDays(false);
+                              updateDivision({ days: next });
+                            }}
+                          />
                         )}
-                        {!pickerOpen ? (
+                        {!(expanded && pickerOpen) ? (
                           <>
                             <Reorder.Group
                               axis="y"
@@ -436,99 +540,28 @@ export function RoutineEditorDialog({
                               variant="outline"
                               size="sm"
                               className={cn("mt-2 w-full border-dashed bg-transparent", isMobile && "h-10")}
-                              onClick={() => {
-                                setPickerQuery("");
-                                setPickerOpen(true);
-                              }}
+                              onClick={() => setPickerOpen(true)}
                             >
                               <Plus aria-hidden /> Adicionar exercício
                             </Button>
                           </>
                         ) : (
-                          <div className="flex flex-col gap-2 py-2">
-                            <div className="flex items-center gap-2">
-                              <div className="relative flex-1">
-                                <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                                <Input
-                                  type="search"
-                                  value={pickerQuery}
-                                  onChange={(e) => setPickerQuery(e.target.value)}
-                                  placeholder="Buscar exercício"
-                                  aria-label="Buscar exercício, músculo ou equipamento"
-                                  className={cn("pl-8", isMobile && "h-10")}
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter") e.preventDefault();
-                                  }}
-                                />
-                              </div>
-                              <Button
-                                type="button"
-                                onClick={() => setPickerOpen(false)}
-                                variant="link" className="h-10 px-2"
-                              >
-                                Pronto
-                              </Button>
-                            </div>
-
-                            <div className="flex max-h-40 flex-col divide-y divide-border/50 overflow-y-auto">
-                              {filteredCatalog.length === 0 && (
-                                <p role="status" className="py-2 text-xs text-muted-foreground">
-                                  Nenhum exercício para “{pickerQuery.trim()}”.
-                                </p>
-                              )}
-                              {filteredCatalog.map((ex) => {
-                                const picked = activeSlot.items.some((x) => x.id === ex.id);
-                                return (
-                                  <ButtonSurface
-                                    key={ex.id}
-                                    aria-pressed={picked}
-                                    onClick={() => toggleExerciseInSlot(ex.id)}
-                                    className="flex shrink-0 items-center justify-between gap-2 py-1.5 text-left transition-colors hover:bg-muted/40 [&_svg]:size-3.5"
-                                  >
-                                    <div className="flex min-w-0 items-center gap-2">
-                                      <ExercisePhoto src={ex.frames[0]} className="size-8 rounded-md" />
-                                      <div className="min-w-0">
-                                        <div className="text-sm font-medium text-foreground">{ex.name}</div>
-                                        <div className="text-[11px] text-muted-foreground">
-                                          {INITIAL_MUSCLES[ex.primary].name} · {ex.equip}
-                                        </div>
-                                      </div>
-                                    </div>
-                                    <span
-                                      className={cn(
-                                        "flex size-6 shrink-0 items-center justify-center rounded-md",
-                                        picked
-                                          ? "bg-primary text-primary-foreground"
-                                          : "bg-muted text-muted-foreground",
-                                      )}
-                                    >
-                                      {picked ? (
-                                        <Check className="size-3.5" aria-hidden />
-                                      ) : (
-                                        <Plus className="size-3.5" aria-hidden />
-                                      )}
-                                    </span>
-                                  </ButtonSurface>
-                                );
-                              })}
-                            </div>
-
-                            {onRequestCustomExercise && (
-                              <Button
-                                type="button"
-                                onClick={() => {
-                                  onOpenChange(false);
-                                  onRequestCustomExercise();
-                                }}
-                                variant="link" size="sm" className="h-auto justify-start rounded-none border-t border-border/60 px-0 pt-2"
-                              >
-                                Não encontrou? + Criar exercício customizado
-                              </Button>
-                            )}
-                          </div>
+                          <ExercisePicker
+                            exercises={exercises}
+                            picked={slot.items}
+                            onToggle={toggleExerciseInSlot}
+                            onDone={() => setPickerOpen(false)}
+                            onRequestCustom={
+                              onRequestCustomExercise &&
+                              (() => {
+                                onOpenChange(false);
+                                onRequestCustomExercise();
+                              })
+                            }
+                          />
                         )}
                       </div>
-                    )}
+                    </Collapse>
                   </section>
                 );
               })}

@@ -27,7 +27,7 @@ Documento de descoberta visual e crítica **Unslop / Impeccable** para o módulo
 5. **Medidor de Calorias e Macros (`ContextMeter` — Bencho, MIT):** [`ContextMeter.tsx`](prototypes/saude/src/components/ContextMeter.tsx) e [`context-meter.css`](prototypes/saude/src/styles/context-meter.css) no Resumo, com odômetro com blur (`Roll`), modos **Barra** e **Grade 200 pontos (20×10)**, ripple `+ Simular jantar` e rodapé rápido de hidratação (`+250 ml` / `+500 ml`).
 6. **Microinterações (`transitions.dev`):**
    - [`LiveWorkoutMorph.tsx`](prototypes/saude/src/components/LiveWorkoutMorph.tsx) (*dropdown-menu-morph*): abre o seletor de sessão **Treino ao vivo** com morph elástico.
-   - [`SuccessCheck.tsx`](prototypes/saude/src/components/SuccessCheck.tsx) (*success-check*): celebra a conclusão do treino com desenho SVG e mola elástica.
+   - [`success-check.tsx`](../../apps/client/src/components/ui/success-check.tsx) (*success-check*, no design system): celebra a conclusão de uma ação principal com o check que se desenha.
 
 > [!WARNING]
 > **Licenciamento das animações do openGym (atenção para a tarefa #323):** o código do `openGym` é AGPL v3 e os caminhos do corpo humano derivam do MIT `MuscleMap`, porém as animações em `catalogue/media/` são licenciadas da **GymVisual (`gymvisual.com`) exclusivamente para o openGym** (`NOTICE.md`). Terceiros **não podem** copiar nem fazer hotlink desses arquivos. Para produção na tarefa **#323**, utilizar o **`free-exercise-db` (Domínio Público)** já previsto na SPEC ou contratar licença própria de vídeos.

@@ -148,7 +148,7 @@ function BodyFigure({
           );
         })}
       </svg>
-      <figcaption className="text-2xs font-medium uppercase tracking-wider text-muted-foreground">
+      <figcaption className="text-2xs font-medium text-muted-foreground">
         {side === "front" ? "Frente" : "Costas"}
       </figcaption>
     </figure>
@@ -233,11 +233,11 @@ export function MuscleBodyMap({
 
           <div className="grid grid-cols-3 divide-x divide-border text-xs">
             <div className="pr-2">
-              <span className="text-muted-foreground">Séries eq.</span>
-              <div className={cn("mt-0.5 font-semibold text-foreground", monoCls)}>{info.sets} séries</div>
+              <span className="text-muted-foreground">Séries na semana</span>
+              <div className={cn("mt-0.5 font-semibold text-foreground", monoCls)}>{info.sets}</div>
             </div>
             <div className="px-2">
-              <span className="text-muted-foreground">Janela</span>
+              <span className="text-muted-foreground">Descanso total</span>
               <div className={cn("mt-0.5 font-semibold text-foreground", monoCls)}>{info.windowH}h</div>
             </div>
             <div className="pl-2">

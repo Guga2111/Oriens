@@ -3,6 +3,7 @@ import { Droplet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
+import { NumberTicker } from "@/components/ui/number-ticker";
 import { fmtInt } from "../data/healthFixtures";
 
 interface NutritionSummaryProps {
@@ -34,8 +35,8 @@ function WaterButtons({ onAddWater, isMobile }: Pick<NutritionSummaryProps, "onA
           size="sm"
           variant="secondary"
           onClick={() => onAddWater(ml)}
-          aria-label={`Adicionar ${ml} ml de água`}
-          className={cn("rounded-full px-3 tabular-nums", isMobile && "h-10")}
+          aria-label={`+${ml} ml de água`}
+          className={cn("px-3 tabular-nums", isMobile && "h-10")}
         >
           +{ml} ml
         </Button>
@@ -64,7 +65,7 @@ function Headline({ totals, goals, empty, isMobile }: Pick<NutritionSummaryProps
   return (
     <div>
       <p className={cn("font-semibold leading-none tabular-nums tracking-tight", isMobile ? "text-4xl" : "text-5xl")}>
-        {empty ? "—" : `${over ? "+" : ""}${fmtInt(Math.abs(delta))}`}
+        {empty ? "—" : <NumberTicker value={delta} from={-goals.kcal} format={(n) => `${n > 0 ? "+" : ""}${fmtInt(Math.abs(n))}`} />}
         <span className={cn("ml-1.5 text-sm font-medium tracking-normal", over ? "text-now" : "text-muted-foreground")}>
           {empty ? "sem registro" : over ? "kcal acima" : "kcal restam"}
         </span>

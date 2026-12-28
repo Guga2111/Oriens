@@ -4,6 +4,7 @@ import { HeaderActions } from "@/components/common/HeaderActions";
 import { SegmentedControl } from "@/components/common/SegmentedControl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CardResize } from "@/components/ui/card-resize";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import type { HealthProfile } from "../data/healthProfile";
@@ -131,7 +132,7 @@ export function EvolucaoView({
         </h2>
         <span className="text-xs text-muted-foreground">22 dez</span>
       </div>
-      <div className={cn("grid gap-3", isMobile ? "grid-cols-2" : "grid-cols-4 gap-4")}>
+      <div className={cn("grid gap-3", isMobile ? "grid-cols-2" : "grid-cols-2 gap-4 desktop:grid-cols-4")}>
         {BODY_MEASURES.map(([label, value, delta]) => (
           <div key={label} className={cn(isMobile && "rounded-lg bg-muted/40 p-3")}>
             <div className="text-xs text-muted-foreground">{label}</div>
@@ -152,20 +153,9 @@ export function EvolucaoView({
             Meta {fmt1(goalKg)} kg{paceText}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
-        <Button size="sm" variant="ghost" className="h-8 px-2.5 text-xs" onClick={onEditGoals}>
+        <Button size="sm" variant="ghost" className="h-8 shrink-0 px-2.5 text-xs" onClick={onEditGoals}>
           {profile ? "Editar metas" : "Definir metas"}
         </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-8 shrink-0 gap-1.5 px-3 text-xs"
-          onClick={onOpenWeigh}
-        >
-          <Scale className="size-3.5" aria-hidden />
-          <span>+ Pesar</span>
-        </Button>
-        </div>
       </div>
       <ul className="divide-y divide-border/60">
         {weights.map((w) => (
@@ -180,7 +170,7 @@ export function EvolucaoView({
             <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums">
               <div className="text-right">
                 <div className="font-semibold text-foreground">{fmt2(w.trend)} kg</div>
-                <div className="text-[11px] text-muted-foreground">balança {fmt1(w.raw)} kg</div>
+                <div className="text-2xs text-muted-foreground">balança {fmt1(w.raw)} kg</div>
               </div>
               <Button
                 type="button"
@@ -228,15 +218,14 @@ export function EvolucaoView({
           size="sm"
           variant="outline"
           onClick={onOpenWeigh}
-          aria-label="Registrar pesagem"
+          aria-label="Pesar: registrar pesagem"
           className={cn(isMobile && "size-7 px-0 max-md:min-h-0 max-md:min-w-0")}
         >
           <Scale aria-hidden />
-          {!isMobile && <span>+ Pesar</span>}
+          {!isMobile && <span>Pesar</span>}
         </Button>
       </HeaderActions>
 
-      {/* 1. Faixa de KPIs analíticos (BoardUI Stat Cards + Radial Goal Ring) */}
       <EvolutionKpiStrip
         periodLabel={period}
         currentTrend={lastPt.trend}
@@ -252,7 +241,6 @@ export function EvolucaoView({
         isMobile={isMobile}
       />
 
-      {/* 2. Gráfico mestre cruzado interativo (BoardUI Combo + shadcn.io Interactive Chart) */}
       <MasterCrossChart
         key={period}
         points={livePoints}
@@ -260,20 +248,20 @@ export function EvolucaoView({
         isMobile={isMobile}
       />
 
-      {/* 3. Módulos profundos: 4 lentes no Mobile vs Grade Editorial no Desktop */}
       {isMobile ? (
         <Tabs value={mobileLens} onValueChange={(v) => setMobileLens(v as MobileLens)} className="flex flex-col gap-5">
           <TabsList
-            aria-label="Detalhamento da evolução"
+            aria-label="Detalhamento da evolução" indicatorClassName="bg-card"
             className="grid h-auto grid-cols-4 gap-1 max-md:h-auto"
           >
             {MOBILE_LENSES.map((lens) => (
-              <TabsTrigger key={lens.id} value={lens.id} className="h-9 px-1 text-xs data-[state=active]:bg-card">
+              <TabsTrigger key={lens.id} value={lens.id} className="h-9 px-1 text-xs">
                 {lens.label}
               </TabsTrigger>
             ))}
           </TabsList>
 
+          <CardResize>
           <TabsContent value="strength" className="mt-0">
             <StrengthAreaCard framed={false} />
           </TabsContent>
@@ -288,10 +276,11 @@ export function EvolucaoView({
             {renderWeightHistory()}
             {showSlices && renderBodyMeasures(false)}
           </TabsContent>
+          </CardResize>
         </Tabs>
       ) : (
         <>
-          <div className="grid grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] items-stretch gap-4">
+          <div className="grid grid-cols-1 items-stretch gap-4 desktop:grid-cols-2">
             <StrengthAreaCard framed />
             <ExerciseLoadCard days={PERIOD_LOGGED_DAYS[period].total} framed />
           </div>

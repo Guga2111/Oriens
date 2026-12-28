@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { Check, ChevronDown, ChevronRight, Plus, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
+import { Collapse } from "@/components/ui/collapse";
+import { SuccessCheck } from "@/components/ui/success-check";
 import { cn } from "@/lib/utils";
 import { ButtonSurface } from "./ButtonSurface";
 import { MealPhoto } from "./MealPhoto";
@@ -26,6 +29,8 @@ export function MealRow({ name, meal, expanded, isMobile, onExpand, onStatus, on
   const total = sumEntries(items);
   const eaten = status === "eaten";
   const skipped = status === "skipped";
+  // O que já chega marcado não comemora ao abrir a tela
+  const [touched, setTouched] = useState(false);
 
   if (!items.length && !skipped) {
     return (
@@ -43,7 +48,10 @@ export function MealRow({ name, meal, expanded, isMobile, onExpand, onStatus, on
       <div className="flex min-h-12 items-center gap-3">
         <Toggle
           pressed={eaten}
-          onPressedChange={(on) => onStatus(on ? "eaten" : "pending")}
+          onPressedChange={(on) => {
+            setTouched(true);
+            onStatus(on ? "eaten" : "pending");
+          }}
           disabled={!items.length}
           aria-label={`Comi: ${name}`}
           className={cn(
@@ -52,7 +60,7 @@ export function MealRow({ name, meal, expanded, isMobile, onExpand, onStatus, on
             "data-[state=on]:border-positive data-[state=on]:bg-positive data-[state=on]:text-background data-[state=on]:hover:bg-positive data-[state=on]:hover:text-background",
           )}
         >
-          <Check aria-hidden />
+          {eaten && touched ? <SuccessCheck /> : <Check aria-hidden />}
         </Toggle>
         <ButtonSurface
           onClick={onExpand}
@@ -78,13 +86,12 @@ export function MealRow({ name, meal, expanded, isMobile, onExpand, onStatus, on
             </span>
           )}
           <ChevronDown
-            className={cn("shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none", expanded && "rotate-180")}
-            aria-hidden
+            className="t-chevron shrink-0 text-muted-foreground" aria-hidden
           />
         </ButtonSurface>
       </div>
 
-      {expanded && (
+      <Collapse open={expanded} className="-mx-1 px-1">
         <div className="pb-1 pl-11 pt-1">
           {!skipped && (
             <>
@@ -138,7 +145,7 @@ export function MealRow({ name, meal, expanded, isMobile, onExpand, onStatus, on
             )}
           </div>
         </div>
-      )}
+      </Collapse>
     </section>
   );
 }

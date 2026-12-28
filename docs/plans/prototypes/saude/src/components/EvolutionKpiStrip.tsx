@@ -1,7 +1,8 @@
 import { motion } from "framer-motion";
+import { NumberTicker } from "@/components/ui/number-ticker";
 import { cn } from "@/lib/utils";
 import { fmt1, fmt2, fmtInt } from "../data/healthFixtures";
-import { EWMA_HELP, HelpTip } from "./HelpTip";
+import { TREND_HELP, HelpTip } from "./HelpTip";
 
 interface EvolutionKpiStripProps {
   periodLabel: string;
@@ -18,10 +19,7 @@ interface EvolutionKpiStripProps {
   isMobile: boolean;
 }
 
-/**
- * Faixa de 4 KPIs analíticos inspirada no BoardUI (stat-cards + radial progress)
- * e no MacroFactor / Bevel: leitura imediata do período + progresso da meta física.
- */
+/** Os quatro números do período e o avanço até a meta de peso */
 export function EvolutionKpiStrip({
   periodLabel,
   currentTrend,
@@ -58,19 +56,18 @@ export function EvolutionKpiStrip({
     <section
       data-tour="evolucao"
       aria-label={`Indicadores do período ${periodLabel}`}
-      className={cn("grid gap-2.5", isMobile ? "grid-cols-2" : "grid-cols-4 gap-3.5")}
+      className={cn("grid gap-2.5", isMobile ? "grid-cols-2" : "grid-cols-2 gap-3.5 desktop:grid-cols-4")}
     >
-      {/* 1. Tendência EWMA */}
       <div className={tileCls}>
         <div className="flex items-center justify-between gap-1.5">
           <span className="flex min-w-0 items-center gap-0.5 text-xs text-muted-foreground">
-            <span className="truncate">{isMobile ? "Tendência" : "Tendência EWMA"}</span>
-            <HelpTip term="EWMA">{EWMA_HELP}</HelpTip>
+            <span className="truncate">Tendência</span>
+            <HelpTip term="tendência de peso">{TREND_HELP}</HelpTip>
           </span>
           {!isMobile && (
             <span
               className={cn(
-                "shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-medium tabular-nums",
+                "shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 text-2xs font-medium tabular-nums",
                 trendDelta <= 0 ? "bg-positive/15 text-positive" : "bg-now/15 text-foreground",
               )}
             >
@@ -80,26 +77,25 @@ export function EvolutionKpiStrip({
         </div>
         <div>
           <div className="text-xl font-semibold tabular-nums tracking-tight text-foreground">
-            {fmt2(currentTrend)}{" "}
+            <NumberTicker value={currentTrend} from={currentTrend - trendDelta} format={fmt2} />{" "}
             <span className="text-xs font-normal text-muted-foreground">kg</span>
           </div>
           <div className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-            {isMobile ? `${deltaLabel} em ${periodLabel}` : `Janela ${periodLabel}`}
+            {isMobile ? `${deltaLabel} em ${periodLabel}` : `Em ${periodLabel}`}
           </div>
         </div>
       </div>
 
-      {/* 2. Média calórica válida */}
       <div className={tileCls}>
         <div className="flex items-center justify-between gap-1.5">
           <span className="truncate text-xs text-muted-foreground">{isMobile ? "Calorias" : "Média calórica"}</span>
-          <span className="shrink-0 whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">
+          <span className="shrink-0 whitespace-nowrap text-2xs tabular-nums text-muted-foreground">
             {loggedCount}/{totalPoints} dias
           </span>
         </div>
         <div>
           <div className="text-xl font-semibold tabular-nums tracking-tight text-foreground">
-            {fmtInt(avgKcal)}{" "}
+            <NumberTicker value={avgKcal} />{" "}
             <span className="text-xs font-normal text-muted-foreground">kcal</span>
           </div>
           <div className="mt-0.5 text-xs tabular-nums text-muted-foreground">
@@ -108,29 +104,27 @@ export function EvolutionKpiStrip({
         </div>
       </div>
 
-      {/* 3. Volume semanal */}
       <div className={tileCls}>
         <div className="flex items-center justify-between gap-1.5">
           <span className="truncate text-xs text-muted-foreground">Volume médio</span>
-          <span className="shrink-0 whitespace-nowrap rounded-full bg-positive/15 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-positive">
+          <span className="shrink-0 whitespace-nowrap rounded-md bg-positive/15 px-1.5 py-0.5 text-2xs font-medium tabular-nums text-positive">
             {volGrowthPct >= 0 ? "+" : ""}
             {volGrowthPct}%
           </span>
         </div>
         <div>
           <div className="text-xl font-semibold tabular-nums tracking-tight text-foreground">
-            {fmt1(avgVol)}{" "}
+            <NumberTicker value={avgVol} format={fmt1} />{" "}
             <span className="text-xs font-normal text-muted-foreground">t/sem</span>
           </div>
           <div className="mt-0.5 text-xs text-muted-foreground">Progressão de carga</div>
         </div>
       </div>
 
-      {/* 4. Meta física com anel radial (BoardUI Radial / Meter) */}
       <div className={tileCls}>
         <div className="flex items-center justify-between gap-1.5">
           <span className="text-xs text-muted-foreground">Meta física</span>
-          <span className="text-[11px] font-medium tabular-nums text-foreground">
+          <span className="text-2xs font-medium tabular-nums text-foreground">
             {fmt1(goalWeight)} kg
           </span>
         </div>
@@ -152,7 +146,7 @@ export function EvolutionKpiStrip({
                 transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
               />
             </svg>
-            <span className="pointer-events-none absolute text-[11px] font-semibold tabular-nums text-foreground">
+            <span className="pointer-events-none absolute text-2xs font-semibold tabular-nums text-foreground">
               {goalPct}%
             </span>
           </div>

@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { AnimatePresence, motion, Reorder, useDragControls, useReducedMotion } from "framer-motion";
+import { Reorder, useDragControls, useReducedMotion } from "framer-motion";
 import { ArrowDown, ArrowUp, Ellipsis, GripVertical, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ExercisePhoto } from "./ExercisePhoto";
+import { Collapse } from "@/components/ui/collapse";
 import { cn } from "@/lib/utils";
 import { INITIAL_MUSCLES, type ExerciseItem } from "../data/healthFixtures";
 import { useViewportModal } from "./ResponsiveModal";
@@ -34,6 +35,7 @@ export function RoutineExerciseRow({
   const reducedMotion = useReducedMotion();
   const controls = useDragControls();
   const [expanded, setExpanded] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const presets = SETS_PRESETS.includes(item.sets) ? SETS_PRESETS : [item.sets, ...SETS_PRESETS];
   const label = `Séries e repetições de ${exercise.name}`;
 
@@ -46,8 +48,12 @@ export function RoutineExerciseRow({
       dragControls={controls}
       dragMomentum={false}
       whileDrag={{ zIndex: 1 }}
-      className="relative bg-card"
+      transition={{ duration: reducedMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+      onDragStart={() => setDragging(true)}
+      onDragEnd={() => setDragging(false)}
+      className="relative"
     >
+      <div data-dragging={dragging} className="t-lift rounded-lg bg-card">
       <div className={cn("flex items-center py-2", isMobile ? "gap-1" : "gap-3")}>
         <span
           aria-hidden
@@ -93,15 +99,7 @@ export function RoutineExerciseRow({
           <Ellipsis aria-hidden />
         </Button>
       </div>
-      <AnimatePresence initial={false}>
-        {expanded && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: reducedMotion ? 0 : 0.15, ease: "easeOut" }}
-            className="overflow-hidden"
-          >
+      <Collapse open={expanded}>
             <div
               role="group"
               aria-label={`Organizar ${exercise.name}`}
@@ -123,9 +121,8 @@ export function RoutineExerciseRow({
                 <Trash2 aria-hidden /> Remover
               </Button>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      </Collapse>
+      </div>
     </Reorder.Item>
   );
 }

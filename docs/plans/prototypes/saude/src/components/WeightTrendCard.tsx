@@ -1,9 +1,13 @@
-import { useId, useState } from "react";
+import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ArrowUpRight, Scale } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Scatter, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
+import { NumberTicker } from "@/components/ui/number-ticker";
+import { cn } from "@/lib/utils";
 import { fmt1, fmt2, fmtSigned2, type SummaryWindow } from "../data/healthFixtures";
-import { EWMA_HELP, HelpTip } from "./HelpTip";
+import { niceTicks } from "../data/ticks";
+import { TREND_HELP, HelpTip } from "./HelpTip";
+import { useViewportModal } from "./ResponsiveModal";
 
 interface WeightTrendCardProps {
   /** Período escolhido no cabeçalho do Resumo */
@@ -13,186 +17,140 @@ interface WeightTrendCardProps {
   onOpenEvolution: () => void;
 }
 
-/**
- * Inspirado no "KPI Card" (Ingot UI / 21st.dev) + "KPI Tile" scrubbable sparkline
- * + "Sparkline Stats Block" (shadcn.io), refinado pelo Unslop/Impeccable:
- * - Zero caixas aninhadas (sparkline direto sobre a superfície do card).
- * - Todos os rótulos >= 12px (respeitando piso de legibilidade em alta DPI).
- * - Scrub interativo por ponteiro e teclado (ArrowLeft/ArrowRight) sobre a janela escolhida.
- */
-export function WeightTrendCard({
-  period,
-  goalKg = 76,
-  onOpenWeigh,
-  onOpenEvolution,
-}: WeightTrendCardProps) {
-  const gradId = useId();
+const AXIS_TICK = { fill: "hsl(var(--muted-foreground))", fontSize: 11 };
+/** Medidas do desenho: também convertem o toque em dia */
+const AXIS_W = 40;
+const EDGE = 16;
+
+/** Tendência do peso no período; passar o dedo ou usar as setas mostra cada pesagem */
+export function WeightTrendCard({ period, goalKg = 76, onOpenWeigh, onOpenEvolution }: WeightTrendCardProps) {
+  const { isMobile } = useViewportModal();
   const [scrubIdx, setScrubIdx] = useState<number | null>(null);
-
   const { points, weeklyRate, trendDelta, range } = period;
-
-  const missing = goalKg - points[points.length - 1].trend;
-  const towardGoal = Math.abs(missing) < 0.5 || missing * weeklyRate >= 0;
-
-  const activeIdx = scrubIdx ?? points.length - 1;
+  const lastIdx = points.length - 1;
+  const activeIdx = scrubIdx ?? lastIdx;
   const active = points[activeIdx];
+  const ticks = niceTicks(points.flatMap((p) => [p.trend, p.raw]), [0.5, 1, 2, 5], 5);
+  const missing = Math.abs(goalKg - points[lastIdx].trend);
 
-  // Geometria SVG determinística (zero-axis sparkline)
-  const W = 240;
-  const H = 56;
-  const padX = 6;
-  const padY = 8;
-  const allVals = points.flatMap((p) => [p.trend, p.raw]);
-  const minV = Math.min(...allVals) - 0.15;
-  const maxV = Math.max(...allVals) + 0.15;
-  const span = Math.max(0.2, maxV - minV);
-
-  const xOf = (i: number) =>
-    padX + (i / Math.max(1, points.length - 1)) * (W - padX * 2);
-  const yOf = (v: number) => H - padY - ((v - minV) / span) * (H - padY * 2);
-
-  const coords = points.map((p, i) => ({ x: xOf(i), y: yOf(p.trend), rawY: yOf(p.raw) }));
-  const linePath = coords.reduce((acc, pt, i) => {
-    if (i === 0) return `M ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`;
-    const prev = coords[i - 1];
-    const cx = ((prev.x + pt.x) / 2).toFixed(1);
-    return `${acc} C ${cx} ${prev.y.toFixed(1)}, ${cx} ${pt.y.toFixed(1)}, ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`;
-  }, "");
-  const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${H} L ${coords[0].x.toFixed(1)} ${H} Z`;
-
-  const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const rel = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
-    const idx = Math.round(rel * (points.length - 1));
-    setScrubIdx(idx);
+  const scrub = (e: PointerEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const start = AXIS_W + EDGE;
+    const ratio = (e.clientX - box.left - start) / Math.max(1, box.width - start - EDGE);
+    setScrubIdx(Math.round(Math.min(1, Math.max(0, ratio)) * lastIdx));
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<SVGSVGElement>) => {
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      setScrubIdx((cur) => Math.max(0, (cur ?? points.length - 1) - 1));
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      setScrubIdx((cur) => Math.min(points.length - 1, (cur ?? points.length - 1) + 1));
-    } else if (e.key === "Escape") {
-      setScrubIdx(null);
-    }
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Escape") return setScrubIdx(null);
+    const next = { ArrowLeft: activeIdx - 1, ArrowRight: activeIdx + 1, Home: 0, End: lastIdx }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    setScrubIdx(Math.min(lastIdx, Math.max(0, next)));
   };
-
-  const activeCoord = coords[activeIdx];
-  const rawDiff = active.raw - active.trend;
 
   return (
-    <article className="flex min-w-0 flex-col justify-between gap-3">
-      {/* Topo: título compacto + taxa semanal (ou data sob o cursor) */}
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-2">
+    <article className="flex min-w-0 flex-col gap-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <div className="flex items-center gap-0.5">
-            <h2 className="whitespace-nowrap text-sm font-semibold tracking-tight text-foreground">Peso EWMA</h2>
-            <HelpTip term="EWMA">{EWMA_HELP}</HelpTip>
+            <h2 className="text-sm font-semibold tracking-tight text-foreground">Tendência de peso</h2>
+            <HelpTip term="tendência de peso">{TREND_HELP}</HelpTip>
           </div>
-          <Badge variant={towardGoal ? "positive" : "warning"} className="shrink-0 whitespace-nowrap tabular-nums">
-            {scrubIdx !== null
-              ? active.label
-              : `${fmtSigned2(weeklyRate)} kg/sem`}
-          </Badge>
+          <p className="mt-2 text-4xl font-semibold leading-none tabular-nums tracking-tight text-foreground">
+            <NumberTicker value={active.trend} from={points[0].trend} format={fmt2} instant={scrubIdx !== null} />
+            <span className="ml-1.5 text-base font-normal tracking-normal text-muted-foreground">kg</span>
+          </p>
+          <p className="mt-2 text-xs tabular-nums text-muted-foreground">
+            <strong className="font-semibold text-foreground">{fmtSigned2(trendDelta)} kg</strong> em {range.replace("d", " dias")}
+            {range !== "7d" && ` · ${fmtSigned2(weeklyRate)} kg/sem`}
+          </p>
         </div>
-
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="whitespace-nowrap text-2xl font-semibold tabular-nums leading-none tracking-tight text-foreground">
-            {fmt2(active.trend)}{" "}
-            <span className="text-sm font-normal text-muted-foreground">kg</span>
-          </span>
-          <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-            balança <strong className="font-medium text-foreground">{fmt1(active.raw)} kg</strong>
-          </span>
-        </div>
-      </div>
-
-      {/* Sparkline interativo direto na superfície do canvas */}
-      <div className="flex flex-col gap-1 py-1">
-        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span className="whitespace-nowrap tabular-nums">
-            {fmtSigned2(trendDelta)} kg em {range}
-          </span>
-          <span className="whitespace-nowrap tabular-nums">
-            {scrubIdx !== null
-              ? `Balança ${fmtSigned2(rawDiff)} kg`
-              : `Meta ${fmt1(goalKg)} kg`}
-          </span>
-        </div>
-
-        <svg
-          viewBox={`0 0 ${W} ${H}`}
-          className="h-12 w-full cursor-crosshair select-none overflow-visible focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          role="slider"
-          tabIndex={0}
-          aria-label={`Curva de tendência EWMA, ${period.label}. Use setas esquerda e direita para inspecionar.`}
-          aria-valuemin={0}
-          aria-valuemax={points.length - 1}
-          aria-valuenow={activeIdx}
-          aria-valuetext={`${active.label}: tendência ${fmt2(active.trend)} kg, balança ${fmt1(active.raw)} kg`}
-          onPointerMove={handlePointerMove}
-          onPointerLeave={() => setScrubIdx(null)}
-          onKeyDown={handleKeyDown}
-        >
-          <defs>
-            <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="hsl(var(--chart-1))" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="hsl(var(--chart-1))" stopOpacity="0.01" />
-            </linearGradient>
-          </defs>
-
-          <path d={areaPath} fill={`url(#${gradId})`} />
-
-          {coords.map((pt, i) => (
-            <circle
-              key={points[i].label}
-              cx={pt.x}
-              cy={pt.rawY}
-              r={i === activeIdx ? 2.8 : 2}
-              fill="hsl(var(--muted-foreground))"
-              fillOpacity={i === activeIdx ? 0.85 : 0.45}
-            />
-          ))}
-
-          <line
-            x1={activeCoord.x}
-            y1={4}
-            x2={activeCoord.x}
-            y2={H - 2}
-            stroke="hsl(var(--border))"
-            strokeWidth={1}
-            strokeDasharray="2 2"
-          />
-
-          <path
-            d={linePath}
-            fill="none"
-            stroke="hsl(var(--chart-1))"
-            strokeWidth={2}
-            strokeLinecap="round"
-          />
-
-          <circle
-            cx={activeCoord.x}
-            cy={activeCoord.y}
-            r={3.5}
-            fill="hsl(var(--chart-1))"
-            stroke="hsl(var(--card))"
-            strokeWidth={1.75}
-          />
-        </svg>
-      </div>
-
-      {/* Rodapé de ação limpa */}
-      <div className="flex items-center justify-between gap-2">
-        <Button size="sm" variant="outline" onClick={onOpenWeigh}>
-          <Scale aria-hidden />+ Pesar
+        <Button size="sm" variant="outline" onClick={onOpenWeigh} className={cn("shrink-0", isMobile && "h-10")}>
+          <Scale aria-hidden />
+          Pesar
         </Button>
-        <Button size="sm" variant="ghost" onClick={onOpenEvolution}>
-          Ver curva
-          <ArrowUpRight aria-hidden className="size-3.5" />
+      </div>
+
+      <div
+        role="slider"
+        tabIndex={0}
+        aria-label={`Curva de tendência do peso, ${period.label}. Use as setas para ver cada pesagem.`}
+        aria-valuemin={0}
+        aria-valuemax={lastIdx}
+        aria-valuenow={activeIdx}
+        aria-valuetext={`${active.label}: tendência ${fmt2(active.trend)} kg, balança ${fmt1(active.raw)} kg`}
+        onPointerDown={scrub}
+        onPointerMove={scrub}
+        // No toque o dia escolhido fica; se o gesto virou rolagem, volta para hoje
+        onPointerLeave={(e) => e.pointerType === "mouse" && setScrubIdx(null)}
+        onPointerCancel={() => setScrubIdx(null)}
+        onKeyDown={handleKeyDown}
+        className="h-52 cursor-crosshair touch-pan-y select-none rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card"
+      >
+        <div aria-hidden className="pointer-events-none size-full">
+          <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+            <ComposedChart data={points} accessibilityLayer={false} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+              <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.6} vertical={false} />
+              <XAxis
+                dataKey="label"
+                scale="point"
+                padding={{ left: EDGE, right: EDGE }}
+                height={24}
+                tick={AXIS_TICK}
+                axisLine={false}
+                tickLine={false}
+                interval="preserveStartEnd"
+                minTickGap={16}
+              />
+              <YAxis width={AXIS_W} domain={[ticks[0], ticks[ticks.length - 1]]} ticks={ticks} interval={0} tick={AXIS_TICK} axisLine={false} tickLine={false} tickFormatter={(v) => fmt1(Number(v))} />
+              <ReferenceLine x={active.label} stroke="hsl(var(--foreground))" strokeOpacity={0.35} />
+              <Scatter
+                dataKey="raw"
+                isAnimationActive={false}
+                shape={({ cx, cy }: { cx?: number; cy?: number }) => (
+                  <circle cx={cx} cy={cy} r={4} fill="hsl(var(--card))" stroke="hsl(var(--muted-foreground))" strokeOpacity={0.7} strokeWidth={1.5} />
+                )}
+              />
+              <Line
+                type="monotone"
+                dataKey="trend"
+                stroke="hsl(var(--chart-1))"
+                strokeWidth={3}
+                strokeLinecap="round"
+                activeDot={false}
+                isAnimationActive={false}
+                dot={({ cx, cy, index }: { cx?: number; cy?: number; index?: number }) =>
+                  index === activeIdx ? (
+                    <circle key={index} cx={cx} cy={cy} r={6} fill="hsl(var(--chart-1))" stroke="hsl(var(--card))" strokeWidth={2.5} />
+                  ) : (
+                    <g key={index} />
+                  )
+                }
+              />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums text-muted-foreground">
+        <span className="font-medium text-foreground">{scrubIdx === null ? "Hoje" : active.label}</span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-0.5 w-3 rounded-sm bg-chart-1" aria-hidden />
+          Tendência
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="size-2 rounded-full border-2 border-muted-foreground/70" aria-hidden />
+          Balança {fmt1(active.raw)} kg
+        </span>
+      </div>
+
+      <div className="flex items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground">
+        <span>
+          Meta {fmt1(goalKg)} kg{missing >= 0.05 && ` · faltam ${fmt1(missing)} kg`}
+        </span>
+        <Button size="sm" variant="ghost" onClick={onOpenEvolution} className={cn(isMobile && "h-10")}>
+          Ver evolução
+          <ArrowUpRight aria-hidden />
         </Button>
       </div>
     </article>

@@ -24,7 +24,6 @@ function monthIn(weeks: number) {
 }
 
 function WeightPath({ fromKg, toKg, weeks, weeklyKg }: { fromKg: number; toKg: number; weeks: number; weeklyKg: number }) {
-  const gradient = useId();
   const reduced = useReducedMotion();
   const losing = toKg < fromKg;
   const [y0, y1] = losing ? [8, 56] : [56, 8];
@@ -42,14 +41,7 @@ function WeightPath({ fromKg, toKg, weeks, weeklyKg }: { fromKg: number; toKg: n
       </div>
       <div className="relative mx-1.5 mt-3 h-16">
         <svg viewBox="0 0 100 64" preserveAspectRatio="none" className="size-full overflow-visible" aria-hidden>
-          <defs>
-            <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity="0" />
-            </linearGradient>
-          </defs>
           <line x1="0" x2="100" y1={y1} y2={y1} vectorEffect="non-scaling-stroke" strokeDasharray="3 4" className="stroke-border" />
-          <path d={`M0 ${y0} L100 ${y1} V64 H0 Z`} fill={`url(#${gradient})`} />
           <motion.path
             d={`M0 ${y0} L100 ${y1}`}
             fill="none"

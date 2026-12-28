@@ -1,3 +1,4 @@
+import type { LiveExercise } from "../views/LiveWorkoutView";
 export type HealthRoute = "resumo" | "treinos" | "live" | "dieta" | "evolucao";
 export type MuscleId =
   | "CHEST"
@@ -148,6 +149,10 @@ export interface PulseDay {
   trend: number;
   logged: boolean;
   today?: boolean;
+  water?: number;
+  /** null em dia sem treino previsto */
+  trainPct?: number | null;
+  trainNote?: string;
 }
 
 export const PULSE_7D: PulseDay[] = [
@@ -231,7 +236,7 @@ export const ROUTINES: Routine[] = [
   },
   {
     id: "fb",
-    name: "Full Body 3× (Modelo)",
+    name: "Full Body 3×",
     mode: "FIXED_DAYS",
     modeLabel: "Modelo pronto",
     duration: "45 min",
@@ -239,7 +244,19 @@ export const ROUTINES: Routine[] = [
   },
 ];
 
-export const SESSIONS_HISTORY = [
+export interface SessionRecord {
+  id: string;
+  date: string;
+  name: string;
+  dur: string;
+  vol: number;
+  sets: number;
+  prNote: string | null;
+  /** Só nas sessões feitas agora, para atualizar a fadiga */
+  exercises?: LiveExercise[];
+}
+
+export const SESSIONS_HISTORY: SessionRecord[] = [
   { id: "s1", date: "24 dez · 18:10", name: "Push A — Peito, Ombro e Tríceps", dur: "54 min", vol: 9420, sets: 18, prNote: "Supino Reto: 82,5 kg × 8 (1RM 104,5 kg)" },
   { id: "s2", date: "23 dez · 07:20", name: "Pull A — Costas e Bíceps", dur: "49 min", vol: 8180, sets: 15, prNote: null },
   { id: "s3", date: "21 dez · 17:45", name: "Pernas A — Quadríceps e Posterior", dur: "58 min", vol: 12640, sets: 18, prNote: "Agachamento Livre: 110 kg × 6 (1RM 132,0 kg)" },
@@ -255,7 +272,7 @@ export interface ExerciseItem {
   rm1: number;
   cue: string;
   steps: string[];
-  /** Início e fim do movimento; exercício customizado pode ter só uma foto ou nenhuma */
+  /** Início e fim do movimento; exercício criado pela pessoa pode ter só uma foto ou nenhuma */
   frames: string[];
 }
 

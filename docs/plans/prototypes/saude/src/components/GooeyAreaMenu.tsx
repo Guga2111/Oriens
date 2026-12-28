@@ -83,7 +83,8 @@ export function GooeyAreaMenu<T extends string>({ open, onOpenChange, areas, cur
           <DialogPrimitive.Portal forceMount container={portalContainer ?? undefined}>
             <DialogPrimitive.Overlay asChild forceMount>
               <motion.div
-                className="absolute inset-0 z-50 bg-black/75 backdrop-blur-[2px]"
+                // eslint-disable-next-line no-restricted-syntax -- shadcn-exception: véu preto, igual ao Dialog do shadcn
+                className="absolute inset-0 z-50 bg-black/75"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -153,6 +154,7 @@ export function GooeyAreaMenu<T extends string>({ open, onOpenChange, areas, cur
                           aria-current={active ? "true" : undefined}
                           onClick={() => onSelect(area.id, { x: ORIGIN.x + offset.x, y: ORIGIN.y + offset.y })}
                           className={cn(
+                            // eslint-disable-next-line no-restricted-syntax -- shadcn-exception: foco sobre o véu preto nos dois temas
                             "relative flex size-full items-center justify-center rounded-full transition-transform active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black [&_svg]:size-5",
                             active ? "text-primary-foreground" : "text-popover-foreground ring-1 ring-inset ring-border",
                           )}
@@ -163,6 +165,7 @@ export function GooeyAreaMenu<T extends string>({ open, onOpenChange, areas, cur
                             animate={{ opacity: 1, transition: { delay: reduced ? 0 : 0.14 + i * 0.028 } }}
                             exit={{ opacity: 0, transition: { duration: 0.08 } }}
                             className={cn(
+                              // eslint-disable-next-line no-restricted-syntax -- shadcn-exception: rótulo sobre o véu preto nos dois temas
                               "absolute whitespace-nowrap text-xs font-medium leading-tight text-white",
                               offset.labelSide === "right" ? "left-full top-1/2 ml-2.5 -translate-y-1/2" : "left-1/2 top-full mt-1.5 -translate-x-1/2",
                             )}

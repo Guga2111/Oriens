@@ -8,7 +8,7 @@ const TIP_WIDTH = 256;
 const GAP = 8;
 
 /**
- * Micro-ajuda para siglas (EWMA, RIR, W / T / F), acessível por toque e teclado.
+ * Micro-ajuda para siglas (tendência, RIR, tipo de série), acessível por toque e teclado.
  * Usa a Popover API nativa: Esc, clique fora e aria-expanded ficam por conta do navegador.
  */
 export function HelpTip({
@@ -66,5 +66,5 @@ export function HelpTip({
   );
 }
 
-export const EWMA_HELP =
-  "EWMA é a média móvel do seu peso que dá mais valor aos dias recentes. Ela suaviza oscilações de água e sal, por isso muda bem menos que a balança.";
+export const TREND_HELP =
+  "A tendência é uma média do seu peso que dá mais valor aos dias recentes. Ela suaviza oscilações de água e sal, por isso muda bem menos que a balança.";

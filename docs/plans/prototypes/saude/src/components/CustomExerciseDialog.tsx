@@ -67,7 +67,7 @@ function CustomExerciseForm({ seed, onOpenChange, onCreate }: Omit<CustomExercis
       equip,
       pr: "Sem registro",
       rm1: 0,
-      cue: note || "Exercício customizado da conta.",
+      cue: note || "Exercício criado por você.",
       steps: [note || "Execute o movimento com amplitude controlada e postura firme."],
       frames: frames.filter((frame): frame is string => Boolean(frame)),
     });

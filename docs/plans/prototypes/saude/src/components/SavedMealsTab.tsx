@@ -72,8 +72,8 @@ export function SavedMealsTab({ meals, timesAdded, onAdd, onEdit, onCreate }: Sa
                       variant="secondary"
                       size="sm"
                       onClick={() => onAdd(meal)}
-                      aria-label={`Lançar ${meal.name}`}
-                      className={cn("tabular-nums", isMobile && (count > 1 ? "h-10 rounded-full px-3" : "size-10 rounded-full px-0"), count > 0 && "bg-positive/15 hover:bg-positive/20")}
+                      aria-label={`${count > 0 ? `Lançada${count > 1 ? ` ×${count}` : ""}, lançar de novo` : "Lançar"} ${meal.name}`}
+                      className={cn("tabular-nums", isMobile && (count > 1 ? "h-10 px-3" : "size-10 px-0"), count > 0 && "bg-positive/15 hover:bg-positive/20")}
                     >
                       {count > 0 ? <Check aria-hidden /> : <Plus aria-hidden />}
                       {isMobile ? count > 1 && `×${count}` : count > 0 ? `Lançada${count > 1 ? ` ×${count}` : ""}` : "Lançar"}

@@ -1,13 +1,19 @@
+import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, ChevronDown, Dumbbell, Pencil, Trophy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
+import { Collapse } from "@/components/ui/collapse";
+import { SuccessCheck } from "@/components/ui/success-check";
 import { cn } from "@/lib/utils";
 import { MusclePair } from "../anatomy/MusclePair";
 import { bandLabel, fmtClock, fmtInt, type ExerciseItem } from "../data/healthFixtures";
 import { gainOverPrevious, projectWorkout } from "../data/workout";
 import type { LiveExercise } from "../views/LiveWorkoutView";
-import { SuccessCheck } from "./SuccessCheck";
+import { EASE_OUT } from "./Celebration";
+import { FinishCelebration } from "./FinishCelebration";
+import { ButtonSurface } from "./ButtonSurface";
 
 interface WorkoutCompleteProps {
   sessionName: string;
@@ -17,13 +23,86 @@ interface WorkoutCompleteProps {
   volume: number;
   effectiveSets: number;
   isMobile: boolean;
+  celebrating: boolean;
+  onCelebrated: () => void;
   onReopen: () => void;
   onGoSummary: () => void;
 }
 
-export function WorkoutComplete({
-  sessionName, elapsedSec, exercises, library, volume, effectiveSets, isMobile, onReopen, onGoSummary,
-}: WorkoutCompleteProps) {
+/** Toca a abertura uma vez e entrega o relatório; com movimento reduzido vai direto a ele */
+export function WorkoutComplete(props: WorkoutCompleteProps) {
+  const { celebrating, onCelebrated, sessionName, exercises, volume } = props;
+  const reduced = useReducedMotion();
+  // Só anima a entrada do relatório quando ele vem da abertura
+  const [entering] = useState(celebrating && !reduced);
+  if (celebrating && !reduced) {
+    const sets = exercises.flatMap((ex) => ex.sets);
+    return (
+      <FinishCelebration
+        title={sessionName.replace(" — ", " · ")}
+        done={sets.filter((set) => set.done).length}
+        total={sets.length}
+        volume={volume}
+        onDone={onCelebrated}
+      />
+    );
+  }
+  return <Report {...props} entering={entering} />;
+}
+
+/** Um toque na linha mostra cada série */
+function CompletedExercise({ exercise, frame }: { exercise: LiveExercise; frame?: string }) {
+  const [open, setOpen] = useState(false);
+  const sets = exercise.sets.filter((set) => set.kind !== "W");
+  const load = sets.reduce((sum, set) => sum + set.kg * set.reps, 0);
+  return (
+    <div>
+      <ButtonSurface aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 rounded-md py-2.5">
+        <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
+          <Dumbbell className="size-4 text-muted-foreground" aria-hidden />
+          {frame && <img src={frame} alt="" className="absolute inset-0 size-full object-cover" onError={(event) => event.currentTarget.style.display = "none"} />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium">{exercise.name}</span>
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
+            <span>{sets.length ? `${sets.length} ${sets.length === 1 ? "série" : "séries"} · ${fmtInt(load)} kg` : "Aquecimento"}</span>
+            {sets.some((set) => set.pr) && (
+              <span className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-now">
+                <Trophy className="size-3.5" aria-hidden />
+                PR alcançado
+              </span>
+            )}
+          </span>
+        </span>
+        <ChevronDown className="t-chevron size-4 shrink-0 text-muted-foreground" aria-hidden />
+      </ButtonSurface>
+      <Collapse open={open}>
+        <ol className="space-y-2 pb-3 pl-14 text-xs tabular-nums">
+          {exercise.sets.map((set, i) => (
+            <li key={i} className="flex items-center gap-2">
+              <span className="text-muted-foreground">{set.kind === "W" ? "Aquecimento" : `Série ${i + 1}`}</span>
+              <span>{set.kg.toLocaleString("pt-BR")} kg × {set.reps}</span>
+              {set.pr && set.kind !== "W" && <span className="font-semibold text-now">PR</span>}
+            </li>
+          ))}
+        </ol>
+      </Collapse>
+    </div>
+  );
+}
+
+function Report({
+  sessionName, elapsedSec, exercises, library, volume, effectiveSets, isMobile, entering, onReopen, onGoSummary,
+}: WorkoutCompleteProps & { entering: boolean }) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    // O botão da abertura saiu da tela com o foco
+    if (entering) titleRef.current?.focus({ preventScroll: true });
+  }, [entering]);
+  const enter = (order: number) =>
+    entering
+      ? { initial: { opacity: 0, y: 20 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.12 + order * 0.08, duration: 0.45, ease: EASE_OUT } }
+      : {};
   const [title, subtitle] = sessionName.split(" — ");
   const completed = exercises
     .map((ex) => ({ ...ex, sets: ex.sets.filter((set) => set.done) }))
@@ -37,7 +116,7 @@ export function WorkoutComplete({
     <div className="flex h-full min-h-0 flex-col bg-card text-card-foreground">
       <header className="flex h-app-header shrink-0 items-center justify-between border-b border-border px-4">
         <div className="flex items-center gap-2 text-sm font-semibold">
-          <SuccessCheck size={24} /> Treino concluído
+          <SuccessCheck className="size-6 rounded-full bg-positive/15 p-1.5 text-positive" /> Treino concluído
         </div>
         <Button variant="ghost" size="sm" className="h-7 text-muted-foreground" onClick={onReopen}>
           <Pencil aria-hidden /> Editar sessão
@@ -46,9 +125,9 @@ export function WorkoutComplete({
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className={cn("mx-auto max-w-4xl", isMobile ? "px-4 py-4" : "px-8 py-10")}>
-          <div data-summary className={cn(!isMobile && "flex items-end justify-between gap-10")}>
+          <motion.div {...enter(0)} data-summary className={cn(!isMobile && "flex items-end justify-between gap-10")}>
             <div className="min-w-0">
-              <h1 className="text-base font-semibold">
+              <h1 ref={titleRef} tabIndex={-1} className="text-base font-semibold focus:outline-none">
                 {title}
                 {subtitle && <span className="font-normal text-muted-foreground"> · {subtitle}</span>}
               </h1>
@@ -82,55 +161,19 @@ export function WorkoutComplete({
                 </div>
               ))}
             </dl>
-          </div>
+          </motion.div>
 
           <div className={cn("border-t border-border", isMobile ? "mt-4 space-y-3 pt-4" : "mt-6 grid grid-cols-2 gap-10 pt-5")}>
-            <section>
+            <motion.section {...enter(1)}>
               <h2 className="text-sm font-semibold">Exercícios realizados</h2>
               {!completed.length && <p className="mt-3 text-sm text-muted-foreground">Nenhuma série concluída.</p>}
               <div className="mt-1 divide-y divide-border">
-                {completed.map((ex, index) => {
-                  const frame = library.find((item) => item.id === ex.id)?.frames[0];
-                  const sets = ex.sets.filter((set) => set.kind !== "W");
-                  const load = sets.reduce((sum, set) => sum + set.kg * set.reps, 0);
-                  return (
-                    <details key={index} className="group">
-                      <summary className="flex cursor-pointer list-none items-center gap-3 rounded-md py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-                        <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
-                          <Dumbbell className="size-4 text-muted-foreground" aria-hidden />
-                          {frame && <img src={frame} alt="" className="absolute inset-0 size-full object-cover" onError={(event) => event.currentTarget.style.display = "none"} />}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-medium">{ex.name}</span>
-                          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
-                            <span>{sets.length ? `${sets.length} ${sets.length === 1 ? "série" : "séries"} · ${fmtInt(load)} kg` : "Aquecimento"}</span>
-                            {sets.some((set) => set.pr) && (
-                              <span className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-now">
-                                <Trophy className="size-3.5" aria-hidden />
-                                PR alcançado
-                              </span>
-                            )}
-                          </span>
-                        </span>
-                        <ChevronDown className="size-4 shrink-0 text-muted-foreground group-open:rotate-180" aria-hidden />
-                      </summary>
-                      <ol className="space-y-2 pb-3 pl-14 text-xs tabular-nums">
-                        {ex.sets.map((set, i) => (
-                          <li key={i} className="flex items-center gap-2">
-                            <span className="text-muted-foreground">{set.kind === "W" ? "Aquecimento" : `Série ${i + 1}`}</span>
-                            <span>{set.kg.toLocaleString("pt-BR")} kg × {set.reps}</span>
-                            {set.pr && set.kind !== "W" && <span className="font-semibold text-now">PR</span>}
-                          </li>
-                        ))}
-                      </ol>
-                    </details>
-                  );
-                })}
+                {completed.map((ex, index) => <CompletedExercise key={index} exercise={ex} frame={library.find((item) => item.id === ex.id)?.frames[0]} />)}
               </div>
-            </section>
+            </motion.section>
 
             {muscles.length > 0 && (
-              <section className={cn(isMobile && "border-t border-border pt-4")}>
+              <motion.section {...enter(2)} className={cn(isMobile && "border-t border-border pt-4")}>
                 <h2 className="text-sm font-semibold">Prontidão após o treino</h2>
                 <div className="mt-3 flex items-center gap-5">
                   <div className="flex shrink-0 gap-1">
@@ -153,7 +196,7 @@ export function WorkoutComplete({
                     ))}
                   </ul>
                 </div>
-              </section>
+              </motion.section>
             )}
           </div>
           {!isMobile && (

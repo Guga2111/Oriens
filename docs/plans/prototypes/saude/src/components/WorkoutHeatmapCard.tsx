@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 interface DayCell {
@@ -132,16 +131,13 @@ export function WorkoutHeatmapCard({ framed = true }: { framed?: boolean }) {
             )}
           </p>
         </div>
-        <Badge variant="secondary" className="tabular-nums">
-          {trainedTotal} treinos · 2026
-        </Badge>
       </div>
 
       <div className="overflow-x-auto pb-1">
         <div className="flex w-full min-w-[660px] flex-col gap-1.5">
           <div className="flex items-center gap-2">
             <span className="w-6 shrink-0" aria-hidden />
-            <div className="relative h-4 flex-1 text-[11px] text-muted-foreground">
+            <div className="relative h-4 flex-1 text-2xs text-muted-foreground">
               {monthMarkers.map((m) => (
                 <span
                   key={`${m.label}-${m.weekIdx}`}
@@ -155,7 +151,7 @@ export function WorkoutHeatmapCard({ framed = true }: { framed?: boolean }) {
           </div>
 
           <div className="flex items-stretch gap-2">
-            <div className="grid w-6 shrink-0 grid-rows-7 gap-[3px] text-[11px] leading-none text-muted-foreground">
+            <div className="grid w-6 shrink-0 grid-rows-7 gap-[3px] text-2xs leading-none text-muted-foreground">
               <span className="flex items-center">Seg</span>
               <span aria-hidden />
               <span className="flex items-center">Qua</span>

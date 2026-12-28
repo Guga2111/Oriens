@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ButtonSurface } from "./ButtonSurface";
 import { cn } from "@/lib/utils";
 import { fmtClock, shortSessionName } from "../data/healthFixtures";
+import { FREE_SESSION } from "../data/workout";
 import { dialogTitleFocusCls, dialogTitleProps, focusDialogTitle } from "./dialogFocus";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "./ResponsiveModal";
 
@@ -33,8 +34,10 @@ export function LiveWorkoutSheet({
           },
         ]
       : []),
-    { session: "Push A — Peito, Ombro e Tríceps", title: "Push A · Peito e Ombro", detail: "6 exercícios · ~55 min", icon: Dumbbell },
-    { session: "Treino Livre", title: "Treino livre", detail: "Começar sem ficha fixa", icon: Zap },
+    { session: "Push A — Peito, Ombro e Tríceps", title: "Push A · Peito e Ombro", detail: "3 exercícios · ~52 min", icon: Dumbbell },
+    ...(activeSession === FREE_SESSION
+      ? []
+      : [{ session: FREE_SESSION, title: "Treino livre", detail: "Escolha os exercícios na hora", icon: Zap }]),
   ];
 
   return (

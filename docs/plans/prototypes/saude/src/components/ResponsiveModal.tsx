@@ -61,7 +61,8 @@ const DialogContent = React.forwardRef<
     <DialogPrimitive.Portal container={isMobile && portalContainer ? portalContainer : undefined}>
       <Overlay
         className={cn(
-          "inset-0 z-50 bg-black/60 backdrop-blur-[1.5px]",
+          // eslint-disable-next-line no-restricted-syntax -- shadcn-exception: véu preto, igual ao Dialog do shadcn
+          "inset-0 z-50 bg-black/60",
           isMobile
             ? "absolute"
             : "fixed data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
@@ -115,11 +116,13 @@ DialogHeader.displayName = "ResponsiveDialogHeader";
 function ModalActions({
   info,
   onCancel,
+  cancelLabel = "Cancelar",
   secondary,
   children,
 }: {
   info?: React.ReactNode;
   onCancel?: () => void;
+  cancelLabel?: string;
   secondary?: React.ReactNode;
   children: React.ReactNode;
 }) {
@@ -146,7 +149,7 @@ function ModalActions({
             onClick={onCancel}
             variant="ghost" size="sm"
           >
-            Cancelar
+            {cancelLabel}
           </Button>
         )}
         {children}

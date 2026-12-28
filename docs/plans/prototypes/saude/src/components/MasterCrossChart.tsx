@@ -1,7 +1,8 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react";
-import { Area, Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from "recharts";
 import { cn } from "@/lib/utils";
 import { fmt1, fmt2, fmtInt } from "../data/healthFixtures";
+import { niceTicks } from "../data/ticks";
 
 export interface EvoPoint {
   label: string;
@@ -20,18 +21,6 @@ interface MasterCrossChartProps {
 
 const AXIS_TICK = { fill: "hsl(var(--muted-foreground))", fontSize: 11 };
 const signed = (n: number, format: (v: number) => string) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${format(Math.abs(n))}`;
-
-/** Marcas redondas que cobrem os valores, com no máximo `max` linhas */
-function niceTicks(values: number[], steps: number[], max: number) {
-  const lo = Math.min(...values);
-  const hi = Math.max(...values);
-  const range = (step: number) => {
-    const from = Math.floor(lo / step);
-    const to = Math.max(from + 1, Math.ceil(hi / step));
-    return Array.from({ length: to - from + 1 }, (_, i) => (from + i) * step);
-  };
-  return range(steps.find((s) => range(s).length <= max) ?? steps[steps.length - 1]);
-}
 
 interface LaneProps {
   title: string;
@@ -55,7 +44,7 @@ interface LaneProps {
 /** Uma medida, uma escala: valor à esquerda e desenho à direita, no mesmo eixo de datas das outras faixas */
 function Lane({ title, value, unit, notes, points, focusIdx, ticks, formatTick, height, showDates, isMobile, main, onHover, onPin, children }: LaneProps) {
   return (
-    <div className={cn("grid border-t border-border first:border-t-0", isMobile ? "gap-2 py-4 first:pt-0 last:pb-0" : "grid-cols-[12rem_minmax(0,1fr)] items-center gap-6 py-4 first:pt-0 last:pb-0")}>
+    <div className={cn("grid border-t border-border first:border-t-0", isMobile ? "gap-2 py-4 first:pt-0 last:pb-0" : "grid-cols-[10rem_minmax(0,1fr)] items-center gap-4 py-4 desktop:grid-cols-[12rem_minmax(0,1fr)] desktop:gap-6 first:pt-0 last:pb-0")}>
       <div className={cn("tabular-nums", isMobile && "flex flex-wrap items-end justify-between gap-x-3")}>
         <div>
           <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
@@ -66,7 +55,7 @@ function Lane({ title, value, unit, notes, points, focusIdx, ticks, formatTick, 
         </div>
         <div className={cn("text-xs leading-relaxed text-muted-foreground", isMobile ? "text-right" : "mt-2")}>{notes}</div>
       </div>
-      <div style={{ height: height + (showDates ? 24 : 0) }}>
+      <div style={{ height: height + (showDates ? 24 : 0) }} aria-hidden>
         <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
           <ComposedChart
             data={points}
@@ -176,13 +165,6 @@ export function MasterCrossChart({ points, goalKcal, isMobile }: MasterCrossChar
           formatTick={fmt1}
           height={isMobile ? 150 : 190}
         >
-          <defs>
-            <linearGradient id="evo-weight" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="hsl(var(--chart-1))" stopOpacity={0.18} />
-              <stop offset="100%" stopColor="hsl(var(--chart-1))" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <Area type="monotone" dataKey="trend" baseValue={weightTicks[0]} stroke="none" fill="url(#evo-weight)" activeDot={false} isAnimationActive={false} />
           <Scatter dataKey="raw" isAnimationActive={false} shape={({ cx, cy }: { cx?: number; cy?: number }) => <circle cx={cx} cy={cy} r={3.5} fill="hsl(var(--card))" stroke="hsl(var(--muted-foreground))" strokeOpacity={0.7} strokeWidth={1.5} />} />
           <Line type="monotone" dataKey="trend" stroke="hsl(var(--chart-1))" strokeWidth={2.5} dot={focusDot(focusIdx, "hsl(var(--chart-1))")} activeDot={false} isAnimationActive={false} />
         </Lane>
@@ -203,7 +185,7 @@ export function MasterCrossChart({ points, goalKcal, isMobile }: MasterCrossChar
           height={isMobile ? 84 : 96}
         >
           <ReferenceLine y={goalKcal} stroke="hsl(var(--muted-foreground))" strokeDasharray="4 4" strokeWidth={1.5} />
-          <Line type="monotone" dataKey="kcal" stroke="hsl(var(--chart-4))" strokeWidth={2} connectNulls={false} dot={focusDot(focusIdx, "hsl(var(--chart-4))")} activeDot={false} isAnimationActive={false} />
+          <Line type="linear" dataKey="kcal" stroke="hsl(var(--chart-4))" strokeWidth={2} connectNulls={false} dot={focusDot(focusIdx, "hsl(var(--chart-4))")} activeDot={false} isAnimationActive={false} />
         </Lane>
 
         <Lane
