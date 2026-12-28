@@ -86,12 +86,36 @@ ao controle que só tem ícone e marque como decorativo o ícone que acompanha
 um rótulo equivalente. Para a marca, use
 [`OriensLogo`](../../../apps/client/src/components/common/OriensLogo.tsx).
 
-Reaproveite as animações de abertura e fechamento controladas pelo
-`data-state` dos primitivos. O acordeão usa `animate-accordion-down` e
-`animate-accordion-up` com 200 ms. O diálogo usa `duration-200` e o
-`Button` define transições de 120 ms. O CSS global desativa animações,
-transições e rolagem suave com `prefers-reduced-motion: reduce`.
-Preserve o feedback de estado quando a animação estiver desativada.
+O movimento fica em
+[`motion.css`](../../../apps/client/src/styles/motion.css): os tokens
+`--motion-*` de duração e curva e as classes `t-*`. A tela usa o componente
+ou a função da tabela, sem escrever keyframes nem `<style>` próprios.
+
+| Situação | Use |
+|---|---|
+| Cartão que muda de altura | `CardResize` |
+| Aviso novo sobre um ícone | `NotificationBadge` |
+| Ação principal concluída | `SuccessCheck`, com outra `key` para repetir |
+| Campo recusado ao enviar | `shake(elemento)` de `lib/motion`, junto da mensagem de erro |
+| Troca de aba ou segmento | `Tabs` e `SegmentedControl` já deslizam; em outro `ToggleGroup`, `SlidingIndicator` |
+| Abrir e fechar | `Accordion` para grupos de seções; `Collapse` para uma linha com gatilho próprio, com `t-chevron` na seta |
+| Linha arrastada | `t-lift` com `data-dragging` |
+| Ordenar tabela ou lista | `TableSortHead` e `useFlipList` |
+| Progresso por etapas | `StepMark` e `StepLine` |
+| Conquista rara, em título grande | `LineShadowText` |
+| Número que carrega ou muda | `NumberTicker` |
+
+A mensagem de erro continua na tela até a pessoa corrigir o campo. O
+diálogo usa `duration-200` e o `Button` define transições de 120 ms. O CSS
+global desativa animações, transições e rolagem suave com
+`prefers-reduced-motion: reduce`: o repouso de cada classe `t-*` é o estado
+final visível. Preserve o feedback de estado quando a animação estiver
+desativada.
+
+As receitas partem de [transitions.dev](https://transitions.dev). As etapas
+foram escritas do zero a partir do comportamento, porque o componente deles
+é pago. `LineShadowText` e `NumberTicker` seguem o
+[Magic UI](https://magicui.design) (MIT), sem a biblioteca de animação.
 
 ## Composição e validação
 

@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import { SlidingIndicator } from '@/components/ui/sliding-indicator';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -21,7 +22,8 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
 }) {
   return (
     <ToggleGroup type="single" size="sm" value={value} onValueChange={next => { if (next) onChange(next as T); }}
-      aria-label={label} className={cn('gap-0.5 rounded-lg bg-muted p-0.5', className)}>
+      aria-label={label} className={cn('relative gap-0.5 rounded-lg bg-muted p-0.5', className)}>
+      <SlidingIndicator className="rounded-lg bg-card shadow-sm" />
       {options.map(option => {
         const Icon = option.icon;
         if (!Icon) return <ToggleGroupItem key={option.value} value={option.value}
