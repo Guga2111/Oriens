@@ -29,6 +29,8 @@
   identificador: não acrescente e-mail, ID de conta, caminho ou query string.
 - Registre códigos, contagens e IDs de correlação. Mantenha senhas, tokens,
   cookies, cabeçalhos de autorização, corpos e URLs assinadas fora dos logs.
+- Quando o PostgreSQL recusa uma linha, o detalhe do erro repete os valores dela. A propriedade
+  `logServerErrorDetail=false` do driver mantém esse detalhe fora da exceção e do log.
   `WorkExceptionHandler` registra `traceId`, código, tipos e pilha no erro 5xx, sem as
   mensagens das exceções. A configuração
   da API desliga a categoria de logs do SDK MCP. Os eventos de auditoria da

@@ -4627,6 +4627,435 @@
         "tags" : [ "habit-controller" ]
       }
     },
+    "/api/v1/health/exercises" : {
+      "get" : {
+        "operationId" : "HealthExerciseController_list",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "muscle",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "role",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "PRIMARY", "SECONDARY" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "equipment",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "BARBELL", "DUMBBELL", "MACHINE", "CABLE", "KETTLEBELL", "BAND", "BODYWEIGHT", "OTHER" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseHealthExerciseSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-exercise-controller" ]
+      }
+    },
+    "/api/v1/health/exercises/catalog/{exerciseId}" : {
+      "get" : {
+        "operationId" : "HealthExerciseController_catalogExercise",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "exerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthCatalogExercise"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-exercise-controller" ]
+      }
+    },
+    "/api/v1/health/exercises/custom" : {
+      "post" : {
+        "operationId" : "HealthCustomExerciseController_create",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthExerciseInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthCustomExercise"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-custom-exercise-controller" ]
+      }
+    },
+    "/api/v1/health/exercises/custom/photos/content/{photoId}" : {
+      "get" : {
+        "operationId" : "HealthCustomExerciseController_photo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "photoId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "owner",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "expires",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "signature",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "health-custom-exercise-controller" ]
+      }
+    },
+    "/api/v1/health/exercises/custom/{exerciseId}" : {
+      "delete" : {
+        "operationId" : "HealthCustomExerciseController_delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "exerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-custom-exercise-controller" ]
+      },
+      "get" : {
+        "operationId" : "HealthCustomExerciseController_get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "exerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthCustomExercise"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-custom-exercise-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthCustomExerciseController_edit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "exerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthExerciseInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthCustomExercise"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-custom-exercise-controller" ]
+      }
+    },
+    "/api/v1/health/exercises/custom/{exerciseId}/photos/{position}" : {
+      "delete" : {
+        "operationId" : "HealthCustomExerciseController_removePhoto",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "exerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "position",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "START", "END" ]
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthCustomExercise"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-custom-exercise-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthCustomExerciseController_putPhoto",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "exerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "position",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "START", "END" ]
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthCustomExercise"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-custom-exercise-controller" ]
+      }
+    },
     "/api/v1/health/profile" : {
       "get" : {
         "operationId" : "HealthProfileController_get",
@@ -11559,6 +11988,207 @@
           }
         }
       },
+      "HealthCatalogExercise" : {
+        "type" : "object",
+        "properties" : {
+          "animationUrl" : {
+            "type" : "string"
+          },
+          "attribution" : {
+            "$ref" : "#/components/schemas/HealthExerciseAttribution"
+          },
+          "equipment" : {
+            "type" : "string",
+            "enum" : [ "BARBELL", "DUMBBELL", "MACHINE", "CABLE", "KETTLEBELL", "BAND", "BODYWEIGHT", "OTHER" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "posterUrl" : {
+            "type" : "string"
+          },
+          "primaryMuscle" : {
+            "type" : "string",
+            "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+          },
+          "secondaryMuscles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+            }
+          },
+          "steps" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "tips" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "HealthCustomExercise" : {
+        "type" : "object",
+        "properties" : {
+          "endPhoto" : {
+            "$ref" : "#/components/schemas/HealthExercisePhoto"
+          },
+          "equipment" : {
+            "type" : "string",
+            "enum" : [ "BARBELL", "DUMBBELL", "MACHINE", "CABLE", "KETTLEBELL", "BAND", "BODYWEIGHT", "OTHER" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "link" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "primaryMuscle" : {
+            "type" : "string",
+            "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+          },
+          "secondaryMuscles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+            }
+          },
+          "startPhoto" : {
+            "$ref" : "#/components/schemas/HealthExercisePhoto"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthExerciseAttribution" : {
+        "type" : "object",
+        "properties" : {
+          "author" : {
+            "type" : "string"
+          },
+          "changes" : {
+            "type" : "string"
+          },
+          "license" : {
+            "type" : "string"
+          },
+          "licenseUrl" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        }
+      },
+      "HealthExerciseInput" : {
+        "type" : "object",
+        "properties" : {
+          "equipment" : {
+            "type" : "string",
+            "enum" : [ "BARBELL", "DUMBBELL", "MACHINE", "CABLE", "KETTLEBELL", "BAND", "BODYWEIGHT", "OTHER" ]
+          },
+          "link" : {
+            "type" : "string",
+            "maxLength" : 2048,
+            "minLength" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0,
+            "pattern" : "[^\\x00]*"
+          },
+          "primaryMuscle" : {
+            "type" : "string",
+            "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+          },
+          "secondaryMuscles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+            }
+          }
+        },
+        "required" : [ "equipment", "name", "primaryMuscle" ]
+      },
+      "HealthExercisePhoto" : {
+        "type" : "object",
+        "properties" : {
+          "contentType" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        }
+      },
+      "HealthExerciseSummary" : {
+        "type" : "object",
+        "properties" : {
+          "equipment" : {
+            "type" : "string",
+            "enum" : [ "BARBELL", "DUMBBELL", "MACHINE", "CABLE", "KETTLEBELL", "BAND", "BODYWEIGHT", "OTHER" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "primaryMuscle" : {
+            "type" : "string",
+            "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+          },
+          "secondaryMuscles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+            }
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CATALOG", "CUSTOM" ]
+          },
+          "thumbnailUrl" : {
+            "type" : "string"
+          }
+        }
+      },
       "HealthPhysicalProfile" : {
         "type" : "object",
         "properties" : {
@@ -12909,6 +13539,52 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/EntryDTO"
+            }
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numberOfElements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageable" : {
+            "$ref" : "#/components/schemas/PageableView"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortView"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PageResponseHealthExerciseSummary" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthExerciseSummary"
             }
           },
           "empty" : {

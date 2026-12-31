@@ -85,8 +85,11 @@ public class SecurityConfig {
                         }
                         authz.requestMatchers("/profile-pictures/**").permitAll() // para conseguir pegar as imagens
                                 .requestMatchers("/projects-pictures/**").permitAll()
-                                .requestMatchers(HttpMethod.GET, V1 + "/task/attachments/content/*/*").permitAll()
-                                .requestMatchers(HttpMethod.HEAD, V1 + "/task/attachments/content/*/*").permitAll()
+                                // Private files behind a signed link.
+                                .requestMatchers(HttpMethod.GET, V1 + "/task/attachments/content/*/*",
+                                        V1 + "/health/exercises/custom/photos/content/*").permitAll()
+                                .requestMatchers(HttpMethod.HEAD, V1 + "/task/attachments/content/*/*",
+                                        V1 + "/health/exercises/custom/photos/content/*").permitAll()
 
                                 .requestMatchers(HttpMethod.POST, V1 + "/user/init-admin").denyAll()
                                 .anyRequest().authenticated();

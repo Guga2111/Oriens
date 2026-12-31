@@ -93,6 +93,15 @@ session	POST /habits/user/{userId}/{id}/pauses
 session	DELETE /habits/user/{userId}/{id}/pauses/{startDate}
 session	POST /habits/user/{userId}/{id}/unarchive
 session	GET /habits/user/{userId}/occurrences
+session	GET /health/exercises
+session	GET /health/exercises/catalog/{exerciseId}
+session	POST /health/exercises/custom
+public	GET /health/exercises/custom/photos/content/{photoId}
+session	DELETE /health/exercises/custom/{exerciseId}
+session	GET /health/exercises/custom/{exerciseId}
+session	PUT /health/exercises/custom/{exerciseId}
+session	DELETE /health/exercises/custom/{exerciseId}/photos/{position}
+session	PUT /health/exercises/custom/{exerciseId}/photos/{position}
 session	GET /health/profile
 session	PUT /health/profile
 session	PUT /health/profile/invite-dismissal

@@ -7,7 +7,7 @@ confere a extensão e a assinatura do conteúdo. Os serviços de armazenamento
 geram os nomes. O `MvcConfig` serve apenas as extensões permitidas em
 `/profile-pictures/**` e `/projects-pictures/**`, com leitura pública.
 Nos perfis dev e prod, o Spring limita o arquivo a 2 MB e a requisição multipart a 3 MB.
-O Nginx aceita 3 MB nas duas rotas de envio.
+O Nginx aceita 3 MB nas duas rotas de envio e na das fotos de exercício.
 
 `PublicImageUrls` monta a URL gravada com o prefixo público `/api`, definido em
 `file.picture-public-prefix`. As imagens ficam fora do prefixo versionado `/api/v1` e são o
@@ -54,3 +54,22 @@ vídeo por faixa de bytes. Ao alterar a borda, confira também o teste isolado
 do Nginx para upload, `Range` e proteção da assinatura nos logs.
 [Teste da API](../../apps/api/src/test/java/com/oriens/oriens_api/work/WorkApiPostgresTest.java) ·
 [Teste do Nginx](../../ops/nginx/README.md#teste-isolado)
+
+## Fotos privadas de exercício customizado
+
+Cada exercício customizado aceita até duas fotos, a do início e a do fim do movimento, em JPG,
+PNG ou WebP de até 2 MB. `ImageUploads.photoType` aplica o limite e a validação dos avatares,
+sem GIF. O nome do arquivo é um UUID gerado, e o nome original não é guardado.
+
+A foto abre com um link de cinco minutos, assinado por `SignedLinks`, o mesmo código dos
+anexos de tarefa. Cada tipo de arquivo assina com um prefixo próprio, então o link de um não serve
+para o outro. A leitura confere de novo, no banco, o vínculo entre dono e foto: trocar ou remover a
+foto invalida o link na hora. Link inválido, expirado ou de outra conta responde 404.
+
+O arquivo é gravado antes do commit. Se a transação falha, ele sai; se conclui, sai a foto
+substituída. `ExercisePhotoFiles.cleanup` apaga a cada 5 minutos os arquivos com mais de 10 minutos
+que nenhum exercício usa, o que cobre a exclusão da conta e uma queda no meio do envio. Só arquivos
+regulares com nome de UUID entram na limpeza.
+[Arquivos](../../apps/api/src/main/java/com/oriens/oriens_api/health/application/ExercisePhotoFiles.java) ·
+[Links assinados](../../apps/api/src/main/java/com/oriens/oriens_api/service/SignedLinks.java) ·
+[Testes](../../apps/api/src/test/java/com/oriens/oriens_api/health/HealthCustomExercisesPostgresTest.java)

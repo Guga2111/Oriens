@@ -51,7 +51,7 @@ cache privado de 30 dias. O quadro parado serve de miniatura e para quem prefere
 
 ## Regra de músculos
 
-A fonte lista 21 músculos, em ordem alfabética. O Oriens usa 10 grupos:
+A fonte lista 24 músculos, em ordem alfabética. O Oriens usa 10 grupos:
 
 | Grupo | Músculos da fonte |
 | --- | --- |
@@ -87,4 +87,18 @@ Ao mudar o catálogo:
 - **Nunca remova nem renomeie um `id`.** Fichas e treinos vão apontar para o exercício.
 - Traga dado novo só da mesma fonte, atualizando o commit fixado e conferindo a licença nele.
 - Outra fonte exige licença permissiva confirmada, aprovação e crédito próprio.
-- Uma mídia trocada precisa de outro nome de arquivo, por causa do cache.
+- Uma mídia trocada só aparece para quem já a viu depois de até 30 dias, por causa do cache. Se a troca corrigir
+  um erro, sirva-a em outro endereço.
+
+## Operação das fotos
+
+As fotos dos exercícios customizados não fazem parte do catálogo. A API cria
+`/opt/oriens-uploads/exercise-photos` no primeiro envio, no mesmo volume e com as mesmas permissões dos
+[anexos de tarefa](deploy.md#anexos-privados-de-tarefas). [Regras de validação e acesso](security-uploads.md#fotos-privadas-de-exercício-customizado).
+
+A cada 5 minutos ela apaga as fotos com mais de 10 minutos que nenhum exercício do banco usa. Por isso, em um
+restore, recupere o banco **antes** de subir a API com os arquivos: contra um banco vazio ou mais antigo, a
+limpeza removeria fotos recuperadas.
+
+O envio depende do [vhost](../../ops/nginx/oriens.conf) desta versão, que aceita 3 MB na rota das fotos. Com o
+vhost anterior, fotos acima de 1 MB recebem 413 do Nginx.

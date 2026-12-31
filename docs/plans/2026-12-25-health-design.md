@@ -168,6 +168,17 @@ As entregas seguem o modelo fatiado em objetivos sequenciais no Oriens.
 - **Duas gravações no mesmo dia, ao mesmo tempo:** acontecem uma depois da outra e fica uma pesagem só, com o valor da última. A chave única por usuário e dia garante isso no banco.
 - **Ritmo semanal:** a janela vai de 7 dias atrás até hoje, com os dois dias incluídos. Além das 2 pesagens nela, precisa existir tendência há 7 dias. Quem começou há menos tempo recebe `INSUFFICIENT_DATA`, pois não há com o que comparar.
 
+### Contrato do catálogo de exercícios (#323)
+
+- **Biblioteca:** `GET /api/v1/health/exercises` junta o catálogo (`source: CATALOG`) e os exercícios da conta (`CUSTOM`) em uma lista paginada (`page`, `size` até 100), por nome. `q` procura todas as palavras, sem acento nem caixa, no nome, nos apelidos, no músculo primário e no equipamento.
+- **Foco e apoio:** `muscle` traz primeiro quem tem o músculo como primário e depois quem o usa como secundário. `role=PRIMARY` ou `role=SECONDARY` fica com um dos dois. `equipment` filtra o equipamento.
+- **Grupos:** `CHEST`, `BACK`, `SHOULDERS`, `BICEPS`, `TRICEPS`, `QUADS`, `HAMSTRINGS`, `GLUTES`, `CALVES`, `CORE`. **Equipamentos:** `BARBELL`, `DUMBBELL`, `MACHINE`, `CABLE`, `KETTLEBELL`, `BAND`, `BODYWEIGHT`, `OTHER`.
+- **Exercício do catálogo:** `GET /exercises/catalog/{id}` traz animação, quadro parado, passos, dicas e `attribution`, que a tela da demonstração **precisa** mostrar, com os links. As URLs de mídia são relativas a `/api/v1` e pedem sessão.
+- **Exercício customizado:** `POST /exercises/custom` (`Idempotency-Key`), `GET`, `PUT` e `DELETE /exercises/custom/{id}` (`If-Match` nas escritas). O `PUT` recebe o exercício inteiro, menos as fotos: campo opcional ausente é apagado. O primário é obrigatório e não pode se repetir entre os secundários. O link precisa ser `https` completo, sem usuário e senha.
+- **Fotos:** `PUT /exercises/custom/{id}/photos/{START|END}` (multipart, campo `file`) põe ou troca, e `DELETE` remove. As duas exigem `If-Match` e devolvem o exercício com a versão nova. Cada foto traz um link assinado de 5 minutos; quando vence, a tela relê o exercício.
+- **Miniatura:** `thumbnailUrl` é o quadro parado do catálogo ou a foto do início (na falta dela, a do fim). É nula sem foto.
+- **IDs:** catálogo e customizado têm numeração própria. Quem guardar um exercício (#324) precisa guardar também a origem.
+
 ## Decisões que exigem aprovação
 
 | Decisão | Proposta | Estado |

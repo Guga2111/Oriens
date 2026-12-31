@@ -43,6 +43,8 @@ API_PATHS = (
     ("GET", "/task/attachments/content/1/file"),
     ("PUT", "/project/42/picture"),
     ("PUT", "/user/42/avatar"),
+    ("PUT", "/health/exercises/custom/42/photos/START"),
+    ("GET", "/health/exercises/custom/photos/content/00000000-0000-0000-0000-000000000000"),
     ("GET", "/integrations/mcp/ping"),
 )
 PROXIED_PATHS = (
@@ -132,6 +134,8 @@ def verify_proxy_security(request_fn):
     for path, size, expected in (("/project/42/picture", 2 * 1024 * 1024 + 512, 200),
                                  ("/user/42/avatar", 2 * 1024 * 1024 + 512, 200),
                                  ("/user/42/avatar", 3 * 1024 * 1024 + 1, 413),
+                                 ("/health/exercises/custom/42/photos/END", 2 * 1024 * 1024 + 512, 200),
+                                 ("/health/exercises/custom/42/photos/END", 3 * 1024 * 1024 + 1, 413),
                                  ("/task/42/attachments", VIDEO_LIMIT, 200),
                                  ("/task/42/attachments", VIDEO_LIMIT + 1, 413),
                                  ("/ping", 1024 * 1024 + 1, 413)):

@@ -42,6 +42,17 @@ class ImageUploadsTest {
         assertThatThrownBy(() -> ImageUploads.extension(file("a.png", PNG), 4, "profileImage")).hasMessageContaining("MB");
     }
 
+    @Test void aPrivatePhotoIsAStillImageAndTellsItsContentType() throws Exception {
+        assertThat(ImageUploads.photoType(file("a.JPG", JPEG), "file")).isEqualTo("image/jpeg");
+        assertThat(ImageUploads.photoType(file("a.jpeg", JPEG), "file")).isEqualTo("image/jpeg");
+        assertThat(ImageUploads.photoType(file("a.png", PNG), "file")).isEqualTo("image/png");
+        assertThat(ImageUploads.photoType(file("a.webp", WEBP), "file")).isEqualTo("image/webp");
+        for (var refused : new Object[][] {{"a.gif", GIF}, {"a.svg", SVG}, {"a.png", HTML}, {"a.webp", PNG}, {"a.png", new byte[0]}})
+            assertThatThrownBy(() -> ImageUploads.photoType(file((String) refused[0], (byte[]) refused[1]), "file"))
+                .as((String) refused[0]).isInstanceOf(WorkDomainException.class)
+                .hasFieldOrPropertyWithValue("code", "DOMAIN_VIOLATION").hasFieldOrPropertyWithValue("field", "file");
+    }
+
     @Test void onlyAllowlistedFilesAreServable() {
         assertThat(ImageUploads.servable("1_abc.png")).isTrue();
         assertThat(ImageUploads.servable("1_abc.WEBP")).isTrue();

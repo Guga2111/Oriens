@@ -18,6 +18,7 @@ import java.time.LocalDate;
 public class HealthProfiles {
     private final HealthProfileRepository profiles;
     private final WeightLogs weights;
+    private final HealthWrites writes;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -30,9 +31,9 @@ public class HealthProfiles {
      * plan; without one, the base is the current trend, so an account without weighings must inform it.
      */
     public HealthProfileView save(Long owner, long expectedVersion, PhysicalProfile data, BigDecimal weightKg) {
-        weights.lockWrites(owner);
+        writes.lock(owner);
         HealthProfile profile = profiles.findByUserId(owner).orElse(null);
-        WeightLogs.checkVersion(profile == null ? HealthProfileView.NOT_STARTED.version() : profile.getVersion(), expectedVersion);
+        HealthWrites.checkVersion(profile == null ? HealthProfileView.NOT_STARTED.version() : profile.getVersion(), expectedVersion);
 
         LocalDate today = WeightLogs.today(clock);
         BigDecimal base = weightKg != null ? weightKg : weights.currentTrend(owner)
@@ -47,7 +48,7 @@ public class HealthProfiles {
 
     /** "Agora não": the invitation does not open by itself again. Repeating it, or a complete profile, changes nothing. */
     public HealthProfileView dismissInvite(Long owner) {
-        weights.lockWrites(owner);
+        writes.lock(owner);
         return HealthProfileView.of(profiles.findByUserId(owner)
             .orElseGet(() -> profiles.saveAndFlush(new HealthProfile(owner, clock.instant()))));
     }
