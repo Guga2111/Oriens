@@ -37,7 +37,7 @@ record HealthApi(MockMvc mvc, ObjectMapper json, UserRepository users, Today tod
 
     /** In UTC like a server, so the product's day must come from its own zone. */
     static class Today extends Clock {
-        private volatile Instant now;
+        private volatile Instant now = Instant.parse("2026-12-25T15:00:00Z");
 
         void set(String instant) { now = Instant.parse(instant); }
 

@@ -87,7 +87,8 @@ public class WeightLogs {
         logs.flush();
     }
 
-    void lockWrites(Long owner) {
+    /** Makes the Health writes of the account wait for one another; the caller's transaction holds the lock. */
+    public void lockWrites(Long owner) {
         if (users.lockWrites(owner).isEmpty())
             throw new WorkDomainException("UNAUTHENTICATED", null, "Entre novamente para continuar.");
     }

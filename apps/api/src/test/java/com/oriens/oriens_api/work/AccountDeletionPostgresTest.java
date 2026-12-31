@@ -210,12 +210,14 @@ class AccountDeletionPostgresTest {
             HttpLogin login = signIn(id);
             var creations = List.of("/api/v1/project/user/" + id, "/api/v1/task/user/" + id, "/api/v1/project/user/" + id).stream()
                 .map(path -> CompletableFuture.supplyAsync(() -> send("POST", path, login, "{\"title\":\"Corrida\"" + (path.startsWith("/api/v1/project") ? ",\"mode\":\"DEVELOPMENT\"}" : "}")))).toList();
+            var weighing = CompletableFuture.supplyAsync(() -> send("POST", "/api/v1/health/weights", login, "{\"weightKg\":80}"));
             var deletion = CompletableFuture.supplyAsync(() -> delete(id, login));
 
             assertThat(deletion.get(20, TimeUnit.SECONDS).statusCode()).isEqualTo(204);
+            assertThat(weighing.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
             for (var creation : creations) assertThat(creation.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
             assertThat(users.findById(id)).isEmpty();
-            for (String table : List.of("project", "tasks", "creation_receipts"))
+            for (String table : List.of("project", "tasks", "health_weight_log", "creation_receipts"))
                 assertThat(db.queryForObject("select count(*) from " + table + " where user_id = ?", Long.class, id)).isZero();
         }
     }
