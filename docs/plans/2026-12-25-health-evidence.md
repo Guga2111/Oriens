@@ -243,7 +243,7 @@ Os ignorados são provas opcionais, ligadas por variável de ambiente. As duas s
 | Dia sem refeição marcada fica fora da média | `theAverageOnlyHasTheDaysThatAreOverAndHaveAConfirmedMeal` |
 | Repetir o check ou a chave não duplica | `repeatingTheCheckDuplicatesNothing`, `theSameKeyRecordsOnlyOnce` (refeição salva e água), `aStaleVersionIsRefusedAndTheKeyCreatesOnlyOne` (cardápio) |
 | 404 entre contas, também como vínculo, e agregados só do dono | `nothingOfAnotherAccountIsFound`, `nothingOfAnotherAccountIsFoundOrCounted`, `theEvolutionPutsEverySeriesOnTheSameDates`; chaves compostas com `user_id` |
-| `If-Match` com versão antiga | `aStaleVersionIsRefusedAndTheKeyCreatesOnlyOne`, `repeatingTheCheckDuplicatesNothing`, `aChangeInTheDayLeavesThePlanAndTheOtherDaysAlone` |
+| `If-Match` com versão antiga | `everyChangeOfTheFoodsMovesTheVersionOnce`, `ofTwoChangesAtTheSameTimeOnlyOneEnters`, `choosingAPlanMovesTheVersionOfEachMealOnce`, `aStaleVersionIsRefusedAndTheKeyCreatesOnlyOne`, `repeatingTheCheckDuplicatesNothing`, `aChangeInTheDayLeavesThePlanAndTheOtherDaysAlone` |
 | Sem N+1 em dia, `summary` e `evolution` | `aYearOfRecordsNeedsNoMoreQueriesThanAWeek`, também no aviso e na lista de cardápios |
 | Conta sem dados | `anAccountWithoutDataHasNothingInsteadOfZeros` |
 | PostgreSQL com `ddl-auto=validate` e virada do dia | `HealthMealPlansPostgresTest`, `HealthDiaryPostgresTest`, `HealthOverviewPostgresTest`; `theDayTurnsAtMidnightInRecife` |
@@ -270,6 +270,8 @@ Os ignorados são provas opcionais, ligadas por variável de ambiente. As duas s
 - Um cardápio criado hoje e escolhido para um dia passado ainda mudaria esse dia se fosse editado hoje. O dia passou a copiar os alimentos (`aNewPlanCanBeChosenForAnEarlierDayAndForADayToCome`).
 - Um dia passado que trocou de cardápio não conseguia voltar ao seu, se ele já tivesse sido excluído (`anEarlierDayGoesBackToItsPlanEvenAfterThePlanWasDeleted`).
 - O CodeQL do PR reprovou três contas com `int` em `HealthPlan` (`java/tainted-arithmetic`). Elas passaram a usar `BigDecimal`, com a mesma fórmula e os mesmos resultados (`HealthPlanTest`).
+- A revisão independente provou que a versão da refeição não subia quando só os alimentos mudavam, e uma segunda edição com a versão antiga era aceita. Agora toda escrita de alimentos sobe a versão uma vez (`everyChangeOfTheFoodsMovesTheVersionOnce`, `ofTwoChangesAtTheSameTimeOnlyOneEnters`, `choosingAPlanMovesTheVersionOfEachMealOnce`).
+- A mesma revisão provou que desmarcar uma refeição de um dia anterior ao cardápio descartava a cópia. Agora a cópia fica, também com o cardápio editado ou excluído. Na correção apareceu outro caso: as refeições vazias do cardápio não eram copiadas, e um alimento posto nelas depois aparecia no dia passado (`uncheckingAnEarlierDayKeepsItsCopyOfANewPlan`).
 
 ### Comandos
 
@@ -278,6 +280,7 @@ Os ignorados são provas opcionais, ligadas por variável de ambiente. As duas s
 | `./mvnw -B test` sem as classes `McpP2`, `McpP3` e `McpP4PostgresTest`, com `-DforkCount=2` | 1.156 testes, 0 falhas, 5 ignorados |
 | `scripts/postgres-tests.sh McpPostgresTest McpP2PostgresTest McpP3PostgresTest McpP4PostgresTest` | 166 testes, 0 falhas, 11 ignorados |
 | `HealthPlanTest`, `ProfileLimitsTest`, `HealthProfilePostgresTest`, `HealthOverviewPostgresTest`, `CyclomaticComplexityTest` e `OpenApiContractTest`, de novo depois da correção do CodeQL | 92 testes, 0 falhas |
+| Cardápio, diário, Resumo, refeições salvas, exclusão de conta, matriz de acesso, contratos e complexidade, de novo depois da revisão independente | 111 testes, 0 falhas |
 | `bun run lint`, com Node 22.24.0 | 0 erros, 19 avisos de Fast Refresh |
 | `vitest run --maxWorkers=4`, com Node 22.24.0 | 690 testes, 0 falhas |
 | `bun run build` | concluído |
@@ -285,6 +288,7 @@ Os ignorados são provas opcionais, ligadas por variável de ambiente. As duas s
 
 ### Lacunas
 
+- Em um dia anterior ao cardápio, uma refeição que a pessoa esvaziou e depois desmarcou recebe o cardápio como está naquele momento: a cópia anterior saiu quando ela esvaziou a refeição. O nome do cardápio nesse dia também é o atual.
 - E2E e regressão visual não se aplicam: não há mudança de tela.
 - O aviso no cabeçalho depende da central de notificações do dono. Esta entrega tem só a consulta, limitada a 30 dias, um número que a spec não define.
 - O cardápio guarda cópia, então corrigir um alimento não muda os cardápios que o usam. A pessoa escolhe o alimento de novo.

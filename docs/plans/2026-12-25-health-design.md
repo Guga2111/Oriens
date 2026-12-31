@@ -253,10 +253,10 @@ Cardápio, diário e água ficam em `/api/v1/health/diet`. Resumo e Evolução f
 
 **Dia.** `GET /days/{date}` traz as cinco refeições, o total do que foi comido, a meta, a água e o crédito. Toda escrita devolve o dia inteiro.
 
-- **Versões:** cada refeição tem a sua, que começa em `0` e vai no `If-Match` de `PUT .../meals/{meal}` e `PUT .../meals/{meal}/status`. A versão do dia vai no `If-Match` de `PUT .../plan`.
-- **Resposta (`status`):** enviar a resposta que a refeição já tem não muda nada, com qualquer versão. Marcar uma refeição sem alimento responde 422 `MEAL_EMPTY`. Ao desmarcar, a refeição sem ajuste volta a seguir o cardápio, e a ajustada mantém os alimentos.
+- **Versões:** cada refeição tem a sua, que começa em `0` e vai no `If-Match` de `PUT .../meals/{meal}` e `PUT .../meals/{meal}/status`. Toda mudança na resposta, no cardápio do dia ou nos alimentos sobe a versão da refeição uma vez, também quando só os alimentos mudam. A versão do dia, soma das cinco, vai no `If-Match` de `PUT .../plan`.
+- **Resposta (`status`):** enviar a resposta que a refeição já tem não muda nada, com qualquer versão. Marcar uma refeição sem alimento responde 422 `MEAL_EMPTY`. Ao desmarcar, a refeição sem ajuste volta a seguir o cardápio, e a ajustada mantém os alimentos. Uma refeição ajustada que ficou vazia também volta ao cardápio.
 - **Ajuste:** o `PUT` da refeição recebe todos os itens. Lista vazia vira “Não comi”. `POST .../items` (`Idempotency-Key`) acrescenta um. Em refeição vazia ou pulada, o que entra já conta como comido.
-- **Trocar o cardápio do dia:** as refeições pendentes, também as ajustadas, passam para o novo; as respondidas ficam. Escolher o do dia da semana desfaz a troca. Vale também para dias futuros. Em um dia anterior ao cardápio, os alimentos são copiados para o dia.
+- **Trocar o cardápio do dia:** as refeições pendentes, também as ajustadas, passam para o novo; as respondidas ficam. Escolher o do dia da semana desfaz a troca. Vale também para dias futuros. Em um dia anterior ao começo do cardápio, o dia recebe uma cópia das cinco refeições. Editar ou excluir o cardápio não muda essa cópia, e desmarcar a mantém. Só a refeição que a pessoa esvaziou recebe, ao ser desmarcada, uma cópia nova do cardápio como ele está.
 - **Futuro:** responder, ajustar ou registrar água em dia futuro responde 422 `DATE_IN_FUTURE`.
 - **Refeições sem check:** `GET /pending-meals` traz as refeições previstas dos últimos 30 dias cujo horário passou, por data, da mais recente para a mais antiga.
 - **Água:** `POST /days/{date}/water` (`Idempotency-Key`, de 1 a 5.000 ml) e `DELETE /water/{id}`. O registro nunca muda, então não tem versão. `totalMl` é nulo sem registro.
