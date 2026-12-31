@@ -98,8 +98,16 @@ fermentado (200 g), creme de leite e leite de coco (15 g), mel, melado, glicose 
 | `OPEN_FOOD_FACTS_CONTACT` | Contato que a fonte pede no `User-Agent`. Vazio por padrão |
 | `ORIENS_HEALTH_OPENFOODFACTS_ENABLED=false` | Desliga a consulta. A busca segue com os dados locais e `partial: true`. O compose não a repassa: declare-a em `environment` da API |
 
+## Cardápios e dias registrados
+
+O item de um cardápio e o de um dia guardam cópia dos valores e a origem, em `source` e `credits`. As respostas trazem
+`attributions` com as fontes dessas cópias, inclusive as de dentro de uma refeição salva, e a tela **precisa** mostrar. Uma
+carga nova da TACO ou do Open Food Facts não muda o que já foi copiado. O contrato está na
+[spec](../plans/2026-12-25-health-design.md#contrato-de-cardápio-diário-água-resumo-e-evolução-326).
+
 ## Fotos de refeição
 
 Seguem as regras das [fotos privadas](security-uploads.md#fotos-privadas-da-saúde), no diretório
 `/opt/oriens-uploads/meal-photos`. A mesma foto pode ser usada por mais de uma linha: o arquivo só sai quando nenhuma
-tabela de `MealPhotoFiles.TABLES` aponta para ele. O envio acima de 1 MB depende do [vhost](../../ops/nginx/oriens.conf) desta versão.
+tabela de `MealPhotoFiles.TABLES` aponta para ele: a refeição salva (`health_saved_meal`) ou um dia registrado
+(`health_nutrition_entry`). O envio acima de 1 MB depende do [vhost](../../ops/nginx/oriens.conf) desta versão.
