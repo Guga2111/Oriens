@@ -96,9 +96,12 @@ As fotos dos exercícios customizados não fazem parte do catálogo. A API cria
 `/opt/oriens-uploads/exercise-photos` no primeiro envio, no mesmo volume e com as mesmas permissões dos
 [anexos de tarefa](deploy.md#anexos-privados-de-tarefas). [Regras de validação e acesso](security-uploads.md#fotos-privadas-de-exercício-customizado).
 
-A cada 5 minutos ela apaga as fotos com mais de 10 minutos que nenhum exercício do banco usa. Por isso, em um
-restore, recupere o banco **antes** de subir a API com os arquivos: contra um banco vazio ou mais antigo, a
-limpeza removeria fotos recuperadas.
+Cada foto é registrada em `health_exercise_photo` antes de o arquivo existir. A cada 5 minutos a limpeza apaga as
+fotos **registradas** há mais de 10 minutos que nenhum exercício usa. Ela não lista o diretório: um arquivo que o
+banco não conhece nunca é apagado, mesmo que a API suba com um banco vazio, antigo ou errado sobre o volume real.
+
+Depois de um restore para um ponto anterior, as fotos enviadas desde então ficam no disco sem registro, inclusive
+as de contas excluídas. A API não as mostra nem as apaga. Remova-as à mão, depois de conferir que o banco é o certo.
 
 O envio depende do [vhost](../../ops/nginx/oriens.conf) desta versão, que aceita 3 MB na rota das fotos. Com o
 vhost anterior, fotos acima de 1 MB recebem 413 do Nginx.

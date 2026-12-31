@@ -61,7 +61,10 @@ Os testes ignorados são provas opcionais, ligadas por variável de ambiente. As
 | Link validado | `aLinkMustBeAPlainHttpsAddress` (14 endereços recusados, na criação e na edição) |
 | 0, 1 ou 2 fotos, início e fim | `anExerciseHasNoneOneOrTwoPhotosEachInItsPosition` |
 | Foto inválida ou acima de 2 MB | `anInvalidOrOversizedPhotoIsRefusedAndKeepsTheCurrentOne`, `ImageUploadsTest` |
-| Troca e remoção sem arquivo órfão | `aReplacedPhotoAndARemovedExerciseLeaveNoFile`, `anUploadThatIsUndoneTakesItsFileAlongAndKeepsTheOldOne`, `photosSentAtTheSameTimeLeaveOneFile`, `theCleanupRemovesOnlySettledFilesThatNoExerciseUses` |
+| Troca e remoção sem arquivo órfão | `aReplacedPhotoAndARemovedExerciseLeaveNoFile`, `photosSentAtTheSameTimeLeaveOneFile`, `anUploadThatIsUndoneKeepsTheOldPhotoAndItsFileGoesInTheCleanup`, `anInterruptedUploadIsRemovedOnlyOnceItCannotBeInProgress`, `theCleanupKeepsThePhotosInUseAndForgetsTheReplacedAndRemovedOnes` |
+| A limpeza só apaga o que o banco registra | `theCleanupNeverRemovesAFileTheDatabaseDoesNotKnow`, `anEmptyDatabaseRemovesNoPhoto` |
+| Falha ao apagar é tentada de novo | `aFileThatCannotBeRemovedIsTriedAgainWithoutHoldingTheOthers`, `withoutTheDirectoryNoPhotoIsForgotten` |
+| Um envio usa uma conexão por vez | `anUploadNeedsOnlyOneConnection` |
 | Posse, 404 e ausência na busca | `anExerciseOfAnotherAccountAndItsPhotosAreNotFoundAndStayIntact`, `theAccountsOwnExercisesComeInTheSameListAndNeverAnotherAccounts` |
 | Link da foto | `aPhotoOpensOnlyByItsLinkAndUntilItExpires` |
 | `If-Match` e `Idempotency-Key` | `aStaleOrMissingVersionIsRefused`, `repeatingTheRequestWithTheSameKeyCreatesOnlyOne`, `theSameKeyAtTheSameTimeCreatesOnlyOne` (6 envios) |
@@ -72,6 +75,7 @@ Os testes ignorados são provas opcionais, ligadas por variável de ambiente. As
 
 ### Achados corrigidos na revisão
 
+- **Perda de dados, achada pelo coordenador:** a limpeza varria o disco e apagava todo arquivo que o banco não conhecia. Com um banco vazio, antigo ou errado sobre o volume real, todas as fotos sumiriam. Agora ela parte dos registros de `health_exercise_photo`. Os dois testes da invariante falhavam no código anterior.
 - A listagem respondia 500 se um exercício fosse excluído entre a busca da página e a leitura dos itens. `ExerciseLibraryTest` falhava antes da correção.
 - Quando o PostgreSQL recusa uma linha, o driver repetia os valores dela no log. `logServerErrorDetail=false` vale para toda a API, inclusive as pesagens da #322.
 - O primeiro CI reprovou no CodeQL (`java/path-injection`, 3 alertas em avatares e capas): a refatoração de `ImageUploads` passava a lista de extensões por parâmetro, e a análise deixou de reconhecer a validação. A checagem voltou a usar a lista constante, sem exceção registrada. Depois disso rodaram as classes afetadas (62 testes, 0 falhas) e, no CI, a suíte inteira.

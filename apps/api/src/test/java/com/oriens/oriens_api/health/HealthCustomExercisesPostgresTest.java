@@ -6,6 +6,7 @@ import com.oriens.oriens_api.health.application.ExercisePhotoFiles;
 import com.oriens.oriens_api.service.FileStorageProjectService;
 import com.oriens.oriens_api.service.FileStorageService;
 import com.oriens.oriens_api.support.PostgresTest;
+import com.zaxxer.hikari.HikariDataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,7 +36,10 @@ import tools.jackson.databind.JsonNode;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.sql.Connection;
+import java.sql.Timestamp;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.*;
 
@@ -81,6 +85,7 @@ class HealthCustomExercisesPostgresTest {
         today.setDay("2026-12-25");
         owner = api.account();
         for (Path file : photos()) Files.delete(file);
+        db.update("delete from health_exercise_photo");
     }
 
     @Test
@@ -114,6 +119,7 @@ class HealthCustomExercisesPostgresTest {
         assertThat(api.refusal(upload(exercise, "END", 0L, "a.png", PNG), null, owner)).isEqualTo("409 VERSION_CONFLICT version");
         assertThat(read(exercise).path("version")).isEqualTo(exercise.path("version"));
         assertThat(photos()).as("a refused upload leaves no file").hasSize(1);
+        assertThat(registered()).as("nor a record").hasSize(1);
     }
 
     @Test
@@ -296,7 +302,7 @@ class HealthCustomExercisesPostgresTest {
     }
 
     @Test
-    void anUploadThatIsUndoneTakesItsFileAlongAndKeepsTheOldOne() throws Exception {
+    void anUploadThatIsUndoneKeepsTheOldPhotoAndItsFileGoesInTheCleanup() throws Exception {
         JsonNode exercise = withPhoto(api.exercise(owner, FULL), "START", PNG);
         db.execute("alter table health_custom_exercise add constraint probe check (start_photo_type <> 'image/webp')");
         try {
@@ -304,23 +310,104 @@ class HealthCustomExercisesPostgresTest {
         } finally {
             db.execute("alter table health_custom_exercise drop constraint probe");
         }
-        assertThat(photos()).extracting(file -> file.getFileName().toString()).containsExactly(photo(exercise, "startPhoto"));
         assertThat(content(exercise, "startPhoto").getContentAsByteArray()).isEqualTo(PNG);
+        assertThat(photos()).hasSize(2);
+        cleanupAfter(Duration.ofMinutes(11));
+        assertThat(names(photos())).containsExactly(photo(exercise, "startPhoto"));
+        assertThat(registered()).containsExactly(photo(exercise, "startPhoto"));
+    }
+
+    /** The API stopped after the photo was on record: with or without its file, nothing is left. */
+    @Test
+    void anInterruptedUploadIsRemovedOnlyOnceItCannotBeInProgress() throws Exception {
+        Files.createDirectories(disk.resolve("photos"));
+        Path written = file(register()), neverWritten = disk.resolve("photos").resolve(register());
+        cleanupAfter(Duration.ofMinutes(9));
+        assertThat(written).exists();
+        assertThat(registered()).hasSize(2);
+        cleanupAfter(Duration.ofMinutes(11));
+        assertThat(List.of(written, neverWritten)).noneMatch(Files::exists);
+        assertThat(registered()).isEmpty();
     }
 
     @Test
-    void theCleanupRemovesOnlySettledFilesThatNoExerciseUses() throws Exception {
-        JsonNode exercise = withPhoto(withPhoto(api.exercise(owner, FULL), "START", PNG), "END", JPG);
+    void theCleanupKeepsThePhotosInUseAndForgetsTheReplacedAndRemovedOnes() throws Exception {
+        JsonNode first = withPhoto(api.exercise(owner, FULL), "START", PNG);
+        JsonNode both = withPhoto(withPhoto(first, "START", JPG), "END", PNG);
+        JsonNode removed = withPhoto(api.exercise(owner, FULL), "END", PNG);
+        assertThat(api.send(delete(path(removed)).header("If-Match", match(1)), null, owner).getStatus()).isEqualTo(204);
+        assertThat(registered()).hasSize(4);
+        cleanupAfter(Duration.ofDays(30));
+        String[] used = {photo(both, "startPhoto"), photo(both, "endPhoto")};
+        assertThat(registered()).containsExactlyInAnyOrder(used);
+        assertThat(names(photos())).containsExactlyInAnyOrder(used);
+    }
+
+    /** The disk may hold photos that this database never heard of, as when the API starts on an old backup. */
+    @Test
+    void theCleanupNeverRemovesAFileTheDatabaseDoesNotKnow() throws Exception {
+        withPhoto(api.exercise(owner, FULL), "START", PNG);
+        Path unknown = age(file(UUID.randomUUID().toString()), Duration.ofDays(30));
+        cleanupAfter(Duration.ofDays(30));
+        assertThat(unknown).exists();
+    }
+
+    @Test
+    void anEmptyDatabaseRemovesNoPhoto() throws Exception {
+        withPhoto(withPhoto(api.exercise(owner, FULL), "START", PNG), "END", JPG);
         for (Path file : photos()) age(file, Duration.ofDays(30));
-        Path left = age(file(UUID.randomUUID().toString()), Duration.ofMinutes(11)), recent = age(file(UUID.randomUUID().toString()), Duration.ofMinutes(9));
-        Path stranger = age(file("notes.txt"), Duration.ofDays(30));
-        Path link = Files.createSymbolicLink(disk.resolve("photos").resolve(UUID.randomUUID().toString()), stranger);
+        db.execute("truncate health_custom_exercise, health_exercise_photo");
+        cleanupAfter(Duration.ofDays(30));
+        assertThat(photos()).hasSize(2);
+    }
+
+    @Test
+    void aFileThatCannotBeRemovedIsTriedAgainWithoutHoldingTheOthers() throws Exception {
+        Files.createDirectories(disk.resolve("photos"));
+        String stuck = register();
+        // A directory with something inside cannot be deleted as a file.
+        Path inside = Files.createDirectories(disk.resolve("photos").resolve(stuck)).resolve("inside");
+        Files.createFile(inside);
+        Path other = file(register());
+        assertThatThrownBy(() -> cleanupAfter(Duration.ofMinutes(11))).isInstanceOf(IllegalStateException.class).hasMessageStartingWith("1 ");
+        assertThat(other).doesNotExist();
+        assertThat(registered()).containsExactly(stuck);
+        Files.delete(inside);
         files.cleanup();
-        assertThat(left).doesNotExist();
-        assertThat(List.of(recent, stranger, link)).allMatch(Files::exists);
-        assertThat(content(exercise, "startPhoto").getStatus()).isEqualTo(200);
-        assertThat(content(exercise, "endPhoto").getStatus()).isEqualTo(200);
-        assertThat(photos()).hasSize(5);
+        assertThat(photos()).isEmpty();
+        assertThat(registered()).isEmpty();
+    }
+
+    /** Forgetting a photo because its volume was away would leave the file there for good. */
+    @Test
+    void withoutTheDirectoryNoPhotoIsForgotten() throws Exception {
+        Files.createDirectories(disk.resolve("photos"));
+        Path photo = file(register()), away = disk.resolve("away");
+        Files.move(disk.resolve("photos"), away);
+        try {
+            assertThatThrownBy(() -> cleanupAfter(Duration.ofMinutes(11))).isInstanceOf(IllegalStateException.class);
+        } finally {
+            Files.move(away, disk.resolve("photos"));
+        }
+        assertThat(registered()).hasSize(1);
+        files.cleanup();
+        assertThat(photo).doesNotExist();
+    }
+
+    /** Were the record to ask for a second connection, simultaneous uploads could take them all and wait forever. */
+    @Test
+    void anUploadNeedsOnlyOneConnection() throws Exception {
+        JsonNode exercise = api.exercise(owner, FULL);
+        int spare = db.getDataSource().unwrap(HikariDataSource.class).getMaximumPoolSize() - 1;
+        List<Connection> busy = new ArrayList<>();
+        try {
+            for (int i = 0; i < spare; i++) busy.add(db.getDataSource().getConnection());
+            var upload = new FutureTask<>(() -> withPhoto(exercise, "START", PNG));
+            Thread.ofVirtual().start(upload);
+            assertThat(upload.get(10, TimeUnit.SECONDS).path("version").asLong()).isEqualTo(1);
+        } finally {
+            for (Connection connection : busy) connection.close();
+        }
     }
 
     @Test
@@ -390,6 +477,21 @@ class HealthCustomExercisesPostgresTest {
         if (!Files.isDirectory(disk.resolve("photos"))) return List.of();
         try (var files = Files.list(disk.resolve("photos"))) { return files.toList(); }
     }
+
+    private List<String> registered() { return db.queryForList("select cast(id as text) from health_exercise_photo", String.class); }
+
+    private String register() {
+        String id = UUID.randomUUID().toString();
+        db.update("insert into health_exercise_photo(id,created_at) values(cast(? as uuid),?)", id, Timestamp.from(today.instant()));
+        return id;
+    }
+
+    private void cleanupAfter(Duration time) {
+        today.set(Instant.parse("2026-12-25T15:00:00Z").plus(time).toString());
+        files.cleanup();
+    }
+
+    private static List<String> names(List<Path> files) { return files.stream().map(file -> file.getFileName().toString()).toList(); }
 
     private static Path file(String name) throws Exception { return Files.write(disk.resolve("photos").resolve(name), PNG); }
 

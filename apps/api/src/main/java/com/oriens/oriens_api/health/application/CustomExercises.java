@@ -7,7 +7,9 @@ import com.oriens.oriens_api.service.WorkHomeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Clock;
@@ -22,6 +24,7 @@ public class CustomExercises {
     private final ExercisePhotoFiles files;
     private final ExercisePhotoLinks links;
     private final HealthWrites writes;
+    private final TransactionTemplate tx;
     private final Clock clock;
 
     public record Photo(Resource file, String contentType) {}
@@ -57,12 +60,24 @@ public class CustomExercises {
         exercises.flush();
     }
 
-    /** Puts the photo in its position, in the place of the one that was there. */
+    /**
+     * Puts the photo in its position, in the place of the one that was there. The photo is committed to the record before
+     * its file exists, in a transaction of its own that ends before the next one starts: an upload never holds two
+     * connections. The second one checks everything again, as the exercise may have changed in between.
+     */
+    @Transactional(propagation = Propagation.NEVER)
     public CustomExerciseView putPhoto(Long owner, Long id, long expectedVersion, PhotoPosition position, MultipartFile file) {
-        CustomExercise exercise = locked(owner, id, expectedVersion);
-        files.deleteAfterCommit(exercise.photo(position));
-        exercise.place(position, files.store(file));
-        return saved(exercise);
+        ExercisePhoto photo = tx.execute(status -> {
+            locked(owner, id, expectedVersion);
+            return files.register(file);
+        });
+        return tx.execute(status -> {
+            CustomExercise exercise = locked(owner, id, expectedVersion);
+            files.write(photo, file);
+            files.deleteAfterCommit(exercise.photo(position));
+            exercise.place(position, photo);
+            return saved(exercise);
+        });
     }
 
     public CustomExerciseView removePhoto(Long owner, Long id, long expectedVersion, PhotoPosition position) {

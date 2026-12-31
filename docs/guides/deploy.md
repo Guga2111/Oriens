@@ -147,4 +147,4 @@ Para verificar o ambiente, envie e abra uma imagem e um vídeo com uma conta de 
 Em seguida, resolva um anexo pelo MCP e confirme o download por HTTPS. O diretório e as
 referências persistem ao recriar a API. Arquivos removidos do documento ou uploads
 pendentes ficam disponíveis para reedição por 24 horas. A rotina de limpeza também
-recolhe arquivos de tarefas excluídas. Em um restore, siga a [ordem das fotos de exercício](exercise-catalog.md#operação-das-fotos).
+recolhe arquivos de tarefas excluídas. [Fotos de exercício](exercise-catalog.md#operação-das-fotos).

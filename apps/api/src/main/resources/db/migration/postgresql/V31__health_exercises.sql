@@ -51,3 +51,11 @@ CREATE TABLE health_custom_exercise (
 );
 
 CREATE INDEX idx_health_custom_exercise_user ON health_custom_exercise (user_id);
+
+-- Every photo file the API may have on disk, recorded before the file exists. The cleanup removes only what is here and
+-- no exercise uses, so a file this database does not know stays. No foreign key: the row must outlive its exercise and
+-- its account until the file is gone.
+CREATE TABLE health_exercise_photo (
+    id uuid PRIMARY KEY,
+    created_at timestamptz NOT NULL
+);

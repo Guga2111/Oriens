@@ -29,9 +29,6 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.FileTime;
-import java.time.Duration;
-import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -52,7 +49,7 @@ class AccountDeletionPostgresTest {
     /** Tables without account data. A new table goes here, or into populate() and, unless it cascades, AccountDeletion. */
     static final Set<String> NOT_OWNED = Set.of("flyway_schema_history", "shedlock", "statistics_coverage", "mcp_rate_windows",
         "picture_deletions", "media_item", "media_external_ref", "anime_season_slice", "anime_series_movie",
-        "health_exercise_catalog");
+        "health_exercise_catalog", "health_exercise_photo");
     static final String PASSWORD = "synthetic-password";
     @TempDir static Path disk;
 
@@ -200,14 +197,15 @@ class AccountDeletionPostgresTest {
         HttpLogin login = signIn(id);
         List<Path> gone = List.of(exercisePhoto(login, "START"), exercisePhoto(login, "END"));
         Path kept = exercisePhoto(signIn(other), "START");
-        for (Path file : List.of(gone.get(0), gone.get(1), kept))
-            Files.setLastModifiedTime(file, FileTime.from(Instant.now().minus(Duration.ofHours(1))));
+        db.update("update health_exercise_photo set created_at = created_at - interval '11 minutes'");
 
         assertThat(delete(id, login).statusCode()).isEqualTo(204);
+        assertThat(gone).as("the record outlives the account").allMatch(Files::exists);
         exercisePhotos.cleanup();
 
         assertThat(gone).noneMatch(Files::exists);
         assertThat(kept).exists();
+        assertThat(db.queryForList("select cast(id as text) from health_exercise_photo", String.class)).containsExactly(kept.getFileName().toString());
     }
 
     private Path exercisePhoto(HttpLogin login, String position) throws Exception {

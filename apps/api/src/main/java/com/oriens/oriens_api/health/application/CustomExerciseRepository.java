@@ -20,8 +20,4 @@ public interface CustomExerciseRepository extends JpaRepository<CustomExercise, 
 
     @Query("select e from CustomExercise e where e.userId = :owner and (e.startPhoto.id = :photo or e.endPhoto.id = :photo)")
     Optional<CustomExercise> findByOwnerAndPhoto(@Param("owner") Long owner, @Param("photo") UUID photo);
-
-    /** For the cleanup of files only, which looks at every account: the exercises that still use any of these photos. */
-    @Query("select e from CustomExercise e where e.startPhoto.id in :photos or e.endPhoto.id in :photos")
-    List<CustomExercise> findAllUsing(@Param("photos") Collection<UUID> photos);
 }

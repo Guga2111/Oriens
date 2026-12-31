@@ -66,10 +66,13 @@ anexos de tarefa. Cada tipo de arquivo assina com um prefixo próprio, então o 
 para o outro. A leitura confere de novo, no banco, o vínculo entre dono e foto: trocar ou remover a
 foto invalida o link na hora. Link inválido, expirado ou de outra conta responde 404.
 
-O arquivo é gravado antes do commit. Se a transação falha, ele sai; se conclui, sai a foto
-substituída. `ExercisePhotoFiles.cleanup` apaga a cada 5 minutos os arquivos com mais de 10 minutos
-que nenhum exercício usa, o que cobre a exclusão da conta e uma queda no meio do envio. Só arquivos
-regulares com nome de UUID entram na limpeza.
+O ID da foto é registrado em `health_exercise_photo`, e confirmado, antes de o arquivo existir. O
+envio usa duas transações, uma depois da outra, para nunca segurar duas conexões do pool. A foto
+trocada ou removida sai do disco logo depois do commit. `ExercisePhotoFiles.cleanup` recolhe o resto a
+cada 5 minutos: apaga o arquivo e depois o registro das fotos com mais de 10 minutos que nenhum
+exercício usa, o que cobre a exclusão da conta, uma falha de disco e um envio interrompido. Se o
+arquivo não sai, o registro fica para a próxima tentativa. A limpeza só apaga o que está registrado;
+um arquivo desconhecido fica no disco.
 [Arquivos](../../apps/api/src/main/java/com/oriens/oriens_api/health/application/ExercisePhotoFiles.java) ·
 [Links assinados](../../apps/api/src/main/java/com/oriens/oriens_api/service/SignedLinks.java) ·
 [Testes](../../apps/api/src/test/java/com/oriens/oriens_api/health/HealthCustomExercisesPostgresTest.java)
