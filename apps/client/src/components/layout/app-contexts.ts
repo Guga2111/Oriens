@@ -1,4 +1,5 @@
 import type { Icon } from '@phosphor-icons/react';
+import { BarbellIcon } from '@phosphor-icons/react/dist/csr/Barbell';
 import { ChartDonutIcon } from '@phosphor-icons/react/dist/csr/ChartDonut';
 import { PopcornIcon } from '@phosphor-icons/react/dist/csr/Popcorn';
 import { ReadCvLogoIcon } from '@phosphor-icons/react/dist/csr/ReadCvLogo';
@@ -7,6 +8,7 @@ import {
   Briefcase, CalendarCheck, CalendarDays, ChartLine, Flag, Headset,
   History, House, Layers2, Library, LifeBuoy, PiggyBank, Landmark, ReceiptText, Repeat, Search, Settings, Shield, Telescope, type LucideIcon,
 } from 'lucide-react';
+import { HEALTH_ENABLED } from '@/lib/features';
 
 type ContextNavItem = {
   label: string;
@@ -16,13 +18,19 @@ type ContextNavItem = {
 };
 
 type AppContext = {
-  id: 'work' | 'financial' | 'statistics' | 'entertainment' | 'settings';
+  id: 'work' | 'financial' | 'statistics' | 'entertainment' | 'health' | 'settings';
   label: string;
   railLabel: string;
   icon: Icon | LucideIcon;
   prefixes: string[];
   items: ContextNavItem[];
   adminItems?: ContextNavItem[];
+};
+
+const healthContext: AppContext = {
+  id: 'health', label: 'Saúde', railLabel: 'Saúde', icon: BarbellIcon, prefixes: ['/health'],
+  // Only the tabs that exist: Treinos, Dieta and Evolução enter with their screens (#328, #329 and #330).
+  items: [{ label: 'Resumo', icon: House, url: '/health' }],
 };
 
 export const appContexts: AppContext[] = [
@@ -61,6 +69,7 @@ export const appContexts: AppContext[] = [
       { label: 'Histórico', icon: History, url: '/entertainment/history' },
     ],
   },
+  ...(HEALTH_ENABLED ? [healthContext] : []),
   {
     id: 'settings', label: 'Configurações', railLabel: 'Ajustes', icon: Settings,
     prefixes: ['/config', '/support', '/admin'],
