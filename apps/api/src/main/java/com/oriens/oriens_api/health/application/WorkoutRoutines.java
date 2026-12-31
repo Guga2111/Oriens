@@ -46,6 +46,12 @@ public class WorkoutRoutines {
         return views(owner, routines.findByUserIdOrderByIdDesc(owner));
     }
 
+    /** The routine in use, if there is one. */
+    @Transactional(readOnly = true)
+    public Optional<RoutineView> active(Long owner) {
+        return routines.findByUserIdAndActiveTrue(owner).map(this::view);
+    }
+
     @Transactional(readOnly = true)
     public RoutineView get(Long owner, Long id) {
         return view(owned(owner, id));

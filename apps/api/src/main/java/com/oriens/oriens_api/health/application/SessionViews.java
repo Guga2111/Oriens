@@ -59,13 +59,13 @@ class SessionViews {
     }
 
     /** The first set of an exercise beat nothing, so it is not in the list. */
-    private static Stream<RecordView> beaten(SessionExercise exercise, List<WorkoutSet> sets, PersonalRecords records) {
+    static Stream<RecordView> beaten(SessionExercise exercise, List<WorkoutSet> sets, PersonalRecords records) {
         return sets.stream().filter(set -> records.of(set.getId()) != null && records.of(set.getId()).type() != SetRecord.Type.FIRST)
             .map(set -> new RecordView(exercise.getName(), set.getWeightKg(), set.getReps(), OneRepMax.of(set.getWeightKg(), set.getReps()), records.of(set.getId())));
     }
 
     /** The words of the past with the image of today, which a deleted exercise no longer has. */
-    private static ExerciseSummary summary(SessionExercise e, ExerciseSummary current) {
+    static ExerciseSummary summary(SessionExercise e, ExerciseSummary current) {
         return new ExerciseSummary(e.getExercise().source(), e.getExercise().id(), e.getName(), e.getPrimaryMuscle(), e.getSecondaryMuscles(),
             e.getEquipment(), current == null ? null : current.thumbnailUrl());
     }

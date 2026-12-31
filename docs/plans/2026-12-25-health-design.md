@@ -143,7 +143,7 @@ As entregas seguem o modelo fatiado em objetivos sequenciais no Oriens.
 
 ## Dados, segurança e consistência
 
-- **Posse rigorosa:** todo dado pessoal (`health_profile`, `health_workout_routine`, `health_routine_workout`, `health_routine_exercise`, `health_workout_session`, `health_session_exercise`, `health_workout_set`, `health_exercise_note`, `health_custom_exercise`, `health_food_custom`, `health_saved_meal`, `health_saved_meal_item`, `health_meal_plan`, `health_meal_plan_item`, `health_meal_day`, `health_nutrition_entry`, `health_water_log`, `health_weight_log`) pertence a `user_id`, validado via `WorkOwner`. Acesso ou referência cruzada a recurso alheio retorna **404**.
+- **Posse rigorosa:** todo dado pessoal (`health_profile`, `health_workout_routine`, `health_routine_workout`, `health_routine_exercise`, `health_workout_session`, `health_session_exercise`, `health_workout_set`, `health_exercise_note`, `health_custom_exercise`, `health_food_custom`, `health_saved_meal`, `health_saved_meal_item`, `health_meal_plan`, `health_meal_plan_item`, `health_meal_day`, `health_nutrition_entry`, `health_water_log`, `health_daily_goal`, `health_weight_log`) pertence a `user_id`, validado via `WorkOwner`. Acesso ou referência cruzada a recurso alheio retorna **404**.
 - **Catálogos compartilhados vs. privados:** catálogo base de exercícios (`health_exercise_catalog`) e bases de alimentos (`health_food_catalog`, com a TACO, e `health_food_open_food_facts`, com o snapshot do Open Food Facts, em tabelas separadas) são somente leitura para usuários finais; itens customizados pertencem ao dono e nunca vazam entre contas.
 - **Sem N+1:** tela `Resumo`, `Dieta` do dia, `Treinos` (fichas + última execução de cada exercício) e `Evolução` carregam vínculos em lote por intervalo de datas ou lista de IDs.
 - **Concorrência e idempotência:**
@@ -234,6 +234,42 @@ Série com carga zero (peso do corpo) conta para séries e fadiga, mas não cria
 - **Foto:** `PUT /meals/{id}/photo` (multipart, campo `file`) põe ou troca, e `DELETE` remove, com `If-Match`. O link assinado vale 5 minutos.
 - **Foto no dia registrado (#326):** a tabela do dia guarda `photo_id` e `photo_type` copiados da refeição, com `user_id`, e entra em `MealPhotoFiles.TABLES`. Com isso, a troca, a exclusão, a limpeza e o link passam a respeitar o dia. Quando o próprio dia deixar de usar a foto, chame `MealPhotoFiles.releaseAfterCommit` depois do flush, com a conta travada.
 - **Crédito:** `attributions` traz título, autor, licença e links de cada fonte presente na resposta. A tela **precisa** mostrar.
+
+### Contrato de cardápio, diário, água, Resumo e Evolução (#326)
+
+Cardápio, diário e água ficam em `/api/v1/health/diet`. Resumo e Evolução ficam em `GET /api/v1/health/summary` e `GET /api/v1/health/evolution`. Nenhum `GET` grava.
+
+**Itens.** Um item vem de uma de três formas, no cardápio e no dia: `itemId`, para manter um que já está lá, com outra `quantity` se vier; `source` com `originId`, para um alimento (`CUSTOM`, `TACO`, `OPEN_FOOD_FACTS`) ou uma refeição salva (`SAVED_MEAL`, em refeições inteiras); ou `QUICK` com `nutrition`, só no dia. O item guarda nome, marca, origem, unidade, porção, quantidade, calorias, macros, fibra, os nutrientes que faltam (`missing`), as fontes a creditar e os valores de `baseAmount`. Uma quantidade nova parte sempre desses valores, nunca de um número já arredondado.
+
+- **O cardápio também guarda cópia.** Mudar ou excluir um alimento ou uma refeição salva não muda cardápio nem dia. A exclusão não é barrada pelo cardápio: o item fica, com os valores que tinha e `originId` nulo. Para atualizar, a pessoa escolhe o alimento de novo. `FOOD_IN_USE` continua valendo só para alimento dentro de refeição salva.
+- **Crédito:** `attributions` traz as fontes de tudo o que aparece na resposta, também as de dentro de uma refeição salva.
+- **Totais:** `intake.nutrition` é nulo quando não há o que somar. `intake.missing` diz quais nutrientes estão incompletos.
+
+**Cardápios.** `GET` e `POST /plans` (`Idempotency-Key`), `GET`, `PUT` e `DELETE /plans/{id}` (`If-Match`). O `PUT` recebe o cardápio inteiro. São até 20 por conta e 40 itens por refeição.
+
+- **Dias da semana:** o dia escolhido sai do cardápio que o tinha, na mesma transação, e a versão desse outro cardápio muda. Um índice único por dia da semana garante a regra no banco. A tela avisa antes de salvar.
+- **Refeições e horários:** `BREAKFAST` até 9h, `LUNCH` até 14h, `SNACK` até 17h30, `DINNER` até 21h30 e `SUPPER` até 23h59, como no protótipo.
+- **Datas passadas:** ao mudar um cardápio que já valia antes de hoje, a versão que valeu até ontem fica guardada em uma linha própria (`revision_of`). Um cardápio excluído só termina. Assim, cada data passada mostra o cardápio que tinha, também nas refeições sem resposta.
+
+**Dia.** `GET /days/{date}` traz as cinco refeições, o total do que foi comido, a meta, a água e o crédito. Toda escrita devolve o dia inteiro.
+
+- **Versões:** cada refeição tem a sua, que começa em `0` e vai no `If-Match` de `PUT .../meals/{meal}` e `PUT .../meals/{meal}/status`. Toda mudança na resposta, no cardápio do dia ou nos alimentos sobe a versão da refeição uma vez, também quando só os alimentos mudam. A versão do dia, soma das cinco, vai no `If-Match` de `PUT .../plan`.
+- **Resposta (`status`):** enviar a resposta que a refeição já tem não muda nada, com qualquer versão. Marcar uma refeição sem alimento responde 422 `MEAL_EMPTY`. Ao desmarcar, a refeição sem ajuste volta a seguir o cardápio, e a ajustada mantém os alimentos. Uma refeição ajustada que ficou vazia também volta ao cardápio.
+- **Ajuste:** o `PUT` da refeição recebe todos os itens. Lista vazia vira “Não comi”. `POST .../items` (`Idempotency-Key`) acrescenta um. Em refeição vazia ou pulada, o que entra já conta como comido.
+- **Trocar o cardápio do dia:** as refeições pendentes, também as ajustadas, passam para o novo; as respondidas ficam. Escolher o do dia da semana desfaz a troca. Vale também para dias futuros. Em um dia anterior ao começo do cardápio, o dia recebe uma cópia das cinco refeições. Editar ou excluir o cardápio não muda essa cópia, e desmarcar a mantém. Só a refeição que a pessoa esvaziou recebe, ao ser desmarcada, uma cópia nova do cardápio como ele está.
+- **Futuro:** responder, ajustar ou registrar água em dia futuro responde 422 `DATE_IN_FUTURE`.
+- **Refeições sem check:** `GET /pending-meals` traz as refeições previstas dos últimos 30 dias cujo horário passou, por data, da mais recente para a mais antiga.
+- **Água:** `POST /days/{date}/water` (`Idempotency-Key`, de 1 a 5.000 ml) e `DELETE /water/{id}`. O registro nunca muda, então não tem versão. `totalMl` é nulo sem registro.
+
+**Histórico das metas.** `health_daily_goal` guarda o resultado do plano (calorias, proteína, carboidrato, gordura, fibra e água) e o dia, em `America/Recife`, em que passou a valer. O `PUT /profile` grava na mesma transação; duas edições no mesmo dia deixam uma linha, a última. Cada dia usa a meta em vigor nele, e os dias antes da primeira não têm meta. Um perfil completo de antes do histórico vale desde o dia em que foi calculado (`plannedOn`), e a primeira edição grava essa linha.
+
+**Resumo.** `days` traz os últimos 7 dias, e o último é hoje, com comida, água, tendência, meta, treinos e `progress`. Vêm também a fadiga, o próximo treino, a última pesagem, o ritmo semanal e a média.
+
+- **Metas do dia:** `scorePercent` é a média de treino, proteína e água, cada um até 100%. Sem registro, proteína e água valem zero na média, mas o percentual delas vem nulo. O treino só entra quando há sessão no dia ou quando um treino de dias fixos está previsto para hoje. Na rotação, que não tem data, e nos dias passados sem treino, ele não conta contra a pessoa.
+
+**Evolução.** Aceita até 366 dias, 90 por padrão, e termina no máximo hoje. `points` tem todos os dias do período, então todas as séries usam as mesmas datas. Vêm também metas, média, peso, sessões, séries por músculo, evolução por exercício e PRs. Só treinos encerrados entram, no dia em que começaram.
+
+- **Média:** usa só dias encerrados com refeição marcada, então hoje fica fora, como no protótipo. Cada nutriente usa os dias que o informam, e `missing` aponta os incompletos.
 
 ## Decisões que exigem aprovação
 

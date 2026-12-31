@@ -49,6 +49,7 @@ class ControllerContractTest {
         "HealthCustomExerciseController#create", "HealthRoutineController#create", "HealthSessionController#start",
         "HealthSessionController#addExercises", "HealthSessionController#addSet",
         "HealthFoodController#create", "HealthSavedMealController#create",
+        "HealthMealPlanController#create", "HealthDiaryController#add", "HealthDiaryController#drink",
         // Audit rows read with JDBC into maps; no entity involved.
         "McpController#events",
         // OAuth protected-resource metadata and the client setup document are built as JSON maps.
@@ -75,6 +76,7 @@ class ControllerContractTest {
         Map.entry("WorkHomeController#links", "an account keeps at most 20 quick links"),
         Map.entry("WorkHomeController#recents", "the query returns at most 10"),
         Map.entry("EntertainmentCatalogController#discoverSources", "one entry per media type"),
+        Map.entry("HealthMealPlanController#list", "an account keeps at most 20 plans; the editor shows them all"),
         Map.entry("HealthRoutineController#list", "an account keeps at most 20 routines; one screen shows them all"),
         Map.entry("HealthRoutineController#suggestions", "the three routines that come with the app"));
 

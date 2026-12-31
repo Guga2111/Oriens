@@ -223,3 +223,75 @@ Os ignorados são provas opcionais, ligadas por variável de ambiente. As duas s
 - Se a fonte corrigir a unidade de um produto de g para ml, a refeição salva passa a mostrar a mesma quantidade em ml. Nenhum valor é convertido.
 - Não há limite de alimentos nem de refeições por conta, como nos exercícios da #323.
 - Voltar a API para a versão anterior deixa as tabelas novas sem uso. O rollback não foi ensaiado.
+
+## #326 — Diário alimentar, água, Resumo e Evolução (31/12/2026)
+
+- **Aprovações:** schema e rotas aprovados pelo dono em 28/12/2026, conforme a spec. O histórico das metas foi pedido pelo coordenador nesta tarefa, por causa da lacuna da #322.
+- **Entrega:** migração [`V34`](../../apps/api/src/main/resources/db/migration/postgresql/V34__health_diary.sql), cardápios, dia, água, aviso de refeições sem check, histórico das metas, Resumo e Evolução, com contrato OpenAPI e tipos do cliente. Sem tela. As regras que a spec não detalhava estão no [contrato](2026-12-25-health-design.md#contrato-de-cardápio-diário-água-resumo-e-evolução-326).
+
+### Critérios e provas
+
+| Critério | Prova |
+| --- | --- |
+| 150 g do frango do exemplo: `238,5 kcal · 48,0 g P · 0 g C · 3,8 g G` | `aHundredAndFiftyGramsOfTheChickenOfTheSpecKeepItsValues` |
+| 1.010 → 1.538 → 1.010 kcal | `onlyTheMealsWithACheckCount` |
+| Ajuste do dia não muda cardápio nem outras datas | `aChangeInTheDayLeavesThePlanAndTheOtherDaysAlone`, `anotherPlanOnlyForTheDayKeepsTheAnsweredMeals` |
+| Editar ou excluir cardápio não muda datas passadas nem refeições respondidas ou ajustadas | `anEditIsValidFromTodayOnAndThePastKeepsItsPlan`, `todayTheEditReachesOnlyTheMealsWithoutAnAnswerOrAChange`, `aDeletedPlanStaysInTheDaysThatHadIt`, `theChosenPlanOfAPastDayStaysAsItWas` |
+| Um cardápio por dia da semana, também em gravações simultâneas | `plansWrittenAtTheSameTimeNeverShareADay` (6 ao mesmo tempo e o índice único), `aDayOfTheWeekChosenAgainLeavesThePlanThatHadIt` |
+| Sem check: fora do total, no aviso depois do horário, some com a resposta | `aPlannedMealWaitsInTheNoticeOnlyAfterItsTimeAndUntilItsAnswer` |
+| Mudar ou excluir alimento ou refeição salva não muda registros | `aRecordKeepsTheFoodAndTheSavedMealOfItsMoment`; no cardápio, `aPlanKeepsTheFoodAndTheSavedMealThatWereChangedOrDeleted` |
+| Dia sem refeição marcada fica fora da média | `theAverageOnlyHasTheDaysThatAreOverAndHaveAConfirmedMeal` |
+| Repetir o check ou a chave não duplica | `repeatingTheCheckDuplicatesNothing`, `theSameKeyRecordsOnlyOnce` (refeição salva e água), `aStaleVersionIsRefusedAndTheKeyCreatesOnlyOne` (cardápio) |
+| 404 entre contas, também como vínculo, e agregados só do dono | `nothingOfAnotherAccountIsFound`, `nothingOfAnotherAccountIsFoundOrCounted`, `theEvolutionPutsEverySeriesOnTheSameDates`; chaves compostas com `user_id` |
+| `If-Match` com versão antiga | `everyChangeOfTheFoodsMovesTheVersionOnce`, `ofTwoChangesAtTheSameTimeOnlyOneEnters`, `choosingAPlanMovesTheVersionOfEachMealOnce`, `aStaleVersionIsRefusedAndTheKeyCreatesOnlyOne`, `repeatingTheCheckDuplicatesNothing`, `aChangeInTheDayLeavesThePlanAndTheOtherDaysAlone` |
+| Sem N+1 em dia, `summary` e `evolution` | `aYearOfRecordsNeedsNoMoreQueriesThanAWeek`, também no aviso e na lista de cardápios |
+| Conta sem dados | `anAccountWithoutDataHasNothingInsteadOfZeros` |
+| PostgreSQL com `ddl-auto=validate` e virada do dia | `HealthMealPlansPostgresTest`, `HealthDiaryPostgresTest`, `HealthOverviewPostgresTest`; `theDayTurnsAtMidnightInRecife` |
+| Meta de cada dia, com mudança no meio do período | `eachDayHasTheGoalInForceOnIt`, `aProfileFromBeforeTheHistoryKeepsItsGoals` |
+| `GET` não grava | `openingADayWritesNothing` |
+| Foto do dia registrado | `changingOrRemovingThePhotoKeepsTheImageOfADayOnRecord`, agora com o dia real |
+| Exclusão de conta e inventário | `AccountDeletionPostgresTest`, com as seis tabelas e criações ao mesmo tempo; [inventário](../data-inventory.md) |
+| Nada em log | `whatThePersonWritesNeverReachesTheLog` |
+
+### Medição com um ano de dados
+
+366 dias com 4 refeições de 3 itens, 5 registros de água e uma pesagem por dia, e 4 treinos por semana de 6 exercícios com 4 séries. Local, com PostgreSQL 17 em contêiner, 20 leituras de cada rota pelo MockMvc, sem rede.
+
+| Rota | Consultas | Mediana | Pior | Resposta |
+| --- | --- | --- | --- | --- |
+| `evolution`, 366 dias | 9 | 91 ms | 138 ms | 422 KB, sem compressão |
+| `summary` | 16 | 18 ms | 26 ms | 4 KB |
+| dia | 6 | 7 ms | 9 ms | 6 KB |
+| refeições sem check | 5 | 13 ms | 16 ms | 21 bytes, sem pendência |
+| lista de cardápios | 3 | 4 ms | 7 ms | 6 KB |
+
+### Achados corrigidos
+
+- Um cardápio criado hoje e escolhido para um dia passado ainda mudaria esse dia se fosse editado hoje. O dia passou a copiar os alimentos (`aNewPlanCanBeChosenForAnEarlierDayAndForADayToCome`).
+- Um dia passado que trocou de cardápio não conseguia voltar ao seu, se ele já tivesse sido excluído (`anEarlierDayGoesBackToItsPlanEvenAfterThePlanWasDeleted`).
+- O CodeQL do PR reprovou três contas com `int` em `HealthPlan` (`java/tainted-arithmetic`). Elas passaram a usar `BigDecimal`, com a mesma fórmula e os mesmos resultados (`HealthPlanTest`).
+- A revisão independente provou que a versão da refeição não subia quando só os alimentos mudavam, e uma segunda edição com a versão antiga era aceita. Agora toda escrita de alimentos sobe a versão uma vez (`everyChangeOfTheFoodsMovesTheVersionOnce`, `ofTwoChangesAtTheSameTimeOnlyOneEnters`, `choosingAPlanMovesTheVersionOfEachMealOnce`).
+- A mesma revisão provou que desmarcar uma refeição de um dia anterior ao cardápio descartava a cópia. Agora a cópia fica, também com o cardápio editado ou excluído. Na correção apareceu outro caso: as refeições vazias do cardápio não eram copiadas, e um alimento posto nelas depois aparecia no dia passado (`uncheckingAnEarlierDayKeepsItsCopyOfANewPlan`).
+
+### Comandos
+
+| Comando | Resultado |
+| --- | --- |
+| `./mvnw -B test` sem as classes `McpP2`, `McpP3` e `McpP4PostgresTest`, com `-DforkCount=2` | 1.156 testes, 0 falhas, 5 ignorados |
+| `scripts/postgres-tests.sh McpPostgresTest McpP2PostgresTest McpP3PostgresTest McpP4PostgresTest` | 166 testes, 0 falhas, 11 ignorados |
+| `HealthPlanTest`, `ProfileLimitsTest`, `HealthProfilePostgresTest`, `HealthOverviewPostgresTest`, `CyclomaticComplexityTest` e `OpenApiContractTest`, de novo depois da correção do CodeQL | 92 testes, 0 falhas |
+| Cardápio, diário, Resumo, refeições salvas, exclusão de conta, matriz de acesso, contratos e complexidade, de novo depois da revisão independente | 111 testes, 0 falhas |
+| `bun run lint`, com Node 22.24.0 | 0 erros, 19 avisos de Fast Refresh |
+| `vitest run --maxWorkers=4`, com Node 22.24.0 | 690 testes, 0 falhas |
+| `bun run build` | concluído |
+| `check-docs-links.py` e os testes dele | 0 erros, 8 testes |
+
+### Lacunas
+
+- Em um dia anterior ao cardápio, uma refeição que a pessoa esvaziou e depois desmarcou recebe o cardápio como está naquele momento: a cópia anterior saiu quando ela esvaziou a refeição. O nome do cardápio nesse dia também é o atual.
+- E2E e regressão visual não se aplicam: não há mudança de tela.
+- O aviso no cabeçalho depende da central de notificações do dono. Esta entrega tem só a consulta, limitada a 30 dias, um número que a spec não define.
+- O cardápio guarda cópia, então corrigir um alimento não muda os cardápios que o usam. A pessoa escolhe o alimento de novo.
+- Se o cardápio mudar em outro aparelho entre abrir o dia e marcar a refeição, o check grava os alimentos novos. A resposta traz o dia atualizado.
+- Metas de edições do perfil anteriores à última, feitas antes da V34, não existem no banco e ficam ausentes.
+- Voltar a API para a versão anterior deixa as tabelas novas sem uso, mas a limpeza de fotos dela não conhece o dia: apagaria a foto que só um dia registrado usa. O rollback não foi ensaiado.

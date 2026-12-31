@@ -18,6 +18,7 @@ import java.time.LocalDate;
 public class HealthProfiles {
     private final HealthProfileRepository profiles;
     private final WeightLogs weights;
+    private final DailyGoals goals;
     private final HealthWrites writes;
     private final Clock clock;
 
@@ -28,7 +29,8 @@ public class HealthProfiles {
 
     /**
      * Saves the whole profile and recalculates the plan. A given weight becomes today's weighing and the base of the
-     * plan; without one, the base is the current trend, so an account without weighings must inform it.
+     * plan; without one, the base is the current trend, so an account without weighings must inform it. The goals stand
+     * from today on, and the earlier days keep theirs.
      */
     public HealthProfileView save(Long owner, long expectedVersion, PhysicalProfile data, BigDecimal weightKg) {
         writes.lock(owner);
@@ -42,7 +44,9 @@ public class HealthProfiles {
 
         if (weightKg != null) weights.log(owner, weightKg, today, null);
         if (profile == null) profile = new HealthProfile(owner, clock.instant());
+        goals.keepUnrecorded(profile);
         profile.complete(data, base, today);
+        goals.record(owner, DailyGoals.plan(profile));
         return HealthProfileView.of(profiles.saveAndFlush(profile));
     }
 

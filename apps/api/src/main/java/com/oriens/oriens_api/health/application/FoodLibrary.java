@@ -54,6 +54,17 @@ public class FoodLibrary {
             List.of(new FoodPortion(food.getPortion(), BigDecimal.ONE, PortionOrigin.OWN)));
     }
 
+    /** The portion that the person chose, null for a quantity in grams or millilitres. */
+    static FoodPortion portion(FoodView food, String name, String field) {
+        if (name == null) {
+            if (food.unit() == FoodUnit.PORTION)
+                throw new WorkDomainException("INVALID_REQUEST", field, "Escolha a porção de “" + food.name() + "”.");
+            return null;
+        }
+        return food.portions().stream().filter(portion -> portion.name().equals(name)).findFirst()
+            .orElseThrow(() -> new WorkDomainException("INVALID_REQUEST", field, "“" + food.name() + "” não tem mais essa porção. Escolha outra."));
+    }
+
     static WorkDomainException missing() {
         return new WorkDomainException("NOT_FOUND", null, "Alimento não encontrado.");
     }

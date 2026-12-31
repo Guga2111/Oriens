@@ -4627,6 +4627,583 @@
         "tags" : [ "habit-controller" ]
       }
     },
+    "/api/v1/health/diet/days/{date}" : {
+      "get" : {
+        "operationId" : "HealthDiaryController_day",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthDietDay"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-diary-controller" ]
+      }
+    },
+    "/api/v1/health/diet/days/{date}/meals/{meal}" : {
+      "put" : {
+        "operationId" : "HealthDiaryController_adjust",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "path",
+          "name" : "meal",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "BREAKFAST", "LUNCH", "SNACK", "DINNER", "SUPPER" ]
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthDietMealInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthDietDay"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-diary-controller" ]
+      }
+    },
+    "/api/v1/health/diet/days/{date}/meals/{meal}/items" : {
+      "post" : {
+        "operationId" : "HealthDiaryController_add",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "path",
+          "name" : "meal",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "BREAKFAST", "LUNCH", "SNACK", "DINNER", "SUPPER" ]
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthDietItemInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthDietDay"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-diary-controller" ]
+      }
+    },
+    "/api/v1/health/diet/days/{date}/meals/{meal}/status" : {
+      "put" : {
+        "operationId" : "HealthDiaryController_answer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "path",
+          "name" : "meal",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "BREAKFAST", "LUNCH", "SNACK", "DINNER", "SUPPER" ]
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthMealStatusInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthDietDay"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-diary-controller" ]
+      }
+    },
+    "/api/v1/health/diet/days/{date}/plan" : {
+      "put" : {
+        "operationId" : "HealthDiaryController_choosePlan",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthDayPlanInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthDietDay"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-diary-controller" ]
+      }
+    },
+    "/api/v1/health/diet/days/{date}/water" : {
+      "post" : {
+        "operationId" : "HealthDiaryController_drink",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthWaterInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWaterLog"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-diary-controller" ]
+      }
+    },
+    "/api/v1/health/diet/pending-meals" : {
+      "get" : {
+        "operationId" : "HealthDiaryController_pending",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthPendingMeals"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-diary-controller" ]
+      }
+    },
+    "/api/v1/health/diet/plans" : {
+      "get" : {
+        "operationId" : "HealthMealPlanController_list",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/HealthMealPlan"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-meal-plan-controller" ]
+      },
+      "post" : {
+        "operationId" : "HealthMealPlanController_create",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthMealPlanInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthMealPlan"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-meal-plan-controller" ]
+      }
+    },
+    "/api/v1/health/diet/plans/{planId}" : {
+      "delete" : {
+        "operationId" : "HealthMealPlanController_delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "planId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-meal-plan-controller" ]
+      },
+      "get" : {
+        "operationId" : "HealthMealPlanController_get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "planId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthMealPlan"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-meal-plan-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthMealPlanController_edit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "planId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthMealPlanInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthMealPlan"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-meal-plan-controller" ]
+      }
+    },
+    "/api/v1/health/diet/water/{waterId}" : {
+      "delete" : {
+        "operationId" : "HealthDiaryController_removeWater",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "waterId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-diary-controller" ]
+      }
+    },
+    "/api/v1/health/evolution" : {
+      "get" : {
+        "operationId" : "HealthOverviewController_evolution",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "startDate",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "endDate",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthEvolution"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-overview-controller" ]
+      }
+    },
     "/api/v1/health/exercises" : {
       "get" : {
         "operationId" : "HealthExerciseController_list",
@@ -5824,6 +6401,30 @@
           }
         },
         "tags" : [ "health-profile-controller" ]
+      }
+    },
+    "/api/v1/health/summary" : {
+      "get" : {
+        "operationId" : "HealthOverviewController_summary",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-overview-controller" ]
       }
     },
     "/api/v1/health/weights" : {
@@ -13595,6 +14196,359 @@
         },
         "required" : [ "name", "nutrition", "portion" ]
       },
+      "HealthDailyGoal" : {
+        "type" : "object",
+        "properties" : {
+          "carbsG" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fatG" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fiberG" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kcal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "proteinG" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "startsOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "waterMl" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "HealthDayPlanInput" : {
+        "type" : "object",
+        "properties" : {
+          "planId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthDayProgress" : {
+        "type" : "object",
+        "properties" : {
+          "proteinPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "scorePercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "waterPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "workoutPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "HealthDayWorkout" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "sessionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "IN_PROGRESS", "FINISHED" ]
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/HealthWorkoutTotals"
+          }
+        }
+      },
+      "HealthDietDay" : {
+        "type" : "object",
+        "properties" : {
+          "attributions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthFoodAttribution"
+            }
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "goal" : {
+            "$ref" : "#/components/schemas/HealthDailyGoal"
+          },
+          "intake" : {
+            "$ref" : "#/components/schemas/HealthIntake"
+          },
+          "meals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthDietDayMeal"
+            }
+          },
+          "plan" : {
+            "$ref" : "#/components/schemas/HealthDietDayPlan"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "water" : {
+            "$ref" : "#/components/schemas/HealthWater"
+          }
+        }
+      },
+      "HealthDietDayMeal" : {
+        "type" : "object",
+        "properties" : {
+          "adjusted" : {
+            "type" : "boolean"
+          },
+          "endsAt" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "intake" : {
+            "$ref" : "#/components/schemas/HealthIntake"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthDietItem"
+            }
+          },
+          "meal" : {
+            "type" : "string",
+            "enum" : [ "BREAKFAST", "LUNCH", "SNACK", "DINNER", "SUPPER" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "EATEN", "SKIPPED" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthDietDayPlan" : {
+        "type" : "object",
+        "properties" : {
+          "chosen" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "HealthDietItem" : {
+        "type" : "object",
+        "properties" : {
+          "baseAmount" : {
+            "type" : "number"
+          },
+          "baseNutrition" : {
+            "$ref" : "#/components/schemas/HealthNutrition"
+          },
+          "brand" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PROTEIN", "CARBS", "FAT", "FIBER" ]
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nutrition" : {
+            "$ref" : "#/components/schemas/HealthNutrition"
+          },
+          "originId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "photo" : {
+            "$ref" : "#/components/schemas/HealthMealPhoto"
+          },
+          "portion" : {
+            "type" : "string"
+          },
+          "portionAmount" : {
+            "type" : "number"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CUSTOM", "TACO", "OPEN_FOOD_FACTS", "SAVED_MEAL", "QUICK" ]
+          },
+          "unit" : {
+            "type" : "string",
+            "enum" : [ "G", "ML", "PORTION" ]
+          }
+        }
+      },
+      "HealthDietItemInput" : {
+        "type" : "object",
+        "properties" : {
+          "itemId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          },
+          "nutrition" : {
+            "$ref" : "#/components/schemas/HealthNutritionInput"
+          },
+          "originId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "portion" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number",
+            "exclusiveMinimum" : 0
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CUSTOM", "TACO", "OPEN_FOOD_FACTS", "SAVED_MEAL", "QUICK" ]
+          }
+        }
+      },
+      "HealthDietMealInput" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthDietItemInput"
+            },
+            "maxItems" : 40,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "items" ]
+      },
+      "HealthEvolution" : {
+        "type" : "object",
+        "properties" : {
+          "average" : {
+            "$ref" : "#/components/schemas/HealthIntakeAverage"
+          },
+          "endDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthExerciseProgress"
+            }
+          },
+          "goals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthDailyGoal"
+            }
+          },
+          "muscles" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthMuscleVolume"
+            }
+          },
+          "points" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthEvolutionPoint"
+            }
+          },
+          "records" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthRecordPoint"
+            }
+          },
+          "sessions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSessionPoint"
+            }
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "weight" : {
+            "$ref" : "#/components/schemas/HealthWeightEvolution"
+          }
+        }
+      },
+      "HealthEvolutionPoint" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "goalKcal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "intake" : {
+            "$ref" : "#/components/schemas/HealthIntake"
+          },
+          "trendKg" : {
+            "type" : "number"
+          },
+          "volumeKg" : {
+            "type" : "number"
+          },
+          "waterMl" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
       "HealthExerciseAttribution" : {
         "type" : "object",
         "properties" : {
@@ -13758,6 +14712,51 @@
           }
         }
       },
+      "HealthExercisePoint" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "estimatedOneRepMaxKg" : {
+            "type" : "number"
+          },
+          "sessionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSetPoint"
+            }
+          },
+          "volumeKg" : {
+            "type" : "number"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthExerciseProgress" : {
+        "type" : "object",
+        "properties" : {
+          "best" : {
+            "$ref" : "#/components/schemas/HealthExerciseBest"
+          },
+          "exercise" : {
+            "$ref" : "#/components/schemas/HealthExerciseSummary"
+          },
+          "sessions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthExercisePoint"
+            }
+          }
+        }
+      },
       "HealthExerciseSummary" : {
         "type" : "object",
         "properties" : {
@@ -13901,6 +14900,44 @@
           }
         }
       },
+      "HealthIntake" : {
+        "type" : "object",
+        "properties" : {
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PROTEIN", "CARBS", "FAT", "FIBER" ]
+            }
+          },
+          "nutrition" : {
+            "$ref" : "#/components/schemas/HealthNutrition"
+          }
+        }
+      },
+      "HealthIntakeAverage" : {
+        "type" : "object",
+        "properties" : {
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "loggedDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PROTEIN", "CARBS", "FAT", "FIBER" ]
+            }
+          },
+          "nutrition" : {
+            "$ref" : "#/components/schemas/HealthNutrition"
+          }
+        }
+      },
       "HealthMealPhoto" : {
         "type" : "object",
         "properties" : {
@@ -13915,6 +14952,123 @@
             "type" : "string"
           }
         }
+      },
+      "HealthMealPlan" : {
+        "type" : "object",
+        "properties" : {
+          "attributions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthFoodAttribution"
+            }
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "intake" : {
+            "$ref" : "#/components/schemas/HealthIntake"
+          },
+          "meals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthMealPlanMeal"
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "weekdays" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        }
+      },
+      "HealthMealPlanInput" : {
+        "type" : "object",
+        "properties" : {
+          "meals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthMealPlanMealInput"
+            },
+            "maxItems" : 5,
+            "minItems" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          },
+          "weekdays" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32",
+              "maximum" : 7,
+              "minimum" : 1
+            }
+          }
+        },
+        "required" : [ "meals", "name" ]
+      },
+      "HealthMealPlanMeal" : {
+        "type" : "object",
+        "properties" : {
+          "endsAt" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "intake" : {
+            "$ref" : "#/components/schemas/HealthIntake"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthDietItem"
+            }
+          },
+          "meal" : {
+            "type" : "string",
+            "enum" : [ "BREAKFAST", "LUNCH", "SNACK", "DINNER", "SUPPER" ]
+          }
+        }
+      },
+      "HealthMealPlanMealInput" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthDietItemInput"
+            },
+            "maxItems" : 40,
+            "minItems" : 0
+          },
+          "meal" : {
+            "type" : "string",
+            "enum" : [ "BREAKFAST", "LUNCH", "SNACK", "DINNER", "SUPPER" ]
+          }
+        },
+        "required" : [ "items", "meal" ]
+      },
+      "HealthMealStatusInput" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "EATEN", "SKIPPED" ]
+          }
+        },
+        "required" : [ "status" ]
       },
       "HealthMuscleRecovery" : {
         "type" : "object",
@@ -13957,12 +15111,56 @@
           }
         }
       },
+      "HealthMuscleVolume" : {
+        "type" : "object",
+        "properties" : {
+          "equivalentSets" : {
+            "type" : "number"
+          },
+          "muscle" : {
+            "type" : "string",
+            "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+          },
+          "primarySets" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "HealthNextWorkout" : {
         "type" : "object",
         "properties" : {
           "day" : {
             "type" : "string",
             "format" : "date"
+          },
+          "workoutId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthNextWorkoutSummary" : {
+        "type" : "object",
+        "properties" : {
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "exercises" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "routineId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sets" : {
+            "type" : "integer",
+            "format" : "int32"
           },
           "workoutId" : {
             "type" : "integer",
@@ -14015,6 +15213,52 @@
           }
         },
         "required" : [ "kcal" ]
+      },
+      "HealthPendingMeal" : {
+        "type" : "object",
+        "properties" : {
+          "endsAt" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "intake" : {
+            "$ref" : "#/components/schemas/HealthIntake"
+          },
+          "meal" : {
+            "type" : "string",
+            "enum" : [ "BREAKFAST", "LUNCH", "SNACK", "DINNER", "SUPPER" ]
+          }
+        }
+      },
+      "HealthPendingMeals" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "days" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthPendingMealsDay"
+            }
+          }
+        }
+      },
+      "HealthPendingMealsDay" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "meals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthPendingMeal"
+            }
+          }
+        }
       },
       "HealthPhysicalProfile" : {
         "type" : "object",
@@ -14170,6 +15414,53 @@
           }
         },
         "required" : [ "activityLevel", "birthDate", "goal", "heightCm", "sex" ]
+      },
+      "HealthPulseDay" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "goal" : {
+            "$ref" : "#/components/schemas/HealthDailyGoal"
+          },
+          "intake" : {
+            "$ref" : "#/components/schemas/HealthIntake"
+          },
+          "progress" : {
+            "$ref" : "#/components/schemas/HealthDayProgress"
+          },
+          "trendKg" : {
+            "type" : "number"
+          },
+          "waterMl" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "workouts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthDayWorkout"
+            }
+          }
+        }
+      },
+      "HealthRecordPoint" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "record" : {
+            "$ref" : "#/components/schemas/HealthWorkoutRecord"
+          },
+          "sessionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
       },
       "HealthRecovery" : {
         "type" : "object",
@@ -14594,6 +15885,41 @@
         },
         "required" : [ "exercises" ]
       },
+      "HealthSessionPoint" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "effectiveSets" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "sessionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "volumeKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthSetPoint" : {
+        "type" : "object",
+        "properties" : {
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
       "HealthSetRecord" : {
         "type" : "object",
         "properties" : {
@@ -14606,6 +15932,84 @@
           },
           "valueKg" : {
             "type" : "number"
+          }
+        }
+      },
+      "HealthSummary" : {
+        "type" : "object",
+        "properties" : {
+          "average" : {
+            "$ref" : "#/components/schemas/HealthIntakeAverage"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "days" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthPulseDay"
+            }
+          },
+          "latestWeight" : {
+            "$ref" : "#/components/schemas/HealthWeight"
+          },
+          "nextWorkout" : {
+            "$ref" : "#/components/schemas/HealthNextWorkoutSummary"
+          },
+          "recovery" : {
+            "$ref" : "#/components/schemas/HealthRecovery"
+          },
+          "weeklyPace" : {
+            "$ref" : "#/components/schemas/HealthWeeklyPace"
+          }
+        }
+      },
+      "HealthWater" : {
+        "type" : "object",
+        "properties" : {
+          "logs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthWaterLog"
+            }
+          },
+          "totalMl" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "HealthWaterInput" : {
+        "type" : "object",
+        "properties" : {
+          "amountMl" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 5000,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "amountMl" ]
+      },
+      "HealthWaterLog" : {
+        "type" : "object",
+        "properties" : {
+          "amountMl" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -14663,6 +16067,20 @@
           }
         },
         "required" : [ "weightKg" ]
+      },
+      "HealthWeightEvolution" : {
+        "type" : "object",
+        "properties" : {
+          "changeKg" : {
+            "type" : "number"
+          },
+          "latest" : {
+            "$ref" : "#/components/schemas/HealthWeight"
+          },
+          "weeklyPace" : {
+            "$ref" : "#/components/schemas/HealthWeeklyPace"
+          }
+        }
       },
       "HealthWeightHistory" : {
         "type" : "object",
