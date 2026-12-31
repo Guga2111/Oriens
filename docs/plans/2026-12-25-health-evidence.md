@@ -309,6 +309,8 @@ Os testes ficam em `apps/client/src/__tests__/health-page.test.tsx`, salvo quand
 | --- | --- |
 | Paridade com o protótipo | Capturas lado a lado abaixo e a lista de diferenças |
 | Plano da API, aviso do mínimo e primeira pesagem | `mostra o plano da API com o aviso do mínimo, registra o peso e abre o tour uma vez`; com a API real, `e2e/health.spec.ts` |
+| O peso dos primeiros passos é a pesagem de hoje, como está agora | bloco `peso de hoje`: correção e primeira pesagem depois de a página abrir, duas casas até salvar, página aberta de um dia para o outro, e o que foi digitado fica com os passos abertos |
+| “Meta alcançada” na meta ou além dela | `com objetivo %s e meta de %d kg, diz "%s"`, com Perder e Ganhar antes, na meta e depois |
 | Dispensar os primeiros passos ou o tour não os reabre | `abre sozinho só para quem não começou, e "Agora não" não volta a perguntar`, `o tour já visto não abre ao salvar; o botão de ajuda o reabre`; o E2E recarrega a página depois de cada um |
 | Tour com pular, `Esc`, foco e movimento reduzido | `guided-tour.test.tsx`; `habits-page.test.tsx` continua sem mudança |
 | Régua por arraste, toque e teclado, e peso digitado | teclado e digitação nos testes de `pesagem`; arraste do mouse no E2E, em 1440 e 390 px. Toque conferido à mão com eventos de toque do Chromium em 390 px: 81,3 → 82,2 kg, sem fechar a gaveta |
@@ -341,6 +343,7 @@ Em cada par, o protótipo vem à esquerda. As fotos de exercício do protótipo 
 | “por semana” no lugar de “em 7 dias” | É o ritmo semanal que a API calcula |
 | Médias sem o dia de hoje, com a contagem de dias registrados | Regra da spec para a média |
 | “Séries da sessão” e “100% em” no músculo | A API informa a última sessão, e o fim da janela é 100%, não a faixa “Pronto” |
+| “Meta alcançada” quando a tendência chega à meta ou passa dela | No protótipo o cartão de peso seguiria com “faltam”. O texto é o da Evolução do protótipo |
 | Cartão de água com +250 e +500 ml no desktop e na aba Ingestão | Pedido da tarefa |
 | Navegação pela gaveta do app no celular, não por barra inferior | É a navegação do Oriens |
 | Diálogos com título, “Voltar” e botões no padrão do app | Usam o `ResponsiveDialog` |
@@ -352,6 +355,8 @@ Em cada par, o protótipo vem à esquerda. As fotos de exercício do protótipo 
 - Os textos só para leitor de tela da fileira de músculos alargavam a página para 1.198 px no celular. A regressão visual acusou, e a fileira passou a contê-los.
 - Uma água ou pesagem sem resposta, repetida 24 horas depois, nunca mais seria aceita, e o botão da água travava. Agora a tela avisa que a tentativa expirou e a próxima é outra.
 - O convite “Definir metas” era anunciado como alerta. Passou a `status`.
+- A revisão independente provou que os primeiros passos copiavam a pesagem de hoje uma vez, ao abrir a página, com uma casa. Salvar as metas podia desfazer uma correção feita depois ou gravar 81,3 no lugar de 81,25. Agora o campo segue a pesagem de hoje até a pessoa digitar, e cada abertura recomeça dela. Pelo mesmo motivo, um peso digitado antes de “Agora não” não volta na abertura seguinte. As outras respostas ficam.
+- A mesma revisão provou que “faltam X kg” continuava depois de passar da meta. O cartão agora olha o objetivo.
 
 ### Comandos
 
@@ -360,12 +365,14 @@ Em cada par, o protótipo vem à esquerda. As fotos de exercício do protótipo 
 | `./mvnw -B test` sem as classes `McpP2`, `McpP3` e `McpP4PostgresTest`, com `-DforkCount=2` | 1.165 testes, 0 falhas, 5 ignorados |
 | `scripts/postgres-tests.sh McpPostgresTest McpP2PostgresTest McpP3PostgresTest McpP4PostgresTest` | 166 testes, 0 falhas, 11 ignorados |
 | `bun run lint`, com Node 22.24.0 | 0 erros, 19 avisos de Fast Refresh, os mesmos da `main` |
-| `bun run test`, com Node 22.24.0 | 733 testes, 0 falhas |
+| `bun run test`, com Node 22.24.0 | 746 testes, 0 falhas |
 | `bun run build`, com a variável ligada e desligada | concluídos; o aviso MIT do boneco está no JavaScript gerado |
 | `bun run test:a11y` | 101 testes, 0 falhas, 7 ignorados pelo próprio spec |
 | `bun run test:visual`, na imagem Linux amd64 | 264 testes: 250 aprovados, 0 falhas, 14 ignorados pelo próprio spec. Em 8 partes, duas por vez |
 | `scripts/e2e.sh` | 120 testes: 94 aprovados, 24 ignorados e 2 falhas que já existem na `main` (abaixo). `health.spec.ts` passa em 1440 e 390 px |
 | `check-docs-links.py` e os testes dele | 0 erros, 8 testes |
+
+Depois da revisão independente, só o cliente mudou. Rodaram de novo os unitários completos, lint, tipos, os dois builds, `health-summary.spec.ts` na imagem Linux amd64 (20 testes, sem mudar imagem de referência), o axe da Saúde e de Hábitos e `health.spec.ts` com a API real, todos sem falha. As outras linhas são da primeira rodada.
 
 ### Lacunas
 
