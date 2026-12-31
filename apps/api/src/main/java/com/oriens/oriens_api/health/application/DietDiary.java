@@ -61,10 +61,11 @@ public class DietDiary {
         checkOpenable(date);
         DietDays.Day day = days.find(owner, date);
         HealthWrites.checkVersion(day.version(), expectedVersion);
-        if (planId != null && plans.findByUserIdOrderById(owner).stream().noneMatch(plan -> plan.isInUse() && plan.getId().equals(planId)))
+        // An earlier day can go back to its own plan even after that plan was deleted.
+        boolean usual = Objects.equals(planId, day.usual() == null ? null : day.usual().planId());
+        if (!usual && planId != null && plans.findByUserIdOrderById(owner).stream().noneMatch(plan -> plan.isInUse() && plan.getId().equals(planId)))
             throw MealPlans.missing();
 
-        boolean usual = Objects.equals(planId, day.usual() == null ? null : day.usual().planId());
         for (DietDays.Meal meal : day.meals()) {
             MealDay row = rowOf(owner, day, meal);
             if (usual) row.followWeekday();

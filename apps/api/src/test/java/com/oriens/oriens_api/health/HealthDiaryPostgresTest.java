@@ -191,6 +191,17 @@ class HealthDiaryPostgresTest {
         assertThat(api.refusal(post(DIET + "/days/" + DAY + "/water").header("Idempotency-Key", UUID.randomUUID()), "{\"amountMl\":1}", owner)).isEqualTo("422 WATER_LIMIT");
     }
 
+    @Test
+    void anEarlierDayGoesBackToItsPlanEvenAfterThePlanWasDeleted() throws Exception {
+        today.setDay("2026-12-11");
+        String plan = "" + specPlan().path("id");
+        today.setDay(DAY);
+        assertThat(api.send(delete(PLANS + "/" + plan).header("If-Match", match(0)), null, owner).getStatus()).isEqualTo(204);
+        JsonNode none = choosePlan("2026-12-18", 0, "null");
+        assertThat(kcal(none, "LUNCH")).isZero();
+        assertThat(kcal(choosePlan("2026-12-18", none.path("version").asLong(), plan), "LUNCH")).isEqualTo(657);
+    }
+
     /** Changing or removing the origin never rewrites what was eaten. */
     @Test
     void aRecordKeepsTheFoodAndTheSavedMealOfItsMoment() throws Exception {
