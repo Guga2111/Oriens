@@ -2,8 +2,9 @@
 
 A API em `apps/api/` usa Spring Boot e Java com PostgreSQL.
 Consulte o [catálogo de dependências](stack.md).
-O módulo Lazer (`entertainment/`) é organizado por funcionalidade, em ports e adapters
-([ADR 019](../../decisions/019-pacote-entertainment-por-funcionalidade.md)).
+Os módulos Lazer (`entertainment/`) e Saúde (`health/`) são organizados por funcionalidade, em ports e adapters
+([ADR 019](../../decisions/019-pacote-entertainment-por-funcionalidade.md) e
+[ADR 028](../../decisions/028-pacote-health-por-funcionalidade.md)).
 
 ## Camadas e responsabilidades
 

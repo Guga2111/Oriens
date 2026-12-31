@@ -4627,6 +4627,256 @@
         "tags" : [ "habit-controller" ]
       }
     },
+    "/api/v1/health/profile" : {
+      "get" : {
+        "operationId" : "HealthProfileController_get",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-profile-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthProfileController_save",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthProfileInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-profile-controller" ]
+      }
+    },
+    "/api/v1/health/profile/invite-dismissal" : {
+      "put" : {
+        "operationId" : "HealthProfileController_dismissInvite",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-profile-controller" ]
+      }
+    },
+    "/api/v1/health/weights" : {
+      "get" : {
+        "operationId" : "HealthWeightController_list",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "startDate",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "endDate",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWeightHistory"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-weight-controller" ]
+      },
+      "post" : {
+        "operationId" : "HealthWeightController_create",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthWeightInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWeight"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-weight-controller" ]
+      }
+    },
+    "/api/v1/health/weights/{weightId}" : {
+      "delete" : {
+        "operationId" : "HealthWeightController_delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "weightId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-weight-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthWeightController_edit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "weightId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthWeightEdit"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWeight"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-weight-controller" ]
+      }
+    },
     "/api/v1/integrations/mcp/authorization-requests/{id}" : {
       "get" : {
         "operationId" : "McpController_summary",
@@ -11308,6 +11558,262 @@
             "format" : "int64"
           }
         }
+      },
+      "HealthPhysicalProfile" : {
+        "type" : "object",
+        "properties" : {
+          "activityLevel" : {
+            "type" : "string",
+            "enum" : [ "SEDENTARY", "LIGHT", "MODERATE", "HIGH" ]
+          },
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "goal" : {
+            "type" : "string",
+            "enum" : [ "LOSE", "MAINTAIN", "GAIN" ]
+          },
+          "heightCm" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "manualKcal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sex" : {
+            "type" : "string",
+            "enum" : [ "FEMALE", "MALE" ]
+          },
+          "targetWeightKg" : {
+            "type" : "number"
+          },
+          "weeklyPaceKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthPlan" : {
+        "type" : "object",
+        "properties" : {
+          "calculatedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "carbsG" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "expectedWeeklyChangeKg" : {
+            "type" : "number"
+          },
+          "expenditureKcal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fatG" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fiberG" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kcal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minimumApplied" : {
+            "type" : "boolean"
+          },
+          "proteinG" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "suggestedKcal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "waterMl" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weeksToTarget" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthProfile" : {
+        "type" : "object",
+        "properties" : {
+          "plan" : {
+            "$ref" : "#/components/schemas/HealthPlan"
+          },
+          "profile" : {
+            "$ref" : "#/components/schemas/HealthPhysicalProfile"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NOT_STARTED", "DISMISSED", "COMPLETE" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthProfileInput" : {
+        "type" : "object",
+        "properties" : {
+          "activityLevel" : {
+            "type" : "string",
+            "enum" : [ "SEDENTARY", "LIGHT", "MODERATE", "HIGH" ]
+          },
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "goal" : {
+            "type" : "string",
+            "enum" : [ "LOSE", "MAINTAIN", "GAIN" ]
+          },
+          "heightCm" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 230,
+            "minimum" : 120
+          },
+          "manualKcal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sex" : {
+            "type" : "string",
+            "enum" : [ "FEMALE", "MALE" ]
+          },
+          "targetWeightKg" : {
+            "type" : "number",
+            "maximum" : 250,
+            "minimum" : 30
+          },
+          "weeklyPaceKg" : {
+            "type" : "number",
+            "exclusiveMinimum" : 0,
+            "maximum" : 2.5
+          },
+          "weightKg" : {
+            "type" : "number",
+            "maximum" : 250,
+            "minimum" : 30
+          }
+        },
+        "required" : [ "activityLevel", "birthDate", "goal", "heightCm", "sex" ]
+      },
+      "HealthWeeklyPace" : {
+        "type" : "object",
+        "properties" : {
+          "changeKg" : {
+            "type" : "number"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "AVAILABLE", "INSUFFICIENT_DATA" ]
+          }
+        }
+      },
+      "HealthWeight" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "trendKg" : {
+            "type" : "number"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "weighedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthWeightEdit" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0,
+            "pattern" : "[^\\x00]*"
+          },
+          "weightKg" : {
+            "type" : "number",
+            "maximum" : 250,
+            "minimum" : 30
+          }
+        },
+        "required" : [ "weightKg" ]
+      },
+      "HealthWeightHistory" : {
+        "type" : "object",
+        "properties" : {
+          "endDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "latest" : {
+            "$ref" : "#/components/schemas/HealthWeight"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "weeklyPace" : {
+            "$ref" : "#/components/schemas/HealthWeeklyPace"
+          },
+          "weights" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthWeight"
+            }
+          }
+        }
+      },
+      "HealthWeightInput" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0,
+            "pattern" : "[^\\x00]*"
+          },
+          "weighedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "weightKg" : {
+            "type" : "number",
+            "maximum" : 250,
+            "minimum" : 30
+          }
+        },
+        "required" : [ "weightKg" ]
       },
       "ImageSet" : {
         "type" : "object",

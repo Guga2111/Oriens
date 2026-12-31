@@ -21,7 +21,9 @@ import java.io.IOException;
     com.oriens.oriens_api.entertainment.web.EntertainmentCatalogController.class,
     com.oriens.oriens_api.entertainment.web.EntertainmentCollectionController.class,
     com.oriens.oriens_api.entertainment.web.EntertainmentQuoteController.class,
-    com.oriens.oriens_api.entertainment.web.EntertainmentLibraryController.class})
+    com.oriens.oriens_api.entertainment.web.EntertainmentLibraryController.class,
+    com.oriens.oriens_api.health.web.HealthProfileController.class,
+    com.oriens.oriens_api.health.web.HealthWeightController.class})
 public class WorkRequestBodyAdvice extends RequestBodyAdviceAdapter {
     private final ObjectMapper strict;
     public WorkRequestBodyAdvice(ObjectMapper mapper) {

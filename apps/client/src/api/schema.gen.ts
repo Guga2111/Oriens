@@ -1073,6 +1073,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/health/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthProfileController_get"];
+        put: operations["HealthProfileController_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/profile/invite-dismissal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["HealthProfileController_dismissInvite"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/weights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthWeightController_list"];
+        put?: never;
+        post: operations["HealthWeightController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/weights/{weightId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["HealthWeightController_edit"];
+        post?: never;
+        delete: operations["HealthWeightController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrations/mcp/authorization-requests/{id}": {
         parameters: {
             query?: never;
@@ -3273,6 +3337,107 @@ export interface components {
             previousDays?: components["schemas"]["DayCount"][];
             /** Format: int64 */
             previousExpected?: number;
+        };
+        HealthPhysicalProfile: {
+            /** @enum {string} */
+            activityLevel?: "SEDENTARY" | "LIGHT" | "MODERATE" | "HIGH";
+            /** Format: date */
+            birthDate?: string;
+            /** @enum {string} */
+            goal?: "LOSE" | "MAINTAIN" | "GAIN";
+            /** Format: int32 */
+            heightCm?: number;
+            /** Format: int32 */
+            manualKcal?: number;
+            /** @enum {string} */
+            sex?: "FEMALE" | "MALE";
+            targetWeightKg?: number;
+            weeklyPaceKg?: number;
+        };
+        HealthPlan: {
+            /** Format: date */
+            calculatedOn?: string;
+            /** Format: int32 */
+            carbsG?: number;
+            expectedWeeklyChangeKg?: number;
+            /** Format: int32 */
+            expenditureKcal?: number;
+            /** Format: int32 */
+            fatG?: number;
+            /** Format: int32 */
+            fiberG?: number;
+            /** Format: int32 */
+            kcal?: number;
+            minimumApplied?: boolean;
+            /** Format: int32 */
+            proteinG?: number;
+            /** Format: int32 */
+            suggestedKcal?: number;
+            /** Format: int32 */
+            waterMl?: number;
+            /** Format: int32 */
+            weeksToTarget?: number;
+            weightKg?: number;
+        };
+        HealthProfile: {
+            plan?: components["schemas"]["HealthPlan"];
+            profile?: components["schemas"]["HealthPhysicalProfile"];
+            /** @enum {string} */
+            status?: "NOT_STARTED" | "DISMISSED" | "COMPLETE";
+            /** Format: int64 */
+            version?: number;
+        };
+        HealthProfileInput: {
+            /** @enum {string} */
+            activityLevel: "SEDENTARY" | "LIGHT" | "MODERATE" | "HIGH";
+            /** Format: date */
+            birthDate: string;
+            /** @enum {string} */
+            goal: "LOSE" | "MAINTAIN" | "GAIN";
+            /** Format: int32 */
+            heightCm: number;
+            /** Format: int32 */
+            manualKcal?: number;
+            /** @enum {string} */
+            sex: "FEMALE" | "MALE";
+            targetWeightKg?: number;
+            weeklyPaceKg?: number;
+            weightKg?: number;
+        };
+        HealthWeeklyPace: {
+            changeKg?: number;
+            /** @enum {string} */
+            status?: "AVAILABLE" | "INSUFFICIENT_DATA";
+        };
+        HealthWeight: {
+            /** Format: int64 */
+            id?: number;
+            note?: string;
+            trendKg?: number;
+            /** Format: int64 */
+            version?: number;
+            /** Format: date */
+            weighedOn?: string;
+            weightKg?: number;
+        };
+        HealthWeightEdit: {
+            note?: string;
+            weightKg: number;
+        };
+        HealthWeightHistory: {
+            /** Format: date */
+            endDate?: string;
+            latest?: components["schemas"]["HealthWeight"];
+            /** Format: date */
+            startDate?: string;
+            weeklyPace?: components["schemas"]["HealthWeeklyPace"];
+            weights?: components["schemas"]["HealthWeight"][];
+        };
+        HealthWeightInput: {
+            note?: string;
+            /** Format: date */
+            weighedOn?: string;
+            weightKg: number;
         };
         ImageSet: {
             banner?: string;
@@ -7063,6 +7228,185 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["Habit"];
                 };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthProfileController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthProfile"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthProfileController_save: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthProfileInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthProfile"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthProfileController_dismissInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthProfile"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthWeightController_list: {
+        parameters: {
+            query?: {
+                startDate?: string;
+                endDate?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthWeightHistory"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthWeightController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthWeightInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthWeight"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthWeightController_edit: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                weightId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthWeightEdit"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthWeight"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthWeightController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                weightId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             "4XX": components["responses"]["Problem"];
             "5XX": components["responses"]["Problem"];

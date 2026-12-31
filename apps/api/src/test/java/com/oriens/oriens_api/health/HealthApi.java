@@ -1,0 +1,109 @@
+package com.oriens.oriens_api.health;
+
+import com.oriens.oriens_api.entity.User;
+import com.oriens.oriens_api.repository.UserRepository;
+import com.oriens.oriens_api.support.SignedIn;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+import java.nio.charset.StandardCharsets;
+import java.time.*;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+
+/** Calls to the Health routes, with a clock that the tests move from day to day. */
+record HealthApi(MockMvc mvc, ObjectMapper json, UserRepository users, Today today) {
+    static final String PROFILE = "/api/v1/health/profile";
+    static final String WEIGHTS = "/api/v1/health/weights";
+
+    /** An account with the request it signs. */
+    record Account(Long id, RequestPostProcessor session) {}
+
+    @TestConfiguration
+    @Import(HealthApi.class)
+    static class Setup {
+        @Bean @Primary Today today() { return new Today(); }
+    }
+
+    /** In UTC like a server, so the product's day must come from its own zone. */
+    static class Today extends Clock {
+        private volatile Instant now;
+
+        void set(String instant) { now = Instant.parse(instant); }
+
+        /** Noon in America/Recife. */
+        void setDay(String day) { set(day + "T15:00:00Z"); }
+
+        @Override public ZoneId getZone() { return ZoneOffset.UTC; }
+        @Override public Clock withZone(ZoneId zone) { return Clock.fixed(now, zone); }
+        @Override public Instant instant() { return now; }
+    }
+
+    Account account() {
+        User user = new User();
+        user.setName("Pessoa");
+        user.setEmail(UUID.randomUUID() + "@example.invalid");
+        user.setPassword("synthetic");
+        user = users.save(user);
+        return new Account(user.getId(), SignedIn.as(user.getEmail(), "USER"));
+    }
+
+    JsonNode profile(Account as) throws Exception { return ok(get(PROFILE), null, as); }
+
+    JsonNode save(Account as, long version, String body) throws Exception {
+        return ok(put(PROFILE).header("If-Match", match(version)), body, as);
+    }
+
+    JsonNode weights(Account as) throws Exception { return ok(get(WEIGHTS), null, as); }
+
+    JsonNode weigh(Account as, String kg) throws Exception { return created("{\"weightKg\":" + kg + "}", as); }
+
+    JsonNode weigh(Account as, String kg, String day) throws Exception {
+        return created("{\"weightKg\":" + kg + ",\"weighedOn\":\"" + day + "\"}", as);
+    }
+
+    JsonNode created(String body, Account as) throws Exception {
+        MockHttpServletResponse response = post(UUID.randomUUID().toString(), body, as);
+        assertThat(response.getStatus()).as(text(response)).isEqualTo(201);
+        return read(response);
+    }
+
+    MockHttpServletResponse post(String key, String body, Account as) throws Exception {
+        return send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(WEIGHTS).header("Idempotency-Key", key), body, as);
+    }
+
+    JsonNode ok(MockHttpServletRequestBuilder request, String body, Account as) throws Exception {
+        MockHttpServletResponse response = send(request, body, as);
+        assertThat(response.getStatus()).as(text(response)).isEqualTo(200);
+        return read(response);
+    }
+
+    /** The code of the refusal, with its status and field: "422 PACE_TOO_FAST weeklyPaceKg". */
+    String refusal(MockHttpServletRequestBuilder request, String body, Account as) throws Exception {
+        MockHttpServletResponse response = send(request, body, as);
+        JsonNode problem = read(response);
+        String field = problem.path("errors").path(0).path("field").asString("");
+        return (response.getStatus() + " " + problem.path("code").asString("") + " " + field).strip();
+    }
+
+    MockHttpServletResponse send(MockHttpServletRequestBuilder request, String body, Account as) throws Exception {
+        if (body != null) request.contentType("application/json").content(body);
+        return mvc.perform(request.with(as.session())).andReturn().getResponse();
+    }
+
+    JsonNode read(MockHttpServletResponse response) throws Exception { return json.readTree(text(response)); }
+
+    static String text(MockHttpServletResponse response) throws Exception { return response.getContentAsString(StandardCharsets.UTF_8); }
+
+    static String match(long version) { return "\"" + version + "\""; }
+}

@@ -284,6 +284,9 @@ class AccountDeletionPostgresTest {
         db.update("insert into cycle_quote(user_id,cycle_id,text,quoted_on,created_at) values(?,?,'Q',current_date,now())", u, y);
         long s = id("insert into collection(user_id,name,created_at,updated_at) values(?,'C',now(),now()) returning id", u);
         db.update("insert into collection_item(user_id,collection_id,entry_id,position,created_at) values(?,?,?,0,now())", u, s, e);
+
+        db.update("insert into health_profile(user_id,invite_seen_at,version) values(?,now(),1)", u);
+        db.update("insert into health_weight_log(user_id,weighed_on,weight_kg,note,created_at) values(?,current_date,80.5,'N',now())", u);
     }
 
     /** What every table with account data holds, read from the catalog: a new table shows up here by itself. */

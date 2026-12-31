@@ -156,6 +156,18 @@ As entregas seguem o modelo fatiado em objetivos sequenciais no Oriens.
 - **Privacidade e dados pessoais:** peso, dieta e treino são dados sensíveis de saúde; não entram em logs de aplicação, seguem a exclusão completa de conta (como no PR #208) e deverão atualizar o [inventário de dados pessoais](../data-inventory.md) na implementação.
 - **Fuso e datas:** todas as datas de diário alimentar, água, pesagem e janela de fadiga usam `America/Recife` (`ProductClockConfiguration.ZONE`).
 
+### Contrato da fundação (#322)
+
+- **Primeiros passos:** `GET /api/v1/health/profile` responde sempre 200, com `status`:
+  - `NOT_STARTED`: nunca respondeu. O convite abre sozinho. A versão é `0`, e `profile` e `plan` são nulos.
+  - `DISMISSED`: escolheu “Agora não” (`PUT /profile/invite-dismissal`, que pode ser repetido e nunca apaga um perfil). O convite não abre sozinho.
+  - `COMPLETE`: há perfil e plano.
+- **Salvar o perfil:** `PUT /profile` recebe o perfil inteiro e exige `If-Match` com a versão lida, inclusive `"0"` na primeira vez. Com `weightKg`, o valor vira a pesagem de hoje e a base do plano. Sem ele, a base é a tendência atual; sem nenhuma pesagem, o peso é obrigatório.
+- **Metas estáveis:** o plano é calculado com o peso e o dia da última edição. Nem pesagem nem aniversário mudam as metas.
+- **Pesagens:** `GET /weights` recebe `startDate` e `endDate` (até 366 dias; 90 por padrão) e traz as pesagens do período, a mais recente (`latest`, cuja tendência é a atual) e o ritmo semanal. `POST /weights` aceita um dia passado em `weighedOn`. Se o dia já tem pesagem, corrige essa e mantém a observação quando nenhuma é enviada. `PUT` e `DELETE /weights/{id}` exigem `If-Match`; o dia não muda.
+- **Duas gravações no mesmo dia, ao mesmo tempo:** acontecem uma depois da outra e fica uma pesagem só, com o valor da última. A chave única por usuário e dia garante isso no banco.
+- **Ritmo semanal:** a janela vai de 7 dias atrás até hoje, com os dois dias incluídos. Além das 2 pesagens nela, precisa existir tendência há 7 dias. Quem começou há menos tempo recebe `INSUFFICIENT_DATA`, pois não há com o que comparar.
+
 ## Decisões que exigem aprovação
 
 | Decisão | Proposta | Estado |
@@ -166,8 +178,8 @@ As entregas seguem o modelo fatiado em objetivos sequenciais no Oriens.
 | Primeiros passos e tour | Campos do perfil em `health_profile` (sexo, data de nascimento, altura, atividade, objetivo, meta, ritmo e calorias manuais) e registro de que o convite já foi visto | Fluxo pedido pelo dono em 27/12/2026; fórmula, limites e schema aprovados em 28/12/2026, conforme esta spec |
 | Rosa e azul na escolha do sexo | Usar `--label-blue`, que já existe, e criar `--label-pink` (claro e escuro) no design system | Pedido pelo dono em 27/12/2026; no protótipo o rosa é local. Token `--label-pink` aprovado em 28/12/2026; criação na #327 |
 | Dieta por cardápio fixo com check | Tabelas `health_meal_plan`, `health_meal_plan_item` e `health_meal_day` (cardápio, situação e ajuste por refeição e data), com vigência que preserve as datas passadas | Fluxo aprovado pelo dono em 27/12/2026; schema e rotas aprovados em 28/12/2026, conforme esta spec; implementação na #326 |
-| Refeições salvas com foto | Tabelas `health_saved_meal` e `health_saved_meal_item`, com arquivo de imagem privado no volume de uploads | Fluxo aprovado pelo dono em 27/12/2026; schema, rotas e foto aprovados em 28/12/2026, conforme esta spec; implementação na #325 |
-| Fotos do exercício customizado | Até duas imagens privadas por exercício em `health_custom_exercise`, no volume de uploads | Pedido do dono em 27/12/2026; schema, rotas e fotos aprovados em 28/12/2026, conforme esta spec; implementação na #323 |
+| Refeições salvas com foto | Tabelas `health_saved_meal` e `health_saved_meal_item`, com arquivo de imagem privado no volume de uploads | Fluxo aprovado pelo dono em 27/12/2026; schema, rotas e foto aprovados em 28/12/2026, conforme esta spec. A spec não fixa o tamanho máximo do arquivo: definir na #325 |
+| Fotos do exercício customizado | Até duas imagens privadas por exercício em `health_custom_exercise`, no volume de uploads | Pedido do dono em 27/12/2026; schema, rotas e fotos aprovados em 28/12/2026, conforme esta spec. A spec não fixa o tamanho máximo do arquivo: definir na #323 |
 | Aviso de refeição sem check | Consulta somente leitura das refeições pendentes, consumida pela nova central de notificações | Fluxo aprovado em 27/12/2026; depende da central refeita, ainda sem tarefa |
 | Fonte licenciada de exercícios e mídias | Validar na tarefa de catálogo uma base aberta com licença permissiva (ex.: `free-exercise-db` + mídia otimizada/self-hosted ou CDN licenciada) | **Pendente.** Só entra fonte com licença permissiva confirmada, a verificar na #323 |
 | Base nutricional brasileira (TACO/TBCA + Open Food Facts BR) | Validar empacotamento/licença da carga inicial TACO (UNICAMP) / TBCA (USP) no PostgreSQL + adapter Open Food Facts BR (`br.openfoodfacts.org`) | **Pendente.** Só entra fonte com licença permissiva confirmada, a verificar na #325 |
