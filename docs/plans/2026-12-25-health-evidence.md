@@ -269,6 +269,7 @@ Os ignorados são provas opcionais, ligadas por variável de ambiente. As duas s
 
 - Um cardápio criado hoje e escolhido para um dia passado ainda mudaria esse dia se fosse editado hoje. O dia passou a copiar os alimentos (`aNewPlanCanBeChosenForAnEarlierDayAndForADayToCome`).
 - Um dia passado que trocou de cardápio não conseguia voltar ao seu, se ele já tivesse sido excluído (`anEarlierDayGoesBackToItsPlanEvenAfterThePlanWasDeleted`).
+- O CodeQL do PR reprovou três contas com `int` em `HealthPlan` (`java/tainted-arithmetic`). Elas passaram a usar `BigDecimal`, com a mesma fórmula e os mesmos resultados (`HealthPlanTest`).
 
 ### Comandos
 
@@ -276,6 +277,7 @@ Os ignorados são provas opcionais, ligadas por variável de ambiente. As duas s
 | --- | --- |
 | `./mvnw -B test` sem as classes `McpP2`, `McpP3` e `McpP4PostgresTest`, com `-DforkCount=2` | 1.156 testes, 0 falhas, 5 ignorados |
 | `scripts/postgres-tests.sh McpPostgresTest McpP2PostgresTest McpP3PostgresTest McpP4PostgresTest` | 166 testes, 0 falhas, 11 ignorados |
+| `HealthPlanTest`, `ProfileLimitsTest`, `HealthProfilePostgresTest`, `HealthOverviewPostgresTest`, `CyclomaticComplexityTest` e `OpenApiContractTest`, de novo depois da correção do CodeQL | 92 testes, 0 falhas |
 | `bun run lint`, com Node 22.24.0 | 0 erros, 19 avisos de Fast Refresh |
 | `vitest run --maxWorkers=4`, com Node 22.24.0 | 690 testes, 0 falhas |
 | `bun run build` | concluído |
