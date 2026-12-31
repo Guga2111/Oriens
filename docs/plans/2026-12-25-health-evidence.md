@@ -104,3 +104,58 @@ A primeira execução dos testes do cliente, junto das suítes da API, teve 3 te
 - Não há limite de exercícios por conta. Com até 4 MB de fotos em cada um, uma conta poderia encher o disco; o cadastro público está desligado em produção. Se ele abrir, defina um limite, como o dos anexos.
 - O ensaio de restore confere só os anexos de tarefa, não as fotos de exercício, que entram no mesmo `tar`.
 - As traduções foram revisadas por IA, não por um profissional de educação física. As animações da fonte foram geradas por IA e têm fundo branco também no tema escuro.
+
+## #324 — Fichas, treino ao vivo, PR e fadiga muscular (31/12/2026)
+
+- **Aprovações:** schema, rotas, fórmula e limites aprovados pelo dono em 28/12/2026, conforme a spec. As regras que ela não detalhava (histórico, arredondamento entre faixas, limites das fichas, reenvio de séries) estão no [contrato de treinos](2026-12-25-health-design.md#contrato-de-treinos-324), escritas nesta tarefa.
+- **Entrega:** migração [`V32`](../../apps/api/src/main/resources/db/migration/postgresql/V32__health_workouts.sql), fichas, modelos, sessões, séries, PR, recuperação muscular e nota fixa, com contrato OpenAPI e tipos do cliente. Sem tela.
+
+### Critérios e provas
+
+| Critério | Prova |
+| --- | --- |
+| Duas criações simultâneas deixam uma sessão `IN_PROGRESS` | `simultaneousStartsLeaveASingleSessionUnderWay` (6 pedidos, e o índice único recusa a segunda linha no banco) |
+| Sessão aberta volta com todas as séries | `theOpenSessionComesBackWithEverySavedSet` |
+| Treino livre vazio, na ordem escolhida, sem mudar a ficha | `aFreeWorkoutStartsEmptyTakesExercisesInOrderAndChangesNoRoutine` |
+| Encerrar ou trocar preserva as séries feitas; sem nenhuma, sem histórico | `finishingKeepsOnlyWhatWasDone`, `finishingWithoutAnySetDoneLeavesNothingInTheHistory`, `switchingWorkoutsAsksFirstThenKeepsTheSetsDone` |
+| `80 kg × 8` → `101,3 kg`; aquecimento sem PR, volume nem fadiga | `PersonalRecordsTest`, `aWarmupGivesNoRecordVolumeOrFatigue` |
+| `77,5 kg` e depois `80 kg × 9`; repetir não gera PR; primeira vez distinguível | `aNewWeightIsARecordOnceAndTheFirstTimeIsToldApart` |
+| PR coerente depois de corrigir ou excluir | `correctingOrRemovingASetMovesTheRecordsWithIt` |
+| `CHEST` 25%, `TRICEPS` 37,5%, `QUADS` 100% | `MuscleRecoveryTest.matchesTheExampleOfTheSpec`, `theRecoveryMatchesTheExampleOfTheSpec` (pela API) |
+| Fronteiras de 35,5% e 79,5% | `theBandsHaveNoGapBetweenThem`, `theBoundariesHoldFromTheElapsedTime` |
+| Série reenviada não duplica nem conflita | `sendingTheSameSetAgainNeitherDuplicatesNorConflicts` (5 envios ao mesmo tempo) |
+| 404 entre contas, também nos IDs de vínculo | `aRoutineOfAnotherAccountIsNotFoundAndNothingOfItCanBeLinked`, `aSessionOfAnotherAccountIsNotFoundAndNothingOfItCanBeLinked`; chaves compostas com `user_id` no banco |
+| `If-Match` e `Idempotency-Key` | `anEditKeepsTheWorkoutsThatComeWithTheirIdAndDropsTheOthers`, `repeatingTheRequestWithTheSameKeyCreatesOnlyOne`, `repeatingARequestWithTheSameKeyDoesItOnce` |
+| Sem N+1 | `theRoutinesAndTheLastTimeOfEachExerciseReadInAFixedNumberOfQueries` (2 e 42 exercícios), `theSessionAndTheHistoryReadInAFixedNumberOfQueries` (2 e 20 exercícios, 1 e 4 sessões) |
+| Editar ou excluir exercício e ficha não muda o histórico | `editingACustomExerciseChangesOnlyWhatComesNext`, `deletingAUsedCustomExerciseLosesNothingOfTheHistory`, `changingOrDeletingTheRoutineLeavesItsSessionsAsTheyWere`, `aDeletedCustomExerciseLeavesTheRoutines` |
+| Rotação e dias fixos | `RoutineScheduleTest`, `finishingASessionAdvancesTheRotation`, `theFixedDaysFollowTheCalendarOfRecife` |
+| Troca de exercício e correção do histórico | `swappingBeforeAnySetTakesThePlaceAndAfterKeepsWhatWasDone`, `aFinishedSessionCanBeCorrectedButNeverLeftEmpty` |
+| Modelos PPL, Upper/Lower e Full Body | `everyTemplateCanBeSavedAsItComes` |
+| Nota fixa por exercício | `theFixedNoteFollowsTheExercise` |
+| Exclusão de conta | `AccountDeletionPostgresTest`, com as sete tabelas novas e um treino iniciado ao mesmo tempo |
+| Nada em log | `loadsNotesAndExerciseNamesNeverReachTheLog` |
+
+### Ajustes no que já existia
+
+- A exclusão da #323 apagava a linha do exercício. Com as sessões apontando para ela, a chave estrangeira recusaria a exclusão. Agora o exercício já treinado é arquivado, e o banco recusa a exclusão direta.
+- O teste `anEmptyDatabaseRemovesNoPhoto` esvaziava a tabela com `TRUNCATE`, que as novas chaves estrangeiras recusam. Passou a usar `CASCADE`, com a mesma verificação.
+
+### Comandos
+
+| Comando | Resultado |
+| --- | --- |
+| `./mvnw -B test` sem as classes `McpP2`, `McpP3` e `McpP4PostgresTest`, com `-DforkCount=2` | 969 testes, 0 falhas, 5 ignorados |
+| `scripts/postgres-tests.sh McpPostgresTest McpP2PostgresTest McpP3PostgresTest McpP4PostgresTest` | 166 testes, 0 falhas, 11 ignorados |
+| `tsc` e `eslint` do `bun run lint`, com Node 22.24.0 | 0 erros, 19 avisos de Fast Refresh |
+| `vitest run` com Node 22.24.0 | 690 testes, 0 falhas |
+| `vite build` | concluído |
+| `check-docs-links.py` e os testes dele | 0 erros, 8 testes |
+
+Os ignorados são provas opcionais, ligadas por variável de ambiente. As suítes da API rodaram ao mesmo tempo, em cópias separadas; a do cliente rodou à parte.
+
+### Lacunas
+
+- E2E e regressão visual não se aplicam: não há mudança de tela. Os tipos do cliente foram regerados.
+- O recorde lê todas as séries efetivas dos exercícios mostrados, em uma consulta. É proporcional ao histórico da pessoa, e o desempenho com anos de treino não foi medido.
+- Na sessão de estreia de um exercício, a segunda série mais pesada que a primeira conta como PR de carga. É a leitura literal da regra; confirme com o dono antes da tela da comemoração (#328).
+- Voltar a API para a versão anterior com treinos gravados: ela mostraria os exercícios arquivados e não conseguiria excluir um exercício já treinado. Por leitura do código, nenhum dado se perde; o rollback não foi ensaiado.
