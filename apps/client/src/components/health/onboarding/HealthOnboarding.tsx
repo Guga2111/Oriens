@@ -13,7 +13,7 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useCheckPlan, usePlanPreview, useSaveHealthProfile } from '@/hooks/useHealth';
 import { useReturnFocus } from '@/hooks/useReturnFocus';
 import { apiError } from '@/lib/api-error';
-import { ACTIVITY_LEVELS, WEIGHT_GOALS, formatKg, formatPace, toNumber } from '@/lib/health';
+import { ACTIVITY_LEVELS, WEIGHT_GOALS, formatPace, formatTyped, toNumber } from '@/lib/health';
 import {
   AGE_YEARS, EMPTY_DRAFT, PLAN_STEP, STEP_TITLES, ageOn, draftPace, paceOptions, profileInput, refusedFields, stepErrors,
   type DraftErrors, type ProfileDraft,
@@ -55,7 +55,7 @@ function GoalStep({ draft, errors, onChange }: StepProps) {
         onValue={goal => onChange({ goal, target: '', pace: EMPTY_DRAFT.pace })} />
       {draft.goal && draft.goal !== 'MAINTAIN' && (
         <>
-          <NumberField label="Peso desejado" unit="kg" inputMode="decimal" hint={`Hoje: ${formatKg(kg)} kg`} value={draft.target} error={errors.target} onValue={target => onChange({ target })} />
+          <NumberField label="Peso desejado" unit="kg" inputMode="decimal" hint={`Hoje: ${formatTyped(kg)} kg`} value={draft.target} error={errors.target} onValue={target => onChange({ target })} />
           <ChoiceField label="Ritmo por semana" value={String(draftPace(draft))} hint="Um ritmo menor é mais fácil de manter." error={errors.pace}
             options={paceOptions(draft.goal, kg).map(pace => ({ value: String(pace), label: `${formatPace(pace)} kg` }))}
             onValue={pace => onChange({ pace: Number(pace) })} />
@@ -91,7 +91,7 @@ interface HealthOnboardingProps {
   /** The version of the profile that was read; 0 when there is none. */
   version: number;
   today: string;
-  /** The weighing of today, which does not need to be typed again. */
+  /** The weighing of today as it is now, which does not need to be typed again. Saving records the weight of the field. */
   todayKg: number | null;
   submitLabel: string;
   onDismiss: () => void;
@@ -104,7 +104,9 @@ export function HealthOnboarding({ open, version, today, todayKg, submitLabel, o
   const formRef = useRef<HTMLFormElement>(null);
   const titleRef = useRef<HTMLSpanElement>(null);
   const [step, setStep] = useState(0);
-  const [draft, setDraft] = useState<ProfileDraft>(() => ({ ...EMPTY_DRAFT, weight: todayKg === null ? '' : formatKg(todayKg) }));
+  const [answers, setAnswers] = useState<ProfileDraft>(EMPTY_DRAFT);
+  /** Null while nobody typed a weight: the field then follows the weighing of today. */
+  const [typedWeight, setTypedWeight] = useState<string | null>(null);
   const [errors, setErrors] = useState<DraftErrors>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
@@ -112,11 +114,29 @@ export function HealthOnboarding({ open, version, today, todayKg, submitLabel, o
   const save = useSaveHealthProfile();
   const returnFocus = useReturnFocus(open);
   const busy = checking || save.isPending;
+  const draft = { ...answers, weight: typedWeight ?? (todayKg === null ? '' : formatTyped(todayKg)) };
+
+  // A weight typed before an earlier closing may be older than the weighing of today, so each opening starts from that one
+  // and from the calories calculated for it. The other answers stay.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setStep(0);
+      setTypedWeight(null);
+      setAnswers(current => ({ ...current, kcal: null }));
+      setErrors({});
+      setFailure(null);
+    }
+  }
+  // The day turned with the steps open: the weight of yesterday is not the one of today.
+  if (step > 0 && !draft.weight) setStep(0);
 
   const change = (patch: Partial<ProfileDraft>) => {
     setFailure(null);
     // Calories typed for other answers do not fit the new ones.
-    setDraft(current => ({ ...current, kcal: null, ...patch }));
+    setAnswers(current => ({ ...current, kcal: null, ...patch }));
+    if (patch.weight !== undefined) setTypedWeight(patch.weight);
     setErrors(current => Object.fromEntries(Object.entries(current).filter(([field]) => !(field in patch))));
   };
   const goTo = (next: number) => {

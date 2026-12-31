@@ -293,13 +293,15 @@ describe('pesagem', () => {
 
 describe('primeiros passos', () => {
   const next = (name = 'Continuar') => screen.getByRole('button', { name });
-  async function fillUntilGoal(user: ReturnType<typeof userEvent.setup>) {
+  async function fillUntilGoal(user: ReturnType<typeof userEvent.setup>, weight: string | null = '80,5') {
     await user.click(screen.getByRole('radio', { name: 'Masculino' }));
     act(() => screen.getByRole('spinbutton', { name: 'Ano' }).focus());
     await user.keyboard('{Enter}');
     await user.type(screen.getByLabelText('Altura'), '175');
-    await user.clear(screen.getByLabelText('Peso de hoje'));
-    await user.type(screen.getByLabelText('Peso de hoje'), '80,5');
+    if (weight !== null) {
+      await user.clear(screen.getByLabelText('Peso de hoje'));
+      await user.type(screen.getByLabelText('Peso de hoje'), weight);
+    }
     await user.click(next());
     await user.click(screen.getByRole('radio', { name: /^Moderada/ }));
     await user.click(next());
@@ -386,6 +388,96 @@ describe('primeiros passos', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Seu perfil mudou desde que esta tela abriu');
     await user.click(next('Salvar e ver o tour'));
     await waitFor(() => expect(put.mock.calls.map(call => (call[2] as { headers: object }).headers)).toEqual([{ 'If-Match': '"0"' }, { 'If-Match': '"4"' }]));
+  });
+
+  describe('peso de hoje', () => {
+    const field = () => screen.getByLabelText('Peso de hoje');
+    const setUp = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Definir metas' }));
+    const weighed = (weightKg: number, date = visualHealth.date): HealthSummary =>
+      ({ ...visualHealth, date, latestWeight: { ...visualHealth.latestWeight!, weightKg } });
+    /** What another device recorded, arriving with the page open. */
+    async function refresh(client: { invalidateQueries: () => Promise<void> }, next: HealthSummary) {
+      summary = next;
+      await act(() => client.invalidateQueries());
+    }
+    beforeEach(() => { profile = dismissedProfile; });
+
+    it('parte da pesagem corrigida depois que a página abriu', async () => {
+      const { user, client } = await open();
+      await refresh(client, weighed(79.6));
+      await setUp(user);
+      expect(field()).toHaveValue('79,6');
+    });
+
+    it('parte da primeira pesagem, feita depois que a página abriu', async () => {
+      summary = blankHealth;
+      const { user, client } = await open();
+      await refresh(client, weighed(81));
+      await setUp(user);
+      expect(field()).toHaveValue('81,0');
+    });
+
+    it('mantém as duas casas até salvar', async () => {
+      summary = weighed(81.25);
+      const { user } = await open();
+      await setUp(user);
+      expect(field()).toHaveValue('81,25');
+      await fillUntilGoal(user, null);
+      expect(screen.getByText('Hoje: 81,25 kg')).toBeVisible();
+      await user.click(next());
+      await screen.findByRole('dialog', { name: 'Seu plano' });
+      await user.click(next('Salvar e ver o tour'));
+      await waitFor(() => expect(put).toHaveBeenCalledWith('/health/profile', expect.objectContaining({ weightKg: 81.25 }), expect.anything()));
+    });
+
+    it('não oferece o peso de ontem na página que ficou aberta', async () => {
+      const { user, client } = await open();
+      await refresh(client, weighed(80.8, '2026-12-26'));
+      await setUp(user);
+      expect(field()).toHaveValue('');
+    });
+
+    it('com os passos abertos, acompanha a pesagem e não perde o que foi digitado', async () => {
+      const { user, client } = await open();
+      await setUp(user);
+      await user.type(screen.getByLabelText('Altura'), '175');
+      await refresh(client, weighed(79.6));
+      await waitFor(() => expect(field()).toHaveValue('79,6'));
+      expect(screen.getByLabelText('Altura')).toHaveValue('175');
+      await user.clear(field());
+      await user.type(field(), '82,35');
+      await refresh(client, weighed(78));
+      await waitFor(() => expect(screen.getByText(/Balança 78,0 kg/)).toBeInTheDocument());
+      expect(field()).toHaveValue('82,35');
+    });
+
+    it('reaberto, parte da pesagem e não do que foi digitado antes dela, e guarda o resto', async () => {
+      summary = blankHealth;
+      const { user, client } = await open();
+      await setUp(user);
+      await user.type(screen.getByLabelText('Altura'), '175');
+      await user.type(field(), '85');
+      await user.click(screen.getByRole('button', { name: 'Agora não' }));
+      await refresh(client, weighed(79.6));
+      await setUp(user);
+      expect(field()).toHaveValue('79,6');
+      expect(screen.getByLabelText('Altura')).toHaveValue('175');
+    });
+
+    it('se o dia virar no plano, volta a pedir o peso', async () => {
+      const { user, client } = await open();
+      await setUp(user);
+      await fillUntilGoal(user, null);
+      await user.click(next());
+      await screen.findByRole('dialog', { name: 'Seu plano' });
+      await refresh(client, weighed(80.8, '2026-12-26'));
+      expect(await screen.findByRole('dialog', { name: 'Sobre você' })).toBeVisible();
+      expect(field()).toHaveValue('');
+      expect(screen.getByLabelText('Altura')).toHaveValue('175');
+      await user.type(field(), '80,45');
+      expect(field()).toHaveValue('80,45');
+      expect(put).not.toHaveBeenCalled();
+    });
   });
 
   it('o tour já visto não abre ao salvar; o botão de ajuda o reabre', async () => {
