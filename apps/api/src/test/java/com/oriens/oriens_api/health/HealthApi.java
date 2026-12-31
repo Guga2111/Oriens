@@ -35,6 +35,8 @@ record HealthApi(MockMvc mvc, ObjectMapper json, UserRepository users, Today tod
     static final String FOODS = "/api/v1/health/foods";
     static final String CUSTOM_FOODS = FOODS + "/custom";
     static final String MEALS = "/api/v1/health/meals";
+    static final String DIET = "/api/v1/health/diet";
+    static final String PLANS = DIET + "/plans";
 
     /** An account with the request it signs. */
     record Account(Long id, RequestPostProcessor session) {}
@@ -168,6 +170,42 @@ record HealthApi(MockMvc mvc, ObjectMapper json, UserRepository users, Today tod
     /** Without a portion, the quantity is in grams or millilitres. */
     static String item(String source, long food, String quantity, String portion) {
         return "{\"source\":\"" + source + "\",\"foodId\":" + food + ",\"quantity\":" + quantity + (portion == null ? "}" : ",\"portion\":\"" + portion + "\"}");
+    }
+
+    /** A food of the person with only these kcal, chosen for a plan or a day. */
+    String portionOf(Account as, String name, String kcal) throws Exception {
+        return choice("CUSTOM", create(CUSTOM_FOODS, food(name, "1 unidade", kcal), as).path("id").asLong(), "1", "1 unidade");
+    }
+
+    /** An item to choose for a plan or a day. Without a portion, the quantity is in grams, millilitres or whole meals. */
+    static String choice(String source, long origin, String quantity, String portion) {
+        return "{\"source\":\"" + source + "\",\"originId\":" + origin + ",\"quantity\":" + quantity + (portion == null ? "}" : ",\"portion\":\"" + portion + "\"}");
+    }
+
+    /** A plan with these meals, each made by {@link #planned}. */
+    static String plan(String name, String weekdays, String... meals) {
+        return "{\"name\":\"" + name + "\",\"weekdays\":[" + weekdays + "],\"meals\":[" + String.join(",", meals) + "]}";
+    }
+
+    static String planned(String meal, String... items) {
+        return "{\"meal\":\"" + meal + "\",\"items\":[" + String.join(",", items) + "]}";
+    }
+
+    JsonNode day(Account as, String date) throws Exception { return ok(get(DIET + "/days/" + date), null, as); }
+
+    static JsonNode mealOf(JsonNode day, String meal) {
+        return day.path("meals").valueStream().filter(row -> row.path("meal").asString().equals(meal)).findFirst().orElseThrow();
+    }
+
+    /** Answers a meal with its version of now. */
+    JsonNode answer(Account as, String date, String meal, String status) throws Exception {
+        return ok(put(DIET + "/days/" + date + "/meals/" + meal + "/status").header("If-Match", match(mealOf(day(as, date), meal).path("version").asLong())),
+            "{\"status\":\"" + status + "\"}", as);
+    }
+
+    /** Puts one more item in a meal and answers the day. */
+    JsonNode eat(Account as, String date, String meal, String item) throws Exception {
+        return create(DIET + "/days/" + date + "/meals/" + meal + "/items", item, as);
     }
 
     JsonNode ok(AbstractMockHttpServletRequestBuilder<?> request, String body, Account as) throws Exception {

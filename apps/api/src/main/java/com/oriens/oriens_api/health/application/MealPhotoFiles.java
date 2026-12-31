@@ -23,7 +23,7 @@ public class MealPhotoFiles extends PrivatePhotoFiles {
      * Every table that shows a meal photo, in its columns {@code user_id}, {@code photo_id} and {@code photo_type}. The
      * removal, the cleanup and the link all read this list: a table that is not here loses its photos.
      */
-    static final List<String> TABLES = List.of("health_saved_meal");
+    static final List<String> TABLES = List.of("health_saved_meal", "health_nutrition_entry");
     private static final String FIND = TABLES.stream().map(table -> "select photo_type from " + table + " where user_id = :owner and photo_id = :photo")
         .collect(Collectors.joining(" union "));
 

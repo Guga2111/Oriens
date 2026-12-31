@@ -282,16 +282,22 @@ class AccountDeletionPostgresTest {
             var session = CompletableFuture.supplyAsync(() -> send("POST", "/api/v1/health/workouts/sessions", login, "{}"));
             var food = CompletableFuture.supplyAsync(() -> send("POST", "/api/v1/health/foods/custom", login,
                 "{\"name\":\"A\",\"portion\":\"1\",\"nutrition\":{\"kcal\":1}}"));
+            var plan = CompletableFuture.supplyAsync(() -> send("POST", "/api/v1/health/diet/plans", login, "{\"name\":\"C\",\"weekdays\":[1],\"meals\":[]}"));
+            var meal = CompletableFuture.supplyAsync(() -> send("POST", "/api/v1/health/diet/days/2026-12-01/meals/LUNCH/items", login,
+                "{\"source\":\"QUICK\",\"nutrition\":{\"kcal\":1}}"));
+            var water = CompletableFuture.supplyAsync(() -> send("POST", "/api/v1/health/diet/days/2026-12-01/water", login, "{\"amountMl\":250}"));
             var deletion = CompletableFuture.supplyAsync(() -> delete(id, login));
 
             assertThat(deletion.get(20, TimeUnit.SECONDS).statusCode()).isEqualTo(204);
+            for (var diet : List.of(plan, meal, water)) assertThat(diet.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
             assertThat(food.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
             assertThat(session.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
             assertThat(weighing.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
             assertThat(exercise.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
             for (var creation : creations) assertThat(creation.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
             assertThat(users.findById(id)).isEmpty();
-            for (String table : List.of("project", "tasks", "health_weight_log", "health_custom_exercise", "health_workout_session", "health_food_custom", "creation_receipts"))
+            for (String table : List.of("project", "tasks", "health_weight_log", "health_custom_exercise", "health_workout_session", "health_food_custom",
+                "health_meal_plan", "health_meal_day", "health_nutrition_entry", "health_water_log", "creation_receipts"))
                 assertThat(db.queryForObject("select count(*) from " + table + " where user_id = ?", Long.class, id)).isZero();
         }
     }
@@ -377,6 +383,15 @@ class AccountDeletionPostgresTest {
         long v = id("insert into health_saved_meal(user_id,name,photo_id,photo_type,search_text,created_at,version) "
             + "values(?,'M',gen_random_uuid(),'image/png','m',now(),0) returning id", u);
         db.update("insert into health_saved_meal_item(user_id,meal_id,position,custom_food_id,quantity,portion_name,portion_amount) values(?,?,0,?,1,'1',1)", u, v, f);
+        db.update("insert into health_daily_goal(user_id,starts_on,kcal,protein_g,carbs_g,fat_g,fiber_g,water_ml) values(?,current_date,2000,150,200,60,28,2500)", u);
+        db.update("insert into health_water_log(user_id,day,amount_ml,created_at) values(?,current_date,250,now())", u);
+        long menu = id("insert into health_meal_plan(user_id,name,weekdays,valid_from,created_at) values(?,'C','[1]',current_date,now()) returning id", u);
+        db.update("insert into health_meal_plan(user_id,revision_of,name,weekdays,valid_from,valid_until,created_at) values(?,?,'C','[2]',current_date-9,current_date-1,now())", u, menu);
+        db.update("insert into health_meal_plan_item(user_id,plan_id,meal,position,source,custom_food_id,name,unit,quantity,kcal,base_kcal,missing,credits) "
+            + "values(?,?,'LUNCH',0,'CUSTOM',?,'A','PORTION',1,1,1,'[]','[]')", u, menu, f);
+        long lunch = id("insert into health_meal_day(user_id,day,meal,status,adjusted,detached,plan_chosen,plan_id,version) values(?,current_date,'LUNCH','EATEN',true,true,true,?,1) returning id", u, menu);
+        db.update("insert into health_nutrition_entry(user_id,meal_day_id,position,source,saved_meal_id,name,unit,quantity,kcal,base_kcal,missing,credits) "
+            + "values(?,?,0,'SAVED_MEAL',?,'M','PORTION',1,1,1,'[]','[]')", u, lunch, v);
     }
 
     /** What every table with account data holds, read from the catalog: a new table shows up here by itself. */

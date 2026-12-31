@@ -137,19 +137,9 @@ public class SavedMeals {
         List<FoodPortion> chosen = new ArrayList<>();
         for (int i = 0; i < draft.items().size(); i++) {
             SavedMealDraft.Item item = draft.items().get(i);
-            chosen.add(portion(foods.get(item.food()), item.portion(), "items[" + i + "].portion"));
+            chosen.add(FoodLibrary.portion(foods.get(item.food()), item.portion(), "items[" + i + "].portion"));
         }
         return chosen;
-    }
-
-    private static FoodPortion portion(FoodView food, String name, String field) {
-        if (name == null) {
-            if (food.unit() == FoodUnit.PORTION)
-                throw new WorkDomainException("INVALID_REQUEST", field, "Escolha a porção de “" + food.name() + "”.");
-            return null;
-        }
-        return food.portions().stream().filter(portion -> portion.name().equals(name)).findFirst()
-            .orElseThrow(() -> new WorkDomainException("INVALID_REQUEST", field, "“" + food.name() + "” não tem mais essa porção. Escolha outra."));
     }
 
     private void write(SavedMeal meal, SavedMealDraft draft, List<FoodPortion> portions) {
@@ -170,7 +160,11 @@ public class SavedMeals {
 
     private SavedMeal owned(Long owner, Long id) {
         return meals.findByIdAndUserId(id, owner)
-            .orElseThrow(() -> new WorkDomainException("NOT_FOUND", null, "Refeição não encontrada."));
+            .orElseThrow(SavedMeals::missing);
+    }
+
+    static WorkDomainException missing() {
+        return new WorkDomainException("NOT_FOUND", null, "Refeição não encontrada.");
     }
 
     private static WorkDomainException missingPhoto() {

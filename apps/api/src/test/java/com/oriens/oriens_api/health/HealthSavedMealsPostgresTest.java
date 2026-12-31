@@ -82,6 +82,7 @@ class HealthSavedMealsPostgresTest {
     @Autowired MealPhotoFiles files;
     @Autowired EntityManagerFactory factory;
     private Account owner;
+    private int days;
 
     @BeforeEach
     void setup() throws Exception {
@@ -290,19 +291,24 @@ class HealthSavedMealsPostgresTest {
     @Test
     void changingOrRemovingThePhotoKeepsTheImageOfADayOnRecord() throws Exception {
         JsonNode meal = withPhoto(lunch(), PNG);
-        long replaced = dayWithThePhotoOf(meal);
+        String replaced = dayWithThePhotoOf(meal);
         JsonNode second = withPhoto(meal, JPG);
-        long removed = dayWithThePhotoOf(second);
+        String removed = dayWithThePhotoOf(second);
         JsonNode none = api.ok(delete(path(meal) + "/photo").header("If-Match", match(2)), null, owner);
         JsonNode third = withPhoto(none, WEBP);
-        long deleted = dayWithThePhotoOf(third);
+        String deleted = dayWithThePhotoOf(third);
         assertThat(api.send(delete(path(meal)).header("If-Match", match(4)), null, owner).getStatus()).isEqualTo(204);
         cleanupAfter(Duration.ofDays(30));
         assertThat(names(photos())).containsExactlyInAnyOrder(photo(meal), photo(second), photo(third));
         for (var day : Map.of(replaced, PNG, removed, JPG, deleted, WEBP).entrySet())
-            assertThat(content(api.ok(get(MEALS + "/" + day.getKey()), null, owner)).getContentAsByteArray()).isEqualTo(day.getValue());
+            assertThat(content(mealOf(api.day(owner, day.getKey()), "LUNCH").path("items").get(0)).getContentAsByteArray()).isEqualTo(day.getValue());
 
-        assertThat(api.send(delete(MEALS + "/" + deleted).header("If-Match", match(0)), null, owner).getStatus()).isEqualTo(204);
+        JsonNode lunch = mealOf(api.day(owner, replaced), "LUNCH");
+        JsonNode twice = api.ok(put(DIET + "/days/" + replaced + "/meals/LUNCH").header("If-Match", match(lunch.path("version").asLong())),
+            "{\"items\":[{\"itemId\":" + lunch.path("items").get(0).path("id") + ",\"quantity\":2}]}", owner);
+        assertThat(content(mealOf(twice, "LUNCH").path("items").get(0)).getContentAsByteArray()).as("another quantity keeps the photo").isEqualTo(PNG);
+        api.ok(put(DIET + "/days/" + deleted + "/meals/LUNCH").header("If-Match", match(mealOf(api.day(owner, deleted), "LUNCH").path("version").asLong())),
+            "{\"items\":[]}", owner);
         assertThat(names(photos())).as("the last one to show it takes the file").containsExactlyInAnyOrder(photo(meal), photo(second));
     }
 
@@ -419,9 +425,11 @@ class HealthSavedMealsPostgresTest {
 
     private long tacoId(int number) { return db.queryForObject("select id from health_food_catalog where source_id = ?", Long.class, number); }
 
-    private long dayWithThePhotoOf(JsonNode meal) {
-        return db.queryForObject("insert into health_saved_meal(user_id,name,photo_id,photo_type,search_text,created_at,version) "
-            + "select user_id,'Dia',photo_id,photo_type,'dia',now(),0 from health_saved_meal where id=? returning id", Long.class, id(meal));
+    /** Records the meal as eaten and answers the day. */
+    private String dayWithThePhotoOf(JsonNode meal) throws Exception {
+        String day = "2026-12-" + (10 + days++);
+        api.eat(owner, day, "LUNCH", choice("SAVED_MEAL", id(meal), "1", null));
+        return day;
     }
 
     private AbstractMockHttpServletRequestBuilder<?> upload(JsonNode meal, Long version, String name, byte[] content) {
