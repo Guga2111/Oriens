@@ -38,7 +38,7 @@ class DietDays {
     record Day(LocalDate date, MealPlan usual, MealPlan plan, boolean planChosen, List<Meal> meals) {
         Meal meal(MealSlot slot) { return meals.get(slot.ordinal()); }
 
-        /** Moves with any of the meals, as their versions only grow. */
+        /** Moves with any of the meals: every change of the answer, the plan or the foods makes the version of the meal grow. */
         long version() { return meals.stream().mapToLong(Meal::version).sum(); }
 
         List<DietItem> eaten() {

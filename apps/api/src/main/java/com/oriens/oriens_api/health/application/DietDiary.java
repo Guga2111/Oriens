@@ -4,6 +4,8 @@ import com.oriens.oriens_api.exception.WorkDomainException;
 import com.oriens.oriens_api.health.application.DietItems.Item;
 import com.oriens.oriens_api.health.application.DietViews.*;
 import com.oriens.oriens_api.health.domain.*;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +41,7 @@ public class DietDiary {
     private final MealPhotoFiles files;
     private final MealPhotoLinks links;
     private final HealthWrites writes;
+    private final EntityManager em;
     private final Clock clock;
 
     /** What an addition answers: the day and the row of the meal, which outlives its items. */
@@ -61,23 +64,21 @@ public class DietDiary {
         checkOpenable(date);
         DietDays.Day day = days.find(owner, date);
         HealthWrites.checkVersion(day.version(), expectedVersion);
+        List<MealPlan> all = plans.findByUserIdOrderById(owner);
         // An earlier day can go back to its own plan even after that plan was deleted.
         boolean usual = Objects.equals(planId, day.usual() == null ? null : day.usual().planId());
-        if (!usual && planId != null && plans.findByUserIdOrderById(owner).stream().noneMatch(plan -> plan.isInUse() && plan.getId().equals(planId)))
+        if (!usual && planId != null && all.stream().noneMatch(plan -> plan.isInUse() && plan.getId().equals(planId)))
             throw MealPlans.missing();
 
+        MealPlan plan = usual ? day.usual() : planId == null ? null : new MealPlanCalendar(all).chosen(planId, date);
+        Optional<Map<MealSlot, List<Item>>> copy = copyOf(owner, plan, date);
         for (DietDays.Meal meal : day.meals()) {
             MealDay row = rowOf(owner, day, meal);
             if (usual) row.followWeekday();
             else row.choosePlan(planId);
-            if (row.getStatus() == MealStatus.PENDING) follow(meal, row);
+            if (row.getStatus() == MealStatus.PENDING) backToPlan(meal, row, copy);
             else rows.saveAndFlush(row);
         }
-        DietDays.Day changed = days.find(owner, date);
-        if (changed.plan() == null || !changed.plan().getValidFrom().isAfter(date)) return view(owner, changed);
-        // The plan has no history on a day before it, so the day takes a copy that a later edit does not reach.
-        for (DietDays.Meal meal : changed.meals())
-            if (!meal.row().isDetached() && !meal.items().isEmpty()) write(meal, meal.row(), meal.items());
         return view(owner, days.find(owner, date));
     }
 
@@ -89,17 +90,15 @@ public class DietDiary {
         HealthWrites.checkVersion(meal.version(), expectedVersion);
 
         MealDay row = rowOf(owner, day, meal);
-        if (status == MealStatus.PENDING) {
-            // A meal that lost all its foods has nothing to wait for but the plan.
-            if (!row.isAdjusted() || meal.items().isEmpty()) follow(meal, row);
-            else row.answer(status);
-        } else {
+        if (status == MealStatus.PENDING) uncheck(owner, day, meal, row);
+        else {
             if (status == MealStatus.EATEN && meal.items().isEmpty())
                 throw new WorkDomainException("MEAL_EMPTY", null, "Adicione um alimento antes de marcar a refeição.");
-            if (!row.isDetached()) write(meal, row, meal.items());
+            boolean copied = row.isDetached();
             row.answer(status);
+            if (copied) rows.saveAndFlush(row);
+            else write(meal, row, meal.items());
         }
-        rows.saveAndFlush(row);
         return view(owner, days.find(owner, date));
     }
 
@@ -165,30 +164,50 @@ public class DietDiary {
     private MealDay change(Long owner, DietDays.Day day, DietDays.Meal meal, List<Item> next) {
         MealDay row = rowOf(owner, day, meal);
         boolean ate = meal.items().isEmpty() || meal.status() == MealStatus.SKIPPED;
-        write(meal, row, next);
         row.adjust(next.isEmpty() ? MealStatus.SKIPPED : ate ? MealStatus.EATEN : meal.status());
-        return rows.saveAndFlush(row);
+        write(meal, row, next);
+        return row;
     }
 
-    /** Back to the plan of the day. */
-    private void follow(DietDays.Meal meal, MealDay row) {
+    /**
+     * What the person changed stays, and so does the copy of a plan that began after the day. A meal that lost all its
+     * foods has nothing to wait for but the plan.
+     */
+    private void uncheck(Long owner, DietDays.Day day, DietDays.Meal meal, MealDay row) {
+        Optional<Map<MealSlot, List<Item>>> copy = copyOf(owner, day.plan(), day.date());
+        boolean stays = row.isAdjusted() ? !meal.items().isEmpty() : copy.isPresent();
+        if (!stays) backToPlan(meal, row, copy);
+        else {
+            row.answer(MealStatus.PENDING);
+            rows.saveAndFlush(row);
+        }
+    }
+
+    /** A plan has no history before it began, so an earlier day takes a copy of all its meals, which a later edit does not reach. */
+    private Optional<Map<MealSlot, List<Item>>> copyOf(Long owner, MealPlan plan, LocalDate date) {
+        if (plan == null || !plan.getValidFrom().isAfter(date)) return Optional.empty();
+        return Optional.of(days.ofPlans(owner, List.of(plan.getId())).getOrDefault(plan.getId(), Map.of()));
+    }
+
+    /** Forgets the answer and the foods of the meal, which follows the plan of the day or has the {@code copy} of it. */
+    private void backToPlan(DietDays.Meal meal, MealDay row, Optional<Map<MealSlot, List<Item>>> copy) {
         boolean detached = row.isDetached();
         row.follow();
-        rows.saveAndFlush(row);
-        if (detached) replaceEntries(meal, row, List.of());
+        if (copy.isPresent()) row.detach();
+        if (detached || copy.isPresent()) write(meal, row, copy.map(plan -> plan.get(meal.slot())).orElse(List.of()));
+        else rows.saveAndFlush(row);
     }
 
+    /**
+     * Saves the row, already as it must be, and puts {@code next} in the place of its foods. The version moves once, also
+     * when only the foods change. The photos that leave the day go with it, unless another row still shows them.
+     */
     private void write(DietDays.Meal meal, MealDay row, List<Item> next) {
-        boolean detached = row.isDetached();
-        row.detach();
+        boolean created = row.getId() == null;
+        long prior = row.getVersion();
         rows.saveAndFlush(row);
-        if (detached) replaceEntries(meal, row, next);
-        else insert(row, next);
-    }
-
-    /** The photos that leave the day go with it, unless another row still shows them. */
-    private void replaceEntries(DietDays.Meal meal, MealDay row, List<Item> next) {
-        entries.deleteByMeal(row.getUserId(), row.getId());
+        if (!created && row.getVersion() == prior) em.lock(row, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
+        if (!created) entries.deleteByMeal(row.getUserId(), row.getId());
         insert(row, next);
         Set<PrivatePhoto> kept = new HashSet<>(next.stream().map(Item::photo).toList());
         meal.items().stream().map(Item::photo).distinct().filter(photo -> !kept.contains(photo)).forEach(files::releaseAfterCommit);

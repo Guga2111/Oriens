@@ -180,6 +180,76 @@ class HealthDiaryPostgresTest {
         assertThat(api.refusal(put(DIET + "/days/" + DAY + "/plan").header("If-Match", match(0)), "{\"planId\":" + choice + "}", owner)).isEqualTo("404 NOT_FOUND");
     }
 
+    /** Only the foods change from the second edit on, and the row of the meal stays equal. */
+    @Test
+    void everyChangeOfTheFoodsMovesTheVersionOnce() throws Exception {
+        JsonNode first = adjust("LUNCH", 0, quick("10"));
+        JsonNode second = adjust("LUNCH", version(first, "LUNCH"), quick("20"));
+        assertThat(List.of(version(first, "LUNCH"), version(second, "LUNCH"))).containsExactly(1L, 2L);
+        assertThat(second.path("version").asLong()).as("the day moves with its meals").isEqualTo(2);
+        refusesTheOldVersion("LUNCH", 1, second);
+        assertThat(api.refusal(put(DIET + "/days/" + DAY + "/plan").header("If-Match", match(1)), "{\"planId\":null}", owner)).isEqualTo("409 VERSION_CONFLICT version");
+
+        JsonNode one = api.eat(owner, DAY, "DINNER", quick("10"));
+        JsonNode two = api.eat(owner, DAY, "DINNER", quick("20"));
+        assertThat(List.of(version(one, "DINNER"), version(two, "DINNER"))).containsExactly(1L, 2L);
+        refusesTheOldVersion("DINNER", 1, two);
+        assertThat(version(adjust("DINNER", 2), "DINNER")).isEqualTo(3);
+        assertThat(version(api.ok(status(DAY, "DINNER", 1), "{\"status\":\"SKIPPED\"}", owner), "DINNER")).as("the same answer").isEqualTo(3);
+    }
+
+    /** Two devices with the same version: one change enters and the other is told. */
+    @Test
+    void ofTwoChangesAtTheSameTimeOnlyOneEnters() throws Exception {
+        long version = version(adjust("LUNCH", 0, quick("10")), "LUNCH");
+        assertThat(together(4, i -> api.send(put(DIET + "/days/" + DAY + "/meals/LUNCH").header("If-Match", match(version)),
+            "{\"items\":[" + quick("" + (20 + i)) + "]}", owner).getStatus())).containsExactlyInAnyOrder(200, 409, 409, 409);
+        assertThat(version(api.day(owner, DAY), "LUNCH")).isEqualTo(version + 1);
+    }
+
+    @Test
+    void choosingAPlanMovesTheVersionOfEachMealOnce() throws Exception {
+        JsonNode other = api.create(PLANS, plan("Novo", "", planned("LUNCH", api.portionOf(owner, "Massa", "900"))), owner);
+        for (String date : List.of("2026-12-18", DAY)) {
+            JsonNode day = choosePlan(date, 0, "" + other.path("id"));
+            assertThat(day.path("meals").valueStream().map(meal -> meal.path("version").asLong())).as(date).containsOnly(1L);
+        }
+        JsonNode adjusted = adjust("LUNCH", 1, quick("10"));
+        assertThat(version(choosePlan(DAY, adjusted.path("version").asLong(), "" + other.path("id")), "LUNCH")).isEqualTo(version(adjusted, "LUNCH") + 1);
+        JsonNode again = choosePlan("2026-12-18", 5, "" + other.path("id"));
+        assertThat(version(again, "LUNCH")).as("the foods were copied again").isEqualTo(2);
+        assertThat(api.refusal(status("2026-12-18", "LUNCH", 1), "{\"status\":\"EATEN\"}", owner)).isEqualTo("409 VERSION_CONFLICT version");
+    }
+
+    /** The plan began after the day, so the copy is all that the day has of it. */
+    @Test
+    void uncheckingAnEarlierDayKeepsItsCopyOfANewPlan() throws Exception {
+        String before = "2026-12-18";
+        JsonNode other = api.create(PLANS, plan("Novo", "", planned("BREAKFAST", api.portionOf(owner, "Bolo", "400")),
+            planned("LUNCH", api.portionOf(owner, "Massa", "900"))), owner);
+        String path = PLANS + "/" + other.path("id");
+        choosePlan(before, 0, "" + other.path("id"));
+        api.answer(owner, before, "LUNCH", "EATEN");
+        assertThat(kcal(api.answer(owner, before, "LUNCH", "PENDING"), "LUNCH")).isEqualTo(900);
+        String breakfast = DIET + "/days/" + before + "/meals/BREAKFAST";
+        JsonNode emptied = api.ok(put(breakfast).header("If-Match", match(version(api.day(owner, before), "BREAKFAST"))), "{\"items\":[]}", owner);
+        JsonNode back = api.ok(status(before, "BREAKFAST", version(emptied, "BREAKFAST")), "{\"status\":\"PENDING\"}", owner);
+        assertThat(kcal(back, "BREAKFAST")).as("an emptied meal takes the foods of the plan again").isEqualTo(400);
+        assertThat(mealOf(back, "BREAKFAST").path("adjusted").asBoolean()).isFalse();
+
+        JsonNode edited = api.ok(put(path).header("If-Match", match(0)), plan("Novo", "", planned("BREAKFAST", api.portionOf(owner, "Outro", "40")),
+            planned("LUNCH", api.portionOf(owner, "Outra", "50")), planned("DINNER", api.portionOf(owner, "Sopa", "60"))), owner);
+        api.answer(owner, before, "LUNCH", "SKIPPED");
+        api.answer(owner, before, "LUNCH", "PENDING");
+        api.answer(owner, before, "DINNER", "SKIPPED");
+        assertThat(kcalOf(api.answer(owner, before, "DINNER", "PENDING"))).as("with the plan edited").containsExactly(400, 900, 0);
+
+        assertThat(api.send(delete(path).header("If-Match", match(edited.path("version").asLong())), null, owner).getStatus()).isEqualTo(204);
+        api.answer(owner, before, "LUNCH", "EATEN");
+        assertThat(kcalOf(api.answer(owner, before, "LUNCH", "PENDING"))).as("with the plan deleted").containsExactly(400, 900, 0);
+        assertThat(pending()).containsExactly("2026-12-18 BREAKFAST LUNCH");
+    }
+
     @Test
     void whatNobodyEatsIsRefused() throws Exception {
         String items = DIET + "/days/" + DAY + "/meals/LUNCH/items", big = api.portionOf(owner, "Tudo", "9999.9").replace("\"quantity\":1", "\"quantity\":11");
@@ -339,6 +409,16 @@ class HealthDiaryPostgresTest {
     private JsonNode adjust(String meal, long version, String... items) throws Exception {
         return api.ok(put(DIET + "/days/" + DAY + "/meals/" + meal).header("If-Match", match(version)), "{\"items\":[" + String.join(",", items) + "]}", owner);
     }
+
+    /** Neither an adjustment, an answer nor an unchecking with that version enters, and the foods stay. */
+    private void refusesTheOldVersion(String meal, long old, JsonNode current) throws Exception {
+        assertThat(api.refusal(put(DIET + "/days/" + DAY + "/meals/" + meal).header("If-Match", match(old)), "{\"items\":[" + quick("30") + "]}", owner))
+            .isEqualTo("409 VERSION_CONFLICT version");
+        assertThat(api.refusal(status(DAY, meal, old), "{\"status\":\"PENDING\"}", owner)).isEqualTo("409 VERSION_CONFLICT version");
+        assertThat(mealOf(api.day(owner, DAY), meal)).isEqualTo(mealOf(current, meal));
+    }
+
+    private static List<Integer> kcalOf(JsonNode day) { return List.of(kcal(day, "BREAKFAST"), kcal(day, "LUNCH"), kcal(day, "DINNER")); }
 
     private JsonNode choosePlan(String day, long version, String plan) throws Exception {
         return api.ok(put(DIET + "/days/" + day + "/plan").header("If-Match", match(version)), "{\"planId\":" + plan + "}", owner);

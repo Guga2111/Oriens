@@ -37,11 +37,15 @@ public class MealDay {
     /** Has its own foods from now on, which the caller writes. */
     public void detach() { detached = true; }
 
-    public void answer(MealStatus status) { this.status = status; }
-
-    /** The person changed the foods, only in this day. */
-    public void adjust(MealStatus status) {
+    /** An answered meal always has its own foods, which the caller writes if it had none. */
+    public void answer(MealStatus status) {
         this.status = status;
+        this.detached = true;
+    }
+
+    /** The person changed the foods, only in this day; the caller writes them. */
+    public void adjust(MealStatus status) {
+        answer(status);
         this.adjusted = true;
     }
 
