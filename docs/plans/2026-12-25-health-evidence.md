@@ -43,3 +43,57 @@ Os testes ignorados são provas opcionais, ligadas por variável de ambiente. As
 - E2E e regressão visual não se aplicam: não há mudança de tela.
 - O plano só é calculado ao salvar. O quarto passo do protótipo mostra o plano antes disso, então a #327 precisa decidir entre repetir a fórmula no cliente e pedir uma rota de prévia.
 - Só as metas atuais existem. Comparar dias passados com a meta daquela época, na #326 ou na #330, exigiria guardar o histórico.
+
+## #323 — Catálogo de exercícios e exercícios customizados (31/12/2026)
+
+- **Aprovações:** schema, rotas e fotos aprovados pelo dono em 28/12/2026. Fonte, licença e limite das fotos registrados na tabela de decisões no primeiro commit da branch, antes da carga.
+- **Entrega:** migração [`V31`](../../apps/api/src/main/resources/db/migration/postgresql/V31__health_exercises.sql), 165 exercícios com animação ([guia do catálogo](../guides/exercise-catalog.md)), busca, exercícios customizados com fotos privadas, contrato OpenAPI e tipos do cliente. O contrato está descrito na [spec](2026-12-25-health-design.md#contrato-do-catálogo-de-exercícios-323).
+
+### Critérios e provas
+
+| Critério | Prova |
+| --- | --- |
+| Fonte, licença e crédito antes da carga | Commit `d8a3f28`, [guia do catálogo](../guides/exercise-catalog.md#fonte-e-licença). `anExerciseShowsItsMovementTheStepsAndTheCredit` confere o crédito na API |
+| Carregar duas vezes não duplica nem corrompe | `startingAgainNeitherDuplicatesNorChangesTheCatalogue`, `aLoadRepairsWhatChangedAndKeepsTheIds`, `onlyTheRowsThatChangedAreWrittenAndABrokenLoadChangesNothing` |
+| Todo exercício do catálogo tem demonstração | `everyExerciseHasItsAnimationAndPosterAndNothingElseIsPacked`, `theMediaIsServedByTheApiToWhoHasASession` |
+| Regra de músculos e equipamentos | `OpenExercisesMappingTest`: 8 ou mais exercícios por grupo e os 8 equipamentos presentes |
+| Sem músculo primário é recusado com Problem Details | `anInvalidExerciseIsRefusedWithAProblem` |
+| Link validado | `aLinkMustBeAPlainHttpsAddress` (14 endereços recusados, na criação e na edição) |
+| 0, 1 ou 2 fotos, início e fim | `anExerciseHasNoneOneOrTwoPhotosEachInItsPosition` |
+| Foto inválida ou acima de 2 MB | `anInvalidOrOversizedPhotoIsRefusedAndKeepsTheCurrentOne`, `ImageUploadsTest` |
+| Troca e remoção sem arquivo órfão | `aReplacedPhotoAndARemovedExerciseLeaveNoFile`, `anUploadThatIsUndoneTakesItsFileAlongAndKeepsTheOldOne`, `photosSentAtTheSameTimeLeaveOneFile`, `theCleanupRemovesOnlySettledFilesThatNoExerciseUses` |
+| Posse, 404 e ausência na busca | `anExerciseOfAnotherAccountAndItsPhotosAreNotFoundAndStayIntact`, `theAccountsOwnExercisesComeInTheSameListAndNeverAnotherAccounts` |
+| Link da foto | `aPhotoOpensOnlyByItsLinkAndUntilItExpires` |
+| `If-Match` e `Idempotency-Key` | `aStaleOrMissingVersionIsRefused`, `repeatingTheRequestWithTheSameKeyCreatesOnlyOne`, `theSameKeyAtTheSameTimeCreatesOnlyOne` (6 envios) |
+| Foco e apoio, filtros e páginas | `aMuscleSeparatesFocusFromSupport`, `everyWordMustMatchInAnyCaseAndWithoutAccents`, `thePagesFollowTheNamesWithoutGapsOrRepetition` |
+| Sem N+1 | `thePageReadsInAFixedNumberOfQueries`: 5 consultas com 13 e com 100 exercícios |
+| Exclusão de conta | `AccountDeletionPostgresTest`, com a tabela nova, uma criação concorrente e `thePhotosOfTheCustomExercisesLeaveTheDiskInTheCleanup` |
+| Nada em log | `whatThePersonWritesNeverReachesTheLog` |
+
+### Achados corrigidos na revisão
+
+- A listagem respondia 500 se um exercício fosse excluído entre a busca da página e a leitura dos itens. `ExerciseLibraryTest` falhava antes da correção.
+- Quando o PostgreSQL recusa uma linha, o driver repetia os valores dela no log. `logServerErrorDetail=false` vale para toda a API, inclusive as pesagens da #322.
+
+### Comandos
+
+| Comando | Resultado |
+| --- | --- |
+| `./mvnw -B test` sem as classes `Mcp*PostgresTest`, com `-DforkCount=2` | 842 testes, 0 falhas, 3 ignorados |
+| `scripts/postgres-tests.sh McpPostgresTest McpP2PostgresTest McpP3PostgresTest McpP4PostgresTest` | 166 testes, 0 falhas, 11 ignorados |
+| `bun run lint` | 0 erros, 19 avisos de Fast Refresh |
+| `bun run test` com Node 22.24.0 | 690 testes, 0 falhas |
+| `bun run build` | concluído |
+| `prove_nginx.py`, com a imagem da API desta branch | aprovado em HTTP/1.1 e HTTP/2, com o limite de 3 MB e os links das fotos |
+| `test_nginx_vhost.py` | 9 testes, 0 falhas |
+| `check-docs-links.py` | sem erros |
+
+A primeira execução dos testes do cliente, junto das suítes da API, teve 3 testes acima do limite de 5 s. Sozinha, a suíte passou inteira. Os testes `test_deploy*` e `test_resolve_release_publish` têm 28 falhas neste macOS, as mesmas na `main`; o diff não toca nesses scripts.
+
+### Lacunas
+
+- E2E e regressão visual não se aplicam: não há mudança de tela. Os tipos do cliente foram regerados.
+- O envio de fotos acima de 1 MB em produção depende de instalar o vhost desta versão, um passo do deploy.
+- Não há limite de exercícios por conta. Com até 4 MB de fotos em cada um, uma conta poderia encher o disco; o cadastro público está desligado em produção. Se ele abrir, defina um limite, como o dos anexos.
+- O ensaio de restore confere só os anexos de tarefa, não as fotos de exercício, que entram no mesmo `tar`.
+- As traduções foram revisadas por IA, não por um profissional de educação física. As animações da fonte foram geradas por IA e têm fundo branco também no tema escuro.
