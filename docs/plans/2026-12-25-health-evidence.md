@@ -74,6 +74,7 @@ Os testes ignorados são provas opcionais, ligadas por variável de ambiente. As
 
 - A listagem respondia 500 se um exercício fosse excluído entre a busca da página e a leitura dos itens. `ExerciseLibraryTest` falhava antes da correção.
 - Quando o PostgreSQL recusa uma linha, o driver repetia os valores dela no log. `logServerErrorDetail=false` vale para toda a API, inclusive as pesagens da #322.
+- O primeiro CI reprovou no CodeQL (`java/path-injection`, 3 alertas em avatares e capas): a refatoração de `ImageUploads` passava a lista de extensões por parâmetro, e a análise deixou de reconhecer a validação. A checagem voltou a usar a lista constante, sem exceção registrada. Depois disso rodaram as classes afetadas (62 testes, 0 falhas) e, no CI, a suíte inteira.
 
 ### Comandos
 

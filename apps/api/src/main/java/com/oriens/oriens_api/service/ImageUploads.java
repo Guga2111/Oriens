@@ -33,24 +33,31 @@ public final class ImageUploads {
 
     /** Validates the upload and returns its lower-case extension, including the dot. */
     public static String extension(MultipartFile file, long maxBytes, String field) throws IOException {
-        return extension(file, maxBytes, field, EXTENSIONS, TYPES);
+        requireSize(file, maxBytes, field);
+        String extension = extensionOf(file.getOriginalFilename());
+        // The extension goes into a file name: CodeQL only follows this check against a constant set.
+        if (!EXTENSIONS.contains(extension)) throw new WorkDomainException("DOMAIN_VIOLATION", field, TYPES);
+        if (!matches(extension, head(file))) throw new WorkDomainException("DOMAIN_VIOLATION", field, TYPES);
+        return extension;
     }
 
     /** Validates a private photo, a JPG, PNG or WebP of up to {@link #MAX_BYTES}, and returns its content type. */
     public static String photoType(MultipartFile file, String field) throws IOException {
-        return PHOTO_TYPES.get(extension(file, MAX_BYTES, field, PHOTO_TYPES.keySet(), "Use uma imagem JPG, PNG ou WebP."));
+        requireSize(file, MAX_BYTES, field);
+        String extension = extensionOf(file.getOriginalFilename());
+        String type = PHOTO_TYPES.get(extension);
+        if (type == null || !matches(extension, head(file)))
+            throw new WorkDomainException("DOMAIN_VIOLATION", field, "Use uma imagem JPG, PNG ou WebP.");
+        return type;
     }
 
-    private static String extension(MultipartFile file, long maxBytes, String field, Set<String> accepted, String refusal)
-            throws IOException {
+    private static void requireSize(MultipartFile file, long maxBytes, String field) {
         if (file == null || file.isEmpty() || file.getSize() > maxBytes)
             throw new WorkDomainException("DOMAIN_VIOLATION", field, "Envie uma imagem de até " + maxBytes / (1024 * 1024) + " MB.");
-        String extension = extensionOf(file.getOriginalFilename());
-        if (!accepted.contains(extension)) throw new WorkDomainException("DOMAIN_VIOLATION", field, refusal);
-        byte[] head;
-        try (InputStream in = file.getInputStream()) { head = in.readNBytes(12); }
-        if (!matches(extension, head)) throw new WorkDomainException("DOMAIN_VIOLATION", field, refusal);
-        return extension;
+    }
+
+    private static byte[] head(MultipartFile file) throws IOException {
+        try (InputStream in = file.getInputStream()) { return in.readNBytes(12); }
     }
 
     /** Whether a stored file may be served; older uploads with any other extension stay hidden. */
