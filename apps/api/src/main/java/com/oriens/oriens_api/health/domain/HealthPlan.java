@@ -19,6 +19,9 @@ public record HealthPlan(BigDecimal weightKg, LocalDate calculatedOn, int expend
                          BigDecimal expectedWeeklyChangeKg, Integer weeksToTarget) {
     private static final BigDecimal KCAL_PER_KG = new BigDecimal(7700);
     private static final BigDecimal WEEK = new BigDecimal(7);
+    /** Of protein and of carbohydrate. */
+    private static final BigDecimal KCAL_PER_G = new BigDecimal(4);
+    private static final BigDecimal FAT_KCAL_PER_G = new BigDecimal(9);
 
     public static HealthPlan of(PhysicalProfile profile, BigDecimal weightKg, LocalDate on) {
         int expenditure = nearest(restingKcal(profile, weightKg, on).multiply(profile.activityLevel().getFactor()), 10);
@@ -30,13 +33,15 @@ public record HealthPlan(BigDecimal weightKg, LocalDate calculatedOn, int expend
         BigDecimal reference = weightKg.min(profile.weightAtBmi("25"));
         int protein = nearest(reference.multiply(new BigDecimal(2)), 1);
         int fat = nearest(reference.multiply(new BigDecimal("0.8")), 1);
-        int carbs = Math.max(0, nearest(new BigDecimal(kcal - protein * 4 - fat * 9).divide(new BigDecimal(4)), 1));
-        int fiber = nearest(new BigDecimal(kcal * 14).movePointLeft(3), 1);
+        BigDecimal energy = new BigDecimal(kcal);
+        BigDecimal left = energy.subtract(KCAL_PER_G.multiply(new BigDecimal(protein))).subtract(FAT_KCAL_PER_G.multiply(new BigDecimal(fat)));
+        int carbs = Math.max(0, nearest(left.divide(KCAL_PER_G), 1));
+        int fiber = nearest(energy.multiply(new BigDecimal(14)).movePointLeft(3), 1);
         int water = nearest(weightKg.multiply(new BigDecimal(35)), 500);
 
-        int balance = kcal - expenditure;
+        BigDecimal balance = energy.subtract(new BigDecimal(expenditure));
         return new HealthPlan(weightKg, on, expenditure, suggested, suggested > wanted, kcal, protein, carbs, fat, fiber, water,
-            new BigDecimal(balance).multiply(WEEK).divide(KCAL_PER_KG, 2, RoundingMode.HALF_UP), weeksToTarget(profile, weightKg, balance));
+            balance.multiply(WEEK).divide(KCAL_PER_KG, 2, RoundingMode.HALF_UP), weeksToTarget(profile, weightKg, balance));
     }
 
     /** Mifflin-St Jeor. */
@@ -53,11 +58,11 @@ public record HealthPlan(BigDecimal weightKg, LocalDate calculatedOn, int expend
         return profile.goal() == WeightGoal.LOSE ? daily.negate() : daily;
     }
 
-    private static Integer weeksToTarget(PhysicalProfile profile, BigDecimal weightKg, int balance) {
+    private static Integer weeksToTarget(PhysicalProfile profile, BigDecimal weightKg, BigDecimal balance) {
         if (profile.goal() == WeightGoal.MAINTAIN) return null;
         BigDecimal missing = profile.targetWeightKg().subtract(weightKg);
-        if (missing.signum() * Integer.signum(balance) <= 0) return null;
-        return missing.multiply(KCAL_PER_KG).divide(new BigDecimal(balance).multiply(WEEK), 0, RoundingMode.CEILING).intValueExact();
+        if (missing.signum() * balance.signum() <= 0) return null;
+        return missing.multiply(KCAL_PER_KG).divide(balance.multiply(WEEK), 0, RoundingMode.CEILING).intValueExact();
     }
 
     private static int nearest(BigDecimal value, int step) {
