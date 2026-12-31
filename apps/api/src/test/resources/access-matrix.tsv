@@ -93,6 +93,13 @@ session	POST /habits/user/{userId}/{id}/pauses
 session	DELETE /habits/user/{userId}/{id}/pauses/{startDate}
 session	POST /habits/user/{userId}/{id}/unarchive
 session	GET /habits/user/{userId}/occurrences
+session	GET /health/profile
+session	PUT /health/profile
+session	PUT /health/profile/invite-dismissal
+session	GET /health/weights
+session	POST /health/weights
+session	DELETE /health/weights/{weightId}
+session	PUT /health/weights/{weightId}
 session	GET /integrations/mcp/authorization-requests/{id}
 session	POST /integrations/mcp/authorization-requests/{id}/decision
 session	GET /integrations/mcp/connections

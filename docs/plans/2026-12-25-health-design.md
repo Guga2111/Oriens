@@ -2,7 +2,8 @@
 
 Spec de 25/12/2026 para o novo módulo **Saúde** do projeto Oriens, registrado nos objetivos **#42** (Fatia 1, MVP), **#43** (Fatia 2) e **#44** (Fatia 3), com as tarefas ativas **#321** a **#330** e **#332** a **#336** (`#331` cancelada no Design Discovery).
 Estado: escopo de produto aprovado em 25/12/2026. A aprovação encerra a etapa de descoberta/brainstorming e libera a divisão de tarefas e a prototipação visual (desktop e mobile); nenhuma linha de código de produção, migração ou dependência foi escrita nesta etapa.
-Protótipo visual: aprovado pelo dono em 28/12/2026 (tarefa #321), com [capturas em desktop e celular, claro e escuro](../screenshots/health/). A aprovação vale para a aparência e a navegação; schema, contratos e licenças seguem pendentes na tabela de [decisões](#decisões-que-exigem-aprovação).
+Protótipo visual: aprovado pelo dono em 28/12/2026 (tarefa #321), com [capturas em desktop e celular, claro e escuro](../screenshots/health/). A aprovação vale para a aparência e a navegação.
+Schema, contratos, fórmula e fotos: aprovados pelo dono em 28/12/2026, conforme esta spec. As fontes de exercícios, mídias e alimentos seguem pendentes de licença confirmada. O estado de cada item está na tabela de [decisões](#decisões-que-exigem-aprovação).
 
 O módulo aparece no app como **Saúde** (ícone `Barbell` no rail). Ele reúne em um só lugar **musculação**, **dieta adaptada ao Brasil (calorias e macros)** e **acompanhamento de peso corporal com tendência**, conectados por um **boneco anatômico de fadiga muscular na Home** e por uma visão unificada de evolução que cruza treino, alimentação e peso sob uma experiência **anti-culpa** e de **baixa fricção**.
 
@@ -155,21 +156,33 @@ As entregas seguem o modelo fatiado em objetivos sequenciais no Oriens.
 - **Privacidade e dados pessoais:** peso, dieta e treino são dados sensíveis de saúde; não entram em logs de aplicação, seguem a exclusão completa de conta (como no PR #208) e deverão atualizar o [inventário de dados pessoais](../data-inventory.md) na implementação.
 - **Fuso e datas:** todas as datas de diário alimentar, água, pesagem e janela de fadiga usam `America/Recife` (`ProductClockConfiguration.ZONE`).
 
+### Contrato da fundação (#322)
+
+- **Primeiros passos:** `GET /api/v1/health/profile` responde sempre 200, com `status`:
+  - `NOT_STARTED`: nunca respondeu. O convite abre sozinho. A versão é `0`, e `profile` e `plan` são nulos.
+  - `DISMISSED`: escolheu “Agora não” (`PUT /profile/invite-dismissal`, que pode ser repetido e nunca apaga um perfil). O convite não abre sozinho.
+  - `COMPLETE`: há perfil e plano.
+- **Salvar o perfil:** `PUT /profile` recebe o perfil inteiro e exige `If-Match` com a versão lida, inclusive `"0"` na primeira vez. Com `weightKg`, o valor vira a pesagem de hoje e a base do plano. Sem ele, a base é a tendência atual; sem nenhuma pesagem, o peso é obrigatório.
+- **Metas estáveis:** o plano é calculado com o peso e o dia da última edição. Nem pesagem nem aniversário mudam as metas.
+- **Pesagens:** `GET /weights` recebe `startDate` e `endDate` (até 366 dias; 90 por padrão) e traz as pesagens do período, a mais recente (`latest`, cuja tendência é a atual) e o ritmo semanal. `POST /weights` aceita um dia passado em `weighedOn`. Se o dia já tem pesagem, corrige essa e mantém a observação quando nenhuma é enviada. `PUT` e `DELETE /weights/{id}` exigem `If-Match`; o dia não muda.
+- **Duas gravações no mesmo dia, ao mesmo tempo:** acontecem uma depois da outra e fica uma pesagem só, com o valor da última. A chave única por usuário e dia garante isso no banco.
+- **Ritmo semanal:** a janela vai de 7 dias atrás até hoje, com os dois dias incluídos. Além das 2 pesagens nela, precisa existir tendência há 7 dias. Quem começou há menos tempo recebe `INSUFFICIENT_DATA`, pois não há com o que comparar.
+
 ## Decisões que exigem aprovação
 
 | Decisão | Proposta | Estado |
 | --- | --- | --- |
 | Novo contexto visual no rail | Adicionar **Saúde** (`/health`) com ícone `Barbell` (Phosphor `fill`) e 4 itens na sidebar (`Resumo`, `Treinos`, `Dieta`, `Evolução`) | Aprovada no brainstorm em 25/12/2026 e no protótipo em 28/12/2026 (#321); implementação na #327 |
-| Novo schema Flyway (`health_*`) | Criar tabelas isoladas a partir de `V30` para catálogo/treinos/dieta/peso + índice único parcial para sessão ativa | Pendente de aprovação na #322 (fundação); as tabelas seguintes, na #323, #324, #325 e #326 |
-| Contrato público `/api/v1/health/**` | Novo conjunto de endpoints sob `/api/v1/health/**` com Problem Details, `If-Match` e `Idempotency-Key` | Pendente de aprovação na #322 (contrato base); as rotas seguintes, na #323, #324, #325 e #326 |
-| Primeiros passos e tour | Campos do perfil em `health_profile` (sexo, data de nascimento, altura, atividade, objetivo, meta, ritmo e calorias manuais) e registro de que o convite já foi visto | Fluxo pedido pelo dono em 27/12/2026; fórmula, limites e schema pendentes de aprovação na #322 |
-| Rosa e azul na escolha do sexo | Usar `--label-blue`, que já existe, e criar `--label-pink` (claro e escuro) no design system | Pedido pelo dono em 27/12/2026; no protótipo o rosa é local. Criação do token a aprovar na #327 |
-| Dieta por cardápio fixo com check | Tabelas `health_meal_plan`, `health_meal_plan_item` e `health_meal_day` (cardápio, situação e ajuste por refeição e data), com vigência que preserve as datas passadas | Fluxo aprovado pelo dono em 27/12/2026; schema e rotas pendentes de aprovação na #326 |
-| Refeições salvas com foto | Tabelas `health_saved_meal` e `health_saved_meal_item`, com arquivo de imagem privado no volume de uploads | Fluxo aprovado pelo dono em 27/12/2026; schema, rotas, limite de tamanho e retenção da foto pendentes de aprovação na #325 |
-| Fotos do exercício customizado | Até duas imagens privadas por exercício em `health_custom_exercise`, no volume de uploads | Pedido do dono em 27/12/2026; schema, rotas, limite de tamanho e retenção pendentes de aprovação na #323 |
+| Novo schema Flyway (`health_*`) | Criar tabelas isoladas a partir de `V30` para catálogo/treinos/dieta/peso + índice único parcial para sessão ativa | Aprovado pelo dono em 28/12/2026, conforme esta spec, para as tarefas #322 a #330 |
+| Contrato público `/api/v1/health/**` | Novo conjunto de endpoints sob `/api/v1/health/**` com Problem Details, `If-Match` e `Idempotency-Key` | Aprovado pelo dono em 28/12/2026, conforme esta spec, para as tarefas #322 a #330 |
+| Primeiros passos e tour | Campos do perfil em `health_profile` (sexo, data de nascimento, altura, atividade, objetivo, meta, ritmo e calorias manuais) e registro de que o convite já foi visto | Fluxo pedido pelo dono em 27/12/2026; fórmula, limites e schema aprovados em 28/12/2026, conforme esta spec |
+| Rosa e azul na escolha do sexo | Usar `--label-blue`, que já existe, e criar `--label-pink` (claro e escuro) no design system | Pedido pelo dono em 27/12/2026; no protótipo o rosa é local. Token `--label-pink` aprovado em 28/12/2026; criação na #327 |
+| Dieta por cardápio fixo com check | Tabelas `health_meal_plan`, `health_meal_plan_item` e `health_meal_day` (cardápio, situação e ajuste por refeição e data), com vigência que preserve as datas passadas | Fluxo aprovado pelo dono em 27/12/2026; schema e rotas aprovados em 28/12/2026, conforme esta spec; implementação na #326 |
+| Refeições salvas com foto | Tabelas `health_saved_meal` e `health_saved_meal_item`, com arquivo de imagem privado no volume de uploads | Fluxo aprovado pelo dono em 27/12/2026; schema, rotas e foto aprovados em 28/12/2026, conforme esta spec. A spec não fixa o tamanho máximo do arquivo: definir na #325 |
+| Fotos do exercício customizado | Até duas imagens privadas por exercício em `health_custom_exercise`, no volume de uploads | Pedido do dono em 27/12/2026; schema, rotas e fotos aprovados em 28/12/2026, conforme esta spec. A spec não fixa o tamanho máximo do arquivo: definir na #323 |
 | Aviso de refeição sem check | Consulta somente leitura das refeições pendentes, consumida pela nova central de notificações | Fluxo aprovado em 27/12/2026; depende da central refeita, ainda sem tarefa |
-| Fonte licenciada de exercícios e mídias | Validar na tarefa de catálogo uma base aberta com licença permissiva (ex.: `free-exercise-db` + mídia otimizada/self-hosted ou CDN licenciada) | Pendente de verificação técnica e aprovação na #323 |
-| Base nutricional brasileira (TACO/TBCA + Open Food Facts BR) | Validar empacotamento/licença da carga inicial TACO (UNICAMP) / TBCA (USP) no PostgreSQL + adapter Open Food Facts BR (`br.openfoodfacts.org`) | Pendente de verificação técnica e aprovação na #325 |
+| Fonte licenciada de exercícios e mídias | Validar na tarefa de catálogo uma base aberta com licença permissiva (ex.: `free-exercise-db` + mídia otimizada/self-hosted ou CDN licenciada) | **Pendente.** Só entra fonte com licença permissiva confirmada, a verificar na #323 |
+| Base nutricional brasileira (TACO/TBCA + Open Food Facts BR) | Validar empacotamento/licença da carga inicial TACO (UNICAMP) / TBCA (USP) no PostgreSQL + adapter Open Food Facts BR (`br.openfoodfacts.org`) | **Pendente.** Só entra fonte com licença permissiva confirmada, a verificar na #325 |
 
 ## Referências
 
@@ -221,7 +234,7 @@ Os 3 objetivos e as tarefas foram registrados no projeto Oriens pelo MCP em 25/1
 - Branch base e alvo dos PRs: `main`. Cada tarefa parte da `main` e abre PR contra ela, com merge por squash ([política de merge](../guides/merge-policy.md)).
 - Branch da tarefa: `<tipo>/health-<tarefa>-<resumo>`.
 - Antes de abrir o PR, rodar `code-review` e `security-review` sobre o diff contra a `main` e registrar o resultado na descrição ([fluxo de revisão](../guides/pull-request-review.md)).
-- Portões de aprovação: protótipo visual desktop/mobile, aprovado em 28/12/2026, e aprovação formal das decisões pendentes da tabela acima (schema, contratos, licenças de catálogo de exercícios e base BR).
+- Portões de aprovação: protótipo visual desktop/mobile, aprovado em 28/12/2026, schema, contratos, fórmula e fotos, aprovados em 28/12/2026, e licenças do catálogo de exercícios e da base BR, ainda pendentes na tabela acima.
 - Encerramento: cada PR completo vai para a `main` por squash; funcionalidades ainda incompletas entram atrás de flag de ambiente ou em fatias completas por PR.
 
 ## Validação e evidência

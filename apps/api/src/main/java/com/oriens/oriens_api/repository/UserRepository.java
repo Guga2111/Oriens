@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
@@ -20,4 +21,11 @@ public interface UserRepository extends CrudRepository<User, Long> {
             count(case when u.role = 'USER' then 1 end), count(case when u.role = 'ADMIN' then 1 end))
         from User u""")
     UserRoleTotals countByRole();
+
+    /**
+     * Serializes the writes of one account, as WorkCreationService does. FOR NO KEY UPDATE leaves the foreign key checks of
+     * other transactions free. Empty when the account no longer exists.
+     */
+    @Query(value = "select id from users where id = :id for no key update", nativeQuery = true)
+    Optional<Long> lockWrites(@Param("id") Long id);
 }

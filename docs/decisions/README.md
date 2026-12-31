@@ -39,3 +39,4 @@ não é editado: um novo ADR o substitui.
 | [025](025-cliente-fora-do-compose-de-dev.md) | Cliente fora do Compose de desenvolvimento (desvio da D39) |
 | [026](026-maven-na-api.md) | Maven na API (desvio da D35) |
 | [027](027-eslint-no-cliente.md) | ESLint no cliente (desvio da D37) |
+| [028](028-pacote-health-por-funcionalidade.md) | Pacote `health/` por funcionalidade, no desenho do 019 (desvio do guia de estrutura) |

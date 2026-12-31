@@ -1,10 +1,10 @@
 # Inventário de dados pessoais
 
-O Oriens guarda tarefas, finanças pessoais, hábitos e anexos de cada conta. O
+O Oriens guarda tarefas, finanças pessoais, hábitos, dados de saúde e anexos de cada conta. O
 inventário lista o que entra, a finalidade, onde fica, quem acessa e por quanto
 tempo. Cada linha cita a fonte no repositório. Mantenha o documento em até 150
 linhas e atualize-o no mesmo PR que alterar tabelas, uploads ou o acesso do MCP.
-Última conferência: 30/11/2026, `dev` em `8fbb45f`. Responsável: Segurança.
+Última conferência completa: 30/11/2026, `dev` em `8fbb45f`. Saúde acrescentada em 31/12/2026 (#322). Responsável: Segurança.
 
 **Princípios.** Colete só o necessário. Cada registro tem um dono (`user_id`) e a
 API filtra por ele. [Autorização](conventions/backend/security.md#autorização-e-idor) ·
@@ -27,12 +27,13 @@ são lançamentos digitados pelo usuário.
 | Hábitos | nome, agenda, pausas e execuções | `habits`, `habit_schedules`, `habit_pauses`, `habit_executions` (V3, V7) | média |
 | Anexos | imagem ou vídeo de tarefa (metadados no banco, arquivo em disco) | `task_attachments` (V14), disco | alta |
 | Lazer | itens da biblioteca com estado, favorito e fixação; ciclos de consumo com datas, nota, anotações, plataforma e total de páginas; histórico de consumo (episódios, sessões de jogo e de leitura, filmes assistidos, mudanças de estado e de nota); coleções com nome, descrição e a ordem dos itens; citações e trechos de livros por ciclo, com página e data | `library_entry`, `consumption_cycle`, `consumption_record` (V22), `collection`, `collection_item` (V25), `cycle_quote` (V27) | média; as anotações, as citações e a descrição das coleções são texto livre e o histórico revela hábitos |
+| Saúde | perfil físico (sexo, data de nascimento, altura, atividade, objetivo, peso desejado, ritmo e calorias manuais), peso e dia usados no plano, momento em que o convite foi respondido; pesagens com data e observação | `health_profile`, `health_weight_log` (V30) | alta; dado de saúde é sensível na LGPD (art. 5º, II) e a observação é texto livre |
 | Uso do app | visitas recentes, links rápidos, notificações, estatísticas | `work_recent_visits`, `work_quick_links`, `notifications` (V11, V1) | baixa |
 | Suporte | assunto, mensagem e e-mail do chamado | `support_tickets` (V1) | média |
-| Idempotência | resposta guardada de criações, com chave e `expires_at` | `creation_receipts` (V1) | média; `response_body` repete o dado criado, inclusive o texto de uma citação, por 24 h |
+| Idempotência | resposta guardada de criações, com chave e `expires_at` | `creation_receipts` (V1) | média; `response_body` repete o dado criado, inclusive o texto de uma citação ou uma pesagem, por 24 h |
 | MCP | conexões, escopos, projetos autorizados, tokens e auditoria | `mcp_connections`, `mcp_connection_scopes`, `mcp_connection_projects`, `mcp_oauth_authorizations`, `mcp_oauth_token_lookup`, `mcp_authorization_flows`, `mcp_audit_events`, `mcp_rate_windows` (V4) | alta |
 
-Fonte: migrations V1 a V29, as [entidades JPA](../apps/api/src/main/java/com/oriens/oriens_api/entity) e as do [Lazer](../apps/api/src/main/java/com/oriens/oriens_api/entertainment/domain). `statistics_coverage` (V3), `shedlock` (V17) e o catálogo compartilhado do Lazer (`media_item`, `media_external_ref` e `anime_season_slice`, V21, e `anime_series_movie`, V28) ficam fora: guardam uma data global, as travas dos agendamentos e dados públicos das fontes, sem dono nem dado pessoal.
+Fonte: migrations V1 a V30, as [entidades JPA](../apps/api/src/main/java/com/oriens/oriens_api/entity), as do [Lazer](../apps/api/src/main/java/com/oriens/oriens_api/entertainment/domain) e as da [Saúde](../apps/api/src/main/java/com/oriens/oriens_api/health/domain). `statistics_coverage` (V3), `shedlock` (V17) e o catálogo compartilhado do Lazer (`media_item`, `media_external_ref` e `anime_season_slice`, V21, e `anime_series_movie`, V28) ficam fora: guardam uma data global, as travas dos agendamentos e dados públicos das fontes, sem dono nem dado pessoal.
 
 ## 2. Armazenamento
 
@@ -77,7 +78,7 @@ auditoria registra ação, resultado, identificadores e nomes de campos, sem o
 conteúdo. Fonte: [`docs/mcp.md`](mcp.md#escolher-acesso).
 
 **Finalidade.** Os dados existem para a gestão pessoal do próprio usuário
-(tarefas, finanças, hábitos). Não há venda nem compartilhamento com terceiros
+(tarefas, finanças, hábitos, saúde). O MCP não tem ferramenta de Saúde. Não há venda nem compartilhamento com terceiros
 pelo Oriens, exceto pelo MCP quando o usuário autoriza.
 
 ## 4. Retenção
@@ -87,6 +88,7 @@ pelo Oriens, exceto pelo MCP quando o usuário autoriza.
 | Conta e dados de uso | enquanto a conta existir; `DELETE /user/{id}` apaga tudo, sem anonimizar: tabelas, sessões, conexões MCP e chamados na hora, e anexos no ciclo de limpeza de 5 minutos | `AccountDeletion` · `AccountDeletionPostgresTest` |
 | Avatares e capas | enquanto a conta existir; trocar a imagem ou excluir só o projeto mantém o arquivo. A exclusão da conta apaga todos, com nova tentativa a cada 5 minutos. A pendência em `picture_deletions` (V29) guarda só o ID da conta ou do projeto | `PictureDeletions` |
 | Lazer | enquanto a entrada existir; remover a entrada apaga os ciclos, o histórico, as citações e a presença dela nas coleções; descartar um ciclo apaga os registros e as citações dele; excluir uma coleção ou tirar um item dela não toca na entrada; a exclusão da conta apaga tudo (`ON DELETE CASCADE` para `users`, V22, V25 e V27) | `LibraryTracking.deleteEntry` e `discardCycle`, `LibraryCollections`, `LibraryQuotes` · V22, V25, V27 |
+| Saúde | enquanto a conta existir; excluir uma pesagem a apaga na hora, e a exclusão da conta apaga o perfil e as pesagens (`ON DELETE CASCADE` para `users`, V30). Peso, perfil e observação não vão para os logs | `WeightLogs.delete` · `AccountDeletionPostgresTest` · `HealthProfilePostgresTest` · `HealthWeightsPostgresTest` |
 | Auditoria do MCP | 90 dias, apagada a cada 5 minutos em lotes de 1.000; a exclusão da conta apaga a auditoria na hora (`ON DELETE CASCADE`, V4), antes dos 90 dias, junto com conexões e fluxos | `McpMaintenance` · V4 |
 | Fluxo de consentimento MCP | 10 minutos | `McpFlows` |
 | Autorização e tokens MCP | até `expires_at`; apagados depois | `McpMaintenance` |
@@ -112,7 +114,7 @@ um backup traz a conta de volta: [refaça as exclusões](guides/database-operati
 | 6 | Dados financeiros e de localização podem ir a provedores de IA pelo MCP | importante | manter o consentimento por escopo; informar o usuário (`docs/mcp.md`) |
 | 7 | ~~`password_reset_token` existe no schema e não aparece no código Java~~ resolvido: a V18 apagou a tabela (tarefa #196) | — | — |
 | 8 | Tabelas sem expiração (chamados, notificações, recibos) crescem sem limite | menor | definir prazo de retenção por tabela |
-| 9 | Termos de uso e política de privacidade não constam no repositório | importante | encaminhar à revisão jurídica |
+| 9 | Termos de uso e política de privacidade não constam no repositório | importante | encaminhar à revisão jurídica, com a base legal dos dados de saúde (LGPD, art. 11) |
 | 10 | Logs do Nginx guardam IP e user-agent sem prazo de rotação documentado | menor | definir a rotação (logrotate) e registrá-la |
 | 11 | Supabase opera o banco com dados financeiros. A região do projeto e o contrato (LGPD, arts. 33 e 39) não foram conferidos | importante | confirmar a região e as condições do plano Free; registrar o fornecedor como operador |
 
