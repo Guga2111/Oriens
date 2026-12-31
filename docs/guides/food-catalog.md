@@ -16,7 +16,7 @@ Só entra fonte com licença confirmada. As aprovações são do dono e valem pa
 | --- | --- | --- |
 | [TACO, 4ª edição, 2011](https://nepa.unicamp.br/publicacoes/tabela-taco-excel/), NEPA/UNICAMP | “É permitida a reprodução parcial ou total desta obra, desde que citada a fonte”, no texto do [PDF](https://nepa.unicamp.br/publicacoes/tabela-taco-pdf/) | Liberada |
 | [Open Food Facts](https://openfoodfacts.org) | Banco sob a [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), conteúdo sob a [DbCL](https://opendatacommons.org/licenses/dbcl/1-0/), nos [termos de uso](https://world.openfoodfacts.org/terms-of-use) | Aprovada em 31/12/2026, só os dados |
-| Instrução Normativa Anvisa 75/2020, Anexos V e VII | Ato oficial, sem proteção autoral ([Lei 9.610/98](https://www.planalto.gov.br/ccivil_03/leis/l9610.htm), art. 8º, IV) | Aprovada em 31/12/2026, só para porções |
+| Instrução Normativa Anvisa 75/2020, Anexo V retificado em 13/10/2022 | Ato oficial, sem proteção autoral ([Lei 9.610/98](https://www.planalto.gov.br/ccivil_03/leis/l9610.htm), art. 8º, IV) | Aprovada em 31/12/2026, só para porções |
 | TBCA (USP) | Não permite este uso | **Proibida.** Nenhum dado dela entra |
 | Tabela de medidas caseiras da POF (IBGE) | Nenhuma permissão de reprodução encontrada | Fora |
 
@@ -67,18 +67,21 @@ A TACO não traz medidas caseiras. As porções ficam em
 [`health/taco-portions.json`](../../apps/api/src/main/resources/health/taco-portions.json), uma lista explícita, sem casamento por
 nome. Cada porção guarda a própria origem, separada da origem dos nutrientes:
 
-- **`ANVISA`, 107 alimentos:** gramas do Anexo V, com a linha do ato em `category`. O ato sugere o utensílio, mas não diz
+- **`ANVISA`, 118 alimentos:** gramas do Anexo V, com a linha do ato em `category`. O ato sugere o utensílio, mas não diz
   quantas colheres ou fatias são, então o nome é só “1 porção”.
 - **`ORIENS`, 7 alimentos:** referência do Oriens, do protótipo aprovado: arroz branco cozido (4 colheres de sopa, 100 g), feijão
   carioca cozido (1 concha média, 120 g), pão francês (50 g), banana-prata (70 g) e ovo de galinha inteiro, cru ou cozido (50 g).
-- **Os outros 478** aceitam só gramas.
+- **Os outros 467** aceitam só gramas.
 
 Regras para acrescentar uma: a categoria e o estado (cru, pronto, em conserva) precisam bater claramente; na dúvida, só
-gramas. Mililitro não vira grama, então óleos, leite, sucos, creme de leite, mel e xaropes ficaram sem porção.
+gramas. Mililitro não vira grama: o ato dá óleos, leite fluido, bebida láctea e sucos em ml, e eles ficaram sem porção.
 
-Os valores foram lidos no [Diário Oficial](https://www.in.gov.br/en/web/dou/-/instrucao-normativa-in-n-75-de-8-de-outubro-de-2020-282071143)
-em 31/12/2026 e conferidos com a [tradução publicada pela Anvisa](https://www.gov.br/anvisa/en/rules-and-regulations/arquivos/in-75_2020.pdf).
-A versão compilada do site antigo da Anvisa respondeu 403 nessa data. Nenhuma alteração dos Anexos V e VII foi encontrada.
+A fonte é o Anexo V **retificado no DOU nº 195, de 13/10/2022**, na
+[versão compilada](https://visa.jundiai.sp.gov.br/wp-content/uploads/2024/08/IN_75_2020-requisitos-para-rotulagem-nutricional.pdf)
+publicada pela Vigilância Sanitária de Jundiaí, consultada em 31/12/2026. As gramas de todas as porções `ANVISA` foram conferidas
+com ela. O anexo [original](https://www.in.gov.br/en/web/dou/-/instrucao-normativa-in-n-75-de-8-de-outubro-de-2020-282071143), de
+2020, trazia só o número, em uma coluna “g ou ml”. A retificação definiu a unidade de cada linha, e por isso iogurte e leite
+fermentado (200 g), creme de leite e leite de coco (15 g), mel, melado, glicose e leite condensado (20 g) têm porção.
 
 ## Open Food Facts: como a API consulta
 

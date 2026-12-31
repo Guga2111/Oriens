@@ -185,17 +185,18 @@ Os ignorados são provas opcionais, ligadas por variável de ambiente. As suíte
 | PostgreSQL com `ddl-auto=validate` | `HealthFoodsPostgresTest`, `HealthSavedMealsPostgresTest` |
 | Exclusão de conta e inventário | `AccountDeletionPostgresTest`, com as tabelas novas, a foto e um alimento criado ao mesmo tempo; [inventário](../data-inventory.md) |
 | Valor ausente não vira zero | `aSumSaysWhatItDoesNotKnowInsteadOfTakingItAsZero`, `aPortionCountsWithItsGramsAndWhatIsUnknownIsNamed` |
-| Grama e mililitro nunca se convertem | `theServingIsKeptOnlyInTheUnitOfTheProduct`, `everyPortionNamesItsOriginAndFoodsThatExist` (óleos só em gramas) |
+| Grama e mililitro nunca se convertem | `theServingIsKeptOnlyInTheUnitOfTheProduct`, `everyPortionNamesItsOriginAndFoodsThatExist` (óleos só em gramas), `whatTheRectifiedActGivesInMillilitresHasNoPortion` |
 | Nada em log | `whatThePersonSearchesAndWritesNeverReachesTheLog`, `whatThePersonWritesNeverReachesTheLog` |
 
 ### Porções
 
-Dos 592 alimentos, 107 têm porção da Anvisa, 7 têm referência do Oriens e **478 ficam só com gramas**. As associações estão em [`taco-portions.json`](../../apps/api/src/main/resources/health/taco-portions.json), uma lista explícita por número do alimento. O Anexo V traz as gramas e sugere o utensílio, sem a contagem. Por isso o nome é sempre “1 porção”.
+Dos 592 alimentos, 118 têm porção da Anvisa, 7 têm referência do Oriens e **467 ficam só com gramas**. As associações estão em [`taco-portions.json`](../../apps/api/src/main/resources/health/taco-portions.json), uma lista explícita por número do alimento. O Anexo V traz as gramas e sugere o utensílio, sem a contagem. Por isso o nome é sempre “1 porção”.
 
 ### Achados corrigidos
 
 - O cache assíncrono do Caffeine registrava a exceção da fonte com a mensagem, que poderia conter o termo buscado. A API passou a guardar só as respostas em um cache síncrono (`aFailureIsNotKeptAndTheLogNeverHasTheWords`).
 - Um número fora do limite, como `1e400`, em um só produto derrubava a resposta inteira da fonte. Agora só esse produto sai (`anEndlessNumberLosesOnlyItsProduct`).
+- A primeira versão usava o Anexo V original, com a coluna “g ou ml” sem unidade por linha, e deixou 11 alimentos sem porção por dúvida. A revisão apontou a retificação de 2022, que define gramas para eles: iogurtes (448, 449, 451 e 452), leite fermentado (460), creme de leite (447), leite de coco (523), leite condensado (453), glicose (503), mel (507) e melado (508). As porções entraram neste PR.
 
 ### Comandos
 
@@ -203,6 +204,7 @@ Dos 592 alimentos, 107 têm porção da Anvisa, 7 têm referência do Oriens e *
 | --- | --- |
 | `./mvnw -B test` sem as classes `McpP2`, `McpP3` e `McpP4PostgresTest`, com `-DforkCount=2` | 1.106 testes, 0 falhas, 5 ignorados |
 | `scripts/postgres-tests.sh McpPostgresTest McpP2PostgresTest McpP3PostgresTest McpP4PostgresTest` | 166 testes, 0 falhas, 11 ignorados |
+| `TacoCatalogTest`, `HealthFoodsPostgresTest` e `HealthSavedMealsPostgresTest`, de novo depois das 11 porções da revisão | 76 testes, 0 falhas |
 | `bun run lint`, com Node 22.24.0 | 0 erros, 19 avisos de Fast Refresh |
 | `vitest run --maxWorkers=4`, com Node 22.24.0 | 690 testes, 0 falhas |
 | `vite build` | concluído |
@@ -216,7 +218,7 @@ Os ignorados são provas opcionais, ligadas por variável de ambiente. As duas s
 
 - E2E e regressão visual não se aplicam: não há mudança de tela. Os tipos do cliente foram regerados.
 - `scripts/deploy.sh` e o workflow de deploy não repassam `OPEN_FOOD_FACTS_CONTACT`: mudar workflow não estava liberado. Sem ela, o `User-Agent` vai só com `Oriens/1.0`. A fonte pede um contato, e o dono decide se quer informar um.
-- O texto compilado da IN 75/2020 no site da Anvisa recusou o acesso. Os valores vieram do Diário Oficial e foram conferidos com a tradução publicada pela Anvisa. Não achamos alteração dos Anexos V e VII, sem poder confirmar isso na versão compilada.
+- As porções seguem o Anexo V da IN 75/2020 **retificado no DOU nº 195, de 13/10/2022**, conferido em 31/12/2026 na [versão compilada](https://visa.jundiai.sp.gov.br/wp-content/uploads/2024/08/IN_75_2020-requisitos-para-rotulagem-nutricional.pdf) da Vigilância Sanitária de Jundiaí. As gramas das 49 categorias usadas são iguais. A compilada do site da Anvisa recusou o acesso, então a conferência é com essa cópia.
 - O limite de 10 chamadas por minuto é de toda a API, não por conta. Com um único usuário basta; com mais, uma conta pode esgotar a vez das outras, que recebem o resultado local com `partial`.
 - Se a fonte corrigir a unidade de um produto de g para ml, a refeição salva passa a mostrar a mesma quantidade em ml. Nenhum valor é convertido.
 - Não há limite de alimentos nem de refeições por conta, como nos exercícios da #323.

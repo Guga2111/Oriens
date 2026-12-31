@@ -60,9 +60,21 @@ class TacoCatalogTest {
         assertThat(portions).filteredOn(portion -> portion.origin() == PortionOrigin.ORIENS).extracting(p -> p.name() + " " + p.grams() + " " + p.foods())
             .containsExactly("4 colheres de sopa 100 [3, 5]", "1 concha média 120 [561]", "1 unidade 50 [53]", "1 unidade média 70 [182]", "1 unidade 50 [488, 489]");
         List<Item> items = TacoCatalog.items(table, portions);
-        assertThat(items).filteredOn(item -> item.portions().isEmpty()).as("only in grams").hasSize(478);
+        assertThat(items).filteredOn(item -> item.portions().isEmpty()).as("only in grams").hasSize(467);
+        assertThat(items).filteredOn(item -> item.portions().stream().anyMatch(portion -> portion.origin() == PortionOrigin.ANVISA)).hasSize(118);
         assertThat(items).filteredOn(item -> item.sourceId() >= 259 && item.sourceId() <= 272 && item.name().matches("(Óleo|Azeite).*"))
             .as("the act gives oils in millilitres").hasSize(8).allMatch(item -> item.portions().isEmpty());
+    }
+
+    /** Annex V as rectified on 13/10/2022 gives these in grams; before, its column was only "g ou ml". */
+    @Test
+    void whatTheRectifiedActGivesInMillilitresHasNoPortion() throws Exception {
+        Map<Integer, String> grams = TacoCatalog.items(table, TacoCatalog.portions(json)).stream().filter(item -> !item.portions().isEmpty())
+            .collect(Collectors.toMap(Item::sourceId, item -> item.portions().stream().map(portion -> portion.name() + " " + portion.amount()).collect(Collectors.joining())));
+        for (int yogurt : List.of(448, 449, 451, 452, 460)) assertThat(grams).containsEntry(yogurt, "1 porção 200");
+        assertThat(grams).as("cream and coconut milk").containsEntry(447, "1 porção 15").containsEntry(523, "1 porção 15");
+        for (int syrup : List.of(453, 503, 507, 508)) assertThat(grams).containsEntry(syrup, "1 porção 20");
+        assertThat(grams).as("milk, a milk drink and juices").doesNotContainKeys(454, 455, 446, 209, 217);
     }
 
     @Test
