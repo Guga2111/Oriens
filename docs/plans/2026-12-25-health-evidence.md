@@ -295,3 +295,81 @@ Os ignorados são provas opcionais, ligadas por variável de ambiente. As duas s
 - Se o cardápio mudar em outro aparelho entre abrir o dia e marcar a refeição, o check grava os alimentos novos. A resposta traz o dia atualizado.
 - Metas de edições do perfil anteriores à última, feitas antes da V34, não existem no banco e ficam ausentes.
 - Voltar a API para a versão anterior deixa as tabelas novas sem uso, mas a limpeza de fotos dela não conhece o dia: apagaria a foto que só um dia registrado usa. O rollback não foi ensaiado.
+
+## #327 — Contexto Saúde, primeiros passos, Resumo e boneco de fadiga (31/12/2026)
+
+- **Aprovações:** protótipo e token `--label-pink` aprovados pelo dono em 28/12/2026. As duas rotas de prévia, do plano e da pesagem, foram autorizadas pelo coordenador nesta tarefa. Elas não gravam nada e recusam o mesmo que a gravação.
+- **Entrega:** contexto Saúde atrás de `VITE_HEALTH_ENABLED`, desligada por padrão, primeiros passos, tour compartilhado com Hábitos, Resumo, pesagem com régua, água e boneco. Sem migração e sem dependência nova. As regras das telas e a origem do boneco estão no [guia](../guides/health-screens.md).
+
+### Critérios e provas
+
+Os testes ficam em `apps/client/src/__tests__/health-page.test.tsx`, salvo quando a linha diz outro arquivo.
+
+| Critério | Prova |
+| --- | --- |
+| Paridade com o protótipo | Capturas lado a lado abaixo e a lista de diferenças |
+| Plano da API, aviso do mínimo e primeira pesagem | `mostra o plano da API com o aviso do mínimo, registra o peso e abre o tour uma vez`; com a API real, `e2e/health.spec.ts` |
+| Dispensar os primeiros passos ou o tour não os reabre | `abre sozinho só para quem não começou, e "Agora não" não volta a perguntar`, `o tour já visto não abre ao salvar; o botão de ajuda o reabre`; o E2E recarrega a página depois de cada um |
+| Tour com pular, `Esc`, foco e movimento reduzido | `guided-tour.test.tsx`; `habits-page.test.tsx` continua sem mudança |
+| Régua por arraste, toque e teclado, e peso digitado | teclado e digitação nos testes de `pesagem`; arraste do mouse no E2E, em 1440 e 390 px. Toque conferido à mão com eventos de toque do Chromium em 390 px: 81,3 → 82,2 kg, sem fechar a gaveta |
+| Músculos pelo teclado, com nome, percentual e faixa | `alcança cada músculo pelo teclado, uma vez, com nome, percentual e faixa` |
+| Excesso sem `destructive` nem texto que culpa | `no descanso usa a média da API, avisa a soma parcial e não pune o excesso` |
+| Descanso não reduz as metas | o mesmo teste, com 79% da API, e `health-rules.test.ts` |
+| Pesagem e água atualizam o Resumo, e duplo clique não duplica | `um duplo clique soma uma vez; 250 e depois 500 são duas somas, e o resumo atualiza`, `abre no último peso, mostra o efeito antes de salvar…`; no E2E, 750 ml depois de um duplo clique em 250 e um clique em 500 |
+| Conflito, 404 e queda visíveis | `no conflito de versão mantém os dados e salva com a versão nova`, `mostra a recusa da API e permite desfazer, mesmo se o registro já saiu`, `na queda mantém o que foi digitado e repete a chave; outro peso é outra pesagem` |
+| Vazio, carregando e erro | `diz "sem registro" para a conta vazia, nunca zero`, `mostra carregando, erro com nova tentativa…` e as imagens da regressão visual |
+| Teclado, foco, rótulos e ARIA | seis telas da Saúde no axe, nos quatro projetos |
+| Regressão visual em 1440 e 390 px, claro e escuro | `e2e/visual/health-summary.spec.ts`, 56 imagens |
+| Prévias: posse, limites e nada gravado | `HealthProfilePostgresTest` e `HealthWeightsPostgresTest`; as duas rotas estão na matriz de acesso |
+
+### Protótipo e app
+
+Em cada par, o protótipo vem à esquerda. As fotos de exercício do protótipo não têm licença e foram bloqueadas na captura.
+
+| Tela | Claro | Escuro |
+| --- | --- | --- |
+| Resumo, 1440 px | [captura](../screenshots/health/327-resumo-1440-light.png) | [captura](../screenshots/health/327-resumo-1440-dark.png) |
+| Resumo e Fadiga, 390 px | [captura](../screenshots/health/327-resumo-390-light.png) | [captura](../screenshots/health/327-resumo-390-dark.png) |
+| Pesagem e primeiros passos, 1440 px | [captura](../screenshots/health/327-pesagem-e-primeiros-passos-1440-light.png) | [captura](../screenshots/health/327-pesagem-e-primeiros-passos-1440-dark.png) |
+| Pesagem e primeiros passos, 390 px | [captura](../screenshots/health/327-pesagem-e-primeiros-passos-390-light.png) | [captura](../screenshots/health/327-pesagem-e-primeiros-passos-390-dark.png) |
+
+| Diferença | Motivo |
+| --- | --- |
+| Menu só com Resumo; sem “Treino ao vivo”, “Marcar refeição”, “Ver evolução”, seta do diário e Iniciar, Continuar ou Repetir | As telas são da #328, #329 e #330. Os botões que já estão no código aparecem quando o endereço da aba entra em `HEALTH_TABS` |
+| Sem período de 30 e 90 dias e sem as pesagens antigas no gráfico | O Resumo faz uma consulta, e ela traz 7 dias e só a última pesagem |
+| Sem fotos nem carga dos exercícios de hoje, e sem a lista de exercícios do músculo | O `summary` não traz os exercícios |
+| “por semana” no lugar de “em 7 dias” | É o ritmo semanal que a API calcula |
+| Médias sem o dia de hoje, com a contagem de dias registrados | Regra da spec para a média |
+| “Séries da sessão” e “100% em” no músculo | A API informa a última sessão, e o fim da janela é 100%, não a faixa “Pronto” |
+| Cartão de água com +250 e +500 ml no desktop e na aba Ingestão | Pedido da tarefa |
+| Navegação pela gaveta do app no celular, não por barra inferior | É a navegação do Oriens |
+| Diálogos com título, “Voltar” e botões no padrão do app | Usam o `ResponsiveDialog` |
+| “−” e “+” das calorias não param no limite | O limite é da API, e a mensagem dela aparece no campo |
+| Tour com um passo | Cada aba entregue acrescenta o seu |
+
+### Achados corrigidos
+
+- Os textos só para leitor de tela da fileira de músculos alargavam a página para 1.198 px no celular. A regressão visual acusou, e a fileira passou a contê-los.
+- Uma água ou pesagem sem resposta, repetida 24 horas depois, nunca mais seria aceita, e o botão da água travava. Agora a tela avisa que a tentativa expirou e a próxima é outra.
+- O convite “Definir metas” era anunciado como alerta. Passou a `status`.
+
+### Comandos
+
+| Comando | Resultado |
+| --- | --- |
+| `./mvnw -B test` sem as classes `McpP2`, `McpP3` e `McpP4PostgresTest`, com `-DforkCount=2` | 1.165 testes, 0 falhas, 5 ignorados |
+| `scripts/postgres-tests.sh McpPostgresTest McpP2PostgresTest McpP3PostgresTest McpP4PostgresTest` | 166 testes, 0 falhas, 11 ignorados |
+| `bun run lint`, com Node 22.24.0 | 0 erros, 19 avisos de Fast Refresh, os mesmos da `main` |
+| `bun run test`, com Node 22.24.0 | 733 testes, 0 falhas |
+| `bun run build`, com a variável ligada e desligada | concluídos; o aviso MIT do boneco está no JavaScript gerado |
+| `bun run test:a11y` | 101 testes, 0 falhas, 7 ignorados pelo próprio spec |
+| `bun run test:visual`, na imagem Linux amd64 | 264 testes: 250 aprovados, 0 falhas, 14 ignorados pelo próprio spec. Em 8 partes, duas por vez |
+| `scripts/e2e.sh` | 120 testes: 94 aprovados, 24 ignorados e 2 falhas que já existem na `main` (abaixo). `health.spec.ts` passa em 1440 e 390 px |
+| `check-docs-links.py` e os testes dele | 0 erros, 8 testes |
+
+### Lacunas
+
+- `project-timeline.spec.ts:44` falha em 1440 e 390 px nos dias em que somar e tirar 4 meses não volta à mesma data: 31/12 vira 30/04 e depois 30/12. O CI do PR de release falhou igual em 31/12/2026, sem esta entrega ([execução](https://github.com/Guga2111/Oriens/actions/runs/53038858864)). A correção é do teste da linha do tempo e ficou fora desta tarefa.
+- Leitor de tela real e aparelho físico não foram usados. O toque foi simulado no Chromium.
+- A produção continua sem a Saúde até o dono ligar a variável no build de deploy.
+- O aviso de refeição sem resposta depende da central de notificações do dono.
