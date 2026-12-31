@@ -132,7 +132,8 @@ class OpenFoodFactsBrProvider implements FoodCatalogProvider {
         return value == null || value.signum() < 0 || value.compareTo(max) > 0 ? null : value.setScale(1, RoundingMode.HALF_UP);
     }
 
-    private static BigDecimal number(JsonNode value) { return value.isNumber() ? value.decimalValue() : null; }
+    /** Null also for a number out of range, as 1e400, that would otherwise take the whole answer down. */
+    private static BigDecimal number(JsonNode value) { return value.isNumber() ? value.decimalValueOpt().orElse(null) : null; }
 
     private static String text(JsonNode value, int max) { return value.isString() ? text(value.asString(), max) : null; }
 

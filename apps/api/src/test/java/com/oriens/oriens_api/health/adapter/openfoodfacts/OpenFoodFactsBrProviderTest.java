@@ -207,6 +207,16 @@ class OpenFoodFactsBrProviderTest {
         assertThat(one("'product_name_pt':''").getFirst().name()).as("the name in another language").isEqualTo("Milk");
     }
 
+    /** One product with an absurd number does not take the others down. */
+    @ParameterizedTest
+    @ValueSource(strings = {"1e400", "-1e400", "1e999999999", "NINES"})
+    void anEndlessNumberLosesOnlyItsProduct(String number) {
+        String value = number.replace("NINES", "9".repeat(900));
+        respond("{\"hits\":[" + hit("'code':'78910000','nutriments':{'energy-kcal_100g':" + value + ",'fat_100g':1,'carbohydrates_100g':4.7,'proteins_100g':3.3}") + ","
+            + hit("'serving_quantity_unit':'g','serving_quantity':" + value) + "]}");
+        assertThat(provider.search("leite")).singleElement().extracting(Product::barcode, Product::servingAmount).containsExactly("7891000360583", null);
+    }
+
     @Test
     void aRepeatedBarcodeIsKeptOnce() {
         respond("{\"hits\":[" + hit("") + "," + hit("'product_name':'Other'") + "]}");

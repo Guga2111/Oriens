@@ -222,7 +222,7 @@ Série com carga zero (peso do corpo) conta para séries e fadiga, mas não cria
 
 ### Contrato de alimentos e refeições salvas (#325)
 
-- **Busca:** `GET /api/v1/health/foods?q=` (2 a 100 caracteres) devolve `meals`, com as refeições salvas, e `foods`, nesta ordem: da pessoa (`CUSTOM`), TACO (`TACO`) e Open Food Facts (`OPEN_FOOD_FACTS`). Procura todas as palavras, sem acento, caixa, plural simples nem “de/da/do”. Em cada origem, vem primeiro quem começa com uma das palavras. `q` também aceita um código de barras.
+- **Busca:** `GET /api/v1/health/foods?q=` (2 a 100 caracteres) devolve `meals`, com as refeições salvas, e `foods`, nesta ordem: da pessoa (`CUSTOM`), TACO (`TACO`) e Open Food Facts (`OPEN_FOOD_FACTS`). Procura todas as palavras, sem acento, caixa, plural simples nem “de/da/do”. Em cada origem, vem primeiro quem começa com uma das palavras. `q` também aceita um código de barras. Vêm até 10 refeições, 20 alimentos da pessoa, 30 da TACO e 20 do Open Food Facts.
 - **Resultado parcial:** com o Open Food Facts fora, lento ou no limite, vêm os dados locais, `partial: true` e `notice` com o aviso. A espera máxima é de 2 segundos.
 - **Enquanto a pessoa digita:** use `external=false`, que responde só com o que já está no Oriens. A fonte proíbe busca a cada tecla e bloqueia quem abusa. A chamada completa sai quando a pessoa para ou confirma.
 - **Cálculo:** `nutrition` vale para `baseAmount` de `unit` (`100 G`, `100 ML` ou `1 PORTION`). Uma quantidade tem `nutrition × quantity × portion.amount / baseAmount`, com uma casa e metade para cima. A tela arredonda as calorias para inteiro só ao mostrar.

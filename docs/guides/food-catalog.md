@@ -93,7 +93,7 @@ A versão compilada do site antigo da Anvisa respondeu 403 nessa data. Nenhuma a
 | Configuração | Uso |
 | --- | --- |
 | `OPEN_FOOD_FACTS_CONTACT` | Contato que a fonte pede no `User-Agent`. Vazio por padrão |
-| `ORIENS_HEALTH_OPEN_FOOD_FACTS_ENABLED=false` | Desliga a consulta. A busca segue com os dados locais e `partial: true` |
+| `ORIENS_HEALTH_OPENFOODFACTS_ENABLED=false` | Desliga a consulta. A busca segue com os dados locais e `partial: true`. O compose não a repassa: declare-a em `environment` da API |
 
 ## Fotos de refeição
 
