@@ -11,6 +11,6 @@ public final class OneRepMax {
 
     public static BigDecimal of(BigDecimal weightKg, int reps) {
         if (reps == 1) return weightKg.setScale(1, RoundingMode.HALF_UP);
-        return weightKg.multiply(new BigDecimal(30 + reps)).divide(THIRTY, 1, RoundingMode.HALF_UP);
+        return weightKg.multiply(THIRTY.add(new BigDecimal(reps))).divide(THIRTY, 1, RoundingMode.HALF_UP);
     }
 }

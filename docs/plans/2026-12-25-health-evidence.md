@@ -138,6 +138,7 @@ A primeira execução dos testes do cliente, junto das suítes da API, teve 3 te
 ### Ajustes no que já existia
 
 - A exclusão da #323 apagava a linha do exercício. Com as sessões apontando para ela, a chave estrangeira recusaria a exclusão. Agora o exercício já treinado é arquivado, e o banco recusa a exclusão direta.
+- O primeiro CI reprovou no CodeQL (`java/tainted-arithmetic`, em `OneRepMax`): a soma das repetições era feita em `int`. Os limites de 1 a 100 já impediam o estouro, e a conta passou a ser toda em `BigDecimal`. Depois disso rodaram as classes afetadas e, no CI, a suíte inteira.
 - O teste `anEmptyDatabaseRemovesNoPhoto` esvaziava a tabela com `TRUNCATE`, que as novas chaves estrangeiras recusam. Passou a usar `CASCADE`, com a mesma verificação.
 
 ### Comandos
