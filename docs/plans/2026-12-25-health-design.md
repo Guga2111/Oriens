@@ -3,7 +3,7 @@
 Spec de 25/12/2026 para o novo módulo **Saúde** do projeto Oriens, registrado nos objetivos **#42** (Fatia 1, MVP), **#43** (Fatia 2) e **#44** (Fatia 3), com as tarefas ativas **#321** a **#330** e **#332** a **#336** (`#331` cancelada no Design Discovery).
 Estado: escopo de produto aprovado em 25/12/2026. A aprovação encerra a etapa de descoberta/brainstorming e libera a divisão de tarefas e a prototipação visual (desktop e mobile); nenhuma linha de código de produção, migração ou dependência foi escrita nesta etapa.
 Protótipo visual: aprovado pelo dono em 28/12/2026 (tarefa #321), com [capturas em desktop e celular, claro e escuro](../screenshots/health/). A aprovação vale para a aparência e a navegação.
-Schema, contratos, fórmula e fotos: aprovados pelo dono em 28/12/2026, conforme esta spec. As fontes de exercícios, mídias e alimentos seguem pendentes de licença confirmada. O estado de cada item está na tabela de [decisões](#decisões-que-exigem-aprovação).
+Schema, contratos, fórmula e fotos: aprovados pelo dono em 28/12/2026, conforme esta spec. A fonte de exercícios e mídias teve a licença confirmada em 31/12/2026 (#323). A base de alimentos segue pendente. O estado de cada item está na tabela de [decisões](#decisões-que-exigem-aprovação).
 
 O módulo aparece no app como **Saúde** (ícone `Barbell` no rail). Ele reúne em um só lugar **musculação**, **dieta adaptada ao Brasil (calorias e macros)** e **acompanhamento de peso corporal com tendência**, conectados por um **boneco anatômico de fadiga muscular na Home** e por uma visão unificada de evolução que cruza treino, alimentação e peso sob uma experiência **anti-culpa** e de **baixa fricção**.
 
@@ -179,9 +179,9 @@ As entregas seguem o modelo fatiado em objetivos sequenciais no Oriens.
 | Rosa e azul na escolha do sexo | Usar `--label-blue`, que já existe, e criar `--label-pink` (claro e escuro) no design system | Pedido pelo dono em 27/12/2026; no protótipo o rosa é local. Token `--label-pink` aprovado em 28/12/2026; criação na #327 |
 | Dieta por cardápio fixo com check | Tabelas `health_meal_plan`, `health_meal_plan_item` e `health_meal_day` (cardápio, situação e ajuste por refeição e data), com vigência que preserve as datas passadas | Fluxo aprovado pelo dono em 27/12/2026; schema e rotas aprovados em 28/12/2026, conforme esta spec; implementação na #326 |
 | Refeições salvas com foto | Tabelas `health_saved_meal` e `health_saved_meal_item`, com arquivo de imagem privado no volume de uploads | Fluxo aprovado pelo dono em 27/12/2026; schema, rotas e foto aprovados em 28/12/2026, conforme esta spec. A spec não fixa o tamanho máximo do arquivo: definir na #325 |
-| Fotos do exercício customizado | Até duas imagens privadas por exercício em `health_custom_exercise`, no volume de uploads | Pedido do dono em 27/12/2026; schema, rotas e fotos aprovados em 28/12/2026, conforme esta spec. A spec não fixa o tamanho máximo do arquivo: definir na #323 |
+| Fotos do exercício customizado | Até duas imagens privadas por exercício em `health_custom_exercise`, no volume de uploads | Pedido do dono em 27/12/2026; schema, rotas e fotos aprovados em 28/12/2026, conforme esta spec. Definido na #323 em 31/12/2026: o mesmo limite e a mesma validação de `ImageUploads` (2 MB), sem limite novo. A foto existe enquanto o exercício existir e sai na troca, na remoção e na exclusão da conta |
 | Aviso de refeição sem check | Consulta somente leitura das refeições pendentes, consumida pela nova central de notificações | Fluxo aprovado em 27/12/2026; depende da central refeita, ainda sem tarefa |
-| Fonte licenciada de exercícios e mídias | Validar na tarefa de catálogo uma base aberta com licença permissiva (ex.: `free-exercise-db` + mídia otimizada/self-hosted ou CDN licenciada) | **Pendente.** Só entra fonte com licença permissiva confirmada, a verificar na #323 |
+| Fonte licenciada de exercícios e mídias | [Open Exercises Dataset](https://github.com/laurentwu/open-exercises-dataset), de Laurent Wu, no commit `02e4fd1`: 165 exercícios traduzidos e animações reduzidas, servidos pelo Oriens, com crédito na API | **Licença CC BY 4.0 confirmada em 31/12/2026** (#323), com texto, origem das imagens e crédito no [guia do catálogo](../guides/exercise-catalog.md). As imagens do `free-exercise-db` estão vetadas |
 | Base nutricional brasileira (TACO/TBCA + Open Food Facts BR) | Validar empacotamento/licença da carga inicial TACO (UNICAMP) / TBCA (USP) no PostgreSQL + adapter Open Food Facts BR (`br.openfoodfacts.org`) | **Pendente.** Só entra fonte com licença permissiva confirmada, a verificar na #325 |
 
 ## Referências
@@ -234,7 +234,7 @@ Os 3 objetivos e as tarefas foram registrados no projeto Oriens pelo MCP em 25/1
 - Branch base e alvo dos PRs: `main`. Cada tarefa parte da `main` e abre PR contra ela, com merge por squash ([política de merge](../guides/merge-policy.md)).
 - Branch da tarefa: `<tipo>/health-<tarefa>-<resumo>`.
 - Antes de abrir o PR, rodar `code-review` e `security-review` sobre o diff contra a `main` e registrar o resultado na descrição ([fluxo de revisão](../guides/pull-request-review.md)).
-- Portões de aprovação: protótipo visual desktop/mobile, aprovado em 28/12/2026, schema, contratos, fórmula e fotos, aprovados em 28/12/2026, e licenças do catálogo de exercícios e da base BR, ainda pendentes na tabela acima.
+- Portões de aprovação: protótipo visual desktop/mobile, aprovado em 28/12/2026, schema, contratos, fórmula e fotos, aprovados em 28/12/2026, licença do catálogo de exercícios, confirmada em 31/12/2026, e licença da base BR, ainda pendente na tabela acima.
 - Encerramento: cada PR completo vai para a `main` por squash; funcionalidades ainda incompletas entram atrás de flag de ambiente ou em fatias completas por PR.
 
 ## Validação e evidência
