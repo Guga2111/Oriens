@@ -1,0 +1,215 @@
+/* Camada de movimento do Oriens. Receitas adaptadas de transitions.dev e, no texto com sombra de linhas, do
+   magicui.design (MIT). O estado de repouso é sempre o visível: com prefers-reduced-motion, a regra global do
+   index.css desliga as animações e a tela mostra direto o resultado. */
+:root {
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-pop: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --motion-fast: 180ms;
+  --motion-base: 250ms;
+  --motion-slow: 300ms;
+  --motion-check: 500ms;
+  --motion-number: 800ms;
+}
+
+/* Cartão que muda de altura (CardResize) */
+.t-resize[data-resizing] {
+  overflow: hidden;
+  transition: height var(--motion-slow) var(--motion-ease);
+}
+
+/* Aviso que chega (NotificationBadge) */
+.t-badge {
+  position: absolute;
+  pointer-events: none;
+}
+.t-badge[data-open="true"] {
+  animation: t-badge-slide 260ms var(--motion-ease);
+}
+.t-badge-dot {
+  display: flex;
+  transition: scale var(--motion-fast) ease-in, opacity var(--motion-fast) ease-in;
+}
+.t-badge[data-open="true"] .t-badge-dot {
+  animation: t-badge-pop var(--motion-check) var(--motion-ease-pop);
+}
+.t-badge[data-open="false"] .t-badge-dot {
+  scale: 0;
+  opacity: 0;
+}
+@keyframes t-badge-slide {
+  from { translate: -8px 12px; }
+}
+@keyframes t-badge-pop {
+  from { scale: 0; opacity: 0; filter: blur(2px); }
+}
+
+/* Ação principal concluída (SuccessCheck) */
+.t-check {
+  animation: t-check-in var(--motion-check) var(--motion-ease) backwards;
+}
+.t-check path,
+.t-step[data-animate] path {
+  stroke-dasharray: 1;
+  animation: t-check-draw var(--motion-check) var(--motion-ease) 80ms backwards;
+}
+@keyframes t-check-in {
+  from { opacity: 0; rotate: 80deg; translate: 0 60%; filter: blur(4px); }
+}
+@keyframes t-check-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* Campo recusado (shake) e a mensagem que o acompanha */
+.t-shake {
+  animation: t-shake 280ms linear;
+}
+@keyframes t-shake {
+  0%, 100% { translate: 0; animation-timing-function: var(--motion-ease); }
+  28.57% { translate: 6px; animation-timing-function: var(--motion-ease); }
+  57.14% { translate: -6px; animation-timing-function: var(--motion-ease); }
+  78.57% { translate: 4px; animation-timing-function: var(--motion-ease); }
+}
+.t-error {
+  animation: t-fade-in 280ms ease-out;
+}
+@keyframes t-fade-in {
+  from { opacity: 0; }
+}
+
+/* Fundo que desliza até a opção escolhida (SlidingIndicator). Só depois de medido ele assume o lugar do fundo
+   da própria opção, então sem JavaScript de layout a seleção continua visível. */
+.t-slide-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform var(--motion-base) var(--motion-ease),
+    width var(--motion-base) var(--motion-ease),
+    height var(--motion-base) var(--motion-ease);
+}
+.t-slide-pill[data-snap] {
+  transition: none;
+}
+[data-slide="ready"] > .t-slide-pill {
+  visibility: visible;
+}
+[data-slide="ready"] > :not(.t-slide-pill) {
+  position: relative;
+}
+[data-slide="ready"] :is([data-state="active"], [data-state="on"]) {
+  background-color: transparent !important;
+  border-color: transparent !important;
+}
+[data-slide="ready"] :is([data-state="active"], [data-state="on"]):not(:focus-visible) {
+  box-shadow: none !important;
+}
+
+/* Conteúdo que abre e fecha (Collapse e Accordion) */
+.t-collapse {
+  display: grid;
+}
+.t-collapse > * {
+  min-width: 0;
+  min-height: 0;
+}
+.t-collapse[data-animate] > * {
+  overflow: hidden;
+}
+.t-collapse[data-animate][data-state="open"] {
+  animation: t-collapse-open var(--motion-base) var(--motion-ease);
+}
+.t-collapse[data-animate][data-state="closed"] {
+  animation: t-collapse-open var(--motion-base) var(--motion-ease) reverse forwards;
+}
+@keyframes t-collapse-open {
+  from { grid-template-rows: 0fr; opacity: 0; filter: blur(2px); }
+  to { grid-template-rows: 1fr; opacity: 1; filter: blur(0); }
+}
+/* A seta vira pelo eixo horizontal: o "v" passa por uma linha e chega a "^" */
+.t-chevron {
+  transition: scale var(--motion-base) var(--motion-ease);
+}
+[data-state="open"] > .t-chevron,
+[aria-expanded="true"] > .t-chevron {
+  scale: 1 -1;
+}
+
+/* Linha levantada ao arrastar. scale e rotate somam ao transform da biblioteca de arrastar */
+.t-lift {
+  transition:
+    background-color 120ms ease-out,
+    scale var(--motion-fast) var(--motion-ease),
+    rotate var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-fast) var(--motion-ease);
+}
+.t-lift[data-dragging="true"] {
+  scale: 1.02;
+  rotate: 0.6deg;
+  box-shadow: 0 4px 20px hsl(0 0% 0% / 0.12);
+}
+
+/* Linhas que deslizam para a nova ordem (useFlipList) e a seta da coluna */
+.t-flip {
+  position: relative;
+  z-index: 1;
+  animation: t-flip var(--motion-slow) var(--motion-ease);
+}
+@keyframes t-flip {
+  from { translate: 0 var(--flip-y); }
+}
+.t-sort-arrow {
+  transition: rotate 200ms var(--motion-ease);
+}
+.t-sort-arrow[data-direction="desc"] {
+  rotate: 180deg;
+}
+
+/* Etapas (StepMark e StepLine): o círculo salta, o check se desenha e só então a linha enche */
+.t-step {
+  transition: background-color var(--motion-fast) ease-out, color var(--motion-fast) ease-out;
+}
+.t-step[data-animate][data-state="complete"] {
+  animation: t-step-pop 360ms var(--motion-ease);
+}
+@keyframes t-step-pop {
+  40% { scale: 1.25; }
+}
+.t-step-line > span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--motion-fast) ease-out;
+}
+.t-step-line[data-filled="true"] > span {
+  transform: none;
+  transition: transform var(--motion-slow) var(--motion-ease) 260ms;
+}
+
+/* Conquista: sombra de linhas diagonais atrás do texto (LineShadowText) */
+.t-line-shadow {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+}
+.t-line-shadow::after {
+  content: attr(data-text);
+  position: absolute;
+  top: 0.04em;
+  left: 0.04em;
+  z-index: -1;
+  color: transparent;
+  background-image: linear-gradient(45deg, transparent 45%, hsl(var(--primary)) 45%, hsl(var(--primary)) 55%, transparent 0);
+  background-size: 0.06em 0.06em;
+  background-clip: text;
+  -webkit-background-clip: text;
+  animation: t-line-shadow 15s linear infinite;
+}
+@keyframes t-line-shadow {
+  from { background-position: 0 0; }
+  to { background-position: 100% -100%; }
+}

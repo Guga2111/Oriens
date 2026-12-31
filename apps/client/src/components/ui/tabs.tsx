@@ -2,6 +2,7 @@ import * as React from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 
 import { cn } from "@/lib/utils";
+import { SlidingIndicator } from "@/components/ui/sliding-indicator";
 
 const Tabs = TabsPrimitive.Root;
 
@@ -9,20 +10,27 @@ const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.List> & {
     variant?: "default" | "line";
+    /** Ajusta o fundo que desliza até a aba escolhida */
+    indicatorClassName?: string;
   }
->(({ className, variant = "default", ...props }, ref) => (
+>(({ className, variant = "default", indicatorClassName, children, ...props }, ref) => (
   <TabsPrimitive.List
     ref={ref}
     data-variant={variant}
     className={cn(
-      "group/tabs inline-flex items-center text-muted-foreground",
+      "group/tabs relative inline-flex items-center text-muted-foreground",
       variant === "line"
         ? "h-8 max-md:h-10 justify-start gap-4 border-b"
         : "h-8 max-md:h-11 justify-center rounded-lg bg-muted p-1",
       className,
     )}
     {...props}
-  />
+  >
+    <SlidingIndicator
+      className={cn(variant === "line" ? "border-b-2 border-foreground" : "rounded-lg bg-background shadow-sm", indicatorClassName)}
+    />
+    {children}
+  </TabsPrimitive.List>
 ));
 TabsList.displayName = TabsPrimitive.List.displayName;
 
