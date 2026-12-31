@@ -1,6 +1,7 @@
 package com.oriens.oriens_api.health.application;
 
 import com.oriens.oriens_api.exception.WorkDomainException;
+import com.oriens.oriens_api.health.domain.HealthPlan;
 import com.oriens.oriens_api.health.domain.HealthProfile;
 import com.oriens.oriens_api.health.domain.PhysicalProfile;
 import lombok.RequiredArgsConstructor;
@@ -38,9 +39,7 @@ public class HealthProfiles {
         HealthWrites.checkVersion(profile == null ? HealthProfileView.NOT_STARTED.version() : profile.getVersion(), expectedVersion);
 
         LocalDate today = WeightLogs.today(clock);
-        BigDecimal base = weightKg != null ? weightKg : weights.currentTrend(owner)
-            .orElseThrow(() -> new WorkDomainException("INVALID_REQUEST", "weightKg", "Informe o seu peso de hoje."));
-        ProfileLimits.check(data, base, today);
+        BigDecimal base = planWeight(owner, data, weightKg, today);
 
         if (weightKg != null) weights.log(owner, weightKg, today, null);
         if (profile == null) profile = new HealthProfile(owner, clock.instant());
@@ -50,10 +49,25 @@ public class HealthProfiles {
         return HealthProfileView.of(profiles.saveAndFlush(profile));
     }
 
+    /** The plan that {@link #save} would answer now, with the same refusals. Nothing is written. */
+    @Transactional(readOnly = true)
+    public HealthPlan preview(Long owner, PhysicalProfile data, BigDecimal weightKg) {
+        LocalDate today = WeightLogs.today(clock);
+        return HealthPlan.of(data, planWeight(owner, data, weightKg, today), today);
+    }
+
     /** "Agora não": the invitation does not open by itself again. Repeating it, or a complete profile, changes nothing. */
     public HealthProfileView dismissInvite(Long owner) {
         writes.lock(owner);
         return HealthProfileView.of(profiles.findByUserId(owner)
             .orElseGet(() -> profiles.saveAndFlush(new HealthProfile(owner, clock.instant()))));
+    }
+
+    /** The weight that the plan is based on, once the profile is within the limits for it. */
+    private BigDecimal planWeight(Long owner, PhysicalProfile data, BigDecimal weightKg, LocalDate today) {
+        BigDecimal base = weightKg != null ? weightKg : weights.currentTrend(owner)
+            .orElseThrow(() -> new WorkDomainException("INVALID_REQUEST", "weightKg", "Informe o seu peso de hoje."));
+        ProfileLimits.check(data, base, today);
+        return base;
     }
 }

@@ -4,9 +4,9 @@ import { subDays } from 'date-fns';
 import { HelpCircle, Plus, Repeat } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { GuidedTour, type TourStep } from '@/components/common/GuidedTour';
 import { HeaderActions } from '@/components/common/HeaderActions';
 import { SegmentedControl, type SegmentedOption } from '@/components/common/SegmentedControl';
-import { GuidedTour, type TourStep } from '@/components/habits/GuidedTour';
 import { HabitCard, HabitHistoryLegend } from '@/components/habits/HabitCard';
 import { HabitEditorDialog, HabitPauseDialog } from '@/components/habits/HabitEditorDialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -21,6 +21,7 @@ import { apiError } from '@/lib/api-error';
 import { filterHabitsByStatus, habitStatus, type HabitFilterTab } from '@/lib/habits';
 import { productDate } from '@/lib/product-time';
 import { dateKey } from '@/lib/statistics';
+import { isTourSeen, markTourSeen } from '@/lib/tour';
 import { isWorkVersionConflict } from '@/lib/work-form';
 import type { Habit, HabitCommand } from '@/types/statistics';
 
@@ -62,22 +63,6 @@ const HABITS_TOUR_STEPS: readonly TourStep[] = [
       'Use os filtros no cabeçalho para alternar entre Ativos, Pausados e Arquivados. Ao pausar, o histórico fica preservado e você pode retomar quando quiser.',
   },
 ];
-
-function readTourDismissed(): boolean {
-  try {
-    return window.localStorage.getItem(TOUR_STORAGE_KEY) === 'seen';
-  } catch {
-    return true;
-  }
-}
-
-function saveTourDismissed() {
-  try {
-    window.localStorage.setItem(TOUR_STORAGE_KEY, 'seen');
-  } catch {
-    // Ignore storage quota / private mode failures.
-  }
-}
 
 function writeErrorMessage(error: unknown): string {
   if (isWorkVersionConflict(error) || apiError(error).code === 'VERSION_CONFLICT') {
@@ -177,7 +162,7 @@ export function HabitsPage() {
   const [pausing, setPausing] = useState<Habit | null>(null);
   const [archiving, setArchiving] = useState<Habit | null>(null);
   const [deleting, setDeleting] = useState<Habit | null>(null);
-  const [tourOpen, setTourOpen] = useState(() => !readTourDismissed());
+  const [tourOpen, setTourOpen] = useState(() => !isTourSeen(TOUR_STORAGE_KEY));
   const [writeError, setWriteError] = useState<unknown>(null);
 
   const period = useMemo(
@@ -217,7 +202,7 @@ export function HabitsPage() {
   }, [focusedHabitId, allHabits, filter, today]);
 
   const handleCloseTour = () => {
-    saveTourDismissed();
+    markTourSeen(TOUR_STORAGE_KEY);
     setTourOpen(false);
   };
 

@@ -6403,6 +6403,40 @@
         "tags" : [ "health-profile-controller" ]
       }
     },
+    "/api/v1/health/profile/plan-preview" : {
+      "post" : {
+        "operationId" : "HealthProfileController_preview",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthProfileInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthPlan"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-profile-controller" ]
+      }
+    },
     "/api/v1/health/summary" : {
       "get" : {
         "operationId" : "HealthOverviewController_summary",
@@ -6497,6 +6531,40 @@
               }
             },
             "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-weight-controller" ]
+      }
+    },
+    "/api/v1/health/weights/preview" : {
+      "post" : {
+        "operationId" : "HealthWeightController_preview",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthWeightInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWeightPreview"
+                }
+              }
+            },
+            "description" : "OK"
           },
           "4XX" : {
             "$ref" : "#/components/responses/Problem"
@@ -16127,6 +16195,21 @@
           }
         },
         "required" : [ "weightKg" ]
+      },
+      "HealthWeightPreview" : {
+        "type" : "object",
+        "properties" : {
+          "previous" : {
+            "$ref" : "#/components/schemas/HealthWeight"
+          },
+          "trendKg" : {
+            "type" : "number"
+          },
+          "weighedOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
       },
       "HealthWorkoutRecord" : {
         "type" : "object",

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -45,6 +46,7 @@ class HealthProfilePostgresTest {
     /** The person of the spec, who is 30 on 25/12/2026. */
     private static final String SPEC = body("\"goal\":\"LOSE\",\"targetWeightKg\":84,\"weeklyPaceKg\":0.25,\"weightKg\":90.5");
     private static final String DISMISSAL = PROFILE + "/invite-dismissal";
+    private static final String PREVIEW = PROFILE + "/plan-preview";
 
     @MockitoBean FileStorageService profileFiles;
     @MockitoBean FileStorageProjectService projectFiles;
@@ -179,9 +181,42 @@ class HealthProfilePostgresTest {
         "'userId':1                                         | 400 INVALID_REQUEST"
     })
     void aProfileOutOfTheLimitsIsRefusedAndNothingIsSaved(String change, String refusal) throws Exception {
-        assertThat(api.refusal(save(0), changed(change.replace('\'', '"')), owner)).isEqualTo(refusal.strip());
+        String body = changed(change.replace('\'', '"'));
+        assertThat(api.refusal(save(0), body, owner)).isEqualTo(refusal.strip());
+        assertThat(api.refusal(post(PREVIEW), body, owner)).as("the preview refuses the same").isEqualTo(refusal.strip());
         assertThat(rows()).isZero();
         assertThat(weighings()).as("the weight is not kept either").isZero();
+    }
+
+    /** Task #327: the last step of the first steps shows the plan before anything is saved. */
+    @ParameterizedTest
+    @ValueSource(strings = {"\"goal\":\"LOSE\"", "\"manualKcal\":2000", "\"weeklyPaceKg\":0.75,\"heightCm\":150,\"targetWeightKg\":60,\"activityLevel\":\"SEDENTARY\",\"birthDate\":\"1946-06-15\",\"weightKg\":75"})
+    void thePreviewIsThePlanThatTheSaveAnswersAndWritesNothing(String change) throws Exception {
+        String body = changed(change);
+        JsonNode preview = api.ok(post(PREVIEW), body, owner);
+        assertThat(rows()).isZero();
+        assertThat(weighings()).isZero();
+        assertThat(api.profile(owner).path("status").asString()).isEqualTo("NOT_STARTED");
+        assertThat(preview).isEqualTo(api.save(owner, 0, body).path("plan"));
+    }
+
+    @Test
+    void thePreviewOfAnEditIsBasedOnTheTrendAndKeepsTheSavedPlan() throws Exception {
+        String noWeight = body("\"goal\":\"MAINTAIN\"");
+        assertThat(api.refusal(post(PREVIEW), noWeight, owner)).isEqualTo("400 INVALID_REQUEST weightKg");
+        api.save(owner, 0, SPEC);
+        JsonNode saved = api.profile(owner);
+        today.setDay("2026-12-26");
+        api.weigh(owner, "89.5");
+        Account other = api.account();
+        api.weigh(other, "60");
+
+        JsonNode preview = api.ok(post(PREVIEW), noWeight, owner);
+        assertThat(preview.path("weightKg").asDouble()).as("the trend of this account").isEqualTo(90.4);
+        assertThat(api.profile(owner)).as("the plan and the version stay").isEqualTo(saved);
+        assertThat(api.ok(post(PREVIEW), changed("\"weightKg\":89"), owner).path("weightKg").asDouble()).isEqualTo(89);
+        assertThat(api.weights(owner).path("latest").path("weightKg").asDouble()).isEqualTo(89.5);
+        assertThat(preview).isEqualTo(api.save(owner, 1, noWeight).path("plan"));
     }
 
     @Test
@@ -275,6 +310,8 @@ class HealthProfilePostgresTest {
         api.send(save(1), marked.replace("0.37", "2.37"), owner);
         api.send(save(1), marked.replace("83.73", "883.73"), owner);
         api.send(save(1), marked.substring(0, marked.length() - 1), owner);
+        api.ok(post(PREVIEW), marked, owner);
+        api.send(post(PREVIEW), marked.replace("0.37", "2.37"), owner);
         api.profile(owner);
         assertThat(output.getAll()).doesNotContain("1987-03-29", "71.37", "83.73");
     }

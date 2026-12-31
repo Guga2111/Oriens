@@ -1521,6 +1521,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/health/profile/plan-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["HealthProfileController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health/summary": {
         parameters: {
             query?: never;
@@ -1547,6 +1563,22 @@ export interface paths {
         get: operations["HealthWeightController_list"];
         put?: never;
         post: operations["HealthWeightController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/weights/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["HealthWeightController_preview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4714,6 +4746,12 @@ export interface components {
             /** Format: date */
             weighedOn?: string;
             weightKg: number;
+        };
+        HealthWeightPreview: {
+            previous?: components["schemas"]["HealthWeight"];
+            trendKg?: number;
+            /** Format: date */
+            weighedOn?: string;
         };
         HealthWorkoutRecord: {
             estimatedOneRepMaxKg?: number;
@@ -9795,6 +9833,32 @@ export interface operations {
             "5XX": components["responses"]["Problem"];
         };
     };
+    HealthProfileController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthProfileInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthPlan"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
     HealthOverviewController_summary: {
         parameters: {
             query?: never;
@@ -9864,6 +9928,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["HealthWeight"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthWeightController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthWeightInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthWeightPreview"];
                 };
             };
             "4XX": components["responses"]["Problem"];

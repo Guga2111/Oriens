@@ -49,6 +49,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @ExtendWith(OutputCaptureExtension.class)
 @PostgresTest
 class HealthWeightsPostgresTest {
+    private static final String PREVIEW = WEIGHTS + "/preview";
+
     @MockitoBean FileStorageService profileFiles;
     @MockitoBean FileStorageProjectService projectFiles;
     @Autowired HealthApi api;
@@ -89,6 +91,31 @@ class HealthWeightsPostgresTest {
         assertThat(again.path("note").asString()).as("kept, as none came").isEqualTo("Pós-treino");
         assertThat(api.created("{\"weightKg\":80.8,\"note\":\"Em jejum\"}", owner).path("note").asString()).isEqualTo("Em jejum");
         assertThat(api.weights(owner).path("weights")).hasSize(2);
+    }
+
+    /** Task #327: the effect on the trend, before saving. Weighing again today starts from the day before, not from today. */
+    @Test
+    void thePreviewIsTheTrendThatSavingGivesAndWritesNothing() throws Exception {
+        JsonNode first = api.ok(post(PREVIEW), "{\"weightKg\":80}", owner);
+        assertThat(first.path("trendKg").asDouble()).isEqualTo(80);
+        assertThat(first.path("previous").isNull()).isTrue();
+        assertThat(count(owner)).isZero();
+
+        api.weigh(owner, "80", "2026-12-24");
+        api.weigh(owner, "82");
+        JsonNode before = api.weights(owner);
+        Account other = api.account();
+        api.weigh(other, "60", "2026-12-24");
+        JsonNode preview = api.ok(post(PREVIEW), "{\"weightKg\":80.8}", owner);
+        assertThat(preview.path("weighedOn").asString()).isEqualTo("2026-12-25");
+        assertThat(preview.path("previous")).as("the day before, of this account").isEqualTo(before.path("weights").get(1));
+        assertThat(api.weights(owner)).as("nothing changed").isEqualTo(before);
+        assertThat(preview.path("trendKg").asDouble()).isEqualTo(80.08).isEqualTo(api.weigh(owner, "80.8").path("trendKg").asDouble());
+
+        JsonNode past = api.ok(post(PREVIEW), "{\"weightKg\":79,\"weighedOn\":\"2026-12-23\"}", owner);
+        assertThat(past.path("previous").isNull()).isTrue();
+        assertThat(past.path("trendKg").asDouble()).isEqualTo(79);
+        assertThat(count(owner)).isEqualTo(2);
     }
 
     /** 80, then 81 (d = 3) and 82 (d = 1). Each change of an old weighing moves every later trend. */
@@ -247,7 +274,9 @@ class HealthWeightsPostgresTest {
         "{'weightKg':80,'trendKg':80}                        | 400 INVALID_REQUEST"
     })
     void anInvalidWeighingIsRefused(String body, String refusal) throws Exception {
-        assertThat(api.refusal(post(WEIGHTS).header("Idempotency-Key", UUID.randomUUID().toString()), body.replace('\'', '"'), owner)).isEqualTo(refusal.strip());
+        String json = body.replace('\'', '"');
+        assertThat(api.refusal(post(WEIGHTS).header("Idempotency-Key", UUID.randomUUID().toString()), json, owner)).isEqualTo(refusal.strip());
+        assertThat(api.refusal(post(PREVIEW), json, owner)).as("the preview refuses the same").isEqualTo(refusal.strip());
         assertThat(count(owner)).isZero();
     }
 
@@ -300,6 +329,8 @@ class HealthWeightsPostgresTest {
         api.send(edit(weight), body.replace("73.91", "273.91"), owner);
         api.send(edit(weight), body.substring(0, body.length() - 1), owner);
         api.send(put(WEIGHTS + "/" + weight.path("id").asLong()).header("If-Match", match(9)), body, owner);
+        api.ok(post(PREVIEW), body, owner);
+        api.send(post(PREVIEW), body.replace("73.91", "273.91"), owner);
         api.weights(owner);
         assertThat(output.getAll()).doesNotContain(secret, "73.91");
     }

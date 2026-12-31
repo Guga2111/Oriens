@@ -32,7 +32,9 @@ import EntertainmentCollectionPage from "./pages/EntertainmentCollectionPage";
 import EntertainmentItemPage from "./pages/EntertainmentItemPage";
 import EntertainmentSearchPage from "./pages/EntertainmentSearchPage";
 import EntertainmentSummaryPage from "./pages/EntertainmentSummaryPage";
+import HealthSummaryPage from "./pages/HealthSummaryPage";
 
+import { HEALTH_ENABLED } from "@/lib/features";
 import { queryClient } from "@/lib/query-client";
 
 const App = () => {
@@ -77,6 +79,7 @@ const App = () => {
                   <Route path="/entertainment/collections" element={<EntertainmentCollectionsPage />} />
                   <Route path="/entertainment/collections/:collectionId" element={<EntertainmentCollectionPage />} />
                   <Route path="/entertainment/history" element={<EntertainmentHistoryPage />} />
+                  {HEALTH_ENABLED && <Route path="/health" element={<HealthSummaryPage />} />}
                   <Route path="/support" element={<HelpSupportPage />} />
                   <Route path="/admin/support" element={<AdminSupportPage />} />
                   <Route path="/admin/management" element={<AdminManagementPage />} />

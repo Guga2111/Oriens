@@ -190,6 +190,15 @@
   transition: transform var(--motion-slow) var(--motion-ease) 260ms;
 }
 
+/* Medidor que enche: arco de anel (RingArc) ou barra */
+.t-meter {
+  transition:
+    stroke-dasharray var(--motion-check) var(--motion-ease),
+    stroke-dashoffset var(--motion-check) var(--motion-ease),
+    height var(--motion-check) var(--motion-ease),
+    opacity var(--motion-fast) ease-out;
+}
+
 /* Conquista: sombra de linhas diagonais atrás do texto (LineShadowText) */
 .t-line-shadow {
   position: relative;

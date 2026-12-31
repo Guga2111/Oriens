@@ -135,9 +135,11 @@ session	PUT /health/meals/{mealId}/photo
 session	GET /health/profile
 session	PUT /health/profile
 session	PUT /health/profile/invite-dismissal
+session	POST /health/profile/plan-preview
 session	GET /health/summary
 session	GET /health/weights
 session	POST /health/weights
+session	POST /health/weights/preview
 session	DELETE /health/weights/{weightId}
 session	PUT /health/weights/{weightId}
 session	GET /health/workouts/recovery

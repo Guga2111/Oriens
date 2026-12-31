@@ -43,7 +43,8 @@ openssl dhparam -dsaparam -out "$tls/ssl-dhparams.pem" 2048 2>/dev/null
 # E2E_M2 (CI only) seeds the build with a restored Maven home.
 docker build ${E2E_M2:+--build-context "m2=$E2E_M2"} --tag oriens-api:e2e apps/api &
 image=$!
-bun run --cwd apps/client build
+# The suite also covers the screens that are still off in production.
+VITE_HEALTH_ENABLED=true bun run --cwd apps/client build
 wait "$image"
 "${compose[@]}" up --detach --wait --wait-timeout 180
 
