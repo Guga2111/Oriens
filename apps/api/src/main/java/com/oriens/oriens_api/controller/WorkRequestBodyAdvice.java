@@ -25,6 +25,8 @@ import java.io.IOException;
     com.oriens.oriens_api.health.web.HealthProfileController.class,
     com.oriens.oriens_api.health.web.HealthExerciseController.class,
     com.oriens.oriens_api.health.web.HealthCustomExerciseController.class,
+    com.oriens.oriens_api.health.web.HealthRoutineController.class,
+    com.oriens.oriens_api.health.web.HealthSessionController.class,
     com.oriens.oriens_api.health.web.HealthWeightController.class})
 public class WorkRequestBodyAdvice extends RequestBodyAdviceAdapter {
     private final ObjectMapper strict;

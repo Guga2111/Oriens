@@ -3,8 +3,10 @@ package com.oriens.oriens_api.health.web;
 import com.oriens.oriens_api.controller.WorkHttp;
 import com.oriens.oriens_api.health.application.CustomExercises;
 import com.oriens.oriens_api.health.application.ExerciseViews.CustomExerciseView;
+import com.oriens.oriens_api.health.application.ExerciseViews.NoteView;
 import com.oriens.oriens_api.health.domain.PhotoPosition;
 import com.oriens.oriens_api.health.web.ExerciseCommands.ExerciseInput;
+import com.oriens.oriens_api.health.web.WorkoutCommands.NoteInput;
 import com.oriens.oriens_api.security.WorkOwner;
 import com.oriens.oriens_api.service.WorkCreationService;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -59,6 +61,15 @@ public class HealthCustomExerciseController {
                                        @RequestHeader(value = "If-Match", required = false) String match) {
         exercises.delete(owner.id(auth), exerciseId, WorkHttp.version(match));
         return ResponseEntity.noContent().build();
+    }
+
+    /** The same note as in the exercise, alone: the live workout edits it without the rest. */
+    @PutMapping("/{exerciseId}/note")
+    public ResponseEntity<NoteView> annotate(Authentication auth, @PathVariable Long exerciseId,
+                                             @RequestHeader(value = "If-Match", required = false) String match,
+                                             @Valid @RequestBody NoteInput input) {
+        NoteView note = exercises.annotate(owner.id(auth), exerciseId, WorkHttp.version(match), input.note());
+        return WorkHttp.ok(note, note.version());
     }
 
     /** A JPG, PNG or WebP of up to 2 MB, in the place of the one that was there. */

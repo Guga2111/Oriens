@@ -1,5 +1,8 @@
 package com.oriens.oriens_api.health;
 
+import java.util.Arrays;
+import java.util.stream.Collectors;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.repository.UserRepository;
 import com.oriens.oriens_api.support.SignedIn;
@@ -27,6 +30,8 @@ record HealthApi(MockMvc mvc, ObjectMapper json, UserRepository users, Today tod
     static final String WEIGHTS = "/api/v1/health/weights";
     static final String EXERCISES = "/api/v1/health/exercises";
     static final String CUSTOM = EXERCISES + "/custom";
+    static final String ROUTINES = "/api/v1/health/workouts/routines";
+    static final String SESSIONS = "/api/v1/health/workouts/sessions";
 
     /** An account with the request it signs. */
     record Account(Long id, RequestPostProcessor session) {}
@@ -75,9 +80,7 @@ record HealthApi(MockMvc mvc, ObjectMapper json, UserRepository users, Today tod
     }
 
     JsonNode created(String body, Account as) throws Exception {
-        MockHttpServletResponse response = post(UUID.randomUUID().toString(), body, as);
-        assertThat(response.getStatus()).as(text(response)).isEqualTo(201);
-        return read(response);
+        return create(WEIGHTS, body, as);
     }
 
     MockHttpServletResponse post(String key, String body, Account as) throws Exception { return post(WEIGHTS, key, body, as); }
@@ -86,15 +89,63 @@ record HealthApi(MockMvc mvc, ObjectMapper json, UserRepository users, Today tod
         return send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path).header("Idempotency-Key", key), body, as);
     }
 
+    JsonNode create(String path, String body, Account as) throws Exception {
+        MockHttpServletResponse response = post(path, UUID.randomUUID().toString(), body, as);
+        assertThat(response.getStatus()).as(text(response)).isEqualTo(201);
+        return read(response);
+    }
+
+    /** The id of an exercise of the catalogue that the search finds first. */
+    long catalog(String name) throws Exception {
+        return ok(get(EXERCISES).param("q", name), null, account()).path("content").get(0).path("id").asLong();
+    }
+
+    /** Starts a session: "{}" for a free one. */
+    JsonNode start(Account as, String body) throws Exception { return create(SESSIONS, body, as); }
+
+    /** Starts a free session with these exercises, each "SOURCE id", with three planned sets of ten. */
+    JsonNode free(Account as, String... exercises) throws Exception {
+        return create(at(start(as, "{}")) + "/exercises", choices(exercises), as);
+    }
+
+    static String choices(String... exercises) {
+        return "{\"exercises\":[" + Arrays.stream(exercises).map(HealthApi::choice).collect(Collectors.joining(",")) + "]}";
+    }
+
+    static String choice(String exercise) {
+        return "{\"source\":\"" + exercise.split(" ")[0] + "\",\"id\":" + exercise.split(" ")[1] + "}";
+    }
+
+    static String at(JsonNode session) { return SESSIONS + "/" + session.path("id").asLong(); }
+
+    static MockHttpServletRequestBuilder write(JsonNode session, JsonNode set) {
+        return put(at(session) + "/sets/" + set.path("id").asLong()).header("If-Match", match(set.path("version").asLong()));
+    }
+
+    /** Marks the set of an exercise as done. */
+    JsonNode did(Account as, JsonNode session, int exercise, int set, String kg, int reps) throws Exception {
+        return ok(write(session, session.path("exercises").get(exercise).path("sets").get(set)), done("WORKING", kg, reps), as);
+    }
+
+    static String done(String type, String kg, int reps) {
+        return "{\"type\":\"" + type + "\",\"weightKg\":" + kg + ",\"reps\":" + reps + ",\"done\":true}";
+    }
+
+    JsonNode session(Account as, JsonNode session) throws Exception { return ok(get(at(session)), null, as); }
+
+    /** Ends the session with its version of now. */
+    JsonNode finish(Account as, JsonNode session) throws Exception {
+        String version = match(session(as, session).path("version").asLong());
+        return ok(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(at(session) + "/finish").header("If-Match", version), null, as);
+    }
+
     /** A custom exercise with only the required fields. */
     JsonNode exercise(Account as, String name, String muscle, String equipment) throws Exception {
         return exercise(as, "{\"name\":\"" + name + "\",\"primaryMuscle\":\"" + muscle + "\",\"equipment\":\"" + equipment + "\"}");
     }
 
     JsonNode exercise(Account as, String body) throws Exception {
-        MockHttpServletResponse response = post(CUSTOM, UUID.randomUUID().toString(), body, as);
-        assertThat(response.getStatus()).as(text(response)).isEqualTo(201);
-        return read(response);
+        return create(CUSTOM, body, as);
     }
 
     JsonNode ok(AbstractMockHttpServletRequestBuilder<?> request, String body, Account as) throws Exception {

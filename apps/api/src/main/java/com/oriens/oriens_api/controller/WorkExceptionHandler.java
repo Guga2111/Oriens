@@ -60,7 +60,7 @@ public class WorkExceptionHandler {
             case "UNAUTHENTICATED" -> HttpStatus.UNAUTHORIZED;
             case "FORBIDDEN" -> HttpStatus.FORBIDDEN;
             case "NOT_FOUND" -> HttpStatus.NOT_FOUND;
-            case "VERSION_CONFLICT", "IDEMPOTENCY_CONFLICT", "CYCLE_IN_PROGRESS", "REAUTHORIZATION_REQUIRED" -> HttpStatus.CONFLICT;
+            case "VERSION_CONFLICT", "IDEMPOTENCY_CONFLICT", "CYCLE_IN_PROGRESS", "SESSION_IN_PROGRESS", "REAUTHORIZATION_REQUIRED" -> HttpStatus.CONFLICT;
             case "CLIENT_UPGRADE_REQUIRED", "RESOURCE_GONE" -> HttpStatus.GONE;
             case "PAYLOAD_TOO_LARGE" -> HttpStatus.CONTENT_TOO_LARGE;
             case "PRECONDITION_REQUIRED" -> HttpStatus.PRECONDITION_REQUIRED;

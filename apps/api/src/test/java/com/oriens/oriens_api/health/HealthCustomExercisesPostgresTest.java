@@ -356,7 +356,7 @@ class HealthCustomExercisesPostgresTest {
     void anEmptyDatabaseRemovesNoPhoto() throws Exception {
         withPhoto(withPhoto(api.exercise(owner, FULL), "START", PNG), "END", JPG);
         for (Path file : photos()) age(file, Duration.ofDays(30));
-        db.execute("truncate health_custom_exercise, health_exercise_photo");
+        db.execute("truncate health_custom_exercise, health_exercise_photo cascade");
         cleanupAfter(Duration.ofDays(30));
         assertThat(photos()).hasSize(2);
     }

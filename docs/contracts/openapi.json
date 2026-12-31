@@ -4734,6 +4734,56 @@
         "tags" : [ "health-exercise-controller" ]
       }
     },
+    "/api/v1/health/exercises/catalog/{exerciseId}/note" : {
+      "put" : {
+        "operationId" : "HealthExerciseController_annotate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "exerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthExerciseNoteInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthExerciseNote"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-exercise-controller" ]
+      }
+    },
     "/api/v1/health/exercises/custom" : {
       "post" : {
         "operationId" : "HealthCustomExerciseController_create",
@@ -4931,6 +4981,56 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/HealthCustomExercise"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-custom-exercise-controller" ]
+      }
+    },
+    "/api/v1/health/exercises/custom/{exerciseId}/note" : {
+      "put" : {
+        "operationId" : "HealthCustomExerciseController_annotate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "exerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthExerciseNoteInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthExerciseNote"
                 }
               }
             },
@@ -5304,6 +5404,789 @@
           }
         },
         "tags" : [ "health-weight-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/recovery" : {
+      "get" : {
+        "operationId" : "HealthSessionController_recovery",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthRecovery"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/routine-templates" : {
+      "get" : {
+        "operationId" : "HealthRoutineController_suggestions",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/HealthRoutineTemplate"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-routine-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/routines" : {
+      "get" : {
+        "operationId" : "HealthRoutineController_list",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/HealthRoutine"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-routine-controller" ]
+      },
+      "post" : {
+        "operationId" : "HealthRoutineController_create",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthRoutineInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthRoutine"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-routine-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/routines/{routineId}" : {
+      "delete" : {
+        "operationId" : "HealthRoutineController_delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "routineId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-routine-controller" ]
+      },
+      "get" : {
+        "operationId" : "HealthRoutineController_get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "routineId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthRoutine"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-routine-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthRoutineController_edit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "routineId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthRoutineInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthRoutine"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-routine-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/routines/{routineId}/activation" : {
+      "put" : {
+        "operationId" : "HealthRoutineController_activate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "routineId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthRoutine"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-routine-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/sessions" : {
+      "get" : {
+        "operationId" : "HealthSessionController_history",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseHealthWorkoutSessionSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      },
+      "post" : {
+        "operationId" : "HealthSessionController_start",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthWorkoutSessionInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWorkoutSession"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/sessions/current" : {
+      "get" : {
+        "operationId" : "HealthSessionController_current",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthCurrentWorkoutSession"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/sessions/{sessionId}" : {
+      "delete" : {
+        "operationId" : "HealthSessionController_delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      },
+      "get" : {
+        "operationId" : "HealthSessionController_get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWorkoutSession"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/sessions/{sessionId}/exercises" : {
+      "post" : {
+        "operationId" : "HealthSessionController_addExercises",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthSessionExercisesInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWorkoutSession"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/sessions/{sessionId}/exercises/{sessionExerciseId}" : {
+      "delete" : {
+        "operationId" : "HealthSessionController_removeExercise",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "sessionExerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWorkoutSession"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthSessionController_swapExercise",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "sessionExerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthSessionExerciseSwap"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWorkoutSession"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/sessions/{sessionId}/exercises/{sessionExerciseId}/sets" : {
+      "post" : {
+        "operationId" : "HealthSessionController_addSet",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "sessionExerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthWorkoutSetInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWorkoutSet"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/sessions/{sessionId}/finish" : {
+      "post" : {
+        "operationId" : "HealthSessionController_finish",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWorkoutSessionEnd"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/sessions/{sessionId}/sets/{setId}" : {
+      "delete" : {
+        "operationId" : "HealthSessionController_removeSet",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "setId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthSessionController_writeSet",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "setId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthWorkoutSetInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWorkoutSet"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
       }
     },
     "/api/v1/integrations/mcp/authorization-requests/{id}" : {
@@ -12036,6 +12919,14 @@
           }
         }
       },
+      "HealthCurrentWorkoutSession" : {
+        "type" : "object",
+        "properties" : {
+          "session" : {
+            "$ref" : "#/components/schemas/HealthWorkoutSession"
+          }
+        }
+      },
       "HealthCustomExercise" : {
         "type" : "object",
         "properties" : {
@@ -12102,6 +12993,31 @@
           }
         }
       },
+      "HealthExerciseBest" : {
+        "type" : "object",
+        "properties" : {
+          "estimatedOneRepMaxKg" : {
+            "type" : "number"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthExerciseChoice" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CATALOG", "CUSTOM" ]
+          }
+        },
+        "required" : [ "id", "source" ]
+      },
       "HealthExerciseInput" : {
         "type" : "object",
         "properties" : {
@@ -12139,6 +13055,68 @@
           }
         },
         "required" : [ "equipment", "name", "primaryMuscle" ]
+      },
+      "HealthExerciseLastSession" : {
+        "type" : "object",
+        "properties" : {
+          "sessionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthExerciseLastSet"
+            }
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "HealthExerciseLastSet" : {
+        "type" : "object",
+        "properties" : {
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rir" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "WARMUP", "WORKING", "FAILURE" ]
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthExerciseNote" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthExerciseNoteInput" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0,
+            "pattern" : "[^\\x00]*"
+          }
+        }
       },
       "HealthExercisePhoto" : {
         "type" : "object",
@@ -12186,6 +13164,60 @@
           },
           "thumbnailUrl" : {
             "type" : "string"
+          }
+        }
+      },
+      "HealthMuscleRecovery" : {
+        "type" : "object",
+        "properties" : {
+          "band" : {
+            "type" : "string",
+            "enum" : [ "FATIGUED", "RECOVERING", "READY" ]
+          },
+          "muscle" : {
+            "type" : "string",
+            "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+          },
+          "recoveryPercent" : {
+            "type" : "number"
+          },
+          "session" : {
+            "$ref" : "#/components/schemas/HealthMuscleSessionLoad"
+          }
+        }
+      },
+      "HealthMuscleSessionLoad" : {
+        "type" : "object",
+        "properties" : {
+          "equivalentSets" : {
+            "type" : "number"
+          },
+          "sessionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sessionName" : {
+            "type" : "string"
+          },
+          "trainedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "windowHours" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthNextWorkout" : {
+        "type" : "object",
+        "properties" : {
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "workoutId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -12344,6 +13376,327 @@
         },
         "required" : [ "activityLevel", "birthDate", "goal", "heightCm", "sex" ]
       },
+      "HealthRecovery" : {
+        "type" : "object",
+        "properties" : {
+          "calculatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "muscles" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthMuscleRecovery"
+            }
+          }
+        }
+      },
+      "HealthRoutine" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "SEQUENTIAL", "FIXED_DAYS" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "next" : {
+            "$ref" : "#/components/schemas/HealthNextWorkout"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "workouts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthRoutineWorkout"
+            }
+          }
+        }
+      },
+      "HealthRoutineExercise" : {
+        "type" : "object",
+        "properties" : {
+          "exercise" : {
+            "$ref" : "#/components/schemas/HealthExerciseSummary"
+          },
+          "last" : {
+            "$ref" : "#/components/schemas/HealthExerciseLastSession"
+          },
+          "note" : {
+            "$ref" : "#/components/schemas/HealthExerciseNote"
+          },
+          "repsMax" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "repsMin" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sets" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "HealthRoutineExerciseInput" : {
+        "type" : "object",
+        "properties" : {
+          "exercise" : {
+            "$ref" : "#/components/schemas/HealthExerciseChoice"
+          },
+          "repsMax" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1
+          },
+          "repsMin" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1
+          },
+          "sets" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 20,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "exercise", "repsMax", "repsMin", "sets" ]
+      },
+      "HealthRoutineInput" : {
+        "type" : "object",
+        "properties" : {
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "SEQUENTIAL", "FIXED_DAYS" ]
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          },
+          "workouts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthRoutineWorkoutInput"
+            },
+            "maxItems" : 14,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "mode", "name", "workouts" ]
+      },
+      "HealthRoutineTemplate" : {
+        "type" : "object",
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "SEQUENTIAL", "FIXED_DAYS" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "workouts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthRoutineTemplateWorkout"
+            }
+          }
+        }
+      },
+      "HealthRoutineTemplateExercise" : {
+        "type" : "object",
+        "properties" : {
+          "exercise" : {
+            "$ref" : "#/components/schemas/HealthExerciseSummary"
+          },
+          "repsMax" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "repsMin" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sets" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "HealthRoutineTemplateWorkout" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthRoutineTemplateExercise"
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "weekdays" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        }
+      },
+      "HealthRoutineWorkout" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthRoutineExercise"
+            }
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lastStartedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "weekdays" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        }
+      },
+      "HealthRoutineWorkoutInput" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthRoutineExerciseInput"
+            },
+            "maxItems" : 30,
+            "minItems" : 0
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          },
+          "weekdays" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32",
+              "maximum" : 7,
+              "minimum" : 1
+            }
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "HealthSessionExercise" : {
+        "type" : "object",
+        "properties" : {
+          "bestBefore" : {
+            "$ref" : "#/components/schemas/HealthExerciseBest"
+          },
+          "exercise" : {
+            "$ref" : "#/components/schemas/HealthExerciseSummary"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "last" : {
+            "$ref" : "#/components/schemas/HealthExerciseLastSession"
+          },
+          "note" : {
+            "$ref" : "#/components/schemas/HealthExerciseNote"
+          },
+          "repsMax" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "repsMin" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthWorkoutSet"
+            }
+          }
+        }
+      },
+      "HealthSessionExerciseSwap" : {
+        "type" : "object",
+        "properties" : {
+          "exercise" : {
+            "$ref" : "#/components/schemas/HealthExerciseChoice"
+          }
+        },
+        "required" : [ "exercise" ]
+      },
+      "HealthSessionExercisesInput" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthExerciseChoice"
+            },
+            "maxItems" : 30,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "exercises" ]
+      },
+      "HealthSetRecord" : {
+        "type" : "object",
+        "properties" : {
+          "previousKg" : {
+            "type" : "number"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "FIRST", "WEIGHT", "ESTIMATED_ONE_REP_MAX" ]
+          },
+          "valueKg" : {
+            "type" : "number"
+          }
+        }
+      },
       "HealthWeeklyPace" : {
         "type" : "object",
         "properties" : {
@@ -12444,6 +13797,217 @@
           }
         },
         "required" : [ "weightKg" ]
+      },
+      "HealthWorkoutRecord" : {
+        "type" : "object",
+        "properties" : {
+          "estimatedOneRepMaxKg" : {
+            "type" : "number"
+          },
+          "exerciseName" : {
+            "type" : "string"
+          },
+          "record" : {
+            "$ref" : "#/components/schemas/HealthSetRecord"
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthWorkoutSession" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSessionExercise"
+            }
+          },
+          "finishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "routineId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "IN_PROGRESS", "FINISHED" ]
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/HealthWorkoutTotals"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "workoutId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthWorkoutSessionEnd" : {
+        "type" : "object",
+        "properties" : {
+          "outcome" : {
+            "type" : "string",
+            "enum" : [ "SAVED", "DISCARDED" ]
+          },
+          "session" : {
+            "$ref" : "#/components/schemas/HealthWorkoutSession"
+          }
+        }
+      },
+      "HealthWorkoutSessionInput" : {
+        "type" : "object",
+        "properties" : {
+          "replacesSessionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "workoutId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthWorkoutSessionSummary" : {
+        "type" : "object",
+        "properties" : {
+          "finishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "records" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthWorkoutRecord"
+            }
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/HealthWorkoutTotals"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthWorkoutSet" : {
+        "type" : "object",
+        "properties" : {
+          "done" : {
+            "type" : "boolean"
+          },
+          "estimatedOneRepMaxKg" : {
+            "type" : "number"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "record" : {
+            "$ref" : "#/components/schemas/HealthSetRecord"
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rir" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "WARMUP", "WORKING", "FAILURE" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthWorkoutSetInput" : {
+        "type" : "object",
+        "properties" : {
+          "done" : {
+            "type" : "boolean"
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1
+          },
+          "rir" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 0
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "WARMUP", "WORKING", "FAILURE" ]
+          },
+          "weightKg" : {
+            "type" : "number",
+            "maximum" : 999,
+            "minimum" : 0
+          }
+        },
+        "required" : [ "done", "type" ]
+      },
+      "HealthWorkoutTotals" : {
+        "type" : "object",
+        "properties" : {
+          "doneSets" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "effectiveSets" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalSets" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "volumeKg" : {
+            "type" : "number"
+          }
+        }
       },
       "ImageSet" : {
         "type" : "object",
@@ -13585,6 +15149,52 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/HealthExerciseSummary"
+            }
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numberOfElements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageable" : {
+            "$ref" : "#/components/schemas/PageableView"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortView"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PageResponseHealthWorkoutSessionSummary" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthWorkoutSessionSummary"
             }
           },
           "empty" : {

@@ -2,21 +2,22 @@ package com.oriens.oriens_api.health.application;
 
 import com.oriens.oriens_api.entity.dto.PageResponse;
 import com.oriens.oriens_api.exception.WorkDomainException;
-import com.oriens.oriens_api.health.application.ExerciseSearch.Found;
 import com.oriens.oriens_api.health.application.ExerciseViews.*;
 import com.oriens.oriens_api.health.domain.CatalogExercise;
 import com.oriens.oriens_api.health.domain.CustomExercise;
+import com.oriens.oriens_api.health.domain.ExerciseRef;
+import com.oriens.oriens_api.health.domain.ExerciseSource;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
+import java.util.Objects;
 
 /** The exercises an account can choose: the shared catalogue and the ones it created. */
 @Service
@@ -40,20 +41,40 @@ public class ExerciseLibrary {
         if (page < 0 || size < 1 || size > PAGE_MAX || (long) page * size > Integer.MAX_VALUE)
             throw new WorkDomainException("INVALID_REQUEST", "page", "Paginação inválida (size: 1–" + PAGE_MAX + ").");
         PageRequest request = PageRequest.of(page, size);
-        Page<Found> found = search.page(owner, filter, request);
-        Map<Long, CatalogExercise> shared = byId(catalog.findAllById(ids(found, ExerciseSource.CATALOG)), CatalogExercise::getId);
-        Map<Long, CustomExercise> own = byId(custom.findByUserIdAndIdIn(owner, ids(found, ExerciseSource.CUSTOM)), CustomExercise::getId);
+        Page<ExerciseRef> found = search.page(owner, filter, request);
+        Map<ExerciseRef, ExerciseSummary> exercises = find(owner, found.getContent());
         // One deleted between the two reads is left out.
-        List<ExerciseSummary> rows = found.getContent().stream().flatMap(row -> switch (row.source()) {
-            case CATALOG -> Stream.ofNullable(shared.get(row.id())).map(this::summary);
-            case CUSTOM -> Stream.ofNullable(own.get(row.id())).map(this::summary);
-        }).toList();
+        List<ExerciseSummary> rows = found.getContent().stream().map(exercises::get).filter(Objects::nonNull).toList();
         return PageResponse.of(rows, request, found.getTotalElements());
+    }
+
+    /** The exercises as they are now, in one query per source. One the account cannot use, or that was deleted, is absent. */
+    Map<ExerciseRef, ExerciseSummary> find(Long owner, Collection<ExerciseRef> exercises) {
+        Map<ExerciseRef, ExerciseSummary> found = new HashMap<>();
+        catalog.findAllById(ids(exercises, ExerciseSource.CATALOG))
+            .forEach(e -> found.put(ExerciseRef.of(ExerciseSource.CATALOG, e.getId()), summary(e)));
+        custom.findByUserIdAndIdIn(owner, ids(exercises, ExerciseSource.CUSTOM))
+            .forEach(e -> found.put(ExerciseRef.of(ExerciseSource.CUSTOM, e.getId()), summary(e)));
+        return found;
+    }
+
+    /** The exercises of the catalogue by their id in the source. */
+    Map<String, ExerciseSummary> catalogBySource(Collection<String> sourceIds) {
+        Map<String, ExerciseSummary> found = new HashMap<>();
+        catalog.findBySourceIdIn(sourceIds).forEach(e -> found.put(e.getSourceId(), summary(e)));
+        return found;
+    }
+
+    /** Like {@link #find}, for a write: every exercise must be one that the account can use. */
+    Map<ExerciseRef, ExerciseSummary> require(Long owner, Collection<ExerciseRef> exercises) {
+        Map<ExerciseRef, ExerciseSummary> found = find(owner, exercises);
+        if (!found.keySet().containsAll(exercises)) throw missing();
+        return found;
     }
 
     public CatalogExerciseView catalogExercise(Long id) {
         CatalogExercise e = catalog.findById(id)
-            .orElseThrow(() -> new WorkDomainException("NOT_FOUND", null, "Exercício não encontrado."));
+            .orElseThrow(ExerciseLibrary::missing);
         return new CatalogExerciseView(e.getId(), e.getName(), e.getPrimaryMuscle(), e.getSecondaryMuscles(), e.getEquipment(),
             e.getSteps(), e.getTips(), MEDIA + e.getSourceId() + ".webp", poster(e), ATTRIBUTION);
     }
@@ -73,11 +94,11 @@ public class ExerciseLibrary {
         return MEDIA + exercise.getSourceId() + "-poster.webp";
     }
 
-    private static List<Long> ids(Page<Found> found, ExerciseSource source) {
-        return found.getContent().stream().filter(row -> row.source() == source).map(Found::id).toList();
+    static List<Long> ids(Collection<ExerciseRef> exercises, ExerciseSource source) {
+        return exercises.stream().filter(exercise -> exercise.source() == source).map(ExerciseRef::id).distinct().toList();
     }
 
-    private static <T> Map<Long, T> byId(List<T> rows, Function<T, Long> id) {
-        return rows.stream().collect(Collectors.toMap(id, Function.identity()));
+    static WorkDomainException missing() {
+        return new WorkDomainException("NOT_FOUND", null, "Exercício não encontrado.");
     }
 }

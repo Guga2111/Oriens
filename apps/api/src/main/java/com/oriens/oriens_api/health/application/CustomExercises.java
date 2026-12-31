@@ -2,6 +2,7 @@ package com.oriens.oriens_api.health.application;
 
 import com.oriens.oriens_api.exception.WorkDomainException;
 import com.oriens.oriens_api.health.application.ExerciseViews.CustomExerciseView;
+import com.oriens.oriens_api.health.application.ExerciseViews.NoteView;
 import com.oriens.oriens_api.health.domain.*;
 import com.oriens.oriens_api.service.WorkHomeService;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CustomExercises {
     private final CustomExerciseRepository exercises;
+    private final RoutineExerciseRepository planned;
+    private final SessionExerciseRepository performed;
     private final ExercisePhotoFiles files;
     private final ExercisePhotoLinks links;
     private final HealthWrites writes;
@@ -53,10 +56,24 @@ public class CustomExercises {
         return saved(exercise);
     }
 
+    /** Replaces only the fixed note, which the live workout shows and edits. */
+    public NoteView annotate(Long owner, Long id, long expectedVersion, String note) {
+        CustomExercise exercise = locked(owner, id, expectedVersion);
+        exercise.annotate(note);
+        exercises.flush();
+        return new NoteView(exercise.getNote(), exercise.getVersion());
+    }
+
+    /**
+     * Takes the exercise out of the library and of every routine. The sessions keep it: with any, the row stays only as
+     * an identity, without its note, link and photos.
+     */
     public void delete(Long owner, Long id, long expectedVersion) {
         CustomExercise exercise = locked(owner, id, expectedVersion);
         files.deleteAfterCommit(exercise.getStartPhoto(), exercise.getEndPhoto());
-        exercises.delete(exercise);
+        planned.deleteByCustomExercise(owner, id);
+        if (performed.existsByUserIdAndExerciseCustomExerciseId(owner, id)) exercise.retire(clock.instant());
+        else exercises.delete(exercise);
         exercises.flush();
     }
 
@@ -119,7 +136,7 @@ public class CustomExercises {
 
     private CustomExercise owned(Long owner, Long id) {
         return exercises.findByIdAndUserId(id, owner)
-            .orElseThrow(() -> new WorkDomainException("NOT_FOUND", null, "Exercício não encontrado."));
+            .orElseThrow(ExerciseLibrary::missing);
     }
 
     private static WorkDomainException missingPhoto() {
