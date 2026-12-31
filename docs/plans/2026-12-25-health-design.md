@@ -163,8 +163,10 @@ As entregas seguem o modelo fatiado em objetivos sequenciais no Oriens.
   - `DISMISSED`: escolheu “Agora não” (`PUT /profile/invite-dismissal`, que pode ser repetido e nunca apaga um perfil). O convite não abre sozinho.
   - `COMPLETE`: há perfil e plano.
 - **Salvar o perfil:** `PUT /profile` recebe o perfil inteiro e exige `If-Match` com a versão lida, inclusive `"0"` na primeira vez. Com `weightKg`, o valor vira a pesagem de hoje e a base do plano. Sem ele, a base é a tendência atual; sem nenhuma pesagem, o peso é obrigatório.
+- **Prévia do plano (#327):** `POST /profile/plan-preview` recebe o mesmo corpo do `PUT`, com a mesma validação, e responde o `HealthPlan` que salvar daria naquele momento. Não grava nada e não usa versão.
 - **Metas estáveis:** o plano é calculado com o peso e o dia da última edição. Nem pesagem nem aniversário mudam as metas.
 - **Pesagens:** `GET /weights` recebe `startDate` e `endDate` (até 366 dias; 90 por padrão) e traz as pesagens do período, a mais recente (`latest`, cuja tendência é a atual) e o ritmo semanal. `POST /weights` aceita um dia passado em `weighedOn`. Se o dia já tem pesagem, corrige essa e mantém a observação quando nenhuma é enviada. `PUT` e `DELETE /weights/{id}` exigem `If-Match`; o dia não muda.
+- **Prévia da pesagem (#327):** `POST /weights/preview` recebe o mesmo corpo do `POST /weights` e responde a tendência que salvar daria ao dia (`trendKg`) e a pesagem anterior a ele (`previous`, nula quando não há). Corrigir a pesagem de hoje parte do dia anterior. Não grava nada.
 - **Duas gravações no mesmo dia, ao mesmo tempo:** acontecem uma depois da outra e fica uma pesagem só, com o valor da última. A chave única por usuário e dia garante isso no banco.
 - **Ritmo semanal:** a janela vai de 7 dias atrás até hoje, com os dois dias incluídos. Além das 2 pesagens nela, precisa existir tendência há 7 dias. Quem começou há menos tempo recebe `INSUFFICIENT_DATA`, pois não há com o que comparar.
 

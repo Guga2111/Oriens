@@ -3,6 +3,7 @@ package com.oriens.oriens_api.health.web;
 import com.oriens.oriens_api.controller.WorkHttp;
 import com.oriens.oriens_api.health.application.HealthProfileView;
 import com.oriens.oriens_api.health.application.HealthProfiles;
+import com.oriens.oriens_api.health.domain.HealthPlan;
 import com.oriens.oriens_api.health.web.HealthCommands.ProfileInput;
 import com.oriens.oriens_api.security.WorkOwner;
 import jakarta.validation.Valid;
@@ -30,6 +31,12 @@ public class HealthProfileController {
     public ResponseEntity<HealthProfileView> save(Authentication auth, @RequestHeader(value = "If-Match", required = false) String match,
                                                   @Valid @RequestBody ProfileInput input) {
         return ok(profiles.save(owner.id(auth), WorkHttp.version(match), input.physical(), input.weightKg()));
+    }
+
+    /** The plan that saving this profile now would give. It writes nothing, so it needs no version and can be repeated. */
+    @PostMapping("/plan-preview")
+    public HealthPlan preview(Authentication auth, @Valid @RequestBody ProfileInput input) {
+        return profiles.preview(owner.id(auth), input.physical(), input.weightKg());
     }
 
     /** "Agora não". It never overwrites anything, so it needs no version and can be repeated. */

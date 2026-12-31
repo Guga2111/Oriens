@@ -47,6 +47,12 @@ public class HealthWeightController {
         }, id -> weights.exists(user, id)));
     }
 
+    /** The trend that saving this weighing now would give. It writes nothing; the note plays no part. */
+    @PostMapping("/preview")
+    public WeightPreview preview(Authentication auth, @Valid @RequestBody WeightInput input) {
+        return weights.preview(owner.id(auth), input.weightKg(), input.weighedOn());
+    }
+
     @PutMapping("/{weightId}")
     public ResponseEntity<WeightView> edit(Authentication auth, @PathVariable Long weightId,
                                            @RequestHeader(value = "If-Match", required = false) String match,
