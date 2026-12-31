@@ -4,6 +4,7 @@ import type { Theme } from "../../src/types/settings";
 import type { DayResponse } from "../../src/types/work";
 import { SUMMARY_NOW, routeEntertainment, routeSummary, visualSummary } from "../visual/entertainment-fixtures";
 import { prepareVisualPage } from "../visual/fixtures";
+import { blankHealth, dismissedProfile, newProfile, routeHealth } from "../visual/health-fixtures";
 import { board, project, task } from "../visual/project-board-fixtures";
 import { DATE, TIMEZONE, goalTree, habitsSummary, todayOccurrences, todayTasks } from "../visual/today-habits-fixtures";
 import { expectAccessible } from "./axe";
@@ -97,6 +98,23 @@ const screens: { name: string; signedOut?: boolean; open: (page: Page) => Promis
     await page.goto("/entertainment/library");
     await expect(page.getByText("Mostrando 21 de 21 itens, fixados primeiro")).toBeVisible();
   } },
+  { name: "saúde", open: async (page) => {
+    await routeHealth(page);
+    await page.goto("/health");
+    await expect(page.getByText("3 de 13 séries feitas")).toBeVisible();
+  } },
+  { name: "saúde: fadiga e peso", open: async (page) => {
+    await routeHealth(page);
+    await page.goto("/health");
+    // On a desktop they are already on the page.
+    if (page.viewportSize()!.width < 1100) await page.getByRole("tab", { name: /^Fadiga/ }).click();
+    await expect(page.getByText("Fatigado · 25%")).toBeVisible();
+  } },
+  { name: "saúde: conta sem dados", open: async (page) => {
+    await routeHealth(page, { summary: blankHealth, profile: dismissedProfile });
+    await page.goto("/health");
+    await expect(page.getByText("Nenhum treino para hoje")).toBeVisible();
+  } },
   { name: "configurações", open: openSettings },
   { name: "admin: suporte", open: async (page) => {
     await routeAdmin(page);
@@ -113,6 +131,36 @@ const screens: { name: string; signedOut?: boolean; open: (page: Page) => Promis
     await openToday(page);
     await page.getByRole("main").getByRole("button", { name: "Nova Tarefa", exact: true }).click();
     await expect(page.getByRole("dialog", { name: "Nova tarefa" }).getByText("0 outras tarefas ativas planejadas · 0 concluídas")).toBeVisible();
+  } },
+  { name: "diálogo: pesagem", open: async (page) => {
+    await routeHealth(page);
+    await page.goto("/health");
+    if (page.viewportSize()!.width < 1100) await page.getByRole("tab", { name: /^Peso/ }).click();
+    await page.getByRole("button", { name: "Pesar" }).click();
+    await expect(page.getByRole("dialog").getByText("80,08 kg")).toBeVisible();
+  } },
+  { name: "diálogo: primeiros passos da saúde", open: async (page) => {
+    await routeHealth(page, { summary: blankHealth, profile: newProfile });
+    await page.goto("/health");
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("radio", { name: "Feminino" }).click();
+    await dialog.getByRole("button", { name: "Continuar" }).click();
+    await expect(dialog.getByRole("alert")).toHaveCount(3);
+  } },
+  { name: "diálogo: plano da saúde", open: async (page) => {
+    await routeHealth(page, { summary: blankHealth, profile: newProfile });
+    await page.goto("/health");
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("radio", { name: "Masculino" }).click();
+    await dialog.getByRole("spinbutton", { name: "Ano" }).press("ArrowDown");
+    await dialog.getByLabel("Altura").fill("175");
+    await dialog.getByLabel("Peso de hoje").fill("80,5");
+    await dialog.getByRole("button", { name: "Continuar" }).click();
+    await dialog.getByRole("radio", { name: /^Moderada/ }).click();
+    await dialog.getByRole("button", { name: "Continuar" }).click();
+    await dialog.getByRole("radio", { name: "Manter" }).click();
+    await dialog.getByRole("button", { name: "Continuar" }).click();
+    await expect(dialog.getByLabel("Calorias por dia")).toHaveValue("2.430");
   } },
   { name: "menu: ações do hábito", open: async (page) => {
     await openHabits(page);
