@@ -24,6 +24,7 @@ explica a organização.
   [catálogo de tokens](conventions/frontend/design-token-catalog.md),
   [exemplos de composição](conventions/frontend/design-system-examples.md),
   [regressão visual](guides/visual-regression.md), [ambiente efêmero de E2E](guides/e2e-environment.md) e [marca](brand/GUIA-DE-USO.md).
+- [Catálogo de exercícios](guides/exercise-catalog.md): fonte, licença, crédito, regra de músculos e carga.
 - [MCP e OAuth](conventions/backend/mcp.md) para contratos e segurança e
   [acesso MCP em clientes de IA](mcp.md) para configuração da conexão.
 

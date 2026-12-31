@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -25,6 +25,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 record HealthApi(MockMvc mvc, ObjectMapper json, UserRepository users, Today today) {
     static final String PROFILE = "/api/v1/health/profile";
     static final String WEIGHTS = "/api/v1/health/weights";
+    static final String EXERCISES = "/api/v1/health/exercises";
+    static final String CUSTOM = EXERCISES + "/custom";
 
     /** An account with the request it signs. */
     record Account(Long id, RequestPostProcessor session) {}
@@ -78,25 +80,38 @@ record HealthApi(MockMvc mvc, ObjectMapper json, UserRepository users, Today tod
         return read(response);
     }
 
-    MockHttpServletResponse post(String key, String body, Account as) throws Exception {
-        return send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(WEIGHTS).header("Idempotency-Key", key), body, as);
+    MockHttpServletResponse post(String key, String body, Account as) throws Exception { return post(WEIGHTS, key, body, as); }
+
+    MockHttpServletResponse post(String path, String key, String body, Account as) throws Exception {
+        return send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path).header("Idempotency-Key", key), body, as);
     }
 
-    JsonNode ok(MockHttpServletRequestBuilder request, String body, Account as) throws Exception {
+    /** A custom exercise with only the required fields. */
+    JsonNode exercise(Account as, String name, String muscle, String equipment) throws Exception {
+        return exercise(as, "{\"name\":\"" + name + "\",\"primaryMuscle\":\"" + muscle + "\",\"equipment\":\"" + equipment + "\"}");
+    }
+
+    JsonNode exercise(Account as, String body) throws Exception {
+        MockHttpServletResponse response = post(CUSTOM, UUID.randomUUID().toString(), body, as);
+        assertThat(response.getStatus()).as(text(response)).isEqualTo(201);
+        return read(response);
+    }
+
+    JsonNode ok(AbstractMockHttpServletRequestBuilder<?> request, String body, Account as) throws Exception {
         MockHttpServletResponse response = send(request, body, as);
         assertThat(response.getStatus()).as(text(response)).isEqualTo(200);
         return read(response);
     }
 
     /** The code of the refusal, with its status and field: "422 PACE_TOO_FAST weeklyPaceKg". */
-    String refusal(MockHttpServletRequestBuilder request, String body, Account as) throws Exception {
+    String refusal(AbstractMockHttpServletRequestBuilder<?> request, String body, Account as) throws Exception {
         MockHttpServletResponse response = send(request, body, as);
         JsonNode problem = read(response);
         String field = problem.path("errors").path(0).path("field").asString("");
         return (response.getStatus() + " " + problem.path("code").asString("") + " " + field).strip();
     }
 
-    MockHttpServletResponse send(MockHttpServletRequestBuilder request, String body, Account as) throws Exception {
+    MockHttpServletResponse send(AbstractMockHttpServletRequestBuilder<?> request, String body, Account as) throws Exception {
         if (body != null) request.contentType("application/json").content(body);
         return mvc.perform(request.with(as.session())).andReturn().getResponse();
     }

@@ -1,6 +1,7 @@
 package com.oriens.oriens_api.work;
 
 import com.oriens.oriens_api.entity.User;
+import com.oriens.oriens_api.health.application.ExercisePhotoFiles;
 import com.oriens.oriens_api.repository.UserRepository;
 import com.oriens.oriens_api.service.FileStorageProjectService;
 import com.oriens.oriens_api.service.FileStorageService;
@@ -25,6 +26,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
@@ -46,7 +48,8 @@ import static org.mockito.Mockito.reset;
 class AccountDeletionPostgresTest {
     /** Tables without account data. A new table goes here, or into populate() and, unless it cascades, AccountDeletion. */
     static final Set<String> NOT_OWNED = Set.of("flyway_schema_history", "shedlock", "statistics_coverage", "mcp_rate_windows",
-        "picture_deletions", "media_item", "media_external_ref", "anime_season_slice", "anime_series_movie");
+        "picture_deletions", "media_item", "media_external_ref", "anime_season_slice", "anime_series_movie",
+        "health_exercise_catalog", "health_exercise_photo");
     static final String PASSWORD = "synthetic-password";
     @TempDir static Path disk;
 
@@ -55,6 +58,7 @@ class AccountDeletionPostgresTest {
         properties.add("file.upload-dir", () -> disk.resolve("profile").toString());
         properties.add("file.upload-project-dir", () -> disk.resolve("project").toString());
         properties.add("file.upload-task-dir", () -> disk.resolve("tasks").toString());
+        properties.add("file.upload-exercise-dir", () -> disk.resolve("exercises").toString());
     }
 
     @LocalServerPort int port;
@@ -63,6 +67,7 @@ class AccountDeletionPostgresTest {
     @Autowired TransactionTemplate tx;
     @Autowired TaskAttachmentService attachments;
     @Autowired PictureDeletions pictures;
+    @Autowired ExercisePhotoFiles exercisePhotos;
     @MockitoSpyBean FileStorageService profileFiles;
     @MockitoSpyBean FileStorageProjectService projectFiles;
     private final HttpClient http = HttpClient.newHttpClient();
@@ -185,6 +190,36 @@ class AccountDeletionPostgresTest {
         assertThat(pendingOf(id)).isZero();
     }
 
+    /** Over a real server, as only it parses a multipart PUT. The cleanup spares the photos of the other accounts. */
+    @Test
+    void thePhotosOfTheCustomExercisesLeaveTheDiskInTheCleanup() throws Exception {
+        long id = register(), other = register();
+        HttpLogin login = signIn(id);
+        List<Path> gone = List.of(exercisePhoto(login, "START"), exercisePhoto(login, "END"));
+        Path kept = exercisePhoto(signIn(other), "START");
+        db.update("update health_exercise_photo set created_at = created_at - interval '11 minutes'");
+
+        assertThat(delete(id, login).statusCode()).isEqualTo(204);
+        assertThat(gone).as("the record outlives the account").allMatch(Files::exists);
+        exercisePhotos.cleanup();
+
+        assertThat(gone).noneMatch(Files::exists);
+        assertThat(kept).exists();
+        assertThat(db.queryForList("select cast(id as text) from health_exercise_photo", String.class)).containsExactly(kept.getFileName().toString());
+    }
+
+    private Path exercisePhoto(HttpLogin login, String position) throws Exception {
+        var created = send("POST", "/api/v1/health/exercises/custom", login, "{\"name\":\"E\",\"primaryMuscle\":\"CHEST\",\"equipment\":\"BARBELL\"}");
+        assertThat(created.statusCode()).isEqualTo(201);
+        String path = "/api/v1/health/exercises/custom/" + created.body().replaceFirst("(?s).*?\"id\":(\\d+).*", "$1") + "/photos/" + position;
+        String part = "--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n\u00ff\u00d8\u00ff\r\n--b--\r\n";
+        var stored = http.send(login.apply(HttpRequest.newBuilder(URI.create(base() + path))).header("If-Match", "\"0\"")
+            .header("Content-Type", "multipart/form-data; boundary=b")
+            .PUT(HttpRequest.BodyPublishers.ofString(part, StandardCharsets.ISO_8859_1)).build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(stored.statusCode()).as(stored.body()).isEqualTo(200);
+        return disk.resolve("exercises").resolve(stored.body().replaceFirst("(?s).*photos/content/([0-9a-f-]{36}).*", "$1"));
+    }
+
     /** project_objectives has no foreign key to users, so the deletion must wait for the insert and then see it. */
     @Test
     void deletionWaitsForAChildBeingCreated() throws Exception {
@@ -211,13 +246,16 @@ class AccountDeletionPostgresTest {
             var creations = List.of("/api/v1/project/user/" + id, "/api/v1/task/user/" + id, "/api/v1/project/user/" + id).stream()
                 .map(path -> CompletableFuture.supplyAsync(() -> send("POST", path, login, "{\"title\":\"Corrida\"" + (path.startsWith("/api/v1/project") ? ",\"mode\":\"DEVELOPMENT\"}" : "}")))).toList();
             var weighing = CompletableFuture.supplyAsync(() -> send("POST", "/api/v1/health/weights", login, "{\"weightKg\":80}"));
+            var exercise = CompletableFuture.supplyAsync(() -> send("POST", "/api/v1/health/exercises/custom", login,
+                "{\"name\":\"E\",\"primaryMuscle\":\"CHEST\",\"equipment\":\"BARBELL\"}"));
             var deletion = CompletableFuture.supplyAsync(() -> delete(id, login));
 
             assertThat(deletion.get(20, TimeUnit.SECONDS).statusCode()).isEqualTo(204);
             assertThat(weighing.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
+            assertThat(exercise.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
             for (var creation : creations) assertThat(creation.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
             assertThat(users.findById(id)).isEmpty();
-            for (String table : List.of("project", "tasks", "health_weight_log", "creation_receipts"))
+            for (String table : List.of("project", "tasks", "health_weight_log", "health_custom_exercise", "creation_receipts"))
                 assertThat(db.queryForObject("select count(*) from " + table + " where user_id = ?", Long.class, id)).isZero();
         }
     }
@@ -289,6 +327,8 @@ class AccountDeletionPostgresTest {
 
         db.update("insert into health_profile(user_id,invite_seen_at,version) values(?,now(),1)", u);
         db.update("insert into health_weight_log(user_id,weighed_on,weight_kg,note,created_at) values(?,current_date,80.5,'N',now())", u);
+        db.update("insert into health_custom_exercise(user_id,name,primary_muscle,secondary_muscles,equipment,note,start_photo_id,start_photo_type,search_text,created_at) "
+            + "values(?,'E','CHEST','[\"TRICEPS\"]','BARBELL','N',gen_random_uuid(),'image/png','e',now())", u);
     }
 
     /** What every table with account data holds, read from the catalog: a new table shows up here by itself. */

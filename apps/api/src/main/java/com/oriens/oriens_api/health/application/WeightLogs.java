@@ -4,7 +4,6 @@ import com.oriens.oriens_api.configuration.ProductClockConfiguration;
 import com.oriens.oriens_api.exception.WorkDomainException;
 import com.oriens.oriens_api.health.domain.WeightLog;
 import com.oriens.oriens_api.health.domain.WeightTrend;
-import com.oriens.oriens_api.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +29,7 @@ public class WeightLogs {
     private static final int MAX_DAYS = 366;
 
     private final WeightLogRepository logs;
-    private final UserRepository users;
+    private final HealthWrites writes;
     private final Clock clock;
 
     /** Without an end the period ends today; without a start it has 90 days. */
@@ -64,7 +63,7 @@ public class WeightLogs {
 
     /** Without a day, it is of today. A day that already has a weighing is corrected, and keeps its note when none comes. */
     public WeightView log(Long owner, BigDecimal weightKg, LocalDate weighedOn, String note) {
-        lockWrites(owner);
+        writes.lock(owner);
         LocalDate today = today(clock);
         LocalDate day = weighedOn == null ? today : weighedOn;
         if (day.isAfter(today)) throw new WorkDomainException("DATE_IN_FUTURE", "weighedOn", "A data não pode ser futura.");
@@ -87,18 +86,8 @@ public class WeightLogs {
         logs.flush();
     }
 
-    /** Makes the Health writes of the account wait for one another; the caller's transaction holds the lock. */
-    public void lockWrites(Long owner) {
-        if (users.lockWrites(owner).isEmpty())
-            throw new WorkDomainException("UNAUTHENTICATED", null, "Entre novamente para continuar.");
-    }
-
     static LocalDate today(Clock clock) {
         return LocalDate.now(clock.withZone(ProductClockConfiguration.ZONE));
-    }
-
-    static void checkVersion(long current, long expected) {
-        if (current != expected) throw new WorkDomainException("VERSION_CONFLICT", "version", "Os dados mudaram. Recarregue antes de salvar.");
     }
 
     private WeightView saved(WeightLog log) {
@@ -107,10 +96,10 @@ public class WeightLogs {
     }
 
     private WeightLog locked(Long owner, Long id, long expectedVersion) {
-        lockWrites(owner);
+        writes.lock(owner);
         WeightLog log = logs.findByIdAndUserId(id, owner)
             .orElseThrow(() -> new WorkDomainException("NOT_FOUND", null, "Pesagem não encontrada."));
-        checkVersion(log.getVersion(), expectedVersion);
+        HealthWrites.checkVersion(log.getVersion(), expectedVersion);
         return log;
     }
 

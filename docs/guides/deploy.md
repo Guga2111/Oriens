@@ -131,7 +131,7 @@ com os dois antes de depender dele. [Backup e restore do banco](database-operati
 
 Na primeira adoção, inventarie o bind existente durante manutenção e faça o
 backup antes de ajustar permissões. Mantenha o mesmo caminho e os arquivos dos
-três diretórios `profile-pictures`, `projects-pictures` e `task-attachments`.
+diretórios `profile-pictures`, `projects-pictures`, `task-attachments` e `exercise-photos`.
 Para um host novo, crie a raiz com `sudo install -d -m 0750 -o 10001 -g 10001 /opt/oriens-uploads`.
 Em um host existente, o operador deve conceder ao UID/GID `10001:10001` acesso
 de leitura aos arquivos e travessia, leitura e escrita nos diretórios, sem
@@ -147,4 +147,4 @@ Para verificar o ambiente, envie e abra uma imagem e um vídeo com uma conta de 
 Em seguida, resolva um anexo pelo MCP e confirme o download por HTTPS. O diretório e as
 referências persistem ao recriar a API. Arquivos removidos do documento ou uploads
 pendentes ficam disponíveis para reedição por 24 horas. A rotina de limpeza também
-recolhe arquivos de tarefas excluídas.
+recolhe arquivos de tarefas excluídas. [Fotos de exercício](exercise-catalog.md#operação-das-fotos).

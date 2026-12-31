@@ -1073,6 +1073,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/health/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthExerciseController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/exercises/catalog/{exerciseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthExerciseController_catalogExercise"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/exercises/custom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["HealthCustomExerciseController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/exercises/custom/photos/content/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthCustomExerciseController_photo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/exercises/custom/{exerciseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthCustomExerciseController_get"];
+        put: operations["HealthCustomExerciseController_edit"];
+        post?: never;
+        delete: operations["HealthCustomExerciseController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/exercises/custom/{exerciseId}/photos/{position}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["HealthCustomExerciseController_putPhoto"];
+        post?: never;
+        delete: operations["HealthCustomExerciseController_removePhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health/profile": {
         parameters: {
             query?: never;
@@ -3338,6 +3434,74 @@ export interface components {
             /** Format: int64 */
             previousExpected?: number;
         };
+        HealthCatalogExercise: {
+            animationUrl?: string;
+            attribution?: components["schemas"]["HealthExerciseAttribution"];
+            /** @enum {string} */
+            equipment?: "BARBELL" | "DUMBBELL" | "MACHINE" | "CABLE" | "KETTLEBELL" | "BAND" | "BODYWEIGHT" | "OTHER";
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            posterUrl?: string;
+            /** @enum {string} */
+            primaryMuscle?: "CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "CORE";
+            secondaryMuscles?: ("CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "CORE")[];
+            steps?: string[];
+            tips?: string[];
+        };
+        HealthCustomExercise: {
+            endPhoto?: components["schemas"]["HealthExercisePhoto"];
+            /** @enum {string} */
+            equipment?: "BARBELL" | "DUMBBELL" | "MACHINE" | "CABLE" | "KETTLEBELL" | "BAND" | "BODYWEIGHT" | "OTHER";
+            /** Format: int64 */
+            id?: number;
+            link?: string;
+            name?: string;
+            note?: string;
+            /** @enum {string} */
+            primaryMuscle?: "CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "CORE";
+            secondaryMuscles?: ("CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "CORE")[];
+            startPhoto?: components["schemas"]["HealthExercisePhoto"];
+            /** Format: int64 */
+            version?: number;
+        };
+        HealthExerciseAttribution: {
+            author?: string;
+            changes?: string;
+            license?: string;
+            licenseUrl?: string;
+            title?: string;
+            url?: string;
+        };
+        HealthExerciseInput: {
+            /** @enum {string} */
+            equipment: "BARBELL" | "DUMBBELL" | "MACHINE" | "CABLE" | "KETTLEBELL" | "BAND" | "BODYWEIGHT" | "OTHER";
+            link?: string;
+            name: string;
+            note?: string;
+            /** @enum {string} */
+            primaryMuscle: "CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "CORE";
+            secondaryMuscles?: ("CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "CORE")[];
+        };
+        HealthExercisePhoto: {
+            contentType?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            url?: string;
+        };
+        HealthExerciseSummary: {
+            /** @enum {string} */
+            equipment?: "BARBELL" | "DUMBBELL" | "MACHINE" | "CABLE" | "KETTLEBELL" | "BAND" | "BODYWEIGHT" | "OTHER";
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            /** @enum {string} */
+            primaryMuscle?: "CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "CORE";
+            secondaryMuscles?: ("CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "CORE")[];
+            /** @enum {string} */
+            source?: "CATALOG" | "CUSTOM";
+            thumbnailUrl?: string;
+        };
         HealthPhysicalProfile: {
             /** @enum {string} */
             activityLevel?: "SEDENTARY" | "LIGHT" | "MODERATE" | "HIGH";
@@ -3876,6 +4040,24 @@ export interface components {
         };
         PageResponseEntryDTO: {
             content?: components["schemas"]["EntryDTO"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PageResponseHealthExerciseSummary: {
+            content?: components["schemas"]["HealthExerciseSummary"][];
             empty?: boolean;
             first?: boolean;
             last?: boolean;
@@ -7227,6 +7409,254 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Habit"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthExerciseController_list: {
+        parameters: {
+            query?: {
+                q?: string;
+                muscle?: "CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "CORE";
+                role?: "PRIMARY" | "SECONDARY";
+                equipment?: "BARBELL" | "DUMBBELL" | "MACHINE" | "CABLE" | "KETTLEBELL" | "BAND" | "BODYWEIGHT" | "OTHER";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseHealthExerciseSummary"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthExerciseController_catalogExercise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exerciseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthCatalogExercise"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthCustomExerciseController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthExerciseInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthCustomExercise"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthCustomExerciseController_photo: {
+        parameters: {
+            query?: {
+                owner?: number;
+                expires?: number;
+                signature?: string;
+            };
+            header?: never;
+            path: {
+                photoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthCustomExerciseController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exerciseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthCustomExercise"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthCustomExerciseController_edit: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                exerciseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthExerciseInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthCustomExercise"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthCustomExerciseController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                exerciseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthCustomExerciseController_putPhoto: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                exerciseId: number;
+                position: "START" | "END";
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthCustomExercise"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthCustomExerciseController_removePhoto: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                exerciseId: number;
+                position: "START" | "END";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthCustomExercise"];
                 };
             };
             "4XX": components["responses"]["Problem"];
