@@ -11,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,11 +22,6 @@ import java.util.Optional;
 @Transactional
 @RequiredArgsConstructor
 public class WeightLogs {
-    /** Earlier days are typing mistakes, and one would seed the trend. */
-    private static final LocalDate EARLIEST = LocalDate.of(1900, 1, 1);
-    private static final int DEFAULT_DAYS = 90;
-    private static final int MAX_DAYS = 366;
-
     private final WeightLogRepository logs;
     private final HealthWrites writes;
     private final Clock clock;
@@ -36,18 +30,14 @@ public class WeightLogs {
     @Transactional(readOnly = true)
     public WeightHistoryView history(Long owner, LocalDate startDate, LocalDate endDate) {
         LocalDate today = today(clock);
-        LocalDate end = endDate == null ? today : endDate;
-        if (end.isBefore(EARLIEST)) throw invalid("endDate", "Informe uma data a partir de 1900.");
-        LocalDate start = startDate == null ? end.minusDays(DEFAULT_DAYS - 1) : startDate;
-        if (start.isAfter(end)) throw invalid("startDate", "O início deve ser até o fim do período.");
-        if (ChronoUnit.DAYS.between(start, end) >= MAX_DAYS) throw invalid("startDate", "Escolha um período de até " + MAX_DAYS + " dias.");
+        HealthPeriod asked = HealthPeriod.of(startDate, endDate, today);
 
         List<WeightLog> all = logs.findByUserIdOrderByWeighedOn(owner);
         WeightTrend trend = new WeightTrend(all);
         List<WeightView> period = all.reversed().stream()
-            .filter(log -> !log.getWeighedOn().isBefore(start) && !log.getWeighedOn().isAfter(end))
+            .filter(log -> asked.contains(log.getWeighedOn()))
             .map(log -> WeightView.of(log, trend)).toList();
-        return new WeightHistoryView(start, end, period, all.isEmpty() ? null : WeightView.of(all.getLast(), trend),
+        return new WeightHistoryView(asked.start(), asked.end(), period, all.isEmpty() ? null : WeightView.of(all.getLast(), trend),
             WeeklyPace.of(trend.weeklyChange(today)));
     }
 
@@ -67,7 +57,8 @@ public class WeightLogs {
         LocalDate today = today(clock);
         LocalDate day = weighedOn == null ? today : weighedOn;
         if (day.isAfter(today)) throw new WorkDomainException("DATE_IN_FUTURE", "weighedOn", "A data não pode ser futura.");
-        if (day.isBefore(EARLIEST)) throw invalid("weighedOn", "Informe uma data a partir de 1900.");
+        // It would seed the trend.
+        if (day.isBefore(HealthPeriod.EARLIEST)) throw new WorkDomainException("INVALID_REQUEST", "weighedOn", "Informe uma data a partir de 1900.");
         WeightLog log = logs.findByUserIdAndWeighedOn(owner, day)
             .orElseGet(() -> new WeightLog(owner, day, weightKg, note, clock.instant()));
         log.correct(weightKg, note == null ? log.getNote() : note);
@@ -101,9 +92,5 @@ public class WeightLogs {
             .orElseThrow(() -> new WorkDomainException("NOT_FOUND", null, "Pesagem não encontrada."));
         HealthWrites.checkVersion(log.getVersion(), expectedVersion);
         return log;
-    }
-
-    private static WorkDomainException invalid(String field, String message) {
-        return new WorkDomainException("INVALID_REQUEST", field, message);
     }
 }
