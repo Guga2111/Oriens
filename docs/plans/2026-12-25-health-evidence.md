@@ -160,3 +160,64 @@ Os ignorados são provas opcionais, ligadas por variável de ambiente. As suíte
 - O recorde lê todas as séries efetivas dos exercícios mostrados, em uma consulta. É proporcional ao histórico da pessoa, e o desempenho com anos de treino não foi medido.
 - Na sessão de estreia de um exercício, a segunda série mais pesada que a primeira conta como PR de carga. É a leitura literal da regra; confirme com o dono antes da tela da comemoração (#328).
 - Voltar a API para a versão anterior com treinos gravados: ela mostraria os exercícios arquivados e não conseguiria excluir um exercício já treinado. Por leitura do código, nenhum dado se perde; o rollback não foi ensaiado.
+
+## #325 — Base nutricional BR e refeições salvas (31/12/2026)
+
+- **Aprovações:** schema, rotas e fotos aprovados pelo dono em 28/12/2026, conforme a spec. TACO liberada com citação da fonte e Open Food Facts aprovado pelo dono em 31/12/2026, só para os dados e com as condições do [guia de alimentos](../guides/food-catalog.md#licenças). A TBCA é proibida, e nenhum dado dela foi usado. As porções da Anvisa e as do protótipo foram aprovadas pelo coordenador em 31/12/2026. Tudo isso entrou no primeiro commit da branch, antes da carga.
+- **Entrega:** migração [`V33`](../../apps/api/src/main/resources/db/migration/postgresql/V33__health_foods.sql), carga da TACO (592 alimentos), adapter do Open Food Facts, alimentos da pessoa, refeições salvas com foto e busca unificada, com contrato OpenAPI e tipos do cliente. Sem tela. As regras que a spec não detalhava estão no [contrato](2026-12-25-health-design.md#contrato-de-alimentos-e-refeições-salvas-325).
+
+### Critérios e provas
+
+| Critério | Prova |
+| --- | --- |
+| Licenças e atribuições antes da carga | [Guia de alimentos](../guides/food-catalog.md#licenças), no commit anterior ao do código |
+| Carga repetida não duplica | `startingAgainNeitherDuplicatesNorChangesTheFoods`, `aLoadRepairsWhatChangedAndKeepsTheIds`, `onlyTheRowsThatChangedAreWrittenAndABrokenLoadChangesNothing` |
+| Ordem Meus, TACO, Open Food Facts | `theSearchBringsTheirOwnThenTheTacoThenOpenFoodFacts` |
+| Fonte lenta ou fora: resultado local e aviso | `withOpenFoodFactsDownTheRestAndWhatWasKeptStillCome`, `aSlowSourceHoldsTheSearchForTwoSecondsAndNoConnection`, `ExternalFoodsTest` |
+| Adapter sem rede: timeout, erro, resposta incompleta | `OpenFoodFactsBrProviderTest` (51 casos: também redirecionamento, limite de tamanho, limite de chamadas e números absurdos) |
+| Marmita de frango com 367 kcal | `theLunchBoxOfTheSpecHas367Calories`, `NutritionTest.matchesTheExampleOfTheSpec` |
+| Refeição sem alimento é recusada | `anInvalidMealIsRefusedAndNothingIsSaved`, `anEditReplacesTheFoodsAndKeepsThePhoto` |
+| Sem foto, e foto inválida ou grande recusada | `theLunchBoxOfTheSpecHas367Calories`, `anInvalidOrOversizedPhotoIsRefusedAndKeepsTheCurrentOne` |
+| Trocar ou excluir a foto não apaga a de um dia registrado | `changingOrRemovingThePhotoKeepsTheImageOfADayOnRecord`, com uma segunda linha no lugar da tabela do diário, que só nasce na #326 |
+| 404 entre contas, também como vínculo e na busca | `theMealFoodAndPhotoOfAnotherAccountAreNotFound`, `theirOwnFoodsAndMealsNeverShowUpForAnotherAccount`; chaves compostas com `user_id` no banco |
+| `If-Match` e `Idempotency-Key` | `aStaleOrMissingVersionIsRefused`, `aFoodIsCreatedListedEditedAndRemoved`, `repeatingTheRequestWithTheSameKeyCreatesOnlyOne` (alimento e refeição) |
+| Sem N+1 | `theNumberOfMealsAndFoodsDoesNotChangeTheNumberOfQueries` (1 e 9 refeições, 2 e 7 alimentos) |
+| PostgreSQL com `ddl-auto=validate` | `HealthFoodsPostgresTest`, `HealthSavedMealsPostgresTest` |
+| Exclusão de conta e inventário | `AccountDeletionPostgresTest`, com as tabelas novas, a foto e um alimento criado ao mesmo tempo; [inventário](../data-inventory.md) |
+| Valor ausente não vira zero | `aSumSaysWhatItDoesNotKnowInsteadOfTakingItAsZero`, `aPortionCountsWithItsGramsAndWhatIsUnknownIsNamed` |
+| Grama e mililitro nunca se convertem | `theServingIsKeptOnlyInTheUnitOfTheProduct`, `everyPortionNamesItsOriginAndFoodsThatExist` (óleos só em gramas) |
+| Nada em log | `whatThePersonSearchesAndWritesNeverReachesTheLog`, `whatThePersonWritesNeverReachesTheLog` |
+
+### Porções
+
+Dos 592 alimentos, 107 têm porção da Anvisa, 7 têm referência do Oriens e **478 ficam só com gramas**. As associações estão em [`taco-portions.json`](../../apps/api/src/main/resources/health/taco-portions.json), uma lista explícita por número do alimento. O Anexo V traz as gramas e sugere o utensílio, sem a contagem. Por isso o nome é sempre “1 porção”.
+
+### Achados corrigidos
+
+- O cache assíncrono do Caffeine registrava a exceção da fonte com a mensagem, que poderia conter o termo buscado. A API passou a guardar só as respostas em um cache síncrono (`aFailureIsNotKeptAndTheLogNeverHasTheWords`).
+- Um número fora do limite, como `1e400`, em um só produto derrubava a resposta inteira da fonte. Agora só esse produto sai (`anEndlessNumberLosesOnlyItsProduct`).
+
+### Comandos
+
+| Comando | Resultado |
+| --- | --- |
+| `./mvnw -B test` sem as classes `McpP2`, `McpP3` e `McpP4PostgresTest`, com `-DforkCount=2` | 1.106 testes, 0 falhas, 5 ignorados |
+| `scripts/postgres-tests.sh McpPostgresTest McpP2PostgresTest McpP3PostgresTest McpP4PostgresTest` | 166 testes, 0 falhas, 11 ignorados |
+| `bun run lint`, com Node 22.24.0 | 0 erros, 19 avisos de Fast Refresh |
+| `vitest run --maxWorkers=4`, com Node 22.24.0 | 690 testes, 0 falhas |
+| `vite build` | concluído |
+| `prove_nginx.py`, com a imagem da API desta branch | aprovado em HTTP/1.1 e HTTP/2, com o limite de 3 MB da foto de refeição |
+| `check-docs-links.py`, os testes dele e `test_nginx_vhost.py` | 0 erros, 8 e 9 testes |
+| Adapter contra o Open Food Facts real, uma vez, em um teste fora do commit | 4 buscas respondidas, entre 0,2 e 1,5 s |
+
+Os ignorados são provas opcionais, ligadas por variável de ambiente. As duas suítes da API rodaram ao mesmo tempo, em cópias separadas. O Vitest rodou três vezes: junto com o build teve 6 falhas, e sozinho, com a CPU ocupada por outros processos, 1. Cinco foram o limite de 5 s por teste, e a de `task-row-properties.test.tsx`, nas duas vezes, a espera pelo editor. Esse arquivo sozinho passou, e a suíte com 4 processos passou inteira, e o cliente só mudou nos tipos gerados. `unittest discover -s scripts/tests` tem 28 falhas neste macOS, as mesmas na `main` sem esta mudança.
+
+### Lacunas
+
+- E2E e regressão visual não se aplicam: não há mudança de tela. Os tipos do cliente foram regerados.
+- `scripts/deploy.sh` e o workflow de deploy não repassam `OPEN_FOOD_FACTS_CONTACT`: mudar workflow não estava liberado. Sem ela, o `User-Agent` vai só com `Oriens/1.0`. A fonte pede um contato, e o dono decide se quer informar um.
+- O texto compilado da IN 75/2020 no site da Anvisa recusou o acesso. Os valores vieram do Diário Oficial e foram conferidos com a tradução publicada pela Anvisa. Não achamos alteração dos Anexos V e VII, sem poder confirmar isso na versão compilada.
+- O limite de 10 chamadas por minuto é de toda a API, não por conta. Com um único usuário basta; com mais, uma conta pode esgotar a vez das outras, que recebem o resultado local com `partial`.
+- Se a fonte corrigir a unidade de um produto de g para ml, a refeição salva passa a mostrar a mesma quantidade em ml. Nenhum valor é convertido.
+- Não há limite de alimentos nem de refeições por conta, como nos exercícios da #323.
+- Voltar a API para a versão anterior deixa as tabelas novas sem uso. O rollback não foi ensaiado.
