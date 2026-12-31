@@ -84,7 +84,7 @@ Os testes ignorados são provas opcionais, ligadas por variável de ambiente. As
 
 | Comando | Resultado |
 | --- | --- |
-| `./mvnw -B test` sem as classes `Mcp*PostgresTest`, com `-DforkCount=2` | 842 testes, 0 falhas, 3 ignorados |
+| `./mvnw -B test` sem as classes `Mcp*PostgresTest`, com `-DforkCount=2` | 848 testes, 0 falhas, 3 ignorados |
 | `scripts/postgres-tests.sh McpPostgresTest McpP2PostgresTest McpP3PostgresTest McpP4PostgresTest` | 166 testes, 0 falhas, 11 ignorados |
 | `bun run lint` | 0 erros, 19 avisos de Fast Refresh |
 | `bun run test` com Node 22.24.0 | 690 testes, 0 falhas |
@@ -92,6 +92,8 @@ Os testes ignorados são provas opcionais, ligadas por variável de ambiente. As
 | `prove_nginx.py`, com a imagem da API desta branch | aprovado em HTTP/1.1 e HTTP/2, com o limite de 3 MB e os links das fotos |
 | `test_nginx_vhost.py` | 9 testes, 0 falhas |
 | `check-docs-links.py` | sem erros |
+
+As duas suítes da API rodaram de novo depois da mudança na limpeza das fotos. Cliente e Nginx rodaram antes dela, que não altera o contrato HTTP nem o vhost.
 
 A primeira execução dos testes do cliente, junto das suítes da API, teve 3 testes acima do limite de 5 s. Sozinha, a suíte passou inteira. Os testes `test_deploy*` e `test_resolve_release_publish` têm 28 falhas neste macOS, as mesmas na `main`; o diff não toca nesses scripts.
 
