@@ -36,7 +36,7 @@ export default {
                 ]
   		},
   		colors: {
-            ...Object.fromEntries(['red','orange','yellow','green','blue','gray'].map(color => [`label-${color}`, { DEFAULT: `hsl(var(--label-${color}))`, foreground: `hsl(var(--label-${color}-foreground))`, dot: `hsl(var(--label-${color}-dot))` }])),
+            ...Object.fromEntries(['red','orange','yellow','green','blue','pink','gray'].map(color => [`label-${color}`, { DEFAULT: `hsl(var(--label-${color}))`, foreground: `hsl(var(--label-${color}-foreground))`, dot: `hsl(var(--label-${color}-dot))` }])),
   			border: 'hsl(var(--border))',
   			input: 'hsl(var(--input))',
   			ring: 'hsl(var(--ring))',
