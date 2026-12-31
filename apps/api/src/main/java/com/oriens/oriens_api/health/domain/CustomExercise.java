@@ -36,11 +36,11 @@ public class CustomExercise {
     @Embedded
     @AttributeOverride(name = "id", column = @Column(name = "start_photo_id"))
     @AttributeOverride(name = "contentType", column = @Column(name = "start_photo_type", length = 10))
-    private ExercisePhoto startPhoto;
+    private PrivatePhoto startPhoto;
     @Embedded
     @AttributeOverride(name = "id", column = @Column(name = "end_photo_id"))
     @AttributeOverride(name = "contentType", column = @Column(name = "end_photo_type", length = 10))
-    private ExercisePhoto endPhoto;
+    private PrivatePhoto endPhoto;
     @Column(nullable = false, columnDefinition = "text") private String searchText;
     @Column(nullable = false, updatable = false) private Instant createdAt;
     private Instant deletedAt;
@@ -74,12 +74,12 @@ public class CustomExercise {
         endPhoto = null;
     }
 
-    public ExercisePhoto photo(PhotoPosition position) {
+    public PrivatePhoto photo(PhotoPosition position) {
         return position == PhotoPosition.START ? startPhoto : endPhoto;
     }
 
     /** Puts a photo in its position, or takes it out with null. */
-    public void place(PhotoPosition position, ExercisePhoto photo) {
+    public void place(PhotoPosition position, PrivatePhoto photo) {
         if (position == PhotoPosition.START) startPhoto = photo;
         else endPhoto = photo;
     }

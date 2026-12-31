@@ -1201,6 +1201,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/health/foods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthFoodController_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/foods/custom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthFoodController_list"];
+        put?: never;
+        post: operations["HealthFoodController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/foods/custom/{foodId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthFoodController_get"];
+        put: operations["HealthFoodController_edit"];
+        post?: never;
+        delete: operations["HealthFoodController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/meals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthSavedMealController_list"];
+        put?: never;
+        post: operations["HealthSavedMealController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/meals/photos/content/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthSavedMealController_photo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/meals/{mealId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthSavedMealController_get"];
+        put: operations["HealthSavedMealController_edit"];
+        post?: never;
+        delete: operations["HealthSavedMealController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/meals/{mealId}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["HealthSavedMealController_putPhoto"];
+        post?: never;
+        delete: operations["HealthSavedMealController_removePhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health/profile": {
         parameters: {
             query?: never;
@@ -3708,6 +3820,20 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        HealthCustomFood: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            nutrition?: components["schemas"]["HealthNutrition"];
+            portion?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        HealthCustomFoodInput: {
+            name: string;
+            nutrition: components["schemas"]["HealthNutritionInput"];
+            portion: string;
+        };
         HealthExerciseAttribution: {
             author?: string;
             changes?: string;
@@ -3779,6 +3905,49 @@ export interface components {
             source?: "CATALOG" | "CUSTOM";
             thumbnailUrl?: string;
         };
+        HealthFood: {
+            barcode?: string;
+            baseAmount?: number;
+            brand?: string;
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            nutrition?: components["schemas"]["HealthNutrition"];
+            portions?: components["schemas"]["HealthFoodPortion"][];
+            /** @enum {string} */
+            source?: "CUSTOM" | "TACO" | "OPEN_FOOD_FACTS";
+            /** @enum {string} */
+            unit?: "G" | "ML" | "PORTION";
+        };
+        HealthFoodAttribution: {
+            author?: string;
+            changes?: string;
+            license?: string;
+            licenseUrl?: string;
+            /** @enum {string} */
+            source?: "CUSTOM" | "TACO" | "OPEN_FOOD_FACTS";
+            title?: string;
+            url?: string;
+        };
+        HealthFoodPortion: {
+            amount?: number;
+            name?: string;
+            /** @enum {string} */
+            origin?: "ANVISA" | "ORIENS" | "OPEN_FOOD_FACTS" | "OWN";
+        };
+        HealthFoodSearch: {
+            attributions?: components["schemas"]["HealthFoodAttribution"][];
+            foods?: components["schemas"]["HealthFood"][];
+            meals?: components["schemas"]["HealthSavedMeal"][];
+            notice?: string;
+            partial?: boolean;
+        };
+        HealthMealPhoto: {
+            contentType?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            url?: string;
+        };
         HealthMuscleRecovery: {
             /** @enum {string} */
             band?: "FATIGUED" | "RECOVERING" | "READY";
@@ -3801,6 +3970,20 @@ export interface components {
             day?: string;
             /** Format: int64 */
             workoutId?: number;
+        };
+        HealthNutrition: {
+            carbsG?: number;
+            fatG?: number;
+            fiberG?: number;
+            kcal?: number;
+            proteinG?: number;
+        };
+        HealthNutritionInput: {
+            carbsG?: number;
+            fatG?: number;
+            fiberG?: number;
+            kcal: number;
+            proteinG?: number;
         };
         HealthPhysicalProfile: {
             /** @enum {string} */
@@ -3947,6 +4130,44 @@ export interface components {
             id?: number;
             name: string;
             weekdays?: number[];
+        };
+        HealthSavedMeal: {
+            attributions?: components["schemas"]["HealthFoodAttribution"][];
+            /** Format: int64 */
+            id?: number;
+            items?: components["schemas"]["HealthSavedMealItem"][];
+            missing?: ("PROTEIN" | "CARBS" | "FAT" | "FIBER")[];
+            name?: string;
+            nutrition?: components["schemas"]["HealthNutrition"];
+            photo?: components["schemas"]["HealthMealPhoto"];
+            /** Format: int64 */
+            version?: number;
+        };
+        HealthSavedMealInput: {
+            items: components["schemas"]["HealthSavedMealItemInput"][];
+            name: string;
+        };
+        HealthSavedMealItem: {
+            brand?: string;
+            /** Format: int64 */
+            foodId?: number;
+            name?: string;
+            nutrition?: components["schemas"]["HealthNutrition"];
+            portion?: string;
+            portionAmount?: number;
+            quantity?: number;
+            /** @enum {string} */
+            source?: "CUSTOM" | "TACO" | "OPEN_FOOD_FACTS";
+            /** @enum {string} */
+            unit?: "G" | "ML" | "PORTION";
+        };
+        HealthSavedMealItemInput: {
+            /** Format: int64 */
+            foodId: number;
+            portion?: string;
+            quantity: number;
+            /** @enum {string} */
+            source: "CUSTOM" | "TACO" | "OPEN_FOOD_FACTS";
         };
         HealthSessionExercise: {
             bestBefore?: components["schemas"]["HealthExerciseBest"];
@@ -4547,8 +4768,44 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        PageResponseHealthCustomFood: {
+            content?: components["schemas"]["HealthCustomFood"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         PageResponseHealthExerciseSummary: {
             content?: components["schemas"]["HealthExerciseSummary"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PageResponseHealthSavedMeal: {
+            content?: components["schemas"]["HealthSavedMeal"][];
             empty?: boolean;
             first?: boolean;
             last?: boolean;
@@ -8226,6 +8483,380 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["HealthCustomExercise"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthFoodController_search: {
+        parameters: {
+            query: {
+                q: string;
+                external?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthFoodSearch"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthFoodController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseHealthCustomFood"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthFoodController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthCustomFoodInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthCustomFood"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthFoodController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                foodId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthCustomFood"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthFoodController_edit: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                foodId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthCustomFoodInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthCustomFood"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthFoodController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                foodId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSavedMealController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseHealthSavedMeal"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSavedMealController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthSavedMealInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthSavedMeal"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSavedMealController_photo: {
+        parameters: {
+            query?: {
+                owner?: number;
+                expires?: number;
+                signature?: string;
+            };
+            header?: never;
+            path: {
+                photoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSavedMealController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mealId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthSavedMeal"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSavedMealController_edit: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                mealId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthSavedMealInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthSavedMeal"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSavedMealController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                mealId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSavedMealController_putPhoto: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                mealId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthSavedMeal"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSavedMealController_removePhoto: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                mealId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthSavedMeal"];
                 };
             };
             "4XX": components["responses"]["Problem"];

@@ -37,7 +37,7 @@ public class OpenApiConfiguration {
     /** Routes SecurityConfig and the MCP chain leave public. Keep in sync when a permitAll changes. */
     private static final Set<String> PUBLIC = Set.of(V1 + "/auth/csrf", V1 + "/auth/login", V1 + "/auth/logout",
         SecurityConstants.REGISTER_PATH, V1 + "/task/attachments/content/{taskId}/{id}",
-        V1 + "/health/exercises/custom/photos/content/{photoId}", "/.well-known/oauth-protected-resource",
+        V1 + "/health/exercises/custom/photos/content/{photoId}", V1 + "/health/meals/photos/content/{photoId}", "/.well-known/oauth-protected-resource",
         "/.well-known/oauth-protected-resource/mcp");
 
     @Bean

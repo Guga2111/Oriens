@@ -5156,6 +5156,588 @@
         "tags" : [ "health-custom-exercise-controller" ]
       }
     },
+    "/api/v1/health/foods" : {
+      "get" : {
+        "operationId" : "HealthFoodController_search",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "external",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : true
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthFoodSearch"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-food-controller" ]
+      }
+    },
+    "/api/v1/health/foods/custom" : {
+      "get" : {
+        "operationId" : "HealthFoodController_list",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseHealthCustomFood"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-food-controller" ]
+      },
+      "post" : {
+        "operationId" : "HealthFoodController_create",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthCustomFoodInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthCustomFood"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-food-controller" ]
+      }
+    },
+    "/api/v1/health/foods/custom/{foodId}" : {
+      "delete" : {
+        "operationId" : "HealthFoodController_delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "foodId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-food-controller" ]
+      },
+      "get" : {
+        "operationId" : "HealthFoodController_get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "foodId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthCustomFood"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-food-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthFoodController_edit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "foodId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthCustomFoodInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthCustomFood"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-food-controller" ]
+      }
+    },
+    "/api/v1/health/meals" : {
+      "get" : {
+        "operationId" : "HealthSavedMealController_list",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseHealthSavedMeal"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-saved-meal-controller" ]
+      },
+      "post" : {
+        "operationId" : "HealthSavedMealController_create",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthSavedMealInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthSavedMeal"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-saved-meal-controller" ]
+      }
+    },
+    "/api/v1/health/meals/photos/content/{photoId}" : {
+      "get" : {
+        "operationId" : "HealthSavedMealController_photo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "photoId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "owner",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "expires",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "signature",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "health-saved-meal-controller" ]
+      }
+    },
+    "/api/v1/health/meals/{mealId}" : {
+      "delete" : {
+        "operationId" : "HealthSavedMealController_delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "mealId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-saved-meal-controller" ]
+      },
+      "get" : {
+        "operationId" : "HealthSavedMealController_get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "mealId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthSavedMeal"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-saved-meal-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthSavedMealController_edit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "mealId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthSavedMealInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthSavedMeal"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-saved-meal-controller" ]
+      }
+    },
+    "/api/v1/health/meals/{mealId}/photo" : {
+      "delete" : {
+        "operationId" : "HealthSavedMealController_removePhoto",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "mealId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthSavedMeal"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-saved-meal-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthSavedMealController_putPhoto",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "mealId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthSavedMeal"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-saved-meal-controller" ]
+      }
+    },
     "/api/v1/health/profile" : {
       "get" : {
         "operationId" : "HealthProfileController_get",
@@ -12970,6 +13552,49 @@
           }
         }
       },
+      "HealthCustomFood" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nutrition" : {
+            "$ref" : "#/components/schemas/HealthNutrition"
+          },
+          "portion" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthCustomFoodInput" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          },
+          "nutrition" : {
+            "$ref" : "#/components/schemas/HealthNutritionInput"
+          },
+          "portion" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          }
+        },
+        "required" : [ "name", "nutrition", "portion" ]
+      },
       "HealthExerciseAttribution" : {
         "type" : "object",
         "properties" : {
@@ -13167,6 +13792,130 @@
           }
         }
       },
+      "HealthFood" : {
+        "type" : "object",
+        "properties" : {
+          "barcode" : {
+            "type" : "string"
+          },
+          "baseAmount" : {
+            "type" : "number"
+          },
+          "brand" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nutrition" : {
+            "$ref" : "#/components/schemas/HealthNutrition"
+          },
+          "portions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthFoodPortion"
+            }
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CUSTOM", "TACO", "OPEN_FOOD_FACTS" ]
+          },
+          "unit" : {
+            "type" : "string",
+            "enum" : [ "G", "ML", "PORTION" ]
+          }
+        }
+      },
+      "HealthFoodAttribution" : {
+        "type" : "object",
+        "properties" : {
+          "author" : {
+            "type" : "string"
+          },
+          "changes" : {
+            "type" : "string"
+          },
+          "license" : {
+            "type" : "string"
+          },
+          "licenseUrl" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CUSTOM", "TACO", "OPEN_FOOD_FACTS" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        }
+      },
+      "HealthFoodPortion" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "origin" : {
+            "type" : "string",
+            "enum" : [ "ANVISA", "ORIENS", "OPEN_FOOD_FACTS", "OWN" ]
+          }
+        }
+      },
+      "HealthFoodSearch" : {
+        "type" : "object",
+        "properties" : {
+          "attributions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthFoodAttribution"
+            }
+          },
+          "foods" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthFood"
+            }
+          },
+          "meals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSavedMeal"
+            }
+          },
+          "notice" : {
+            "type" : "string"
+          },
+          "partial" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "HealthMealPhoto" : {
+        "type" : "object",
+        "properties" : {
+          "contentType" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        }
+      },
       "HealthMuscleRecovery" : {
         "type" : "object",
         "properties" : {
@@ -13220,6 +13969,52 @@
             "format" : "int64"
           }
         }
+      },
+      "HealthNutrition" : {
+        "type" : "object",
+        "properties" : {
+          "carbsG" : {
+            "type" : "number"
+          },
+          "fatG" : {
+            "type" : "number"
+          },
+          "fiberG" : {
+            "type" : "number"
+          },
+          "kcal" : {
+            "type" : "number"
+          },
+          "proteinG" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthNutritionInput" : {
+        "type" : "object",
+        "properties" : {
+          "carbsG" : {
+            "type" : "number",
+            "minimum" : 0
+          },
+          "fatG" : {
+            "type" : "number",
+            "minimum" : 0
+          },
+          "fiberG" : {
+            "type" : "number",
+            "minimum" : 0
+          },
+          "kcal" : {
+            "type" : "number",
+            "minimum" : 0
+          },
+          "proteinG" : {
+            "type" : "number",
+            "minimum" : 0
+          }
+        },
+        "required" : [ "kcal" ]
       },
       "HealthPhysicalProfile" : {
         "type" : "object",
@@ -13623,6 +14418,123 @@
           }
         },
         "required" : [ "name" ]
+      },
+      "HealthSavedMeal" : {
+        "type" : "object",
+        "properties" : {
+          "attributions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthFoodAttribution"
+            }
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSavedMealItem"
+            }
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PROTEIN", "CARBS", "FAT", "FIBER" ]
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nutrition" : {
+            "$ref" : "#/components/schemas/HealthNutrition"
+          },
+          "photo" : {
+            "$ref" : "#/components/schemas/HealthMealPhoto"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthSavedMealInput" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSavedMealItemInput"
+            },
+            "maxItems" : 40,
+            "minItems" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          }
+        },
+        "required" : [ "items", "name" ]
+      },
+      "HealthSavedMealItem" : {
+        "type" : "object",
+        "properties" : {
+          "brand" : {
+            "type" : "string"
+          },
+          "foodId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nutrition" : {
+            "$ref" : "#/components/schemas/HealthNutrition"
+          },
+          "portion" : {
+            "type" : "string"
+          },
+          "portionAmount" : {
+            "type" : "number"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CUSTOM", "TACO", "OPEN_FOOD_FACTS" ]
+          },
+          "unit" : {
+            "type" : "string",
+            "enum" : [ "G", "ML", "PORTION" ]
+          }
+        }
+      },
+      "HealthSavedMealItemInput" : {
+        "type" : "object",
+        "properties" : {
+          "foodId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "portion" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number",
+            "exclusiveMinimum" : 0
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CUSTOM", "TACO", "OPEN_FOOD_FACTS" ]
+          }
+        },
+        "required" : [ "foodId", "quantity", "source" ]
       },
       "HealthSessionExercise" : {
         "type" : "object",
@@ -15142,6 +16054,52 @@
           }
         }
       },
+      "PageResponseHealthCustomFood" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthCustomFood"
+            }
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numberOfElements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageable" : {
+            "$ref" : "#/components/schemas/PageableView"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortView"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "PageResponseHealthExerciseSummary" : {
         "type" : "object",
         "properties" : {
@@ -15149,6 +16107,52 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/HealthExerciseSummary"
+            }
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numberOfElements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageable" : {
+            "$ref" : "#/components/schemas/PageableView"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortView"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PageResponseHealthSavedMeal" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSavedMeal"
             }
           },
           "empty" : {

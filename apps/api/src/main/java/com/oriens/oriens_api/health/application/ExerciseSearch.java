@@ -66,15 +66,6 @@ class ExerciseSearch {
             params.put("equipment", filter.equipment().name());
             where.append(" and e.equipment = :equipment");
         }
-        List<String> terms = ExerciseSearchText.terms(filter.query());
-        for (int i = 0; i < terms.size(); i++) {
-            params.put("term" + i, "%" + escapeLike(terms.get(i)) + "%");
-            where.append(" and e.search_text like :term").append(i).append(" escape '\\'");
-        }
-        return where.toString();
-    }
-
-    private static String escapeLike(String value) {
-        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        return where.append(SearchSql.every("e.search_text", ExerciseSearchText.terms(filter.query()), params)).toString();
     }
 }

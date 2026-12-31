@@ -48,6 +48,7 @@ class ControllerContractTest {
         "EntertainmentQuoteController#create", "HealthWeightController#create",
         "HealthCustomExerciseController#create", "HealthRoutineController#create", "HealthSessionController#start",
         "HealthSessionController#addExercises", "HealthSessionController#addSet",
+        "HealthFoodController#create", "HealthSavedMealController#create",
         // Audit rows read with JDBC into maps; no entity involved.
         "McpController#events",
         // OAuth protected-resource metadata and the client setup document are built as JSON maps.
@@ -55,9 +56,10 @@ class ControllerContractTest {
 
     /**
      * Embeddables allowed in views and commands: value objects with no identity or lazy state. Location is part of
-     * the work views and commands by design. Any other @Embeddable must be mapped to a view first.
+     * the work views and commands by design, and Nutrition of the food views. Any other @Embeddable must be mapped to a view first.
      */
-    private static final Set<Class<?>> VALUE_EMBEDDABLES = Set.of(com.oriens.oriens_api.entity.embeddable.Location.class);
+    private static final Set<Class<?>> VALUE_EMBEDDABLES = Set.of(com.oriens.oriens_api.entity.embeddable.Location.class,
+        com.oriens.oriens_api.health.domain.Nutrition.class);
 
     /** Bodies that are a plain list on purpose, each with what keeps it short. Anything else returns PageResponse. */
     private static final Map<String, String> UNPAGED = Map.ofEntries(

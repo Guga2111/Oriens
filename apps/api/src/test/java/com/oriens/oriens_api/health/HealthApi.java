@@ -32,6 +32,9 @@ record HealthApi(MockMvc mvc, ObjectMapper json, UserRepository users, Today tod
     static final String CUSTOM = EXERCISES + "/custom";
     static final String ROUTINES = "/api/v1/health/workouts/routines";
     static final String SESSIONS = "/api/v1/health/workouts/sessions";
+    static final String FOODS = "/api/v1/health/foods";
+    static final String CUSTOM_FOODS = FOODS + "/custom";
+    static final String MEALS = "/api/v1/health/meals";
 
     /** An account with the request it signs. */
     record Account(Long id, RequestPostProcessor session) {}
@@ -146,6 +149,25 @@ record HealthApi(MockMvc mvc, ObjectMapper json, UserRepository users, Today tod
 
     JsonNode exercise(Account as, String body) throws Exception {
         return create(CUSTOM, body, as);
+    }
+
+    /** A food of the person, with 100 kcal in each "1 unidade" and no other value. */
+    JsonNode food(Account as, String name) throws Exception {
+        return create(CUSTOM_FOODS, food(name, "1 unidade", "100"), as);
+    }
+
+    static String food(String name, String portion, String kcal) {
+        return "{\"name\":\"" + name + "\",\"portion\":\"" + portion + "\",\"nutrition\":{\"kcal\":" + kcal + "}}";
+    }
+
+    /** A meal of these items, each made by {@link #item}. */
+    static String meal(String name, String... items) {
+        return "{\"name\":\"" + name + "\",\"items\":[" + String.join(",", items) + "]}";
+    }
+
+    /** Without a portion, the quantity is in grams or millilitres. */
+    static String item(String source, long food, String quantity, String portion) {
+        return "{\"source\":\"" + source + "\",\"foodId\":" + food + ",\"quantity\":" + quantity + (portion == null ? "}" : ",\"portion\":\"" + portion + "\"}");
     }
 
     JsonNode ok(AbstractMockHttpServletRequestBuilder<?> request, String body, Account as) throws Exception {
