@@ -58,10 +58,11 @@ test("primeiros passos, pesagem e água chegam ao Resumo da Saúde", async ({ pa
   const ruler = weigh.getByRole("slider", { name: "Régua de peso" });
   await ruler.press("ArrowRight");
   await expect(weigh.getByLabel("Peso na balança, em quilos")).toHaveValue("60,1");
+  // hover waits for the drawer to stop moving.
+  await ruler.hover();
   const box = (await ruler.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + 10);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 - 50, box.y + 10, { steps: 5 });
+  await page.mouse.move(box.x + box.width / 2 - 50, box.y + box.height / 2, { steps: 5 });
   await page.mouse.up();
   await expect(weigh.getByLabel("Peso na balança, em quilos")).toHaveValue("60,6");
   await weigh.getByRole("button", { name: "Salvar pesagem" }).click();
