@@ -46,7 +46,8 @@ class ControllerContractTest {
         "EntertainmentLibraryController#add", "EntertainmentLibraryController#addGameSession",
         "EntertainmentLibraryController#addReadingSession", "EntertainmentCollectionController#create",
         "EntertainmentQuoteController#create", "HealthWeightController#create",
-        "HealthCustomExerciseController#create",
+        "HealthCustomExerciseController#create", "HealthRoutineController#create", "HealthSessionController#start",
+        "HealthSessionController#addExercises", "HealthSessionController#addSet",
         // Audit rows read with JDBC into maps; no entity involved.
         "McpController#events",
         // OAuth protected-resource metadata and the client setup document are built as JSON maps.
@@ -71,7 +72,9 @@ class ControllerContractTest {
         Map.entry("TaskLabelController#list", "labels feed selectors that need all of them"),
         Map.entry("WorkHomeController#links", "an account keeps at most 20 quick links"),
         Map.entry("WorkHomeController#recents", "the query returns at most 10"),
-        Map.entry("EntertainmentCatalogController#discoverSources", "one entry per media type"));
+        Map.entry("EntertainmentCatalogController#discoverSources", "one entry per media type"),
+        Map.entry("HealthRoutineController#list", "an account keeps at most 20 routines; one screen shows them all"),
+        Map.entry("HealthRoutineController#suggestions", "the three routines that come with the app"));
 
     @Test
     void controllersNeitherExposeNorReceiveEntitiesOrPages() throws Exception {

@@ -1,7 +1,8 @@
 package com.oriens.oriens_api.health.application;
 
-import com.oriens.oriens_api.health.application.ExerciseViews.ExerciseSource;
+import com.oriens.oriens_api.health.domain.ExerciseRef;
 import com.oriens.oriens_api.health.domain.ExerciseSearchText;
+import com.oriens.oriens_api.health.domain.ExerciseSource;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import jakarta.persistence.Tuple;
@@ -26,18 +27,17 @@ class ExerciseSearch {
          from (
             select 'CATALOG' as source, id, search_text, primary_muscle, secondary_muscles, equipment from health_exercise_catalog
             union all
-            select 'CUSTOM', id, search_text, primary_muscle, secondary_muscles, equipment from health_custom_exercise where user_id = :owner
+            select 'CUSTOM', id, search_text, primary_muscle, secondary_muscles, equipment from health_custom_exercise
+            where user_id = :owner and deleted_at is null
          ) e where true
         """;
     private static final String FOCUS = "e.primary_muscle = :muscle";
     private static final String SUPPORT = "e.secondary_muscles @> to_jsonb(cast(:muscle as text))";
 
-    record Found(ExerciseSource source, Long id) {}
-
     private final EntityManager em;
 
     /** With a muscle, the exercises that focus on it come first. Then by name. */
-    Page<Found> page(Long owner, ExerciseFilter filter, Pageable page) {
+    Page<ExerciseRef> page(Long owner, ExerciseFilter filter, Pageable page) {
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("owner", owner);
         String where = where(filter, params);
@@ -48,7 +48,7 @@ class ExerciseSearch {
         params.forEach((name, value) -> { rows.setParameter(name, value); count.setParameter(name, value); });
         @SuppressWarnings("unchecked")
         List<Tuple> found = rows.setFirstResult((int) page.getOffset()).setMaxResults(page.getPageSize()).getResultList();
-        return new PageImpl<>(found.stream().map(row -> new Found(ExerciseSource.valueOf(row.get("source", String.class)),
+        return new PageImpl<>(found.stream().map(row -> ExerciseRef.of(ExerciseSource.valueOf(row.get("source", String.class)),
             row.get("id", Number.class).longValue())).toList(), page, (Long) count.getSingleResult());
     }
 

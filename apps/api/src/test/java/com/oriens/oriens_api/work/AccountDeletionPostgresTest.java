@@ -248,14 +248,16 @@ class AccountDeletionPostgresTest {
             var weighing = CompletableFuture.supplyAsync(() -> send("POST", "/api/v1/health/weights", login, "{\"weightKg\":80}"));
             var exercise = CompletableFuture.supplyAsync(() -> send("POST", "/api/v1/health/exercises/custom", login,
                 "{\"name\":\"E\",\"primaryMuscle\":\"CHEST\",\"equipment\":\"BARBELL\"}"));
+            var session = CompletableFuture.supplyAsync(() -> send("POST", "/api/v1/health/workouts/sessions", login, "{}"));
             var deletion = CompletableFuture.supplyAsync(() -> delete(id, login));
 
             assertThat(deletion.get(20, TimeUnit.SECONDS).statusCode()).isEqualTo(204);
+            assertThat(session.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
             assertThat(weighing.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
             assertThat(exercise.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
             for (var creation : creations) assertThat(creation.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
             assertThat(users.findById(id)).isEmpty();
-            for (String table : List.of("project", "tasks", "health_weight_log", "health_custom_exercise", "creation_receipts"))
+            for (String table : List.of("project", "tasks", "health_weight_log", "health_custom_exercise", "health_workout_session", "creation_receipts"))
                 assertThat(db.queryForObject("select count(*) from " + table + " where user_id = ?", Long.class, id)).isZero();
         }
     }
@@ -327,8 +329,16 @@ class AccountDeletionPostgresTest {
 
         db.update("insert into health_profile(user_id,invite_seen_at,version) values(?,now(),1)", u);
         db.update("insert into health_weight_log(user_id,weighed_on,weight_kg,note,created_at) values(?,current_date,80.5,'N',now())", u);
-        db.update("insert into health_custom_exercise(user_id,name,primary_muscle,secondary_muscles,equipment,note,start_photo_id,start_photo_type,search_text,created_at) "
-            + "values(?,'E','CHEST','[\"TRICEPS\"]','BARBELL','N',gen_random_uuid(),'image/png','e',now())", u);
+        long x = id("insert into health_custom_exercise(user_id,name,primary_muscle,secondary_muscles,equipment,note,start_photo_id,start_photo_type,search_text,created_at) "
+            + "values(?,'E','CHEST','[\"TRICEPS\"]','BARBELL','N',gen_random_uuid(),'image/png','e',now()) returning id", u);
+        long r = id("insert into health_workout_routine(user_id,name,mode,active,created_at) values(?,'R','SEQUENTIAL',true,now()) returning id", u);
+        long w = id("insert into health_routine_workout(user_id,routine_id,position,name,weekdays) values(?,?,0,'W','[]') returning id", u, r);
+        db.update("insert into health_routine_exercise(user_id,workout_id,position,custom_exercise_id,sets,reps_min,reps_max) values(?,?,0,?,3,8,10)", u, w, x);
+        long n = id("insert into health_workout_session(user_id,routine_workout_id,name,status,started_at) values(?,?,'W','IN_PROGRESS',now()) returning id", u, w);
+        long q = id("insert into health_session_exercise(user_id,session_id,position,custom_exercise_id,name,primary_muscle,secondary_muscles,equipment) "
+            + "values(?,?,0,?,'E','CHEST','[]','BARBELL') returning id", u, n, x);
+        db.update("insert into health_workout_set(user_id,session_exercise_id,position,type,weight_kg,reps,completed_at) values(?,?,0,'WORKING',80,8,now())", u, q);
+        db.update("insert into health_exercise_note(user_id,catalog_exercise_id,note,version) values(?,(select min(id) from health_exercise_catalog),'N',1)", u);
     }
 
     /** What every table with account data holds, read from the catalog: a new table shows up here by itself. */

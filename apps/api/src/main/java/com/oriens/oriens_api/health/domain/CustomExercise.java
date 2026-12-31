@@ -5,13 +5,18 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.List;
 
-/** An exercise created by one account, with up to two private photos: the start and the end of the movement. */
+/**
+ * An exercise created by one account, with up to two private photos: the start and the end of the movement. One that was
+ * deleted after a session used it stays in the table, as the history needs its id, but no query finds it.
+ */
 @Entity
+@SQLRestriction("deleted_at is null")
 @Table(name = "health_custom_exercise")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -38,6 +43,7 @@ public class CustomExercise {
     private ExercisePhoto endPhoto;
     @Column(nullable = false, columnDefinition = "text") private String searchText;
     @Column(nullable = false, updatable = false) private Instant createdAt;
+    private Instant deletedAt;
     @Version private long version;
 
     public CustomExercise(Long userId, ExerciseDetails details, Instant now) {
@@ -55,6 +61,17 @@ public class CustomExercise {
         note = details.note();
         link = details.link();
         searchText = ExerciseSearchText.of(name, List.of(), primaryMuscle, equipment);
+    }
+
+    public void annotate(String note) { this.note = note; }
+
+    /** Leaves the row only as the identity of the exercise in the history, without what the person wrote or sent. */
+    public void retire(Instant now) {
+        deletedAt = now;
+        note = null;
+        link = null;
+        startPhoto = null;
+        endPhoto = null;
     }
 
     public ExercisePhoto photo(PhotoPosition position) {

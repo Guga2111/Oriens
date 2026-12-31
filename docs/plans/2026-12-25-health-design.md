@@ -143,7 +143,7 @@ As entregas seguem o modelo fatiado em objetivos sequenciais no Oriens.
 
 ## Dados, segurança e consistência
 
-- **Posse rigorosa:** todo dado pessoal (`health_profile`, `health_workout_routine`, `health_workout_session`, `health_workout_set`, `health_custom_exercise`, `health_food_custom`, `health_saved_meal`, `health_saved_meal_item`, `health_meal_plan`, `health_meal_plan_item`, `health_meal_day`, `health_nutrition_entry`, `health_water_log`, `health_weight_log`) pertence a `user_id`, validado via `WorkOwner`. Acesso ou referência cruzada a recurso alheio retorna **404**.
+- **Posse rigorosa:** todo dado pessoal (`health_profile`, `health_workout_routine`, `health_routine_workout`, `health_routine_exercise`, `health_workout_session`, `health_session_exercise`, `health_workout_set`, `health_exercise_note`, `health_custom_exercise`, `health_food_custom`, `health_saved_meal`, `health_saved_meal_item`, `health_meal_plan`, `health_meal_plan_item`, `health_meal_day`, `health_nutrition_entry`, `health_water_log`, `health_weight_log`) pertence a `user_id`, validado via `WorkOwner`. Acesso ou referência cruzada a recurso alheio retorna **404**.
 - **Catálogos compartilhados vs. privados:** catálogo base de exercícios (`health_exercise_catalog`) e catálogo base/snapshot de alimentos (`health_food_catalog`, TACO/TBCA + snapshot Open Food Facts) são somente leitura para usuários finais; itens customizados pertencem ao dono e nunca vazam entre contas.
 - **Sem N+1:** tela `Resumo`, `Dieta` do dia, `Treinos` (fichas + última execução de cada exercício) e `Evolução` carregam vínculos em lote por intervalo de datas ou lista de IDs.
 - **Concorrência e idempotência:**
@@ -178,6 +178,47 @@ As entregas seguem o modelo fatiado em objetivos sequenciais no Oriens.
 - **Fotos:** `PUT /exercises/custom/{id}/photos/{START|END}` (multipart, campo `file`) põe ou troca, e `DELETE` remove. As duas exigem `If-Match` e devolvem o exercício com a versão nova. Cada foto traz um link assinado de 5 minutos; quando vence, a tela relê o exercício.
 - **Miniatura:** `thumbnailUrl` é o quadro parado do catálogo ou a foto do início (na falta dela, a do fim). É nula sem foto.
 - **IDs:** catálogo e customizado têm numeração própria. Quem guardar um exercício (#324) precisa guardar também a origem.
+- **Exclusão de um exercício já treinado:** segue a tabela de histórico do [contrato de treinos](#contrato-de-treinos-324).
+
+### Contrato de treinos (#324)
+
+Rotas em `/api/v1/health/workouts`. Um exercício é sempre citado por `{source, id}`, e o banco guarda a origem junto do ID. O exercício customizado de outra conta responde 404, na ficha e na sessão.
+
+- **Fichas:** `GET` e `POST /routines` (`Idempotency-Key`), `GET`, `PUT` e `DELETE /routines/{id}` (`If-Match` nas escritas) e `PUT /routines/{id}/activation`, que pode ser repetido. A lista traz, em lote, a última execução de cada exercício e a última vez de cada treino.
+  - O `PUT` recebe a ficha inteira. O treino que vem com `id` continua o mesmo na rotação; o que não vem sai da ficha.
+  - Há uma ficha ativa por conta. Criar uma ficha a torna ativa. Excluir a ativa passa o lugar para a mais nova das outras.
+  - Limites: 20 fichas por conta, 14 treinos por ficha, 30 exercícios por treino, 20 séries por exercício. Um exercício aparece uma vez em cada treino.
+- **Próximo treino (`next`):** na rotação (`SEQUENTIAL`), é o seguinte ao da última sessão salva. Em dias fixos (`FIXED_DAYS`), é o próximo dia com treino em `America/Recife`, e o treino já feito hoje fica para a próxima data.
+- **Modelos:** `GET /routine-templates` traz PPL (rotação), Upper/Lower e Full Body (dias fixos). Nada é salvo até a pessoa enviar o modelo como ficha.
+- **Começar:** `POST /sessions` (`Idempotency-Key`) com `workoutId`, ou sem ele para o treino livre, que abre vazio. Com outra sessão em andamento, responde 409 `SESSION_IN_PROGRESS`. Depois da confirmação, a tela reenvia com `replacesSessionId`, e a troca acontece em uma transação só.
+- **Continuar:** `GET /sessions/current` responde sempre 200, com `session` nula quando não há treino em andamento.
+- **Séries planejadas:** já vêm com a carga e as repetições da mesma série na última execução. Sem histórico, a carga é nula e as repetições são o mínimo da ficha. Um exercício escolhido na hora entra com 3 séries de 10.
+- **Gravar uma série:** `PUT /sessions/{id}/sets/{setId}` recebe a série inteira, com `done`, e o `If-Match` **da série**. Reenviar o mesmo conteúdo responde 200 com o estado atual, mesmo com a versão antiga: toque repetido e rede instável não duplicam série nem PR, nem geram conflito. Conteúdo diferente sobre versão antiga responde 409. `POST .../exercises/{id}/sets` adiciona uma série e exige `Idempotency-Key`.
+- **Adicionar, trocar e tirar exercícios:** muda só a sessão, nunca a ficha. Na troca, as séries feitas ficam no exercício original, e o novo entra logo depois com as que faltavam. Sem série feita, o novo ocupa o lugar.
+- **Encerrar:** `POST /sessions/{id}/finish` (`If-Match`) guarda as séries feitas e apaga o que não foi feito. Sem série feita, `outcome` é `DISCARDED` e a sessão some. Reenviar depois de salvar responde o mesmo; depois de descartar, responde 404. A tela deve esperar as séries pendentes antes de encerrar. A sessão trocada por outra termina no horário da última série feita.
+- **Corrigir o histórico:** em sessão encerrada dá para corrigir, adicionar e excluir séries e tirar exercícios, mas não adicionar, trocar nem desmarcar. A última série não sai (`SESSION_NEEDS_A_SET`): para isso existe `DELETE /sessions/{id}`.
+- **Nota fixa:** `PUT /api/v1/health/exercises/catalog/{id}/note` e `PUT /api/v1/health/exercises/custom/{id}/note`, com `If-Match` (`"0"` na primeira nota do catálogo). É uma por exercício e aparece em toda ficha e sessão.
+
+**PR.** Nada é guardado: 1RM, volume, PR, fadiga e última execução são calculados das séries a cada leitura, em lote. Corrigir ou excluir uma série refaz os PRs dela e das seguintes. Por isso, a tela relê a sessão depois de uma correção: a resposta traz só a série gravada. `record` traz `type`, o valor novo e `previousKg`:
+
+- `FIRST`: a primeira série efetiva com carga do exercício. `previousKg` é nulo e a tela não comemora.
+- `WEIGHT`: superou o recorde de carga, mesmo que tenha superado também o de 1RM.
+- `ESTIMATED_ONE_REP_MAX`: superou só o 1RM, comparado já arredondado a uma casa.
+
+Série com carga zero (peso do corpo) conta para séries e fadiga, mas não cria nem supera recorde. O “primeiro” vale para a série: na sessão de estreia, uma segunda série mais pesada supera a primeira e é PR.
+
+**Fadiga.** `GET /recovery` traz os 10 grupos, com a sessão que explica o resultado. As séries de um grupo se somam dentro da sessão, e o tempo conta da última série efetiva dele nela. Entre sessões, vale a menor recuperação. As séries feitas do treino em andamento já contam.
+
+- **Arredondamento entre faixas:** o percentual tem uma casa, com metade para cima, e a faixa usa esse valor arredondado para inteiro, também com metade para cima. `35,4%` é Fatigado, `35,5%` é Em recuperação, `79,4%` é Em recuperação e `79,5%` é Pronto. Não há buraco entre as faixas.
+
+**Histórico.** Cada sessão copia o nome do treino e, de cada exercício, o nome, os músculos e o equipamento.
+
+| O que muda | Fichas | Sessões, volume, PR e fadiga |
+| --- | --- | --- |
+| Editar um exercício customizado | Mostram o exercício novo | Não mudam. A edição vale para as próximas sessões, e os recordes continuam no mesmo exercício |
+| Excluir um exercício customizado | O exercício sai de todas | Não mudam, e o treino em andamento segue com ele. Se alguma sessão o usou, a linha fica só como identidade (`deleted_at`), sem nota, link nem fotos, fora da busca e das escolhas. Sem uso, é apagada |
+| Editar ou excluir uma ficha | — | Não mudam. A sessão só perde o vínculo com o treino que saiu |
+| Corrigir ou excluir uma série ou sessão | A rotação e a última execução acompanham | São recalculados |
 
 ## Decisões que exigem aprovação
 

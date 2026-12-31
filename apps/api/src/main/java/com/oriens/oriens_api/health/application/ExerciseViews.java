@@ -10,8 +10,6 @@ import java.util.List;
 public final class ExerciseViews {
     private ExerciseViews() {}
 
-    public enum ExerciseSource { CATALOG, CUSTOM }
-
     /**
      * One row of the library. The id is unique within its source only. {@code thumbnailUrl} is a still image: the poster of
      * a catalogue exercise, or a link of five minutes to the first photo of a custom one, null when it has none.
@@ -34,6 +32,10 @@ public final class ExerciseViews {
     @Schema(name = "HealthCustomExercise")
     public record CustomExerciseView(Long id, long version, String name, MuscleGroup primaryMuscle, List<MuscleGroup> secondaryMuscles,
                                      Equipment equipment, String note, String link, PhotoLink startPhoto, PhotoLink endPhoto) {}
+
+    /** The fixed note of the person on an exercise. {@code version} goes to the If-Match of its edit; 0 before the first one. */
+    @Schema(name = "HealthExerciseNote")
+    public record NoteView(String text, long version) {}
 
     /** A link that opens the photo without a session until it expires; read the exercise again for a new one. */
     @Schema(name = "HealthExercisePhoto")
