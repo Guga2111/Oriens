@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ChartContainer } from '@/components/ui/chart';
 import { NumberTicker } from '@/components/ui/number-ticker';
 import { HEALTH_TABS, dayAndMonth, formatChange, formatKg, formatTrend, niceTicks } from '@/lib/health';
-import type { HealthSummary, HealthWeight } from '@/types/health';
+import type { HealthSummary, HealthWeight, PhysicalProfile } from '@/types/health';
 
 /** The size of the drawing; the pointer uses it to find the day. */
 const AXIS_WIDTH = 40;
@@ -86,14 +86,23 @@ function pace({ weeklyPace }: HealthSummary) {
   return <><strong className="font-semibold text-foreground">{formatChange(weeklyPace.changeKg)} kg</strong> por semana</>;
 }
 
+/** How far the trend is from the target, on the side that the goal comes from; past it, the target is still reached. */
+function targetText({ goal, targetWeightKg: target }: PhysicalProfile, trendKg?: number) {
+  if (target === null) return null;
+  if (trendKg === undefined) return `Meta ${formatKg(target)} kg`;
+  const missing = goal === 'GAIN' ? target - trendKg : trendKg - target;
+  if (missing <= 0) return `Meta alcançada · ${formatKg(target)} kg`;
+  return `Meta ${formatKg(target)} kg${missing >= 0.05 ? ` · faltam ${formatKg(missing)} kg` : ''}`;
+}
+
 /** The trend of the weight in the 7 days, the last weighing and how far the target is. */
-export function WeightTrendCard({ summary, targetKg, onWeigh }: { summary: HealthSummary; targetKg: number | null; onWeigh: () => void }) {
+export function WeightTrendCard({ summary, profile, onWeigh }: { summary: HealthSummary; profile: PhysicalProfile | null; onWeigh: () => void }) {
   const [scrubbed, setScrubbed] = useState<number | null>(null);
   const { latestWeight: latest } = summary;
   const points = latest ? trendPoints(summary, latest) : [];
   const last = points.length - 1;
   const active = Math.min(scrubbed ?? last, last);
-  const missing = latest && targetKg !== null ? Math.abs(targetKg - latest.trendKg) : 0;
+  const target = profile && targetText(profile, latest?.trendKg);
 
   return (
     <article className="flex min-w-0 flex-col gap-4">
@@ -133,9 +142,9 @@ export function WeightTrendCard({ summary, targetKg, onWeigh }: { summary: Healt
         </div>
       )}
 
-      {(targetKg !== null || HEALTH_TABS.evolution) && (
+      {(target || HEALTH_TABS.evolution) && (
         <div className="flex items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground">
-          {targetKg !== null && <span>Meta {formatKg(targetKg)} kg{missing >= 0.05 && ` · faltam ${formatKg(missing)} kg`}</span>}
+          {target && <span>{target}</span>}
           {HEALTH_TABS.evolution && (
             <Button asChild size="sm" variant="ghost" className="ml-auto"><Link to={HEALTH_TABS.evolution}>Ver evolução<ArrowUpRight aria-hidden /></Link></Button>
           )}

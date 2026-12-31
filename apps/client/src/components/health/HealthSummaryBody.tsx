@@ -14,7 +14,7 @@ import { useAddWater } from '@/hooks/useHealth';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { NO_RECORD, formatChange, formatInt, formatTrend, missingNote } from '@/lib/health';
 import { cn } from '@/lib/utils';
-import type { HealthSummary, IntakeAverage, WeeklyPace } from '@/types/health';
+import type { HealthSummary, IntakeAverage, PhysicalProfile, WeeklyPace } from '@/types/health';
 
 const DIVIDED = 'border-t border-border pt-6';
 
@@ -58,7 +58,7 @@ function Section({ title, extra, className, children }: { title: string; extra?:
 }
 
 /** Everything on the Resumo comes from the one summary: today first, then the 7 days and the body. */
-export function HealthSummaryBody({ summary, targetKg }: { summary: HealthSummary; targetKg: number | null }) {
+export function HealthSummaryBody({ summary, profile }: { summary: HealthSummary; profile: PhysicalProfile | null }) {
   const isMobile = useMediaQuery('(max-width: 1099px)');
   const { date, days, nextWorkout, recovery, latestWeight } = summary;
   const today = days[days.length - 1];
@@ -70,7 +70,7 @@ export function HealthSummaryBody({ summary, targetKg }: { summary: HealthSummar
 
   const week = { days, today: date, selected: picked ?? date, onSelect: setPicked, next: nextWorkout };
   const workout = <TodayWorkoutCard summary={summary} />;
-  const weight = <WeightTrendCard summary={summary} targetKg={targetKg} onWeigh={() => setWeighing(true)} />;
+  const weight = <WeightTrendCard summary={summary} profile={profile} onWeigh={() => setWeighing(true)} />;
   const intake = <IntakeCard intake={today.intake} goal={today.goal} />;
   const water = <WaterCard day={today} amounts={amounts} />;
   const body = <BodyMap recovery={recovery} />;

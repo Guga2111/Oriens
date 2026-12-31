@@ -107,6 +107,19 @@ describe('Resumo da Saúde', () => {
     expect(container.innerHTML).not.toMatch(/destructive|text-negative|bg-negative/);
   });
 
+  it.each([
+    ['LOSE', 81, 'Meta alcançada · 81,0 kg'],
+    ['LOSE', 80.08, 'Meta alcançada · 80,1 kg'],
+    ['LOSE', 76, 'Meta 76,0 kg · faltam 4,1 kg'],
+    ['GAIN', 79, 'Meta alcançada · 79,0 kg'],
+    ['GAIN', 80.08, 'Meta alcançada · 80,1 kg'],
+    ['GAIN', 84, 'Meta 84,0 kg · faltam 3,9 kg'],
+  ] as const)('com objetivo %s e meta de %d kg, diz "%s"', async (goal, targetWeightKg, text) => {
+    profile = { ...completeProfile, profile: { ...completeProfile.profile!, goal, targetWeightKg } };
+    await open();
+    expect(screen.getByText(text)).toBeVisible();
+  });
+
   it('troca o dia das metas pela semana', async () => {
     const { user } = await open();
     const week = screen.getByRole('group', { name: 'Últimos 7 dias' });

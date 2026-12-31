@@ -65,7 +65,7 @@ export default function HealthSummaryPage() {
           </AlertDescription>
         </Alert>
       )}
-      <HealthSummaryBody summary={summary.data} targetKg={profile.data.profile?.targetWeightKg ?? null} />
+      <HealthSummaryBody summary={summary.data} profile={profile.data.profile} />
     </>
   );
   else if (summary.isError || profile.isError) body = (
