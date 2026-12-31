@@ -139,7 +139,7 @@ export function BodyMap({ recovery }: { recovery: Recovery }) {
         ))}
       </ul>
       {shown && <MuscleDetail muscle={shown} calculatedAt={calculatedAt} />}
-      <div role="group" aria-label="Escolher músculo" className="flex gap-1.5 max-md:-mx-1 max-md:overflow-x-auto max-md:p-1 md:flex-wrap">
+      <div role="group" aria-label="Escolher músculo" className="relative flex gap-1.5 max-md:-mx-1 max-md:overflow-x-auto max-md:p-1 md:flex-wrap">
         {muscles.map(muscle => (
           <Button
             key={muscle.muscle}

@@ -12,7 +12,6 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useLogWeight, useWeightPreview } from '@/hooks/useHealth';
 import { useReturnFocus } from '@/hooks/useReturnFocus';
-import { apiError } from '@/lib/api-error';
 import { MAX_KG, MIN_KG, compareWeights, dayAndMonth, formatKg, formatTrend, formatTyped, parseKg } from '@/lib/health';
 import { shake } from '@/lib/motion';
 import type { HealthSummary, HealthWeight } from '@/types/health';
@@ -72,13 +71,6 @@ function NoteField({ note, kept, onNote }: { note: string; kept: string | null; 
 /** The last weighing before `date`: the one to compare with, since weighing again on a day corrects the one of that day. */
 const before = (latest: HealthWeight | null, date: string) => (latest && latest.weighedOn !== date ? latest : null);
 
-function saveError(error: unknown) {
-  if (!error) return null;
-  const { fieldErrors, message } = apiError(error);
-  return fieldErrors.map(field => field.message).join(' ') || message
-    || 'Não foi possível confirmar a pesagem. O que você digitou continua aqui: tente de novo, ela não entra duas vezes.';
-}
-
 function WeighForm({ formId, date, latest, log, onSaved }: {
   formId: string; date: string; latest: HealthWeight | null; log: ReturnType<typeof useLogWeight>; onSaved: () => void;
 }) {
@@ -108,7 +100,7 @@ function WeighForm({ formId, date, latest, log, onSaved }: {
     }
     log.mutate({ weightKg: kg, weighedOn: date, ...(note.trim() && { note: note.trim() }) }, { onSuccess: onSaved });
   };
-  const error = invalid ? `Informe um peso de ${MIN_KG} a ${MAX_KG} kg.` : saveError(log.error);
+  const error = invalid ? `Informe um peso de ${MIN_KG} a ${MAX_KG} kg.` : log.failure;
 
   return (
     <form id={formId} onSubmit={submit} noValidate>

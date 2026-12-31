@@ -112,19 +112,30 @@ export function useWeightPreview(weighedOn: string, weightKg: number | null) {
   });
 }
 
+/** Decides whether the next try repeats this one. An error with no request is an attempt that expired: the next is another. */
+function settle(attempt: ReturnType<typeof useCreationAttempt>, error: unknown) {
+  // RESOURCE_GONE: the first try did record it, and it was removed since.
+  if (!isAxiosError(error) || apiError(error).code === 'RESOURCE_GONE') attempt.reset();
+  else attempt.failed(error);
+}
+
+/** What to tell about a write that failed: the refusal, or that nobody knows whether it got there. */
+const writeError = (error: unknown, unknown: string) =>
+  apiError(error).message ?? (isAxiosError(error) || !(error instanceof Error) ? unknown : error.message);
+
 export function useLogWeight() {
   const attempt = useCreationAttempt();
   const refresh = useRefreshHealth();
   const write = useMutation({
     retry: false,
     mutationFn: async (input: HealthWeightInput) => {
-      const { body, key } = attempt.prepare(input);
       try {
+        const { body, key } = attempt.prepare(input);
         const saved = await healthService.logWeight(body, key);
         attempt.reset();
         return saved;
       } catch (error) {
-        attempt.failed(error);
+        settle(attempt, error);
         throw error;
       }
     },
@@ -135,7 +146,10 @@ export function useLogWeight() {
     attempt.reset();
     write.reset();
   };
-  return { ...write, change };
+  const { fieldErrors } = apiError(write.error);
+  const failure = write.error && (fieldErrors.map(field => field.message).join(' ')
+    || writeError(write.error, 'Não foi possível confirmar a pesagem. O que você digitou continua aqui: tente de novo, ela não entra duas vezes.'));
+  return { ...write, failure, change };
 }
 
 /**
@@ -162,15 +176,13 @@ export function useAddWater(amountMl: number, date: string) {
   const write = useMutation({
     retry: false,
     mutationFn: async () => {
-      const { body, key } = attempt.prepare({ date, amountMl });
       try {
+        const { body, key } = attempt.prepare({ date, amountMl });
         const saved = await healthService.addWater(body.date, body.amountMl, key);
         attempt.reset();
         undoToast(`${amountMl} ml de água registrados`, () => void undo(saved.id));
       } catch (error) {
-        // Added by the first try and removed since: the next click is another one.
-        if (apiError(error).code === 'RESOURCE_GONE') attempt.reset();
-        else attempt.failed(error);
+        settle(attempt, error);
         throw error;
       } finally {
         busy.current = false;
@@ -194,8 +206,7 @@ export function useAddWater(amountMl: number, date: string) {
       send();
     },
     retry: send,
-    error: write.error && (apiError(write.error).message
-      ?? `Não foi possível confirmar os ${amountMl} ml. Tente de novo: eles não entram duas vezes.`),
+    error: write.error && writeError(write.error, `Não foi possível confirmar os ${amountMl} ml. Tente de novo: eles não entram duas vezes.`),
   };
 }
 export type WaterAmount = ReturnType<typeof useAddWater>;

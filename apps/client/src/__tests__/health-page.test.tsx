@@ -192,6 +192,26 @@ describe('água', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
 
+  it('depois de 24 horas não repete a tentativa: avisa, e a próxima é outra', async () => {
+    const { user } = await open();
+    const retry = () => user.click(screen.getByRole('button', { name: 'Tentar de novo 250 ml' }));
+    post.mockRejectedValueOnce(offline());
+    await user.click(button(250));
+    await screen.findByRole('alert');
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 25 * 60 * 60 * 1000);
+    try {
+      await retry();
+      expect(await screen.findByText(/Esta tentativa expirou. Confira se o registro foi criado/)).toBeVisible();
+      expect(callsTo('/water')).toHaveLength(1);
+      await retry();
+      await waitFor(() => expect(callsTo('/water')).toHaveLength(2));
+    } finally {
+      clock.mockRestore();
+    }
+    const [first, second] = callsTo('/water').map(keyOf);
+    expect(second).not.toBe(first);
+  });
+
   it('mostra a recusa da API e permite desfazer, mesmo se o registro já saiu', async () => {
     const { user } = await open();
     post.mockRejectedValueOnce(refusal(409, { code: 'WATER_LIMIT', detail: 'Este dia já tem 100 registros de água.' }));
