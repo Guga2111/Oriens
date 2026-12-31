@@ -51,3 +51,60 @@ export type HealthSummary = {
   latestWeight: HealthWeight | null;
   weeklyPace: WeeklyPace;
 };
+
+/** The id is unique within its source only. The thumbnail is null when nobody added a photo or the exercise was deleted. */
+export type Exercise = Nullable<Schema<'HealthExerciseSummary'>, 'thumbnailUrl'>;
+export type ExerciseRef = Pick<Exercise, 'source' | 'id'>;
+export type Equipment = Exercise['equipment'];
+export type ExerciseAttribution = Schema<'HealthExerciseAttribution'>;
+export type CatalogExercise = Omit<Schema<'HealthCatalogExercise'>, 'attribution'> & { attribution: ExerciseAttribution };
+/** Opens without a session until it expires; read the exercise again for a new one. */
+export type ExercisePhoto = Schema<'HealthExercisePhoto'>;
+export type PhotoPosition = 'START' | 'END';
+export type CustomExercise = Omit<Nullable<Schema<'HealthCustomExercise'>, 'note' | 'link'>, 'startPhoto' | 'endPhoto'>
+  & { startPhoto: ExercisePhoto | null; endPhoto: ExercisePhoto | null };
+export type CustomExerciseInput = components['schemas']['HealthExerciseInput'];
+/** `version` is 0 before the first note of a catalogue exercise. */
+export type ExerciseNote = Nullable<Schema<'HealthExerciseNote'>, 'text'>;
+export type ExerciseBest = Schema<'HealthExerciseBest'>;
+export type ExerciseProgress = {
+  exercise: Exercise;
+  best: ExerciseBest | null;
+  sessions: (Omit<Schema<'HealthExercisePoint'>, 'sets'> & { sets: Schema<'HealthSetPoint'>[] })[];
+};
+
+export type SetType = Schema<'HealthWorkoutSet'>['type'];
+export type LastSet = Nullable<Schema<'HealthExerciseLastSet'>, 'rir'>;
+export type LastSession = Omit<Schema<'HealthExerciseLastSession'>, 'sets'> & { sets: LastSet[] };
+
+export type RoutineMode = Schema<'HealthRoutine'>['mode'];
+export type RoutineExercise = Omit<Schema<'HealthRoutineExercise'>, 'exercise' | 'last' | 'note'>
+  & { exercise: Exercise; last: LastSession | null; note: ExerciseNote };
+/** `weekdays` are ISO days, 1 for Monday; empty in a rotation. */
+export type RoutineWorkout = Omit<Nullable<Schema<'HealthRoutineWorkout'>, 'lastStartedAt'>, 'exercises'> & { exercises: RoutineExercise[] };
+export type Routine = Omit<Schema<'HealthRoutine'>, 'next' | 'workouts'>
+  & { next: Nullable<Schema<'HealthNextWorkout'>, 'day'> | null; workouts: RoutineWorkout[] };
+export type RoutineInput = components['schemas']['HealthRoutineInput'];
+export type RoutineTemplate = Omit<Schema<'HealthRoutineTemplate'>, 'workouts'> & {
+  workouts: (Omit<Schema<'HealthRoutineTemplateWorkout'>, 'exercises'> & {
+    exercises: (Omit<Schema<'HealthRoutineTemplateExercise'>, 'exercise'> & { exercise: Exercise })[];
+  })[];
+};
+
+/** What a set achieved when it was done. `previousKg` is null only in a FIRST. */
+export type SetRecord = Nullable<Schema<'HealthSetRecord'>, 'previousKg'>;
+export type WorkoutSet = Omit<Nullable<Schema<'HealthWorkoutSet'>, 'weightKg' | 'reps' | 'rir' | 'estimatedOneRepMaxKg'>, 'record'>
+  & { record: SetRecord | null };
+export type SetValues = Pick<WorkoutSet, 'type' | 'weightKg' | 'reps' | 'rir' | 'done'>;
+export type WorkoutTotals = Schema<'HealthWorkoutTotals'>;
+/** `last` and `bestBefore` are from before the session; null when the exercise makes its debut in it. */
+export type SessionExercise = Omit<Nullable<Schema<'HealthSessionExercise'>, 'repsMin' | 'repsMax'>, 'exercise' | 'note' | 'last' | 'bestBefore' | 'sets'>
+  & { exercise: Exercise; note: ExerciseNote; last: LastSession | null; bestBefore: ExerciseBest | null; sets: WorkoutSet[] };
+export type WorkoutSession = Omit<Nullable<Schema<'HealthWorkoutSession'>, 'routineId' | 'workoutId' | 'finishedAt'>, 'totals' | 'exercises'>
+  & { totals: WorkoutTotals; exercises: SessionExercise[] };
+export type SessionStart = components['schemas']['HealthWorkoutSessionInput'];
+export type SessionEnd = { outcome: 'SAVED' | 'DISCARDED'; session: WorkoutSession | null };
+export type WorkoutRecord = Omit<Schema<'HealthWorkoutRecord'>, 'record'> & { record: SetRecord };
+export type SessionSummary = Omit<Schema<'HealthWorkoutSessionSummary'>, 'totals' | 'records'> & { totals: WorkoutTotals; records: WorkoutRecord[] };
+export type SessionPage = Omit<Schema<'PageResponseHealthWorkoutSessionSummary'>, 'content'> & { content: SessionSummary[] };
+export type ExercisePage = Omit<Schema<'PageResponseHealthExerciseSummary'>, 'content'> & { content: Exercise[] };
