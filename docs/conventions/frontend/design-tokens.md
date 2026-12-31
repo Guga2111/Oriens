@@ -102,6 +102,7 @@ ou a função da tabela, sem escrever keyframes nem `<style>` próprios.
 | Linha arrastada | `t-lift` com `data-dragging` |
 | Ordenar tabela ou lista | `TableSortHead` e `useFlipList` |
 | Progresso por etapas | `StepMark` e `StepLine` |
+| Anel ou barra que enche | `RingArc` ou `t-meter` |
 | Conquista rara, em título grande | `LineShadowText` |
 | Número que carrega ou muda | `NumberTicker` |
 
