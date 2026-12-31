@@ -17,6 +17,8 @@ public interface RoutineRepository extends JpaRepository<WorkoutRoutine, Long> {
 
     Optional<WorkoutRoutine> findFirstByUserIdOrderByIdDesc(Long userId);
 
+    Optional<WorkoutRoutine> findByUserIdAndActiveTrue(Long userId);
+
     boolean existsByIdAndUserId(Long id, Long userId);
 
     long countByUserId(Long userId);

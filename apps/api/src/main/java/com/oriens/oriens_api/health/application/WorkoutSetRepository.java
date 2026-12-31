@@ -23,6 +23,9 @@ public interface WorkoutSetRepository extends JpaRepository<WorkoutSet, Long> {
     /** A recent effective set and the exercise it belongs to. */
     record RecentSet(Long sessionId, String sessionName, SessionExercise exercise, Instant completedAt) {}
 
+    /** A set with the exercise and the session it belongs to. */
+    record SessionSet(WorkoutSession session, SessionExercise exercise, WorkoutSet set) {}
+
     List<WorkoutSet> findByUserIdAndSessionExerciseIdInOrderByPosition(Long userId, Collection<Long> sessionExerciseIds);
 
     @Query("""
@@ -68,4 +71,13 @@ public interface WorkoutSetRepository extends JpaRepository<WorkoutSet, Long> {
         order by w.completedAt, w.id
         """)
     List<RecentSet> effectiveSince(@Param("owner") Long owner, @Param("since") Instant since);
+
+    /** Every set of the sessions that began in a period, whatever their state, in the order of the session. */
+    @Query("""
+        select new com.oriens.oriens_api.health.application.WorkoutSetRepository$SessionSet(s, e, w)
+        from WorkoutSet w join SessionExercise e on e.id = w.sessionExerciseId join WorkoutSession s on s.id = e.sessionId
+        where s.userId = :owner and s.startedAt >= :from and s.startedAt < :until
+        order by s.id, e.position, w.position
+        """)
+    List<SessionSet> ofSessionsBegun(@Param("owner") Long owner, @Param("from") Instant from, @Param("until") Instant until);
 }

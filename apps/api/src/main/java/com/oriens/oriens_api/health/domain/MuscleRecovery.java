@@ -24,10 +24,13 @@ public record MuscleRecovery(MuscleGroup muscle, BigDecimal recoveryPercent, Rec
 
     /** An effective set that was done, with the muscles its exercise had in the session. */
     public record Stimulus(Long sessionId, String sessionName, MuscleGroup primary, List<MuscleGroup> secondary, Instant completedAt) {
-        private BigDecimal weightOn(MuscleGroup muscle) {
-            if (primary == muscle) return BigDecimal.ONE;
-            return secondary.contains(muscle) ? SUPPORT_WEIGHT : BigDecimal.ZERO;
-        }
+        private BigDecimal weightOn(MuscleGroup muscle) { return MuscleRecovery.weightOn(muscle, primary, secondary); }
+    }
+
+    /** How much of an effective set counts for the muscle: a whole one in the primary and half in a secondary. */
+    public static BigDecimal weightOn(MuscleGroup muscle, MuscleGroup primary, List<MuscleGroup> secondary) {
+        if (primary == muscle) return BigDecimal.ONE;
+        return secondary.contains(muscle) ? SUPPORT_WEIGHT : BigDecimal.ZERO;
     }
 
     /** What one session did to the muscle. {@code trainedAt} is its last set for it, when the recovery starts. */

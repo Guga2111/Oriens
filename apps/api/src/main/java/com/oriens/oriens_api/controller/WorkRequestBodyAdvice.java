@@ -27,6 +27,9 @@ import java.io.IOException;
     com.oriens.oriens_api.health.web.HealthCustomExerciseController.class,
     com.oriens.oriens_api.health.web.HealthFoodController.class,
     com.oriens.oriens_api.health.web.HealthSavedMealController.class,
+    com.oriens.oriens_api.health.web.HealthMealPlanController.class,
+    com.oriens.oriens_api.health.web.HealthDiaryController.class,
+    com.oriens.oriens_api.health.web.HealthOverviewController.class,
     com.oriens.oriens_api.health.web.HealthRoutineController.class,
     com.oriens.oriens_api.health.web.HealthSessionController.class,
     com.oriens.oriens_api.health.web.HealthWeightController.class})
