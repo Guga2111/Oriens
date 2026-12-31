@@ -1,0 +1,87 @@
+{
+ "page": 1,
+ "page_size": 25,
+ "page_count": 1,
+ "debug": null,
+ "took": 8,
+ "timed_out": false,
+ "count": 4,
+ "is_count_exact": true,
+ "warnings": null,
+ "hits": [
+  {
+   "code": "7891999009739",
+   "brands": [
+    "xx:vigor"
+   ],
+   "product_quantity_unit": "g",
+   "serving_quantity": 100.0,
+   "serving_quantity_unit": "g",
+   "serving_size": "100gm",
+   "nutrition_data_per": "100g",
+   "nutriments": {
+    "energy-kcal_100g": 176.0,
+    "energy-kj_100g": 736.384,
+    "fat_100g": 9.1,
+    "carbohydrates_100g": 19.0,
+    "proteins_100g": 4.5
+   },
+   "product_name": "Iogurte Grego Flocos Vigor Pote 100g",
+   "product_name_pt": "Iogurte Grego Flocos Vigor Pote 100g"
+  },
+  {
+   "code": "7891999009722",
+   "brands": [
+    "xx:vigor"
+   ],
+   "product_quantity_unit": "g",
+   "serving_quantity": 100.0,
+   "serving_quantity_unit": "g",
+   "serving_size": "100gm",
+   "nutrition_data_per": "100g",
+   "nutriments": {
+    "energy-kcal_100g": 152.0,
+    "energy-kj_100g": 635.968,
+    "fat_100g": 7.5,
+    "carbohydrates_100g": 16.0,
+    "proteins_100g": 4.9
+   },
+   "product_name": "Iogurte Grego Morango E Baunilha Vigor Pote 100g",
+   "product_name_pt": "Iogurte Grego Morango E Baunilha Vigor Pote 100g"
+  },
+  {
+   "code": "7891000360583",
+   "brands": [
+    "xx:nestle"
+   ],
+   "product_quantity_unit": "g",
+   "serving_quantity": 90.0,
+   "serving_quantity_unit": "g",
+   "serving_size": "90g",
+   "nutrition_data_per": "100g",
+   "nutriments": {
+    "energy-kcal_100g": 121.111111111111,
+    "energy-kj_100g": 506.666666666667,
+    "fat_100g": 4.77777777777778,
+    "saturated-fat_100g": 2.66666666666667,
+    "carbohydrates_100g": 14.4444444444444,
+    "sugars_100g": 14.4444444444444,
+    "proteins_100g": 5.11111111111111,
+    "salt_100g": 0.108333333333333,
+    "sodium_100g": 0.0433333333333333
+   },
+   "product_name": "Iogurte Grego Tradicional",
+   "product_name_pt": "Iogurte Grego Tradicional"
+  },
+  {
+   "code": "0821202096864",
+   "brands": [
+    "xx:nestle"
+   ],
+   "product_quantity_unit": "g",
+   "nutrition_data_per": "100g",
+   "product_name": "iogurte Nestlè Grego",
+   "product_name_pt": "iogurte Nestlè Grego"
+  }
+ ]
+}

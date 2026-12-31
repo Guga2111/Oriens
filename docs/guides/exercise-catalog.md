@@ -94,7 +94,7 @@ Ao mudar o catálogo:
 
 As fotos dos exercícios customizados não fazem parte do catálogo. A API cria
 `/opt/oriens-uploads/exercise-photos` no primeiro envio, no mesmo volume e com as mesmas permissões dos
-[anexos de tarefa](deploy.md#anexos-privados-de-tarefas). [Regras de validação e acesso](security-uploads.md#fotos-privadas-de-exercício-customizado).
+[anexos de tarefa](deploy.md#anexos-privados-de-tarefas). [Regras de validação e acesso](security-uploads.md#fotos-privadas-da-saúde).
 
 Cada foto é registrada em `health_exercise_photo` antes de o arquivo existir. A cada 5 minutos a limpeza apaga as
 fotos **registradas** há mais de 10 minutos que nenhum exercício usa. Ela não lista o diretório: um arquivo que o

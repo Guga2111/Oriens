@@ -55,10 +55,10 @@ do Nginx para upload, `Range` e proteção da assinatura nos logs.
 [Teste da API](../../apps/api/src/test/java/com/oriens/oriens_api/work/WorkApiPostgresTest.java) ·
 [Teste do Nginx](../../ops/nginx/README.md#teste-isolado)
 
-## Fotos privadas de exercício customizado
+## Fotos privadas da Saúde
 
-Cada exercício customizado aceita até duas fotos, a do início e a do fim do movimento, em JPG,
-PNG ou WebP de até 2 MB. `ImageUploads.photoType` aplica o limite e a validação dos avatares,
+Cada exercício customizado aceita até duas fotos, a do início e a do fim do movimento, e cada refeição
+salva aceita uma, em JPG, PNG ou WebP de até 2 MB. `ImageUploads.photoType` aplica o limite e a validação dos avatares,
 sem GIF. O nome do arquivo é um UUID gerado, e o nome original não é guardado.
 
 A foto abre com um link de cinco minutos, assinado por `SignedLinks`, o mesmo código dos
@@ -66,13 +66,17 @@ anexos de tarefa. Cada tipo de arquivo assina com um prefixo próprio, então o 
 para o outro. A leitura confere de novo, no banco, o vínculo entre dono e foto: trocar ou remover a
 foto invalida o link na hora. Link inválido, expirado ou de outra conta responde 404.
 
-O ID da foto é registrado em `health_exercise_photo`, e confirmado, antes de o arquivo existir. O
+O ID da foto é registrado em `health_exercise_photo` ou `health_meal_photo`, e confirmado, antes de o arquivo existir. O
 envio usa duas transações, uma depois da outra, para nunca segurar duas conexões do pool. A foto
-trocada ou removida sai do disco logo depois do commit. `ExercisePhotoFiles.cleanup` recolhe o resto a
-cada 5 minutos: apaga o arquivo e depois o registro das fotos com mais de 10 minutos que nenhum
-exercício usa, o que cobre a exclusão da conta, uma falha de disco e um envio interrompido. Se o
+trocada ou removida sai do disco logo depois do commit. `PrivatePhotoFiles.cleanup` recolhe o resto a
+cada 5 minutos: apaga o arquivo e depois o registro das fotos com mais de 10 minutos que nenhuma
+linha usa, o que cobre a exclusão da conta, uma falha de disco e um envio interrompido. Se o
 arquivo não sai, o registro fica para a próxima tentativa. A limpeza só apaga o que está registrado;
 um arquivo desconhecido fica no disco.
-[Arquivos](../../apps/api/src/main/java/com/oriens/oriens_api/health/application/ExercisePhotoFiles.java) ·
+
+A foto de refeição pode ser usada por mais de uma linha, como um dia já registrado. A remoção, a limpeza e o
+link consultam as tabelas de `MealPhotoFiles.TABLES`, e o arquivo fica enquanto alguma apontar para ele.
+[Arquivos](../../apps/api/src/main/java/com/oriens/oriens_api/health/application/PrivatePhotoFiles.java) ·
 [Links assinados](../../apps/api/src/main/java/com/oriens/oriens_api/service/SignedLinks.java) ·
-[Testes](../../apps/api/src/test/java/com/oriens/oriens_api/health/HealthCustomExercisesPostgresTest.java)
+[Testes de exercício](../../apps/api/src/test/java/com/oriens/oriens_api/health/HealthCustomExercisesPostgresTest.java) ·
+[Testes de refeição](../../apps/api/src/test/java/com/oriens/oriens_api/health/HealthSavedMealsPostgresTest.java)

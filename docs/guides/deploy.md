@@ -131,7 +131,7 @@ com os dois antes de depender dele. [Backup e restore do banco](database-operati
 
 Na primeira adoção, inventarie o bind existente durante manutenção e faça o
 backup antes de ajustar permissões. Mantenha o mesmo caminho e os arquivos dos
-diretórios `profile-pictures`, `projects-pictures`, `task-attachments` e `exercise-photos`.
+diretórios `profile-pictures`, `projects-pictures`, `task-attachments`, `exercise-photos` e `meal-photos`.
 Para um host novo, crie a raiz com `sudo install -d -m 0750 -o 10001 -g 10001 /opt/oriens-uploads`.
 Em um host existente, o operador deve conceder ao UID/GID `10001:10001` acesso
 de leitura aos arquivos e travessia, leitura e escrita nos diretórios, sem

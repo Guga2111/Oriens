@@ -5,7 +5,6 @@ import com.oriens.oriens_api.exception.WorkDomainException;
 import com.oriens.oriens_api.health.application.WorkoutViews.*;
 import com.oriens.oriens_api.health.domain.*;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,8 +20,6 @@ import java.util.*;
 @Transactional
 @RequiredArgsConstructor
 public class WorkoutSessions {
-    private static final int PAGE_MAX = 100;
-
     private final WorkoutSessionRepository sessions;
     private final SessionExerciseRepository exercises;
     private final WorkoutSetRepository sets;
@@ -36,9 +33,7 @@ public class WorkoutSessions {
     /** The finished sessions, the latest first. */
     @Transactional(readOnly = true)
     public PageResponse<SessionSummary> history(Long owner, int page, int size) {
-        if (page < 0 || size < 1 || size > PAGE_MAX || (long) page * size > Integer.MAX_VALUE)
-            throw new WorkDomainException("INVALID_REQUEST", "page", "Paginação inválida (size: 1–" + PAGE_MAX + ").");
-        var found = sessions.findByUserIdAndStatusOrderByIdDesc(owner, SessionStatus.FINISHED, PageRequest.of(page, size));
+        var found = sessions.findByUserIdAndStatusOrderByIdDesc(owner, SessionStatus.FINISHED, HealthPages.request(page, size));
         return PageResponse.of(views.summaries(owner, found.getContent()), found.getPageable(), found.getTotalElements());
     }
 

@@ -26,7 +26,6 @@ import java.util.Objects;
 public class ExerciseLibrary {
     /** Where MvcConfig serves the media of the catalogue, under the API prefix. */
     public static final String MEDIA = "/health/exercise-media/";
-    private static final int PAGE_MAX = 100;
     private static final Attribution ATTRIBUTION = new Attribution("Open Exercises Dataset", "Laurent Wu",
         "https://github.com/laurentwu/open-exercises-dataset", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/",
         "Exercícios selecionados, textos traduzidos e adaptados para o português, músculos e equipamentos agrupados e animações reduzidas.");
@@ -38,9 +37,7 @@ public class ExerciseLibrary {
 
     /** The page is found first and its exercises then come in one query per source, with their muscles. */
     public PageResponse<ExerciseSummary> page(Long owner, ExerciseFilter filter, int page, int size) {
-        if (page < 0 || size < 1 || size > PAGE_MAX || (long) page * size > Integer.MAX_VALUE)
-            throw new WorkDomainException("INVALID_REQUEST", "page", "Paginação inválida (size: 1–" + PAGE_MAX + ").");
-        PageRequest request = PageRequest.of(page, size);
+        PageRequest request = HealthPages.request(page, size);
         Page<ExerciseRef> found = search.page(owner, filter, request);
         Map<ExerciseRef, ExerciseSummary> exercises = find(owner, found.getContent());
         // One deleted between the two reads is left out.

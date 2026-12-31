@@ -1,7 +1,7 @@
 package com.oriens.oriens_api.health.application;
 
 import com.oriens.oriens_api.health.application.ExerciseViews.PhotoLink;
-import com.oriens.oriens_api.health.domain.ExercisePhoto;
+import com.oriens.oriens_api.health.domain.PrivatePhoto;
 import com.oriens.oriens_api.service.SignedLinks;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -19,7 +19,7 @@ class ExercisePhotoLinks {
     }
 
     /** Null when there is no photo. */
-    PhotoLink issue(Long owner, ExercisePhoto photo) {
+    PhotoLink issue(Long owner, PrivatePhoto photo) {
         if (photo == null) return null;
         SignedLinks.Link link = links.issue(owner, photo.id().toString());
         return new PhotoLink("/health/exercises/custom/photos/content/" + photo.id() + "?" + link.query(), photo.contentType(), link.expiresAt());

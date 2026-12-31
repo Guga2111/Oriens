@@ -84,7 +84,7 @@ public class CustomExercises {
      */
     @Transactional(propagation = Propagation.NEVER)
     public CustomExerciseView putPhoto(Long owner, Long id, long expectedVersion, PhotoPosition position, MultipartFile file) {
-        ExercisePhoto photo = tx.execute(status -> {
+        PrivatePhoto photo = tx.execute(status -> {
             locked(owner, id, expectedVersion);
             return files.register(file);
         });
@@ -110,7 +110,7 @@ public class CustomExercises {
     public Photo photo(Long owner, UUID photo, Long expires, String signature) {
         if (!links.allows(owner, photo, expires, signature)) throw missingPhoto();
         CustomExercise exercise = exercises.findByOwnerAndPhoto(owner, photo).orElseThrow(CustomExercises::missingPhoto);
-        ExercisePhoto start = exercise.getStartPhoto();
+        PrivatePhoto start = exercise.getStartPhoto();
         String type = (start != null && start.id().equals(photo) ? start : exercise.getEndPhoto()).contentType();
         return new Photo(files.read(photo).orElseThrow(CustomExercises::missingPhoto), type);
     }
