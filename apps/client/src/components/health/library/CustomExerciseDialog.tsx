@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { isAxiosError } from 'axios';
 import { DraftDialog } from '@/components/common/DraftDialog';
 import { WorkFeedback } from '@/components/common/WorkFeedback';
 import { MovementPhotos, type DraftPhoto, type DraftPhotos } from '@/components/health/library/MovementPhotos';
@@ -9,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
 import { useReadCustomExercise, useSaveExercise } from '@/hooks/useExercises';
-import { writeError } from '@/hooks/useHealth';
+import { photoError, writeError } from '@/hooks/useHealth';
 import { useReturnFocus } from '@/hooks/useReturnFocus';
 import { isConflict } from '@/hooks/useWorkoutSession';
 import { MUSCLES } from '@/lib/health';
@@ -40,8 +39,6 @@ const rebase = (fields: Fields, from: Fields, latest: Fields): Fields => ({
   note: fields.note === from.note ? latest.note : fields.note,
 });
 const same = (a: Fields, b: Fields) => JSON.stringify({ ...a, name: a.name.trim(), note: a.note.trim() }) === JSON.stringify(b);
-/** Nginx refuses a big file before the API can say why. */
-const photoError = (error: unknown) => (isAxiosError(error) && error.response?.status === 413 ? 'Envie uma imagem de até 2 MB.' : writeError(error, 'A conexão falhou.'));
 
 function SelectField<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: Record<T, string>; onChange: (value: T) => void }) {
   const id = useId();

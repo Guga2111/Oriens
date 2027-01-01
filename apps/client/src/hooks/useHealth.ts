@@ -10,14 +10,14 @@ import { healthService } from '@/services/healthService';
 import type { HealthProfile, HealthProfileInput, HealthWeightInput } from '@/types/health';
 
 /** A second click closer than this is the same double click, even when the first one has already been answered. */
-const DOUBLE_CLICK_MS = 600;
+export const DOUBLE_CLICK_MS = 600;
 
 /** Every Saúde query of the account, so a write refreshes them all. */
 export const healthKey = (user: number | null, ...params: unknown[]) => workKey(user, 'health', ...params);
 const profileKey = (user: number | null) => healthKey(user, 'profile');
 
-/** Refusals answer the same every time; only a failure of the way there is worth another try. */
 export const summaryKey = (user: number | null) => healthKey(user, 'summary');
+/** Refusals answer the same every time; only a failure of the way there is worth another try. */
 export const retryFailure = (count: number, error: unknown) =>
   count < 2 && !(isAxiosError(error) && error.response && error.response.status < 500);
 
@@ -124,6 +124,10 @@ export function settle(attempt: ReturnType<typeof useCreationAttempt>, error: un
 /** What to tell about a write that failed: the refusal, or that nobody knows whether it got there. */
 export const writeError = (error: unknown, unknown: string) =>
   apiError(error).message ?? (isAxiosError(error) || !(error instanceof Error) ? unknown : error.message);
+
+/** Why a photo was not taken. Nginx refuses a big file before the API can say why. */
+export const photoError = (error: unknown) =>
+  (isAxiosError(error) && error.response?.status === 413 ? 'Envie uma imagem de até 2 MB.' : writeError(error, 'A conexão falhou.'));
 
 export function useLogWeight() {
   const attempt = useCreationAttempt();

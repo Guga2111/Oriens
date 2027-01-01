@@ -1,5 +1,6 @@
 import { isAxiosError } from 'axios';
 import { apiError } from '@/lib/api-error';
+import { guardLeaving } from '@/lib/leave-guard';
 import type { SetValues, WorkoutSet } from '@/types/health';
 
 export type SetState = 'editing' | 'saving' | 'failed' | 'conflict';
@@ -34,10 +35,6 @@ const isEmpty = (edits: Partial<SetValues>) => Object.keys(edits).length === 0;
 
 const OFFLINE = 'Não foi salva. O que você digitou continua aqui.';
 const CONFLICT = 'Mudou em outro lugar. Escolha o que vale.';
-
-/** The queues with something unsaved, so the browser asks before it closes the page. */
-const unsaved = new Set<SetSaver>();
-const askBeforeLeaving = (event: BeforeUnloadEvent) => event.preventDefault();
 
 /**
  * Saves the sets of one session. Each set has one request at a time: what changes meanwhile goes in the next one, with
@@ -190,11 +187,7 @@ export class SetSaver {
 
   private publish() {
     this.shown = new Map([...this.entries].map(([id, { edits, state, message }]) => [id, { edits, state, message }]));
-    const asking = unsaved.size > 0;
-    if (this.entries.size) unsaved.add(this);
-    else unsaved.delete(this);
-    if (!asking && unsaved.size) window.addEventListener('beforeunload', askBeforeLeaving);
-    if (asking && !unsaved.size) window.removeEventListener('beforeunload', askBeforeLeaving);
+    guardLeaving(this, this.entries.size > 0);
     this.listeners.forEach(listener => listener());
   }
 }
