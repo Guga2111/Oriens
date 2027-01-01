@@ -99,7 +99,8 @@ public class HealthEvolutions {
 
     private static List<RecordPoint> recordPoints(List<SessionSet> effective, PersonalRecords bests) {
         return effective.stream().flatMap(set -> SessionViews.beaten(set.exercise(), List.of(set.set()), bests)
-            .map((RecordView record) -> new RecordPoint(dayOf(set.session()), set.session().getId(), record))).toList();
+            .map((RecordView record) -> new RecordPoint(dayOf(set.session()), set.session().getId(), set.exercise().getExercise().source(),
+                set.exercise().getExercise().id(), record))).toList();
     }
 
     private static LocalDate dayOf(WorkoutSession session) { return session.getStartedAt().atZone(ZONE).toLocalDate(); }

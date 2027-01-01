@@ -271,7 +271,7 @@ Cardápio, diário e água ficam em `/api/v1/health/diet`. Resumo e Evolução f
 
 - **Metas do dia:** `scorePercent` é a média de treino, proteína e água, cada um até 100%. Sem registro, proteína e água valem zero na média, mas o percentual delas vem nulo. O treino só entra quando há sessão no dia ou quando um treino de dias fixos está previsto para hoje. Na rotação, que não tem data, e nos dias passados sem treino, ele não conta contra a pessoa.
 
-**Evolução.** Aceita até 366 dias, 90 por padrão, e termina no máximo hoje. `points` tem todos os dias do período, então todas as séries usam as mesmas datas. Vêm também metas, média, peso, sessões, séries por músculo, evolução por exercício e PRs. Só treinos encerrados entram, no dia em que começaram.
+**Evolução.** Aceita até 366 dias, 90 por padrão, e termina no máximo hoje. `points` tem todos os dias do período, então todas as séries usam as mesmas datas. Vêm também metas, média, peso, sessões, séries por músculo, evolução por exercício e PRs. Cada item de `records` traz `source` e `id` do exercício, os mesmos de `exercises[].exercise` (#330), porque o nome é o que ele tinha naquele dia. Só treinos encerrados entram, no dia em que começaram.
 
 - **Média:** usa só dias encerrados com refeição marcada, então hoje fica fora, como no protótipo. Cada nutriente usa os dias que o informam, e `missing` aponta os incompletos.
 

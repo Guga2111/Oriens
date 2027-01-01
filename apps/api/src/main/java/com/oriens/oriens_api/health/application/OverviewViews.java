@@ -5,6 +5,7 @@ import com.oriens.oriens_api.health.application.ExerciseViews.ExerciseSummary;
 import com.oriens.oriens_api.health.application.WorkoutViews.RecordView;
 import com.oriens.oriens_api.health.application.WorkoutViews.RecoveryView;
 import com.oriens.oriens_api.health.application.WorkoutViews.SessionTotals;
+import com.oriens.oriens_api.health.domain.ExerciseSource;
 import com.oriens.oriens_api.health.domain.MuscleGroup;
 import com.oriens.oriens_api.health.domain.Nutrition;
 import com.oriens.oriens_api.health.domain.Nutrition.Nutrient;
@@ -98,6 +99,7 @@ public final class OverviewViews {
     @Schema(name = "HealthSetPoint")
     public record SetPoint(BigDecimal weightKg, int reps) {}
 
+    /** {@code source} and {@code id} are of the exercise, as in {@link ExerciseProgress}: its name in the record is the one it had that day. */
     @Schema(name = "HealthRecordPoint")
-    public record RecordPoint(LocalDate date, Long sessionId, RecordView record) {}
+    public record RecordPoint(LocalDate date, Long sessionId, ExerciseSource source, Long id, RecordView record) {}
 }

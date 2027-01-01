@@ -4537,9 +4537,13 @@ export interface components {
         HealthRecordPoint: {
             /** Format: date */
             date?: string;
+            /** Format: int64 */
+            id?: number;
             record?: components["schemas"]["HealthWorkoutRecord"];
             /** Format: int64 */
             sessionId?: number;
+            /** @enum {string} */
+            source?: "CATALOG" | "CUSTOM";
         };
         HealthRecovery: {
             /** Format: date-time */
