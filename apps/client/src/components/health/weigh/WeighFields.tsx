@@ -50,7 +50,7 @@ export function NoteField({ note, action, kept, onNote }: {
   return (
     <div className="flex flex-col items-start">
       {!open && (
-        <Button type="button" variant="ghost" size="sm" aria-expanded={false} onClick={() => setOpen(true)} className="-ml-2 px-2 text-muted-foreground relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-0.5">
+        <Button type="button" variant="ghost" size="sm" aria-expanded={false} onClick={() => setOpen(true)} className="-ml-2 px-2 text-muted-foreground max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-0.5">
           <MessageSquarePlus aria-hidden />{action}
         </Button>
       )}

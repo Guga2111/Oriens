@@ -25,7 +25,7 @@ import type { PhysicalProfile, Sex } from '@/types/health';
 
 const KCAL_DELAY_MS = 350;
 /** 44 px for a finger around a button that looks smaller. */
-const FOOTER_BUTTON = 'relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-0.5';
+const FOOTER_BUTTON = 'max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-0.5';
 const SEXES: ChoiceOption<Sex>[] = [
   { value: 'FEMALE', label: 'Feminino', icon: GenderFemaleIcon, tone: '[&_svg]:text-label-pink-dot data-[state=on]:border-label-pink-dot data-[state=on]:bg-label-pink data-[state=on]:text-label-pink-foreground data-[state=on]:hover:bg-label-pink data-[state=on]:hover:text-label-pink-foreground' },
   { value: 'MALE', label: 'Masculino', icon: GenderMaleIcon, tone: '[&_svg]:text-label-blue-dot data-[state=on]:border-label-blue-dot data-[state=on]:bg-label-blue data-[state=on]:text-label-blue-foreground data-[state=on]:hover:bg-label-blue data-[state=on]:hover:text-label-blue-foreground' },
