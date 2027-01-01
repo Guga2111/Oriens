@@ -26,16 +26,13 @@ A produção continua desligada, porque o build de deploy não define a variáve
 | Regressão visual e axe | `routeHealth`, de [`health-fixtures.ts`](../../apps/client/e2e/visual/health-fixtures.ts) |
 | E2E | [`scripts/e2e.sh`](../../scripts/e2e.sh) compila a SPA com a variável |
 
-## Entregar uma aba
+## Onde ficam as abas
 
-Existem o Resumo, com a pesagem, Treinos, com a biblioteca e o treino ao vivo, e Dieta. Uma aba nova entra em quatro lugares, no mesmo PR:
-
-1. a rota em [`App.tsx`](../../apps/client/src/App.tsx), atrás de `HEALTH_ENABLED`, e o nome dela em `sectionNames`, no cabeçalho;
-2. o item do menu em [`app-contexts.ts`](../../apps/client/src/components/layout/app-contexts.ts);
-3. o endereço em `HEALTH_TABS`, de [`lib/health.ts`](../../apps/client/src/lib/health.ts). Enquanto ele é `null`,
-   nenhum botão do Resumo leva à aba: o atalho da evolução aparece sozinho quando ele existe;
-4. o passo do tour em [`HealthTour.tsx`](../../apps/client/src/components/health/HealthTour.tsx), que abre a aba de cada passo
-   e sempre termina no Resumo.
+Resumo, Treinos, Dieta e Evolução. Uma aba nova entra em quatro lugares, no mesmo PR: a rota em
+[`App.tsx`](../../apps/client/src/App.tsx), atrás de `HEALTH_ENABLED`, com o nome dela em `sectionNames`, no cabeçalho; o item
+do menu em [`app-contexts.ts`](../../apps/client/src/components/layout/app-contexts.ts); o endereço em `HEALTH_TABS`, de
+[`lib/health.ts`](../../apps/client/src/lib/health.ts); e o passo do tour em
+[`HealthTour.tsx`](../../apps/client/src/components/health/HealthTour.tsx), que abre a aba de cada passo e sempre termina no Resumo.
 
 ## Regras das telas
 
@@ -101,6 +98,26 @@ impossível mostra como voltar para hoje.
 - **Foto da refeição.** Vai depois da refeição salva. Se ela falha, a refeição fica, e repetir só envia a foto. A remoção
   vale só para a foto que a pessoa viu: [`photo-change.ts`](../../apps/client/src/lib/photo-change.ts) decide isso aqui e no
   exercício próprio.
+
+## Evolução
+
+A tela `/health/evolution` lê `GET /health/evolution` e `GET /health/weights`. Só o período vai no endereço, em `?period=`.
+
+- **Períodos.** Contam até o `date` da API e incluem os dois extremos. Um ano tem 365 ou 366 dias, o limite da rota. Cada período
+  tem a sua resposta: ao trocar, a tela carrega em vez de mostrar os números do anterior.
+- **Três faixas.** Peso, calorias e volume usam as mesmas datas, cada um com a sua escala, e um dia em foco nas três. O gráfico é um
+  `slider`: as setas, Home e End mudam o dia, e o texto dele diz os valores. A linha da meta usa o `goalKcal` de cada dia.
+- **Ausência.** Dia sem registro interrompe a linha de calorias, e dia isolado vira ponto. Zero só aparece se foi registrado.
+- **Síntese.** [`lib/evolution.ts`](../../apps/client/src/lib/evolution.ts) monta o texto por regras, com um teste por regra. Ela
+  não aponta causa nem projeta. Com menos da metade dos dias registrados, diz que são poucos registros.
+- **Exercícios.** O recorde casa com o exercício por `source` e `id`, porque o nome pode mudar ou se repetir. Sem carga não há
+  1RM: o cartão de carga mostra as repetições.
+- **Séries por músculo** são o `equivalentSets` da API: a série direta vale 1, e a que só ajuda vale meia.
+- **Mapa de 52 semanas.** Lê o ano à parte, e no celular só quando a aba Ritmo abre. O tom é o volume do dia em quartos do dia de
+  maior volume. Treino sem carga fica no primeiro tom. As médias por semana contam desde o primeiro treino, e a tela diz a data.
+- **Corrigir pesagem** manda o que a pessoa tocou, com a versão que a API tem agora. Em um 409 o que foi digitado fica.
+- **Editar metas** reabre os primeiros passos preenchidos e mostra o plano antes de salvar. Não registra pesagem, e as calorias
+  ajustadas à mão ficam até a pessoa mudar. Uma pesagem nova não muda as metas.
 
 ## Mídia dos exercícios
 
