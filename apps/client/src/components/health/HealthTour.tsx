@@ -27,7 +27,8 @@ export function HealthTour({ children }: { children: ReactNode }) {
   const home = pathname.replace(/\/$/, '') === HOME;
   const close = () => {
     markTourSeen(HEALTH_TOUR_KEY);
-    if (!home) navigate(HOME);
+    // Always: the last step may still be on its way to its tab, and only this navigation takes its place.
+    navigate(HOME, { replace: true });
     setState('leaving');
   };
   // The button that gets the focus exists only on the Resumo.
