@@ -28,6 +28,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -91,7 +92,7 @@ class NotificationSupportAccessTest {
     @Test
     void ownerManagesOwnNotifications() throws Exception {
         Notification first = notification(owner);
-        notification(owner);
+        Notification second = notification(owner);
         Notification foreign = notification(stranger);
 
         mvc.perform(as(get("/api/v1/notifications/user/" + owner.getId() + "/last-notifications"), owner))
@@ -103,8 +104,10 @@ class NotificationSupportAccessTest {
         mvc.perform(as(patch("/api/v1/notifications/user/" + owner.getId() + "/read-all"), owner))
             .andExpect(status().isOk()).andExpect(jsonPath("$.updatedCount").value(1));
         mvc.perform(as(delete("/api/v1/notifications/user/" + owner.getId()), owner))
-            .andExpect(status().isNoContent()).andExpect(jsonPath("$.deletedCount").value(2));
+            .andExpect(status().isNoContent()).andExpect(content().string(""));
 
+        assertThat(notifications.findById(first.getId())).isEmpty();
+        assertThat(notifications.findById(second.getId())).isEmpty();
         assertThat(notifications.findById(foreign.getId())).get().extracting(Notification::isRead).isEqualTo(false);
     }
 

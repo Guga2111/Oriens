@@ -10,7 +10,6 @@ IDOR), porque muda contrato com o front.
 | Onde | Problema | Risco |
 |---|---|---|
 | `UserServiceImpl.updateUserRole` | Não impede remover o último admin. O papel já vem do banco a cada requisição e a troca encerra as sessões (ADR 018) | Médio |
-| `NotificationController.clearAll` | Responde 204 com corpo (`deletedCount`) | Baixo |
 | `SupportTicketServiceImpl` | `getDashboardStats` carrega todos os chamados para calcular contagens em Java | Médio |
 | `ProjectServiceImpl` | Implementação legada sem consumidores na API. Contém consultas `findById` sem filtro por dono | Médio |
 | `UserCommands.Register` | `phoneNumber` sem a validação E.164 que o PATCH exige; sem `@Email` nem senha mínima (anterior à #179) | Baixo |

@@ -7824,13 +7824,6 @@
         } ],
         "responses" : {
           "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/NotificationDeleteCountDTO"
-                }
-              }
-            },
             "description" : "OK"
           },
           "4XX" : {
@@ -17179,15 +17172,6 @@
           },
           "read" : {
             "type" : "boolean"
-          }
-        }
-      },
-      "NotificationDeleteCountDTO" : {
-        "type" : "object",
-        "properties" : {
-          "deletedCount" : {
-            "type" : "integer",
-            "format" : "int32"
           }
         }
       },

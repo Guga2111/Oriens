@@ -3,7 +3,6 @@ package com.oriens.oriens_api.service;
 import com.oriens.oriens_api.entity.Notification;
 import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.entity.dto.NotificationDTO;
-import com.oriens.oriens_api.entity.dto.NotificationDeleteCountDTO;
 import com.oriens.oriens_api.entity.dto.NotificationUpdateCountDTO;
 import com.oriens.oriens_api.exception.WorkDomainException;
 import com.oriens.oriens_api.repository.NotificationRepository;
@@ -189,18 +188,15 @@ class NotificationServiceImplTest {
     // =================================================================
 
     @Test
-    void whenClearAll_thenShouldReturnCorrectDeleteCountDTO() {
+    void whenClearAll_thenShouldDeleteOnlyByThatUser() {
         // Arrange
         Long userId = 1L;
-        int deletedCount = 10;
-        when(notificationRepository.deleteByUserId(userId)).thenReturn(deletedCount);
 
         // Act
-        NotificationDeleteCountDTO result = notificationService.clearAll(userId);
+        notificationService.clearAll(userId);
 
         // Assert
-        assertThat(result).isNotNull();
-        assertThat(result.getDeletedCount()).isEqualTo(deletedCount);
-        verify(notificationRepository, times(1)).deleteByUserId(userId);
+        verify(notificationRepository).deleteByUserId(userId);
+        verifyNoMoreInteractions(notificationRepository);
     }
 }
