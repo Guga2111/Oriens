@@ -16,11 +16,13 @@ import type { Exercise } from '@/types/health';
 const SEARCH_DELAY_MS = 200;
 
 /** Searches the library and marks one or more exercises. The list is as tall as `className` lets it be. */
-export function ExercisePicker({ picked, excluded = [], onToggle, onDone, onCreate, className }: {
-  /** The keys marked, in the order they were chosen when `ordered`. */
+export function ExercisePicker({ picked, excluded = [], ordered = false, onToggle, onDone, onCreate, className }: {
+  /** The keys marked, in the order they were chosen. */
   picked: readonly string[];
   /** The keys that cannot be chosen, such as what the workout already has. */
   excluded?: readonly string[];
+  /** Shows the place of each one in the order, instead of a check. */
+  ordered?: boolean;
   onToggle: (exercise: Exercise) => void;
   onDone?: () => void;
   onCreate?: (name: string) => void;
@@ -55,12 +57,12 @@ export function ExercisePicker({ picked, excluded = [], onToggle, onDone, onCrea
                   <span className="flex min-w-0 items-center gap-2">
                     <ExerciseImage exercise={exercise} className="size-8 rounded-md" />
                     <span className="min-w-0">
-                      <span className="block break-words text-sm font-medium text-foreground">{exercise.name}</span>
+                      <span className="block break-words text-sm font-medium text-foreground">{exercise.name}{ordered && selected && <span className="sr-only">, {order + 1}º da ordem</span>}</span>
                       <span className="block text-2xs text-muted-foreground">{MUSCLES[exercise.primaryMuscle]} · {EQUIPMENT[exercise.equipment]}</span>
                     </span>
                   </span>
                   <span aria-hidden className={cn('flex size-6 shrink-0 items-center justify-center rounded-md', selected ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>
-                    {selected ? <Check /> : <Plus />}
+                    {selected ? (ordered ? <span className="text-xs font-semibold tabular-nums">{order + 1}</span> : <Check />) : <Plus />}
                   </span>
                 </SurfaceButton>
               </li>

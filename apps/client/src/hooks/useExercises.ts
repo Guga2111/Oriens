@@ -6,7 +6,7 @@ import { healthKey, retryFailure, settle, useRefreshHealth } from '@/hooks/useHe
 import { productDate, productNow } from '@/lib/product-time';
 import { recordsOf } from '@/lib/workout';
 import { exerciseService } from '@/services/workoutService';
-import type { CustomExercise, CustomExerciseInput, Exercise, ExerciseRef, PhotoPosition } from '@/types/health';
+import type { CustomExercise, CustomExerciseInput, Exercise, PhotoPosition } from '@/types/health';
 
 const MINUTE = 60_000;
 /** The catalogue does not change while the app is open; a link to a photo lasts 5 minutes. */
@@ -106,16 +106,6 @@ export function useReadCustomExercise() {
   const { userId } = useAuth();
   const client = useQueryClient();
   return (id: number) => client.fetchQuery({ queryKey: customKey(userId, id), staleTime: 0, queryFn: ({ signal }) => exerciseService.custom(id, signal) });
-}
-
-export function useSaveNote() {
-  const refresh = useRefreshHealth();
-  return useMutation({
-    retry: false,
-    mutationFn: ({ exercise, version, note }: { exercise: ExerciseRef; version: number; note: string }) =>
-      exerciseService.annotate(exercise, version, note.trim() || null),
-    onSettled: () => { void refresh(); },
-  });
 }
 
 /** Reads again what is on screen, for new links to the photos of the person. */

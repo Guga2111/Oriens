@@ -100,6 +100,9 @@ export class SetSaver {
     void this.save(setId);
   }
 
+  /** Waits for a request that is out, so the version in the cache is the last one. */
+  idle = (setId: number): Promise<void> => this.jobs.get(setId) ?? Promise.resolve();
+
   /** Forgets a set that was removed. */
   drop(setId: number) {
     if (this.entries.delete(setId)) this.publish();

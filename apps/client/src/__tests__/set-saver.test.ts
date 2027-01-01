@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SetSaver } from '@/lib/set-saver';
 import type { SetValues, WorkoutSet } from '@/types/health';
 
-const planned: WorkoutSet = { id: 5, version: 0, position: 0, type: 'NORMAL', weightKg: 70, reps: 10, rir: null, done: false, estimatedOneRepMaxKg: null, record: null };
+const planned: WorkoutSet = { id: 5, version: 0, position: 0, type: 'WORKING', weightKg: 70, reps: 10, rir: null, done: false, estimatedOneRepMaxKg: null, record: null };
 const refusal = (status: number, data: unknown = {}) => new AxiosError('refused', String(status), undefined, undefined, {
   status, statusText: '', data, headers: {}, config: { headers: new AxiosHeaders() },
 });

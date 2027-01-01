@@ -11,8 +11,8 @@ import { apiError } from '@/lib/api-error';
 import { liveSession, openLiveSession } from '@/lib/live-session';
 import { SetSaver } from '@/lib/set-saver';
 import { newestSession } from '@/lib/workout';
-import { sessionService } from '@/services/workoutService';
-import type { ExerciseNote, ExerciseRef, SetValues, WorkoutSession, WorkoutSet } from '@/types/health';
+import { exerciseService, sessionService } from '@/services/workoutService';
+import type { ExerciseRef, SessionExercise, SetValues, WorkoutSession, WorkoutSet } from '@/types/health';
 
 const statusOf = (error: unknown) => (isAxiosError(error) ? error.response?.status : undefined);
 export const isNotFound = (error: unknown) => statusOf(error) === 404;
@@ -45,9 +45,11 @@ export function useCurrentSession() {
   return useQuery({ ...currentSessionOptions(userId), enabled: userId !== null });
 }
 
+/** With the sets already done in the workout under way, so it is asked again each time it opens. */
 export function useRecovery(enabled: boolean) {
   const { userId } = useAuth();
   return useQuery({
+    staleTime: 0,
     queryKey: healthKey(userId, 'recovery'), enabled: enabled && userId !== null, retry: retryFailure, placeholderData: keepPreviousData,
     queryFn: ({ signal }) => sessionService.recovery(signal),
   });
@@ -176,6 +178,7 @@ export function useSessionSets(sessionId: number, exerciseId: number) {
   const { userId } = useAuth();
   const client = useQueryClient();
   const attempt = useCreationAttempt();
+  const liveOf = useLiveOf();
   const reread = () => client.invalidateQueries({ queryKey: sessionKey(userId, sessionId), exact: true });
   const add = useMutation({
     retry: false,
@@ -201,9 +204,18 @@ export function useSessionSets(sessionId: number, exerciseId: number) {
   });
   const remove = useMutation({
     retry: false,
-    mutationFn: (set: WorkoutSet) => sessionService.removeSet(sessionId, set.id, set.version)
-      // Gone already is what was asked for.
-      .catch(error => { if (!isNotFound(error)) throw error; }),
+    mutationFn: async (set: WorkoutSet) => {
+      const { saver } = liveOf(sessionId);
+      await saver.idle(set.id);
+      const known = client.getQueryData<WorkoutSession>(sessionKey(userId, sessionId))?.exercises.flatMap(({ sets }) => sets).find(({ id }) => id === set.id);
+      try {
+        await sessionService.removeSet(sessionId, set.id, (known ?? set).version);
+      } catch (error) {
+        // Gone already is what was asked for.
+        if (!isNotFound(error)) throw error;
+      }
+      saver.drop(set.id);
+    },
     onSuccess: (_, removed) => {
       writeSession(client, userId, sessionId, withSets(exerciseId, sets => sets.filter(set => set.id !== removed.id)));
       void reread();
@@ -236,6 +248,7 @@ export function useFinishWorkout(session: WorkoutSession) {
       if ((await live.saver.flush()).length) return 'UNSAVED';
       const known = client.getQueryData<WorkoutSession>(sessionKey(userId, session.id)) ?? session;
       const end = await sessionService.finish(session.id, known.version);
+      live.ended = true;
       live.skipRest();
       client.setQueryData(currentKey(userId), null);
       if (end.session) writeSession(client, userId, session.id, () => end.session!);
@@ -243,6 +256,7 @@ export function useFinishWorkout(session: WorkoutSession) {
     } catch (failure) {
       // Without any set done the session is gone after the first try, whose answer may have been lost.
       if (isNotFound(failure)) {
+        live.ended = true;
         client.setQueryData(currentKey(userId), null);
         return 'DISCARDED';
       }
@@ -259,11 +273,43 @@ export function useFinishWorkout(session: WorkoutSession) {
   return { finish, busy, error, clearError: useCallback(() => setError(null), []) };
 }
 
-/** Puts a note that was just saved in the session on screen. */
-export function useStoreNote(sessionId: number) {
+/** A workout that is left without any exercise leaves nothing behind. */
+export function useLeaveEmpty(id: number) {
   const { userId } = useAuth();
   const client = useQueryClient();
-  return (exerciseId: number, note: ExerciseNote) => writeSession(client, userId, sessionId, session => session && ({
-    ...session, exercises: session.exercises.map(exercise => (exercise.id === exerciseId ? { ...exercise, note } : exercise)),
-  }));
+  const refresh = useRefreshHealth();
+  const open = useRef(false);
+  const leave = () => {
+    const live = openLiveSession(userId, id);
+    const session = client.getQueryData<WorkoutSession>(sessionKey(userId, id));
+    if (!live || live.ended || session?.status !== 'IN_PROGRESS' || session.exercises.length > 0) return;
+    live.ended = true;
+    client.setQueryData(currentKey(userId), null);
+    // If it does not get there, the next workout takes the place of this one without asking.
+    sessionService.finish(id, session.version).catch(() => { live.ended = false; }).finally(() => void refresh());
+  };
+  const latest = useRef(leave);
+  latest.current = leave;
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+      // React mounts twice in development: only a screen that stays closed was left.
+      window.setTimeout(() => { if (!open.current) latest.current(); }, 0);
+    };
+  }, []);
+}
+
+/** The fixed note, edited in the middle of the workout and shown in every other one. */
+export function useSessionNote(sessionId: number, item: SessionExercise) {
+  const { userId } = useAuth();
+  const client = useQueryClient();
+  return useMutation({
+    retry: false,
+    mutationFn: ({ version, text }: { version: number; text: string }) => exerciseService.annotate(item.exercise, version, text.trim() || null),
+    onSuccess: note => writeSession(client, userId, sessionId, session => session && ({
+      ...session, exercises: session.exercises.map(exercise => (exercise.id === item.id ? { ...exercise, note } : exercise)),
+    })),
+    onError: error => { if (isConflict(error)) void client.invalidateQueries({ queryKey: sessionKey(userId, sessionId), exact: true }); },
+  });
 }

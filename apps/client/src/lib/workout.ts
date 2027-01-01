@@ -102,6 +102,11 @@ export function offeredKg(sets: readonly SetValues[], index: number): number | n
   return null;
 }
 
+/** The session as the person sees it: what is still to be saved goes over what the API has. */
+export const withPending = (session: WorkoutSession, pending: ReadonlyMap<number, { edits: Partial<SetValues> }>): SessionExercise[] =>
+  session.exercises.map(exercise => ({ ...exercise, sets: exercise.sets.map(set => ({ ...set, ...pending.get(set.id)?.edits })) }));
+export const isComplete = ({ sets }: Pick<SessionExercise, 'sets'>) => sets.every(({ done }) => done);
+
 export const isEffective = (set: Pick<SetValues, 'type' | 'done'>) => set.done && set.type !== 'WARMUP';
 export function totalsOf(exercises: readonly { sets: readonly SetValues[] }[]): WorkoutTotals {
   const sets = exercises.flatMap(exercise => exercise.sets);
@@ -112,6 +117,18 @@ export function totalsOf(exercises: readonly { sets: readonly SetValues[] }[]): 
     effectiveSets: effective.length,
     volumeKg: effective.reduce((sum, set) => sum + (set.weightKg ?? 0) * (set.reps ?? 0), 0),
   };
+}
+
+/** What the done sets count for each muscle, the most worked first: a whole set for the main one and half for the others. */
+export function muscleSets(exercises: readonly SessionExercise[]): { muscle: MuscleGroup; sets: number }[] {
+  const sum = new Map<MuscleGroup, number>();
+  for (const { exercise, sets } of exercises) {
+    const count = sets.filter(isEffective).length;
+    if (!count) continue;
+    sum.set(exercise.primaryMuscle, (sum.get(exercise.primaryMuscle) ?? 0) + count);
+    for (const muscle of exercise.secondaryMuscles) sum.set(muscle, (sum.get(muscle) ?? 0) + count / 2);
+  }
+  return [...sum].map(([muscle, count]) => ({ muscle, sets: count })).sort((a, b) => b.sets - a.sets);
 }
 
 /** The difference of volume in the sets that have the same one of the last time; null with nothing to compare. */

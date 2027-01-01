@@ -17,6 +17,10 @@ export class LiveSession {
   private state: LiveState = { activeId: null, rest: null };
   private listeners = new Set<() => void>();
 
+  /** The sets that already had their celebration or notice: marking one again does not bring it back. */
+  readonly told = new Set<number>();
+  /** The workout was finished or dropped, so leaving the screen has nothing to end. */
+  ended = false;
   /** Hears of a set that has just been marked and saved; only the workout screen does, while it is open. */
   onMarked: ((set: WorkoutSet) => void) | null = null;
 
