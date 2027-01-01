@@ -14,3 +14,6 @@ export function markTourSeen(key: string) {
     // Ignore storage quota / private mode failures.
   }
 }
+
+/** The tour of Saúde goes through its tabs, so they share one key. */
+export const HEALTH_TOUR_KEY = 'oriens.health.tour.v1';

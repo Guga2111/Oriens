@@ -1,6 +1,5 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { HelpCircle, RefreshCw, Target, TriangleAlert } from 'lucide-react';
-import { GuidedTour, type TourStep } from '@/components/common/GuidedTour';
 import { HeaderActions } from '@/components/common/HeaderActions';
 import { WorkFeedback } from '@/components/common/WorkFeedback';
 import { HealthOnboarding } from '@/components/health/onboarding/HealthOnboarding';
@@ -11,16 +10,8 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { toast } from '@/components/ui/sonner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useDismissHealthInvite, useHealthProfile, useHealthSummary } from '@/hooks/useHealth';
-import { isTourSeen, markTourSeen } from '@/lib/tour';
-
-const TOUR_KEY = 'oriens.health.tour.v1';
-/** One step for each tab that exists; #328, #329 and #330 add theirs. */
-const TOUR_STEPS: readonly TourStep[] = [{
-  id: 'summary',
-  target: 'health-summary',
-  title: 'Resumo: como está o seu dia',
-  description: 'Comida, água, treino e peso de hoje em uma tela. É por aqui que você começa.',
-}];
+import { useHealthTour } from '@/hooks/useHealthTour';
+import { HEALTH_TOUR_KEY, isTourSeen } from '@/lib/tour';
 
 /** Resumo, the home of Saúde: today, the last 7 days and the recovery of the muscles. */
 export default function HealthSummaryPage() {
@@ -29,8 +20,7 @@ export default function HealthSummaryPage() {
   const dismissInvite = useDismissHealthInvite();
   /** Null until the profile arrives, which decides once whether the first steps open by themselves. */
   const [setupOpen, setSetupOpen] = useState<boolean | null>(null);
-  const [tourOpen, setTourOpen] = useState(false);
-  const helpRef = useRef<HTMLButtonElement>(null);
+  const tour = useHealthTour();
   if (setupOpen === null && profile.data) setSetupOpen(profile.data.status === 'NOT_STARTED');
 
   const dismissSetup = () => {
@@ -43,11 +33,7 @@ export default function HealthSummaryPage() {
   const finishSetup = () => {
     setSetupOpen(false);
     toast.success('Metas salvas');
-    if (!isTourSeen(TOUR_KEY)) setTourOpen(true);
-  };
-  const closeTour = () => {
-    setTourOpen(false);
-    markTourSeen(TOUR_KEY);
+    if (!isTourSeen(HEALTH_TOUR_KEY)) tour.start();
   };
   const reload = () => void Promise.all([profile.refetch(), summary.refetch()]);
 
@@ -88,7 +74,7 @@ export default function HealthSummaryPage() {
       <HeaderActions>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button ref={helpRef} type="button" variant="ghost" size="icon" aria-label="Abrir tour guiado" disabled={!summary.data} onClick={() => setTourOpen(true)}>
+            <Button ref={tour.helpRef} type="button" variant="ghost" size="icon" aria-label="Abrir tour guiado" disabled={!summary.data} onClick={tour.start}>
               <HelpCircle aria-hidden />
             </Button>
           </TooltipTrigger>
@@ -102,12 +88,11 @@ export default function HealthSummaryPage() {
           version={profile.data.version}
           today={today}
           todayKg={latest?.weighedOn === today ? latest.weightKg : null}
-          submitLabel={isTourSeen(TOUR_KEY) ? 'Salvar metas' : 'Salvar e ver o tour'}
+          submitLabel={isTourSeen(HEALTH_TOUR_KEY) ? 'Salvar metas' : 'Salvar e ver o tour'}
           onDismiss={dismissSetup}
           onSaved={finishSetup}
         />
       )}
-      <GuidedTour open={tourOpen} steps={TOUR_STEPS} onClose={closeTour} fallbackFocus={helpRef} />
     </div>
   );
 }

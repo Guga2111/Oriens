@@ -17,6 +17,8 @@ interface GuidedTourProps {
   open: boolean;
   steps: readonly TourStep[];
   onClose: () => void;
+  /** O passo mudou: um tour que percorre telas leva até a dele. */
+  onStep?: (step: TourStep) => void;
   /** Where the focus goes on closing when what had it before the tour is gone, such as a dialog that opened the tour. */
   fallbackFocus?: React.RefObject<HTMLElement>;
 }
@@ -30,6 +32,9 @@ interface TourRect {
 
 const SPOTLIGHT_PAD = 6;
 const ESTIMATED_CARD_HEIGHT = 188;
+const MEASURE_MS = 180;
+/** Quanto esperar por um alvo que ainda vai aparecer, como o de uma tela que carrega. */
+const TARGET_TRIES = 25;
 
 function computeTourCardPosition(rect: TourRect | null, cardHeight: number) {
   const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1024;
@@ -57,7 +62,7 @@ function computeTourCardPosition(rect: TourRect | null, cardHeight: number) {
  * Tour guiado das telas: recorta o elemento de cada passo (`data-tour`) e explica ao lado. O Dialog do Radix prende o
  * foco; as setas trocam de passo e Esc, Pular ou um clique fora fecham.
  */
-export function GuidedTour({ open, steps, onClose, fallbackFocus }: GuidedTourProps) {
+export function GuidedTour({ open, steps, onClose, onStep, fallbackFocus }: GuidedTourProps) {
   const [index, setIndex] = useState(0);
   const [rect, setRect] = useState<TourRect | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -65,21 +70,26 @@ export function GuidedTour({ open, steps, onClose, fallbackFocus }: GuidedTourPr
 
   const step = steps[index];
 
+  const stepRef = useRef(onStep);
+  stepRef.current = onStep;
+  useEffect(() => { if (open && step) stepRef.current?.(step); }, [open, step]);
+
+  /** Diz se o alvo está na tela. */
   const measure = useCallback(() => {
     if (!open || !step?.target) {
       setRect(null);
-      return;
+      return !step?.target;
     }
     const element = document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`);
     if (!element) {
       setRect(null);
-      return;
+      return false;
     }
     element.scrollIntoView?.({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     const bounds = element.getBoundingClientRect();
     if (bounds.width <= 0 || bounds.height <= 0) {
       setRect(null);
-      return;
+      return false;
     }
     setRect({
       top: bounds.top,
@@ -87,6 +97,7 @@ export function GuidedTour({ open, steps, onClose, fallbackFocus }: GuidedTourPr
       width: bounds.width,
       height: bounds.height,
     });
+    return true;
   }, [open, step]);
 
   useEffect(() => {
@@ -95,8 +106,11 @@ export function GuidedTour({ open, steps, onClose, fallbackFocus }: GuidedTourPr
       setRect(null);
       return;
     }
-    measure();
-    const timer = window.setTimeout(measure, 180);
+    let timer: number;
+    const settle = (tries: number, found: boolean) => {
+      if (tries > 0) timer = window.setTimeout(() => { const now = measure(); settle(found ? 0 : tries - 1, now); }, MEASURE_MS);
+    };
+    settle(TARGET_TRIES, measure());
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
     return () => {

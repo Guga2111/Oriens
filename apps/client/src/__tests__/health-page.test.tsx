@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { HealthTour } from '@/components/health/HealthTour';
 import { Toaster } from '@/components/ui/sonner';
 import { HEALTH_TABS } from '@/lib/health';
 import HealthSummaryPage from '@/pages/HealthSummaryPage';
@@ -51,7 +52,7 @@ beforeEach(() => {
 });
 
 async function open() {
-  const view = renderWork(<><HealthSummaryPage /><Toaster /></>, '/health');
+  const view = renderWork(<HealthTour><HealthSummaryPage /><Toaster /></HealthTour>, '/health');
   await screen.findByText('Alimentos de hoje');
   return { user: userEvent.setup(), ...view };
 }
@@ -72,14 +73,13 @@ describe('Resumo da Saúde', () => {
     const first = await open();
     expect(screen.queryAllByRole('link')).toEqual([]);
     first.unmount();
-    Object.assign(HEALTH_TABS, { workouts: '/health/workouts', diet: '/health/diet', evolution: '/health/evolution' });
+    Object.assign(HEALTH_TABS, { diet: '/health/diet', evolution: '/health/evolution' });
     try {
       await open();
-      expect(screen.getByRole('link', { name: 'Continuar' })).toHaveAttribute('href', '/health/workouts');
       expect(screen.getByRole('link', { name: 'Abrir diário alimentar' })).toHaveAttribute('href', '/health/diet');
       expect(screen.getByRole('link', { name: 'Ver evolução' })).toHaveAttribute('href', '/health/evolution');
     } finally {
-      Object.assign(HEALTH_TABS, { workouts: null, diet: null, evolution: null });
+      Object.assign(HEALTH_TABS, { diet: null, evolution: null });
     }
   });
 
@@ -142,7 +142,7 @@ describe('Resumo da Saúde', () => {
 
   it('mostra carregando, erro com nova tentativa e mantém os dados se só a atualização falhar', async () => {
     get.mockRejectedValue(refusal(404));
-    const { client } = renderWork(<HealthSummaryPage />, '/health');
+    const { client } = renderWork(<HealthTour><HealthSummaryPage /></HealthTour>, '/health');
     expect(screen.getByRole('status')).toHaveTextContent('Carregando o resumo…');
     expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar o resumo');
     get.mockImplementation(async url => ({ data: url === '/health/summary' ? summary : profile }));

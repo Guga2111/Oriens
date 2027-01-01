@@ -39,6 +39,7 @@ const sectionNames: Record<string, string> = {
   "/entertainment/collections": "Coleções",
   "/entertainment/history": "Histórico",
   "/health": "Resumo",
+  "/health/workouts": "Treinos",
   "/support": "Ajuda & Suporte",
   "/admin/support": "Dashboard de Suporte",
   "/admin/management": "Gerenciar Admins",

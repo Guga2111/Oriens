@@ -57,7 +57,7 @@ export const longDay = (date: string) => formatDay(date, "EEEE, d 'de' MMMM");
  * that delivers a screen puts its address here and its item in `app-contexts`.
  */
 export const HEALTH_TABS: Record<'summary' | 'workouts' | 'diet' | 'evolution', string | null> = {
-  summary: '/health', workouts: null, diet: null, evolution: null,
+  summary: '/health', workouts: '/health/workouts', diet: null, evolution: null,
 };
 export type HealthTab = keyof typeof HEALTH_TABS;
 
