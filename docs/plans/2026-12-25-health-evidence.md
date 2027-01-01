@@ -405,11 +405,14 @@ Os testes ficam em `apps/client/src/__tests__/`: `live-workout.test.tsx` (vivo),
 | Sem Screen Wake Lock o treino segue | vivo: `sem Screen Wake Lock, ou com a recusa do aparelho, o treino segue` |
 | Aquecimento não gera PR; primeira vez e repetição também não | vivo: `só avisa o recorde de 1RM, e nada no aquecimento nem na primeira vez`; `workout-rules.test.ts` |
 | Recorde comemora com o ganho, é anunciado e devolve o foco | vivo: `comemora a carga nova com o ganho, devolve o foco ao fechar e não repete ao desmarcar e marcar`; é um diálogo com título e descrição |
+| Correção não salva de treino encerrado fica à vista, e ninguém sai achando que salvou | vivo: `concluir a edição com falha mantém o aviso, o número da API e o caminho até a série`, `Voltar ao Resumo tenta salvar, e com falha só sai depois de a pessoa decidir`, `sair pelo navegador com falha avisa, e a correção vai quando a conexão volta`, `o conflito continua à vista no resultado, e escolher leva ao valor certo` |
+| Salvar um exercício depois de um conflito só muda o que a pessoa tocou | abas: os seis testes de `depois de uma mudança em outro aparelho` |
+| O que muda nas séries chega às outras telas, sem reler tudo a cada série | vivo: `a correção e a remoção chegam às outras telas da Saúde`, `marcar séries não relê as outras telas; sair do treino ao vivo atualiza o Resumo`, `a nota fixa salva no treino renova a demonstração do exercício próprio` |
 | Movimento reduzido | vivo: `com movimento reduzido vai direto ao resultado`; a regressão visual e o axe rodam com movimento reduzido |
 | Conflito de versão e 404 visíveis | vivo: `no conflito de versão mostra os dois valores e deixa a pessoa escolher`, `diz que o treino %s não existe`; abas: `a edição que bate com outra mudança fica na tela até a pessoa escolher` |
 | Vazio, carregando e erro, com a mídia que não carrega | abas: `a demonstração credita a obra, e a mídia que não carrega tem uma saída`, `sem conexão oferece tentar de novo e volta com as fichas`; imagens da regressão visual |
-| Teclado, foco, rótulos e ARIA; alvos de 44 px | axe em 14 telas e diálogos novos, nos quatro projetos, e `Treinos e o treino ao vivo têm alvos de ao menos 44 px no celular` |
-| Regressão visual em 1440 e 390 px, claro e escuro | `e2e/visual/health-workouts.spec.ts`, 88 imagens |
+| Teclado, foco, rótulos e ARIA; alvos de 44 px | axe em 15 telas e diálogos novos, nos quatro projetos, e `Treinos e o treino ao vivo têm alvos de ao menos 44 px no celular` |
+| Regressão visual em 1440 e 390 px, claro e escuro | `e2e/visual/health-workouts.spec.ts`, 92 imagens |
 
 ### Protótipo e app
 
@@ -455,17 +458,25 @@ Em cada par, o protótipo vem à esquerda. As fotos de exercício dele não têm
 - O axe acusou nomes diferentes do texto visível em “−15 s”, “+15 s” e nas fotos do cadastro.
 - A revisão achou botões de 28 px no cabeçalho de Treinos no celular. O teste de 44 px passou a cobrir a aba.
 
+Da revisão independente do PR, cada um com teste que falhava antes:
+
+- No treino encerrado, a correção que falhou sumia ao concluir a edição, e o resultado somava um valor que a API não tinha. O aviso passou para o resultado, os números são os salvos, e sair com algo por salvar pergunta ou avisa.
+- A nova tentativa ao voltar a conexão só valia com a tela do treino aberta. Agora vale enquanto a página estiver aberta.
+- Depois de um conflito, salvar um exercício próprio apagava a foto incluída em outro aparelho. Agora só sai a foto que a pessoa viu e removeu. Os campos não tocados também seguem a API.
+- Corrigir ou remover uma série de treino encerrado, sair do treino ao vivo e mudar a nota fixa deixavam valores antigos em outras telas.
+- Os testes novos mostraram mais um: “Editar”, na demonstração, podia falhar com “CancelledError”. Fechar a demonstração cancelava a leitura que abre o formulário, quando a API demorava mais que a animação.
+
 ### Comandos
 
 | Comando | Resultado |
 | --- | --- |
 | `bun run lint` e `tsc -p tsconfig.typecheck.json` | 0 erros; os mesmos 19 avisos de Fast Refresh da `main` |
-| `bun run test`, com Node 22.24.0, em 3 partes ao mesmo tempo | 808 testes, 0 falhas |
+| `bun run test`, com Node 22.24.0, em 3 partes ao mesmo tempo | 823 testes, 0 falhas |
 | `bun run build`, com a variável ligada e desligada | concluídos |
-| `bun run test:a11y` | 168 testes: 158 aprovados, 0 falhas, 10 ignorados pelo próprio spec |
-| `bun run test:visual`, na imagem Linux amd64, desktop e celular em contêineres separados | 300 testes: 286 aprovados, 0 falhas, 14 ignorados pelo próprio spec. Depois dos últimos ajustes, `health-*` rodou de novo: 56 aprovados |
+| `bun run test:a11y` | 168 testes: 158 aprovados, 0 falhas, 10 ignorados pelo próprio spec. Depois da revisão independente, as telas da Saúde e dos treinos rodaram de novo: 85 aprovados, 3 ignorados |
+| `bun run test:visual`, na imagem Linux amd64, desktop e celular em contêineres separados | 300 testes: 286 aprovados, 0 falhas, 14 ignorados pelo próprio spec. Depois dos últimos ajustes, `health-*` rodou de novo: 56 aprovados. O mesmo depois da revisão independente, com 4 imagens novas e nenhuma das antigas alterada |
 | `scripts/e2e.sh` | 126 testes: 100 aprovados, 24 ignorados e 2 falhas de `project-timeline.spec.ts:44`, que já existem na `main`. Os de `workouts.spec.ts` e `health.spec.ts` passam em 1440 e 390 px |
-| `workouts.spec.ts` e `health.spec.ts`, 4 vezes seguidas com a API real | 32 aprovados, 0 falhas |
+| `workouts.spec.ts` e `health.spec.ts`, 4 vezes seguidas com a API real | 32 aprovados, 0 falhas. Depois da revisão independente, 2 vezes seguidas: 16 aprovados. O E2E agora corrige sem conexão um treino encerrado |
 | `check-docs-links.py` e os testes dele | 0 erros, 8 testes |
 
 A API não mudou, então os testes Maven não foram repetidos aqui. O CI do PR os executa.

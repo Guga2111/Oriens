@@ -45,7 +45,10 @@ Existem o Resumo, com a pesagem, e Treinos, com a biblioteca e o treino ao vivo.
 - Peso, medidas e refeições vão no corpo do pedido. Não entram em URL, `localStorage`, console ou telemetria. O navegador
   guarda só `oriens.health.tour.v1`, que diz se o tour já foi fechado.
 - Passar da meta usa `now`, sem `destructive` nem texto que culpa.
-- As consultas da Saúde têm a chave `healthKey(userId, …)`, e toda escrita invalida a família inteira.
+- As consultas da Saúde têm a chave `healthKey(userId, …)`, e toda escrita invalida a família inteira. A exceção são as
+  séries do treino ao vivo, que só atualizam a sessão; sair dele atualiza o Resumo.
+- Um formulário que bate com outra mudança relê o registro e manda só o que a pessoa tocou nele, inclusive as fotos. O resto
+  segue a API, também na tela.
 
 O tour é o [`GuidedTour`](../../apps/client/src/components/common/GuidedTour.tsx), o mesmo de Hábitos. Cada passo aponta
 um elemento com `data-tour`, e [`lib/tour.ts`](../../apps/client/src/lib/tour.ts) guarda uma chave por tela.
@@ -56,11 +59,14 @@ A tela `/health/workouts/live/:id` fica fora do menu do app. Aberto, o treino é
 
 - **Séries.** [`set-saver.ts`](../../apps/client/src/lib/set-saver.ts) manda a série inteira com a versão dela, um pedido por
   vez para cada série, e a última edição vale. O que falhou fica na tela com “Tentar de novo” e volta a ser enviado quando a
-  conexão volta. Um 409 mostra os dois valores, e a pessoa escolhe.
+  conexão volta, mesmo fora da tela do treino. Um 409 mostra os dois valores, e a pessoa escolhe.
 - **Só em memória.** A fila, o exercício aberto e o descanso ficam em
   [`live-session.ts`](../../apps/client/src/lib/live-session.ts) e acabam ao trocar de conta. Nada vai para o navegador; com
   algo por salvar, ele pergunta antes de fechar a página.
 - **Encerrar** espera todas as séries. Se uma não foi salva, o treino continua aberto e a tela diz qual é.
+- **Corrigir depois de encerrar.** Os números do resultado são os da API. A correção não salva ou em conflito fica avisada no
+  alto da tela, com o caminho até a série. “Voltar ao Resumo” salva antes de sair ou pergunta; sair pelo navegador avisa na
+  tela seguinte. Corrigir ou remover atualiza a Saúde inteira.
 - **Descanso** conta pelo instante em que termina. O toque que marca a série o inicia sem esperar a rede, e uma página
   recarregada não inventa outro.
 - **Recordes** vêm do `record` da resposta. `WEIGHT` comemora, `ESTIMATED_ONE_REP_MAX` é um aviso curto, e `FIRST` ou exercício
