@@ -63,7 +63,9 @@ describe('marcar séries', () => {
     expect(call.body).toEqual({ type: 'FAILURE', weightKg: 75, reps: 8, rir: null, done: true });
     expect(call.headers['If-Match']).toBe('"0"');
     await act(async () => answer());
-    // The next exercise is one touch away, and the progress counts the set.
+    // The exercise stays on screen, and the next one is a touch away.
+    expect(screen.getByRole('heading', { level: 2, name: 'Puxada frontal na polia' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Próximo: Remada curvada com barra' })).toBeVisible();
     expect(screen.getByText('4/13')).toBeInTheDocument();
   });
 
@@ -80,7 +82,6 @@ describe('marcar séries', () => {
     await waitFor(() => expect(api.fake.session!.exercises[0].sets[3]).toMatchObject({ weightKg: 72.5, done: true }));
     expect(unsaved()).toBeUndefined();
     expect(api.fake.session!.exercises[0].sets).toHaveLength(4);
-    await user.click(screen.getByRole('radio', { name: /^1, Puxada/ }));
     expect(weight(4)).toHaveValue('72,5');
   });
 
@@ -160,7 +161,6 @@ describe('recordes', () => {
     expect(document.activeElement).not.toBe(document.body);
     expect(screen.getByRole('timer')).toBeVisible();
 
-    await user.click(screen.getByRole('radio', { name: /^1, Puxada/ }));
     await user.click(mark(4));
     await waitFor(() => expect(mark(4)).toHaveAttribute('aria-pressed', 'false'));
     await user.click(mark(4));

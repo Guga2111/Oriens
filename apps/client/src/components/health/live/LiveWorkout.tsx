@@ -128,6 +128,8 @@ export function LiveWorkout({ session: opened, onEnd }: { session: WorkoutSessio
   const change = useExerciseChange(session, item, () => setDialog(null));
   const toggle = (name: DialogName) => (open: boolean) => { setDialog(open ? name : null); change.reset(); clearError(); };
   useEffect(() => { body.current?.scrollTo?.({ top: 0 }); }, [itemId]);
+  // Kept as the choice, so marking its last set does not take the person to another exercise.
+  useEffect(() => { if (itemId !== undefined) live.open(itemId); }, [live, itemId]);
 
   const end = async () => {
     // Told before the answer, which changes this screen for the result at once.

@@ -36,7 +36,7 @@ export function PrCelebration({ record, onClose, fallback }: {
     <Dialog open={record !== null} onOpenChange={open => { if (!open) onClose(); }}>
       <DialogContent key={shown.setId} showClose={false} onClick={onClose} onCloseAutoFocus={returnFocus}
         onOpenAutoFocus={event => { event.preventDefault(); button.current?.focus({ preventScroll: true }); }}
-        className="inset-0 left-0 top-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col items-center justify-center gap-0 overflow-hidden border-0 bg-background/90 px-6 text-center shadow-none backdrop-blur-md data-[state=closed]:slide-out-to-left-0 data-[state=closed]:slide-out-to-top-0 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-left-0 data-[state=open]:slide-in-from-top-0 data-[state=open]:zoom-in-100 focus:outline-none sm:rounded-none">
+        className="inset-0 left-0 top-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col items-center justify-center gap-0 overflow-hidden border-0 bg-background/95 px-6 text-center shadow-none backdrop-blur-md data-[state=closed]:slide-out-to-left-0 data-[state=closed]:slide-out-to-top-0 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-left-0 data-[state=open]:slide-in-from-top-0 data-[state=open]:zoom-in-100 focus:outline-none sm:rounded-none">
         <div className="relative flex size-36 items-center justify-center">
           <Burst delay={220} />
           <span className="t-pop relative flex size-24 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg" style={after(120)}>
