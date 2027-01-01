@@ -28,12 +28,12 @@ A produção continua desligada, porque o build de deploy não define a variáve
 
 ## Entregar uma aba
 
-Existem o Resumo, com a pesagem, e Treinos, com a biblioteca e o treino ao vivo. Uma aba nova entra em quatro lugares, no mesmo PR:
+Existem o Resumo, com a pesagem, Treinos, com a biblioteca e o treino ao vivo, e Dieta. Uma aba nova entra em quatro lugares, no mesmo PR:
 
 1. a rota em [`App.tsx`](../../apps/client/src/App.tsx), atrás de `HEALTH_ENABLED`, e o nome dela em `sectionNames`, no cabeçalho;
 2. o item do menu em [`app-contexts.ts`](../../apps/client/src/components/layout/app-contexts.ts);
 3. o endereço em `HEALTH_TABS`, de [`lib/health.ts`](../../apps/client/src/lib/health.ts). Enquanto ele é `null`,
-   nenhum botão do Resumo leva à aba: o diário e a evolução aparecem sozinhos quando ele existe;
+   nenhum botão do Resumo leva à aba: o atalho da evolução aparece sozinho quando ele existe;
 4. o passo do tour em [`HealthTour.tsx`](../../apps/client/src/components/health/HealthTour.tsx), que abre a aba de cada passo
    e sempre termina no Resumo.
 
@@ -74,12 +74,36 @@ A tela `/health/workouts/live/:id` fica fora do menu do app. Aberto, o treino é
 - **Um treino por vez.** Com outro em andamento, [`useStartWorkout`](../../apps/client/src/hooks/useStartWorkout.ts) pergunta
   e só então troca, em um pedido. O treino livre vazio dá lugar sem perguntar e, ao sair dele, não fica no histórico.
 
+## Dieta
+
+A tela `/health/nutrition` abre hoje; outro dia vai em `?date=`. Um dia que ainda não chegou só troca de cardápio, e uma data
+impossível mostra como voltar para hoje.
+
+- **Gravação.** Toda mudança do dia passa pela fila de [`diet-writer.ts`](../../apps/client/src/lib/diet-writer.ts), um
+  pedido por vez em cada dia, com a versão que a resposta anterior deixou: a da refeição para o check e os itens, a do dia
+  para trocar o cardápio. A tela responde antes da rede.
+- **O que falhou** sai do total e fica avisado, com a refeição, até a pessoa repetir ou descartar. A fila fica só em memória e
+  vale fora da tela: a conexão que volta repete sozinha, e fechar a página pergunta antes. Um 409 mostra o dia como está e só
+  grava por cima se a pessoa pedir.
+- **Resposta perdida.** Antes de repetir, a fila relê o dia e vê se a mudança já chegou. Item e água repetem a mesma
+  `Idempotency-Key`.
+- **Leitura antiga** não desfaz uma gravação: a versão do dia só cresce, e o cache fica com a maior.
+- **Contas.** A prévia de [`lib/diet.ts`](../../apps/client/src/lib/diet.ts) parte sempre da base do alimento, em decimal
+  exato e com meio para cima, como a API. Nutriente que a fonte não informa fica “—”, e a soma avisa que é parcial.
+- **Porções.** O item do dia e do cardápio é uma cópia: muda a quantidade na porção que tem, e outra porção entra por
+  “Trocar”. Na refeição salva a porção pode mudar. Se a porção salva não existe mais, a tela pede outra, sem escolher sozinha.
+- **Busca.** Ao digitar, só o que está no Oriens. O Open Food Facts entra na pausa ou no Enter, e o aviso de resultado
+  parcial fica discreto. O termo não vai para o endereço da página.
+- **Crédito.** Toda lista com dado de fonte mostra [`FoodCredits`](../../apps/client/src/components/health/diet/FoodCredits.tsx)
+  com o `attributions` da resposta, e a origem aparece em cada item.
+- **Foto da refeição.** Vai depois da refeição salva. Se ela falha, a refeição fica, e repetir só envia a foto.
+
 ## Mídia dos exercícios
 
 - Toda demonstração do catálogo mostra o crédito de `attribution`, com os links da obra e da licença (CC BY 4.0). Use
   `MediaCredit`, de [`ExerciseMedia.tsx`](../../apps/client/src/components/health/library/ExerciseMedia.tsx).
 - O fundo branco da arte fica como veio; no tema escuro, só o brilho baixa por CSS.
-- O link da foto da pessoa vale 5 minutos. A tela o lê de novo antes disso ou quando a imagem falha.
+- O link da foto da pessoa vale 5 minutos, também o da refeição. A tela o lê de novo antes disso ou quando a imagem falha.
 - A foto é reduzida a 800 px no navegador antes do envio, o que também tira a localização gravada pela câmera.
 - As fotos de exercício do protótipo não têm licença: não entram no app nem em capturas.
 

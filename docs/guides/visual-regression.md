@@ -43,7 +43,8 @@ o [quadro de projetos](../../apps/client/e2e/visual/project-board.spec.ts) e a
 [Coleções](../../apps/client/e2e/visual/entertainment-collections.spec.ts), com os itens do protótipo. A
 [Saúde](../../apps/client/e2e/visual/health-summary.spec.ts) cobre Resumo, pesagem, primeiros passos e tour, e o spec de
 [Treinos](../../apps/client/e2e/visual/health-workouts.spec.ts) cobre fichas, biblioteca e treino ao vivo, com
-[imagens do catálogo](../../apps/client/e2e/visual/fixtures/exercise-media/README.md) sob CC BY 4.0. O spec do
+[imagens do catálogo](../../apps/client/e2e/visual/fixtures/exercise-media/README.md) sob CC BY 4.0. O da
+[Dieta](../../apps/client/e2e/visual/health-diet.spec.ts) cobre o dia, Adicionar, cardápios e refeição salva. O spec do
 [tema Sistema](../../apps/client/e2e/visual/system-theme.spec.ts) não compara imagem: confere a cor desde o primeiro
 quadro da carga e a troca do aparelho. A suíte roda em desktop
 1440×900 e mobile 390×844, com tema claro e escuro, DPR 1, locale pt-BR,

@@ -493,3 +493,102 @@ Na primeira rodada do E2E completo, com outras suítes ao mesmo tempo, dois test
 - A busca da biblioteca vai em `?q=` no pedido à API, como no contrato da #323. Ela não entra no endereço da página.
 - Leitor de tela real, aparelho físico e Screen Wake Lock em aparelho não foram usados.
 - A produção continua sem a Saúde até o dono ligar a variável no build de deploy.
+
+## #329 — Dieta: Cardápios com Check, Busca, Refeições Salvas e Lançamento Rápido (01/01/2027)
+
+- **Aprovações:** protótipo aprovado pelo dono em 28/12/2026. Sem migração e sem dependência nova. O contrato cresceu em três pontos, só de leitura, aprovados na coordenação: `GET /health/foods/recent`, e `baseAmount`, `baseNutrition` e `portions` em cada alimento da refeição salva.
+- **Entrega:** aba Dieta em `/health/nutrition`, nos quatro lugares do contexto: dia com check por refeição, ajuste só no dia, `+ Adicionar`, editor de cardápios, refeição com foto, lançamento rápido, alimento próprio e água. O contexto continua desligado por padrão. As regras das telas estão no [guia](../guides/health-screens.md#dieta).
+
+### Critérios e provas
+
+Os testes da tela ficam em `apps/client/src/__tests__/`: `health-diet.test.tsx` (tela), `diet-writer.test.ts` (fila) e `diet-rules.test.ts` (contas). O E2E é `e2e/diet.spec.ts`, com a API real, em 1440 e 390 px.
+
+| Critério | Prova |
+| --- | --- |
+| Paridade com o protótipo | Capturas lado a lado e lista de diferenças abaixo |
+| O dia abre com o cardápio do dia da semana | tela: `abre com o cardápio do dia da semana, as metas e o que já foi marcado`; E2E |
+| Marcar e desmarcar mudam calorias e macros na hora | tela: `marcar conta na hora, sem esperar a rede, e desmarcar volta ao total`; E2E |
+| Trocar, tirar e adicionar valem só no dia, com Desfazer, sem tocar no cardápio | tela: `remover e desfazer, sem tocar no cardápio`, `trocar um alimento abre a busca no lugar dele`, `abre com os recentes, soma o que entrou e desfaz tudo de uma vez ao fechar`; E2E |
+| Trocar o cardápio do dia mantém o que foi respondido | tela: `trocar o cardápio do dia mantém o que foi marcado, e desfazer devolve`; E2E |
+| Dia que passou pode ser aberto e respondido | E2E: abre o dia anterior, escolhe um cardápio, marca e recarrega; contas: `abre de 1900 a um ano daqui e recusa o que não é um dia` |
+| Passar da meta é neutro | tela: `passar da meta é um número neutro em âmbar, nunca um erro` |
+| `+ Adicionar` abre com recentes e mais usados | tela: `abre com os recentes…`; API: `HealthRecentFoodsPostgresTest` |
+| A prévia muda com a porção e é igual ao que fica salvo | tela: `a porção muda a prévia e o que fica salvo é igual a ela`, `a quantidade muda na porção do item, com a prévia igual ao que fica salvo`; contas: `bate com a conta decimal exata em todo o intervalo de quantidades de tela` |
+| Refeição salva com e sem foto entra no dia e no cardápio | tela: `cria com foto; a foto que falha não perde a refeição nem cria outra`, `cria um cardápio, avisa de qual ele tira o dia…`; E2E com envio real da foto |
+| Editar ou excluir a refeição não muda dia registrado | tela: `entra como um item só e excluir não muda o dia`; E2E |
+| Foto inválida ou que falha avisa e mantém o que foi preenchido | tela: `cria com foto; a foto que falha não perde a refeição nem cria outra` |
+| Open Food Facts fora do ar mostra o que há no Oriens, com aviso discreto | tela: `busca sem o Open Food Facts enquanto digita e completa ao confirmar, sem pôr o termo no endereço`; imagem `diet-add-partial` |
+| Clique duplo e resposta perdida não duplicam | tela: `o clique duplo no check não marca e desmarca`, `o item que não chegou não conta como adicionado e repete a mesma chave`, `cadastra um alimento uma vez só, mesmo com a resposta perdida, e já adiciona` |
+| Falha de gravação sempre à vista, também fora da tela | tela: `uma marcação que falha sai do total, diz qual refeição foi e pode ser tentada de novo`, `o que falhou continua à vista em outro dia e avisa depois de sair da tela`; fila: 10 testes; E2E com queda de rede no check |
+| Conflito de versão e 404 visíveis | tela: `conflito de versão mostra o dia como está e só repete se a pessoa quiser`, `no conflito guarda o que foi mexido e manda os itens com os ids de agora`, `no conflito que não consegue reler, não diz que trouxe o que mudou`, `um cardápio excluído em outro lugar pode ser salvo como outro` |
+| Porção salva que não existe mais | tela: `pede outra porção quando a salva não existe mais, sem perder a quantidade nem os outros itens` |
+| Sem registro, sem meta e sem cardápio são diferentes de zero | tela: `sem registro, sem meta e sem cardápio são diferentes de zero` |
+| Vazio, carregando e erro no dia, no editor e na busca | tela: `carregando e erro têm a sua tela, e o erro tenta de novo`, `uma data impossível no endereço tem saída`, `busca vazia leva o nome para o lançamento rápido…`; imagens da regressão visual |
+| Crédito das fontes em toda lista | tela: `credita as fontes também quando só há refeições salvas na lista` |
+| Teclado, foco, rótulos e ARIA; alvos de 44 px | axe nas telas e diálogos da Dieta, nos quatro projetos, e `a Dieta e os seus diálogos têm alvos de ao menos 44 px no celular` |
+| Regressão visual em 1440 e 390 px, claro e escuro | `e2e/visual/health-diet.spec.ts`, 68 imagens |
+| Dono e 404 entre contas, consultas em lote | API: `HealthRecentFoodsPostgresTest`, `HealthSavedMealsPostgresTest` e a matriz de acesso |
+
+### Protótipo e app
+
+Em cada par, o protótipo vem à esquerda. Os dados são sintéticos.
+
+| Tela | 1440 claro | 1440 escuro | 390 claro | 390 escuro |
+| --- | --- | --- | --- | --- |
+| Dia com o almoço aberto e refeições salvas | [captura](../screenshots/health/329-dia-e-refeicoes-1440-light.png) | [captura](../screenshots/health/329-dia-e-refeicoes-1440-dark.png) | [captura](../screenshots/health/329-dia-e-refeicoes-390-light.png) | [captura](../screenshots/health/329-dia-e-refeicoes-390-dark.png) |
+| Adicionar e porção | [captura](../screenshots/health/329-adicionar-1440-light.png) | [captura](../screenshots/health/329-adicionar-1440-dark.png) | [captura](../screenshots/health/329-adicionar-390-light.png) | [captura](../screenshots/health/329-adicionar-390-dark.png) |
+| Lançamento rápido e alimento próprio | [captura](../screenshots/health/329-lancar-e-cadastrar-1440-light.png) | [captura](../screenshots/health/329-lancar-e-cadastrar-1440-dark.png) | [captura](../screenshots/health/329-lancar-e-cadastrar-390-light.png) | [captura](../screenshots/health/329-lancar-e-cadastrar-390-dark.png) |
+| Editor de cardápio e refeição salva | [captura](../screenshots/health/329-cardapio-e-refeicao-1440-light.png) | [captura](../screenshots/health/329-cardapio-e-refeicao-1440-dark.png) | [captura](../screenshots/health/329-cardapio-e-refeicao-390-light.png) | [captura](../screenshots/health/329-cardapio-e-refeicao-390-dark.png) |
+
+| Diferença | Motivo |
+| --- | --- |
+| Sem leitor de código de barras | É da #334 |
+| “Recentes e mais usados” no lugar de “Recentes e favoritos” | Favorito não foi aprovado: a lista vem do que a pessoa comeu e criou |
+| Refeições salvas também em “Buscar” | A API as devolve na busca e nos recentes |
+| Crédito das fontes e origem em cada item; TBCA não é citada | Licenças da TACO e do Open Food Facts; a TBCA não entra no app |
+| Nutriente não informado é “—”, com “Soma parcial”; macro vazio também é “—” | Desconhecido não é zero |
+| No item do dia, só a quantidade muda; para outra porção, “Trocar”, dito na tela | O registro é uma cópia e não guarda as outras porções do alimento |
+| Porção escolhida em uma lista, com a caseira ou gramas | A API oferece mais de uma porção |
+| Quantidade digitada nos editores, em vez de uma lista de múltiplos; na refeição salva, com a porção ao lado | Aceita qualquer quantidade e outra porção |
+| Ao abrir a porção, a busca some e “Voltar” a traz de volta com o que foi digitado | Cabe no celular com o teclado aberto |
+| Editores de cardápio e de refeição abrem em diálogo próprio, com descrição e “Cancelar” | Não perdem o que estava aberto; componentes do app |
+| No celular, a gaveta fecha por gesto, “Cancelar” ou “Concluir”, sem X | Componente do app |
+| Calendário no nome do dia, e dias por vir, que só trocam de cardápio | Pedido da tarefa e regra da API |
+| Avisos “Não salva”, com repetir e descartar | Falha de gravação não existe no protótipo |
+| Excluir pede confirmação | Padrão do app |
+| “Editar” na porção do alimento próprio | A API permite, e o protótipo não tinha caminho |
+| Água como “1,75 L / 3 L” | Mesmo formato do Resumo |
+| Um passo do tour, e não uma barra flutuante de abas no celular | Navegação do Oriens |
+| Alguns alvos maiores no celular | Ao menos 44 px, pedido da tarefa |
+
+Algumas somas diferem do protótipo em 1 kcal, como o almoço, 658 e 657: o app soma os valores exatos e só arredonda no fim.
+
+### Achados corrigidos
+
+- O endereço era `/health/diet`, e a spec define `/health/nutrition`. Foi corrigido antes do PR.
+- O crédito sumia quando a lista só tinha refeições salvas, e no cardápio ou na refeição ainda não salvos. Dois testes cobrem.
+- Depois de um conflito, três formulários diziam ter trazido o que mudou mesmo quando a releitura falhava ou o registro já não existia.
+- O axe acusou nomes diferentes do texto visível e um aviso com papel errado dentro de uma lista. O teste de 44 px acusou alvos menores no seletor de dia, no check e nas quantidades.
+
+### Comandos
+
+| Comando | Resultado |
+| --- | --- |
+| `bun run lint`, com a verificação de tipos | 0 erros; os mesmos 19 avisos da `main` |
+| `bun run test`, com Node 22.24.0 | 885 testes, 0 falhas |
+| `bun run build`, com a variável ligada e desligada | concluídos; a tela só está no build com a variável |
+| `bun run test:a11y` | 216 testes: 203 aprovados, 0 falhas, 13 ignorados pelo próprio spec |
+| `bun run test:visual`, na imagem Linux amd64, desktop e celular em contêineres separados | 316 testes: 300 aprovados, 14 ignorados pelo próprio spec e 2 com tempo esgotado ao abrir a primeira página, com outras suítes ao mesmo tempo. O spec dos dois, `entertainment-collections`, rodou de novo nos quatro projetos: 16 aprovados |
+| `scripts/e2e.sh` | 130 testes: 106 aprovados, 0 falhas, 24 ignorados pelo próprio spec. `diet.spec.ts` também rodou 2 vezes seguidas: 8 aprovados |
+| `./mvnw test`, sem as três classes do MCP | 1173 testes, 0 falhas, 5 ignorados |
+| `scripts/postgres-tests.sh` | 143 testes, 0 falhas, 9 ignorados |
+| `check-docs-links.py` e os testes dele | 0 erros, 8 testes |
+
+### Lacunas
+
+- O item de um dia ou de um cardápio só muda de porção pela busca, em “Trocar”.
+- “Mais usados” conta as refeições marcadas no último ano. Um alimento só planejado não entra.
+- O E2E pede a busca sem o Open Food Facts, para não depender da fonte nem consumir o limite dela. O aviso de resultado parcial é coberto por teste de tela e imagem.
+- O aviso de refeição sem resposta depende da central de notificações do dono.
+- Leitor de tela real, aparelho físico e câmera não foram usados.
+- A produção continua sem a Saúde até o dono ligar a variável no build de deploy.

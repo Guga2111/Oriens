@@ -98,6 +98,12 @@ fermentado (200 g), creme de leite e leite de coco (15 g), mel, melado, glicose 
 | `OPEN_FOOD_FACTS_CONTACT` | Contato que a fonte pede no `User-Agent`. Vazio por padrão |
 | `ORIENS_HEALTH_OPENFOODFACTS_ENABLED=false` | Desliga a consulta. A busca segue com os dados locais e `partial: true`. O compose não a repassa: declare-a em `environment` da API |
 
+## Recentes e mais usados
+
+`GET /health/foods/recent` monta a lista na hora, a partir das refeições marcadas no último ano e do que a pessoa criou. Nada é
+gravado para isso. Ela vem no formato da busca, com `attributions` dos alimentos; cada refeição salva traz as dela, e a tela
+mostra as duas.
+
 ## Cardápios e dias registrados
 
 O item de um cardápio e o de um dia guardam cópia dos valores e a origem, em `source` e `credits`. As respostas trazem
