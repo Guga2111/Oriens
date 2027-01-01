@@ -39,6 +39,9 @@ test("primeiros passos, pesagem e água chegam ao Resumo da Saúde", async ({ pa
 
   const tour = page.getByRole("dialog", { name: "Resumo: como está o seu dia" });
   await expect(tour).toBeVisible();
+  await tour.getByRole("button", { name: "Próximo" }).click();
+  await expect(page.getByRole("dialog", { name: "Treinos: sua ficha pronta" })).toBeVisible();
+  await expect(page).toHaveURL(/\/health\/workouts$/);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Abrir tour guiado" })).toBeFocused();
   await page.reload();
@@ -47,6 +50,8 @@ test("primeiros passos, pesagem e água chegam ao Resumo da Saúde", async ({ pa
 
   // Two intentions, one of them a double click: 750 ml.
   await page.getByRole("button", { name: "Adicionar 250 ml de água" }).dblclick();
+  // The notice stays while the pointer is on it, and on a phone it may cover the next button.
+  await page.getByRole("button", { name: "Fechar aviso" }).click();
   await page.getByRole("button", { name: "Adicionar 500 ml de água" }).click();
   await expect(page.getByText("0,75 L", { exact: true }).last()).toBeVisible();
 

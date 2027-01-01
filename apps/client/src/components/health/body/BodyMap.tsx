@@ -1,7 +1,5 @@
 import { useState, type KeyboardEvent } from 'react';
-import { BODY_BACK } from '@/components/health/body/body-back';
-import { BODY_FRONT } from '@/components/health/body/body-front';
-import { groupOutline } from '@/components/health/body/outline';
+import { BAND_STYLE, FIGURES, FIRST_FIGURE, type Figure } from '@/components/health/body/figures';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -10,24 +8,11 @@ import { productNow } from '@/lib/product-time';
 import { cn } from '@/lib/utils';
 import type { MuscleGroup, MuscleRecovery, Recovery, RecoveryBand } from '@/types/health';
 
-const FIGURES = [
-  { id: 'front', label: 'Frente', name: 'Músculos de frente', viewBox: '40 70 644 1310', ...groupOutline(BODY_FRONT) },
-  { id: 'back', label: 'Costas', name: 'Músculos de costas', viewBox: '764 70 644 1310', ...groupOutline(BODY_BACK) },
-];
-/** A muscle drawn on both figures is one stop of the keyboard, on the first of them. */
-const FIRST_FIGURE = new Map(FIGURES.flatMap(({ id, muscles }) => muscles.map(({ muscle }) => [muscle, id] as const)).reverse());
-/** The bands from the most to the least tired, in the colours of the design; the text always says which one it is. */
-const BAND_STYLE: Record<RecoveryBand, { fill: string; solid: string; bar: string }> = {
-  FATIGUED: { fill: 'fill-primary', solid: 'bg-primary', bar: '[&>*]:bg-primary' },
-  RECOVERING: { fill: 'fill-now/65', solid: 'bg-now', bar: '[&>*]:bg-now' },
-  READY: { fill: 'fill-positive/25', solid: 'bg-positive', bar: '[&>*]:bg-positive' },
-};
-
 const describe = ({ muscle, recoveryPercent, band }: MuscleRecovery) =>
   `${MUSCLES[muscle]}: ${recoveryPercent}% recuperado, ${RECOVERY_BANDS[band].label.toLowerCase()}`;
 
 function BodyFigure({ figure, byMuscle, selected, hovered, onHover, onSelect }: {
-  figure: typeof FIGURES[number];
+  figure: Figure;
   byMuscle: Map<MuscleGroup, MuscleRecovery>;
   selected: MuscleGroup;
   hovered: MuscleGroup | null;
@@ -114,10 +99,10 @@ function MuscleDetail({ muscle, calculatedAt }: { muscle: MuscleRecovery; calcul
 }
 
 /** How recovered each muscle is, on the body and in the list below it. Both are reached by keyboard and say it in words. */
-export function BodyMap({ recovery }: { recovery: Recovery }) {
+export function BodyMap({ recovery, initial }: { recovery: Recovery; /** The muscle it opens on; the most tired one without it. */ initial?: MuscleGroup }) {
   const { muscles, calculatedAt } = recovery;
   const [selected, setSelected] = useState<MuscleGroup>(
-    () => muscles.reduce((least, muscle) => (muscle.recoveryPercent < least.recoveryPercent ? muscle : least)).muscle,
+    () => initial ?? muscles.reduce((least, muscle) => (muscle.recoveryPercent < least.recoveryPercent ? muscle : least)).muscle,
   );
   const [hovered, setHovered] = useState<MuscleGroup | null>(null);
   const byMuscle = new Map(muscles.map(muscle => [muscle.muscle, muscle]));

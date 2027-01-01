@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 export const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Duração de um token de `styles/motion.css`, em ms. Zero quando a folha não foi carregada, como nos testes. */
@@ -20,3 +22,6 @@ export function playOnce(element: HTMLElement, className: string) {
 
 /** Balança um campo recusado. A mensagem de erro continua sendo o que explica o problema. */
 export const shake = (element: HTMLElement) => playOnce(element, "t-shake");
+
+/** Quando uma parte da comemoração começa, para as classes de `styles/motion.css` que leem `--delay`. */
+export const after = (ms: number) => ({ "--delay": `${ms}ms` }) as CSSProperties;

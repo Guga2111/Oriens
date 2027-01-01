@@ -131,7 +131,7 @@ test("Primeiros passos, plano com o mínimo de calorias e tour", async ({ page, 
   await expect(page).toHaveScreenshot("health-setup-plan.png");
 
   await dialog.getByRole("button", { name: "Salvar e ver o tour" }).click();
-  await expect(page.getByText("Tour guiado · 1 de 1")).toBeVisible();
+  await expect(page.getByText("Tour guiado · 1 de 2")).toBeVisible();
   await expect(page.locator("[data-tour-spotlight]")).toBeVisible();
   // Its confirmation leaves after some seconds, at a moment that varies.
   await expect(page.getByText("Metas salvas")).toBeHidden({ timeout: 15_000 });

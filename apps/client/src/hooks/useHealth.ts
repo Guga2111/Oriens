@@ -17,7 +17,8 @@ export const healthKey = (user: number | null, ...params: unknown[]) => workKey(
 const profileKey = (user: number | null) => healthKey(user, 'profile');
 
 /** Refusals answer the same every time; only a failure of the way there is worth another try. */
-const retryFailure = (count: number, error: unknown) =>
+export const summaryKey = (user: number | null) => healthKey(user, 'summary');
+export const retryFailure = (count: number, error: unknown) =>
   count < 2 && !(isAxiosError(error) && error.response && error.response.status < 500);
 
 export function useHealthProfile() {
@@ -34,14 +35,15 @@ export function useHealthProfile() {
 export function useHealthSummary() {
   const { userId } = useAuth();
   return useQuery({
-    queryKey: healthKey(userId, 'summary'),
+    queryKey: summaryKey(userId),
     enabled: userId !== null,
     retry: retryFailure,
     queryFn: ({ signal }) => healthService.summary(signal),
   });
 }
 
-function useRefreshHealth() {
+/** Every Saúde screen shows something of what the others write. */
+export function useRefreshHealth() {
   const { userId } = useAuth();
   const client = useQueryClient();
   return () => client.invalidateQueries({ queryKey: healthKey(userId) });
@@ -113,14 +115,14 @@ export function useWeightPreview(weighedOn: string, weightKg: number | null) {
 }
 
 /** Decides whether the next try repeats this one. An error with no request is an attempt that expired: the next is another. */
-function settle(attempt: ReturnType<typeof useCreationAttempt>, error: unknown) {
+export function settle(attempt: ReturnType<typeof useCreationAttempt>, error: unknown) {
   // RESOURCE_GONE: the first try did record it, and it was removed since.
   if (!isAxiosError(error) || apiError(error).code === 'RESOURCE_GONE') attempt.reset();
   else attempt.failed(error);
 }
 
 /** What to tell about a write that failed: the refusal, or that nobody knows whether it got there. */
-const writeError = (error: unknown, unknown: string) =>
+export const writeError = (error: unknown, unknown: string) =>
   apiError(error).message ?? (isAxiosError(error) || !(error instanceof Error) ? unknown : error.message);
 
 export function useLogWeight() {

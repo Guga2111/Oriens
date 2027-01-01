@@ -104,6 +104,7 @@ ou a função da tabela, sem escrever keyframes nem `<style>` próprios.
 | Progresso por etapas | `StepMark` e `StepLine` |
 | Anel ou barra que enche | `RingArc` ou `t-meter` |
 | Conquista rara, em título grande | `LineShadowText` |
+| Conquista em tela cheia, como recorde e fim do treino | `Burst`, `t-pop` e `t-wiggle` no símbolo, `t-segment` e `t-close-ring` no anel e `t-rise` nos textos, com `after(ms)` de `lib/motion` na ordem de entrada |
 | Número que carrega ou muda | `NumberTicker` |
 
 A mensagem de erro continua na tela até a pessoa corrigir o campo. O

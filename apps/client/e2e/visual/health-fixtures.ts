@@ -1,7 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 import type {
   HealthPlan, HealthProfile, HealthProfileInput, HealthSummary, HealthWeight, HealthWeightInput, MuscleGroup, MuscleRecovery, PulseDay,
-  RecoveryBand,
+  RecoveryBand, WorkoutSession,
 } from "../../src/types/health";
 
 /** Friday, December 25, the day of the prototype; the numbers are its sample ones. */
@@ -110,9 +110,16 @@ export async function routeHealth(page: Page, { summary = visualHealth, profile 
     route.fulfill({ contentType: "text/javascript", body: "export const HEALTH_ENABLED = true;" }));
 
   let current = profile;
+  // The menu shows the workout under way on every tab.
+  const live = summary.days.flatMap(({ workouts }) => workouts).find(({ status }) => status === "IN_PROGRESS");
+  const session: WorkoutSession | null = live ? {
+    id: live.sessionId, version: 3, name: live.name, workoutId: 2, routineId: 1, status: "IN_PROGRESS", totals: live.totals, exercises: [],
+    startedAt: new Date(HEALTH_NOW.getTime() - 1_124_000).toISOString(), finishedAt: null,
+  } : null;
   const answers: Record<string, (route: Route) => unknown> = {
     "GET /summary": () => summary,
     "GET /profile": () => current,
+    "GET /workouts/sessions/current": () => ({ session }),
     "PUT /profile/invite-dismissal": () => (current = dismissedProfile),
     "PUT /profile": () => (current = completeProfile),
     "POST /profile/plan-preview": (route) => {

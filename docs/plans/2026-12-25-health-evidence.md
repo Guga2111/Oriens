@@ -380,3 +380,116 @@ Depois da revisão independente, só o cliente mudou. Rodaram de novo os unitár
 - Leitor de tela real e aparelho físico não foram usados. O toque foi simulado no Chromium.
 - A produção continua sem a Saúde até o dono ligar a variável no build de deploy.
 - O aviso de refeição sem resposta depende da central de notificações do dono.
+
+## #328 — Treinos, Biblioteca com Demonstração e Modo Treino ao Vivo (31/12/2026)
+
+- **Aprovações:** protótipo aprovado pelo dono em 28/12/2026. Sem migração, dependência nova nem mudança de contrato.
+- **Entrega:** aba Treinos nos quatro lugares do contexto, com fichas, editor, histórico, biblioteca, demonstração e cadastro de exercício. Treino ao vivo em `/health/workouts/live/:id`, com comemoração de recorde, encerramento e resultado. Iniciar, Continuar e Repetir do Resumo passam a funcionar. O contexto continua desligado por padrão. As regras das telas estão no [guia](../guides/health-screens.md).
+
+### Critérios e provas
+
+Os testes ficam em `apps/client/src/__tests__/`: `live-workout.test.tsx` (vivo), `health-workouts.test.tsx` (abas) e `set-saver.test.ts` (fila). O E2E é `e2e/workouts.spec.ts`, com a API real, em 1440 e 390 px.
+
+| Critério | Prova |
+| --- | --- |
+| Paridade com o protótipo | Capturas lado a lado e lista de diferenças abaixo |
+| Músculo no corpo ou na lista muda os dois e o resultado, também pelo teclado | abas: `o músculo escolhido no corpo ou na lista muda os dois e o resultado, também pelo teclado` |
+| Sem resultado há uma saída | abas: `sem resultado oferece limpar ou criar com o que foi buscado` |
+| Criar com 0, 1 ou 2 fotos | abas: `cria com %i foto(s)`, `a foto recusada não perde o exercício, e repetir não cria outro` |
+| Foto em pé inteira e arquivo inválido com aviso | abas: `a foto em pé aparece inteira, e a deitada preenche o quadro`, `avisa o arquivo que não é foto` |
+| Treino livre vazio não deixa histórico | vivo: `sair do treino livre vazio encerra a sessão, e o com exercícios fica aberto`; E2E |
+| Trocar de treino confirma e mantém as séries feitas | abas: `com outro em andamento, pergunta e só troca quando a pessoa confirma`; E2E |
+| Carga anterior preenchida; um toque salva e inicia o descanso | vivo: `traz a carga da última vez, e um toque salva a série inteira e começa o descanso sem esperar a rede` |
+| Recarregar recupera a sessão | E2E: recarrega no meio do treino |
+| Falha visível, sem duplicar ao repetir | vivo: `mostra a série que não foi salva, guarda o digitado e salva uma vez só ao repetir`; os 8 testes da fila; E2E com queda de rede em uma série |
+| Sem Screen Wake Lock o treino segue | vivo: `sem Screen Wake Lock, ou com a recusa do aparelho, o treino segue` |
+| Aquecimento não gera PR; primeira vez e repetição também não | vivo: `só avisa o recorde de 1RM, e nada no aquecimento nem na primeira vez`; `workout-rules.test.ts` |
+| Recorde comemora com o ganho, é anunciado e devolve o foco | vivo: `comemora a carga nova com o ganho, devolve o foco ao fechar e não repete ao desmarcar e marcar`; é um diálogo com título e descrição |
+| Correção não salva de treino encerrado fica à vista, e ninguém sai achando que salvou | vivo: `concluir a edição com falha mantém o aviso, o número da API e o caminho até a série`, `Voltar ao Resumo tenta salvar, e com falha só sai depois de a pessoa decidir`, `sair pelo navegador com falha avisa, e a correção vai quando a conexão volta`, `o conflito continua à vista no resultado, e escolher leva ao valor certo` |
+| Salvar um exercício depois de um conflito só muda o que a pessoa tocou | abas: os seis testes de `depois de uma mudança em outro aparelho` |
+| O que muda nas séries chega às outras telas, sem reler tudo a cada série | vivo: `a correção e a remoção chegam às outras telas da Saúde`, `marcar séries não relê as outras telas; sair do treino ao vivo atualiza o Resumo`, `a nota fixa salva no treino renova a demonstração do exercício próprio` |
+| Movimento reduzido | vivo: `com movimento reduzido vai direto ao resultado`; a regressão visual e o axe rodam com movimento reduzido |
+| Conflito de versão e 404 visíveis | vivo: `no conflito de versão mostra os dois valores e deixa a pessoa escolher`, `diz que o treino %s não existe`; abas: `a edição que bate com outra mudança fica na tela até a pessoa escolher` |
+| Vazio, carregando e erro, com a mídia que não carrega | abas: `a demonstração credita a obra, e a mídia que não carrega tem uma saída`, `sem conexão oferece tentar de novo e volta com as fichas`; imagens da regressão visual |
+| Teclado, foco, rótulos e ARIA; alvos de 44 px | axe em 15 telas e diálogos novos, nos quatro projetos, e `Treinos e o treino ao vivo têm alvos de ao menos 44 px no celular` |
+| Regressão visual em 1440 e 390 px, claro e escuro | `e2e/visual/health-workouts.spec.ts`, 92 imagens |
+
+### Protótipo e app
+
+Em cada par, o protótipo vem à esquerda. As fotos de exercício dele não têm licença e foram bloqueadas na captura. As do app são do catálogo da #323, CC BY 4.0, com [crédito](../../apps/client/e2e/visual/fixtures/exercise-media/README.md).
+
+| Tela | 1440 claro | 1440 escuro | 390 claro | 390 escuro |
+| --- | --- | --- | --- | --- |
+| Fichas e biblioteca | [captura](../screenshots/health/328-treinos-1440-light.png) | [captura](../screenshots/health/328-treinos-1440-dark.png) | [captura](../screenshots/health/328-treinos-390-light.png) | [captura](../screenshots/health/328-treinos-390-dark.png) |
+| Demonstração e cadastro | [captura](../screenshots/health/328-exercicio-1440-light.png) | [captura](../screenshots/health/328-exercicio-1440-dark.png) | [captura](../screenshots/health/328-exercicio-390-light.png) | [captura](../screenshots/health/328-exercicio-390-dark.png) |
+| Treino ao vivo e recorde | [captura](../screenshots/health/328-treino-ao-vivo-1440-light.png) | [captura](../screenshots/health/328-treino-ao-vivo-1440-dark.png) | [captura](../screenshots/health/328-treino-ao-vivo-390-light.png) | [captura](../screenshots/health/328-treino-ao-vivo-390-dark.png) |
+| Encerrar e resultado | [captura](../screenshots/health/328-resultado-1440-light.png) | [captura](../screenshots/health/328-resultado-1440-dark.png) | [captura](../screenshots/health/328-resultado-390-light.png) | [captura](../screenshots/health/328-resultado-390-dark.png) |
+
+| Diferença | Motivo |
+| --- | --- |
+| Mídia em 4:3, com brilho menor no escuro e borda nos selos sobre ela | A arte do catálogo seria cortada no quadro do protótipo, e o fundo dela é branco |
+| Crédito e licença em cada demonstração, e dicas abaixo dos passos | CC BY 4.0 e dados do catálogo |
+| Sem duração estimada da ficha | A API não informa |
+| “Treinos” no lugar de “sessões” da ficha | Separa o modelo do treino feito |
+| Modelos em “Primeira ficha” e no editor, não em “Outras fichas” | Modelo só vira ficha quando a pessoa a cria |
+| “Excluir ficha” no editor e “Editar” na demonstração do exercício próprio | A API permite, e o protótipo não tinha caminho |
+| Criar exercício abre sobre o editor da ficha | Não perde o rascunho |
+| Histórico abre o resultado e tem “Ver mais” | Lista paginada da API |
+| “Treino ao vivo” abre menu no desktop e gaveta no celular, sem a transição do protótipo; no Resumo fica no cabeçalho | Componentes do app |
+| O treino ocupa a tela toda, sem a barra do app | Mais espaço para as séries; “Minimizar” volta ao app |
+| “Editar nota” e “Descanso” no treino ao vivo | Nota fixa pedida na tarefa; descanso sem marcar série |
+| Avisos de série não salva e de conflito | Não existem no protótipo |
+| `+` e troca não listam o que já está no treino | A API recusa exercício repetido |
+| Desfazer a remoção devolve a série ou o exercício ao fim; com série feita, pede confirmação | A API só acrescenta no fim, e uma série feita não volta |
+| “Editar sessão” corrige ou exclui séries, sem reabrir o treino | Regra da API para sessão encerrada |
+| “x de y” séries só logo após encerrar; em treino antigo, “Prontidão agora” | A API descarta as séries não feitas, e a fadiga é a do momento |
+| Mapa de fadiga do treino usa o boneco do Resumo | Um componente só, acessível pelo teclado |
+| Navegação pela gaveta do app no celular; diálogos no padrão do app | É a navegação do Oriens |
+| Alvos de ao menos 44 px no celular, em alguns casos maiores que no protótipo | Pedido da tarefa |
+| Cardio fora | É da Fatia 2 |
+
+### Achados corrigidos
+
+- Ao receber a resposta, a série marcada voltava por um instante ao estado antigo. Um teste provou, e a tela passou a ler o cache junto com a fila.
+- Marcar a última série levava sozinho ao próximo exercício. Agora ele fica na tela, com “Próximo” ao lado.
+- Depois de trocar de treino, o encerrado demorava a aparecer no histórico. A troca passou a atualizar a Saúde.
+- Fechar o tour logo ao chegar em Treinos deixava a pessoa lá, sem foco. O E2E acusou.
+- A sombra de `LineShadowText` quebrava em duas linhas no título do recorde. Foi corrigida no design system.
+- O axe acusou nomes diferentes do texto visível em “−15 s”, “+15 s” e nas fotos do cadastro.
+- A revisão achou botões de 28 px no cabeçalho de Treinos no celular. O teste de 44 px passou a cobrir a aba.
+
+Da revisão independente do PR, cada um com teste que falhava antes:
+
+- No treino encerrado, a correção que falhou sumia ao concluir a edição, e o resultado somava um valor que a API não tinha. O aviso passou para o resultado, os números são os salvos, e sair com algo por salvar pergunta ou avisa.
+- A nova tentativa ao voltar a conexão só valia com a tela do treino aberta. Agora vale enquanto a página estiver aberta.
+- Depois de um conflito, salvar um exercício próprio apagava a foto incluída em outro aparelho. Agora só sai a foto que a pessoa viu e removeu. Os campos não tocados também seguem a API.
+- Corrigir ou remover uma série de treino encerrado, sair do treino ao vivo e mudar a nota fixa deixavam valores antigos em outras telas.
+- Os testes novos mostraram mais um: “Editar”, na demonstração, podia falhar com “CancelledError”. Fechar a demonstração cancelava a leitura que abre o formulário, quando a API demorava mais que a animação.
+
+### Comandos
+
+| Comando | Resultado |
+| --- | --- |
+| `bun run lint` e `tsc -p tsconfig.typecheck.json` | 0 erros; os mesmos 19 avisos de Fast Refresh da `main` |
+| `bun run test`, com Node 22.24.0, em 3 partes ao mesmo tempo | 823 testes, 0 falhas |
+| `bun run build`, com a variável ligada e desligada | concluídos |
+| `bun run test:a11y` | 168 testes: 158 aprovados, 0 falhas, 10 ignorados pelo próprio spec. Depois da revisão independente, as telas da Saúde e dos treinos rodaram de novo: 85 aprovados, 3 ignorados |
+| `bun run test:visual`, na imagem Linux amd64, desktop e celular em contêineres separados | 300 testes: 286 aprovados, 0 falhas, 14 ignorados pelo próprio spec. Depois dos últimos ajustes, `health-*` rodou de novo: 56 aprovados. O mesmo depois da revisão independente, com 4 imagens novas e nenhuma das antigas alterada |
+| `scripts/e2e.sh` | 126 testes: 100 aprovados, 24 ignorados e 2 falhas de `project-timeline.spec.ts:44`, que já existem na `main`. Os de `workouts.spec.ts` e `health.spec.ts` passam em 1440 e 390 px |
+| `workouts.spec.ts` e `health.spec.ts`, 4 vezes seguidas com a API real | 32 aprovados, 0 falhas. Depois da revisão independente, 2 vezes seguidas: 16 aprovados. O E2E agora corrige sem conexão um treino encerrado |
+| `check-docs-links.py` e os testes dele | 0 erros, 8 testes |
+
+A API não mudou, então os testes Maven não foram repetidos aqui. O CI do PR os executa.
+
+Na primeira rodada do E2E completo, com outras suítes ao mesmo tempo, dois testes da Saúde falharam. Nos dois a causa era o teste. Um procurava o botão da série atrás da comemoração aberta. No outro, o aviso de água ficava sob o ponteiro e cobria o botão seguinte. Os testes foram corrigidos e repetidos.
+
+### Lacunas
+
+- “Melhor série” considera os últimos 12 meses, pois `/health/evolution` aceita até 366 dias.
+- O plano de séries da ficha escolhe entre as combinações do protótipo, mais a atual. A API aceita outras.
+- Excluir um exercício próprio não está na tela.
+- A lupa da biblioteca tem 40 px no celular. Ela é o componente de busca do cabeçalho de todo o app.
+- `project-timeline.spec.ts:44` continua falhando em alguns dias, como descrito na #327.
+- A busca da biblioteca vai em `?q=` no pedido à API, como no contrato da #323. Ela não entra no endereço da página.
+- Leitor de tela real, aparelho físico e Screen Wake Lock em aparelho não foram usados.
+- A produção continua sem a Saúde até o dono ligar a variável no build de deploy.
