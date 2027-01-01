@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/components/ui/sonner';
 import { useAuth } from '@/context/AuthContext';
 import { useCreationAttempt } from '@/hooks/useCreationAttempt';
-import { settle, writeError } from '@/hooks/useHealth';
+import { settle, useRefreshHealth, writeError } from '@/hooks/useHealth';
 import { currentSessionOptions, isConflict, sessionOptions, useLiveOf, writeSession } from '@/hooks/useWorkoutSession';
 import { apiError } from '@/lib/api-error';
 import { openLiveSession } from '@/lib/live-session';
@@ -27,6 +27,7 @@ export function useStartWorkout() {
   const navigate = useNavigate();
   const attempt = useCreationAttempt();
   const liveOf = useLiveOf();
+  const refresh = useRefreshHealth();
   const asked = useRef('');
   const running = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -62,6 +63,8 @@ export function useStartWorkout() {
       return ask(request);
     }
     put(session);
+    // The one that gave its place is in the history now, and the Resumo shows this one.
+    void refresh();
     if (request.exercises?.length) {
       try {
         await addTo(session, request.exercises);
