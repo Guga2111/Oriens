@@ -1,7 +1,5 @@
 import { useState, type KeyboardEvent } from 'react';
-import { BODY_BACK } from '@/components/health/body/body-back';
-import { BODY_FRONT } from '@/components/health/body/body-front';
-import { groupOutline } from '@/components/health/body/outline';
+import { FIGURES, FIRST_FIGURE, type Figure } from '@/components/health/body/figures';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -10,12 +8,6 @@ import { productNow } from '@/lib/product-time';
 import { cn } from '@/lib/utils';
 import type { MuscleGroup, MuscleRecovery, Recovery, RecoveryBand } from '@/types/health';
 
-const FIGURES = [
-  { id: 'front', label: 'Frente', name: 'Músculos de frente', viewBox: '40 70 644 1310', ...groupOutline(BODY_FRONT) },
-  { id: 'back', label: 'Costas', name: 'Músculos de costas', viewBox: '764 70 644 1310', ...groupOutline(BODY_BACK) },
-];
-/** A muscle drawn on both figures is one stop of the keyboard, on the first of them. */
-const FIRST_FIGURE = new Map(FIGURES.flatMap(({ id, muscles }) => muscles.map(({ muscle }) => [muscle, id] as const)).reverse());
 /** The bands from the most to the least tired, in the colours of the design; the text always says which one it is. */
 const BAND_STYLE: Record<RecoveryBand, { fill: string; solid: string; bar: string }> = {
   FATIGUED: { fill: 'fill-primary', solid: 'bg-primary', bar: '[&>*]:bg-primary' },
@@ -27,7 +19,7 @@ const describe = ({ muscle, recoveryPercent, band }: MuscleRecovery) =>
   `${MUSCLES[muscle]}: ${recoveryPercent}% recuperado, ${RECOVERY_BANDS[band].label.toLowerCase()}`;
 
 function BodyFigure({ figure, byMuscle, selected, hovered, onHover, onSelect }: {
-  figure: typeof FIGURES[number];
+  figure: Figure;
   byMuscle: Map<MuscleGroup, MuscleRecovery>;
   selected: MuscleGroup;
   hovered: MuscleGroup | null;

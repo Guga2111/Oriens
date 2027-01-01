@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { format, subDays } from 'date-fns';
 import { useAuth } from '@/context/AuthContext';
 import { useCreationAttempt } from '@/hooks/useCreationAttempt';
 import { healthKey, retryFailure, settle, useRefreshHealth } from '@/hooks/useHealth';
@@ -6,13 +7,12 @@ import { productDate, productNow } from '@/lib/product-time';
 import { recordsOf } from '@/lib/workout';
 import { exerciseService } from '@/services/workoutService';
 import type { CustomExercise, CustomExerciseInput, Exercise, ExerciseRef, PhotoPosition } from '@/types/health';
-import { format, subDays } from 'date-fns';
 
 const MINUTE = 60_000;
 /** The catalogue does not change while the app is open; a link to a photo lasts 5 minutes. */
 const libraryDefaults = { retry: retryFailure, staleTime: 4 * MINUTE, refetchInterval: false } as const;
 
-/** The whole library, or what a search finds in it. */
+/** The whole library, or what a search finds in it, also by the other names that an exercise has. */
 export function useExerciseLibrary(query = '', enabled = true) {
   const { userId } = useAuth();
   return useQuery({
@@ -33,7 +33,7 @@ export function useExerciseRecords() {
 
 const customKey = (user: number | null, id: number) => healthKey(user, 'exercise', 'CUSTOM', id);
 /** Animation, steps and credit of a catalogue exercise. */
-export function useCatalogExercise(exercise: Exercise | null) {
+function useCatalogExercise(exercise: Exercise | null) {
   const { userId } = useAuth();
   const id = exercise?.source === 'CATALOG' ? exercise.id : null;
   return useQuery({
@@ -42,7 +42,7 @@ export function useCatalogExercise(exercise: Exercise | null) {
   });
 }
 /** Note and photos of an exercise of the person. Its links expire, so it is read again before that. */
-export function useCustomExercise(exercise: Exercise | null) {
+function useCustomExercise(exercise: Exercise | null) {
   const { userId } = useAuth();
   const id = exercise?.source === 'CUSTOM' ? exercise.id : null;
   return useQuery({
@@ -50,6 +50,15 @@ export function useCustomExercise(exercise: Exercise | null) {
     queryFn: ({ signal }) => exerciseService.custom(id!, signal),
   });
 }
+
+/** The animation of the catalogue, or the photos of the person. Its links expire, so what fails is read again. */
+export function useDemonstration(exercise: Exercise | null) {
+  const catalog = useCatalogExercise(exercise);
+  const custom = useCustomExercise(exercise);
+  const query = exercise?.source === 'CUSTOM' ? custom : catalog;
+  return { catalog: catalog.data ?? null, custom: custom.data ?? null, isPending: query.isPending, isError: query.isError, refetch: () => void query.refetch() };
+}
+export type Demonstration = ReturnType<typeof useDemonstration>;
 
 export type PhotoChange = { position: PhotoPosition; photo: File | null };
 
@@ -84,7 +93,13 @@ export function useSaveExercise() {
       : exerciseService.removePhoto(exercise.id, exercise.version, change.position)),
     onSuccess: keep,
   });
-  return { save, photo, refresh, /** Another name or muscle is another exercise. */ change: () => { attempt.reset(); save.reset(); } };
+  return {
+    save, photo, refresh,
+    /** The answer was lost: only the same request again tells whether the exercise exists. */
+    uncertain: attempt.uncertain,
+    /** Another name or muscle is another exercise. */
+    change: () => { attempt.reset(); save.reset(); },
+  };
 }
 
 export function useReadCustomExercise() {
@@ -101,4 +116,11 @@ export function useSaveNote() {
       exerciseService.annotate(exercise, version, note.trim() || null),
     onSettled: () => { void refresh(); },
   });
+}
+
+/** Reads again what is on screen, for new links to the photos of the person. */
+export function useRenewLinks() {
+  const { userId } = useAuth();
+  const client = useQueryClient();
+  return () => void client.invalidateQueries({ queryKey: healthKey(userId) }, { cancelRefetch: false });
 }
