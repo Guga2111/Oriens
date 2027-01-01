@@ -13,26 +13,32 @@ function ItemRow({ item, target, onChange, onRemove }: { item: DraftItem; target
   const { name, source, measure, measures, quantity, unit, gone, photo } = item;
   const nutrition = gone ? null : draftNutrition(item);
   const mark = measureUnit(measure, unit);
+  const choosable = measures.length > 1 || gone;
+  const detail = [!choosable && measure.portion !== null && measure.label, SOURCES[source], nutrition && `${formatInt(nutrition.kcal)}\u00a0kcal`].filter(Boolean).join(' · ');
+  const amount = (
+    <div className="flex shrink-0 items-center gap-1.5">
+      <Input inputMode="decimal" autoComplete="off" maxLength={7} value={quantity} onChange={event => onChange({ quantity: event.target.value })}
+        aria-label={`Quantidade de ${name}`} aria-invalid={parseQuantity(quantity) === null} className="w-20 px-2 text-center tabular-nums max-md:min-h-11" />
+      <span aria-hidden className="w-4 text-xs text-muted-foreground">{mark}</span>
+    </div>
+  );
   return (
     <li className="flex flex-col gap-1.5 py-2">
       <div className="flex items-center gap-2">
         {source === 'SAVED_MEAL' && <MealImage photo={photo} className="size-9" />}
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm">{name}</div>
-          <div className="truncate text-xs tabular-nums text-muted-foreground">{SOURCES[source]}{nutrition && ` · ${formatInt(nutrition.kcal)} kcal`}</div>
+          <div className="text-xs tabular-nums text-muted-foreground">{detail}</div>
         </div>
+        {!choosable && amount}
         <Button type="button" variant="ghost" size="icon" aria-label={`Tirar ${name} de ${target}`} onClick={onRemove} className="-mr-2 shrink-0 max-md:size-11"><X aria-hidden /></Button>
       </div>
-      <div className="flex items-center gap-2">
-        <div className="flex shrink-0 items-center gap-1.5">
-          <Input inputMode="decimal" autoComplete="off" maxLength={7} value={quantity} onChange={event => onChange({ quantity: event.target.value })}
-            aria-label={`Quantidade de ${name}`} aria-invalid={parseQuantity(quantity) === null} className="w-20 px-2 text-center tabular-nums max-md:min-h-11" />
-          <span aria-hidden className="w-4 text-xs text-muted-foreground">{mark}</span>
+      {choosable && (
+        <div className="flex items-center gap-2">
+          {amount}
+          <MeasureSelect label={`Porção de ${name}`} measures={measures} value={gone ? null : measure} onChange={next => onChange({ measure: next, gone: false })} className="flex-1" />
         </div>
-        {measures.length > 1 || gone
-          ? <MeasureSelect label={`Porção de ${name}`} measures={measures} value={gone ? null : measure} onChange={next => onChange({ measure: next, gone: false })} className="flex-1" />
-          : <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{measure.label}</span>}
-      </div>
+      )}
       {gone && (
         <p role="alert" className="flex items-start gap-1.5 text-xs text-now">
           <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
@@ -54,7 +60,7 @@ export function ItemsEditor({ title, items, withMeals, onChange }: { title: stri
       <div className="flex min-h-9 items-center justify-between gap-2">
         <h4 className="text-sm font-medium">{title}</h4>
         <Button type="button" variant="ghost" size="sm" aria-expanded={picking} disabled={full && !picking} onClick={() => setPicking(!picking)} className="-mr-2 px-2 max-md:min-h-11">
-          {picking ? 'Pronto' : <><Plus aria-hidden />Alimento</>}<span className="sr-only">{picking ? `: fechar busca de ${title}` : ` em ${title}`}</span>
+          {picking ? 'Pronto' : <><Plus aria-hidden />Alimento</>}<span className="sr-only"> em {title}</span>
         </Button>
       </div>
       {items.length > 0 && (

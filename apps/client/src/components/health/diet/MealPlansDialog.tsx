@@ -19,7 +19,6 @@ const daysOf = ({ weekdays }: MealPlan) => WEEKDAYS.filter(({ day }) => weekdays
 export function MealPlansDialog({ open, onOpenChange, onOpenPlan }: { open: boolean; onOpenChange: (open: boolean) => void; onOpenPlan: (plan: MealPlan | null) => void }) {
   const { data: plans, isError, refetch } = useMealPlans(open);
   const returnFocus = useReturnFocus(open);
-  const credits = [...new Map(plans?.flatMap(plan => plan.attributions).map(credit => [credit.source, credit])).values()];
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange} title="Cardápios" description="As refeições que se repetem e os dias da semana em que valem." contentProps={{ onCloseAutoFocus: returnFocus }}>
       {!plans && !isError && <div role="status" aria-label="Carregando cardápios" className="flex flex-col gap-2">{[0, 1].map(row => <Skeleton key={row} className="h-14 w-full" />)}</div>}
@@ -43,7 +42,7 @@ export function MealPlansDialog({ open, onOpenChange, onOpenPlan }: { open: bool
           </ul>
           <Button type="button" variant="outline" size="sm" disabled={plans.length >= MAX_PLANS} onClick={() => onOpenPlan(null)} className="mt-2 w-full border-dashed bg-transparent max-md:min-h-11"><Plus aria-hidden />Novo cardápio</Button>
           {plans.length >= MAX_PLANS && <p role="status" className="mt-2 text-xs text-muted-foreground">Você já tem {MAX_PLANS} cardápios, o máximo.</p>}
-          <FoodCredits credits={credits} className="mt-4" />
+          <FoodCredits credits={plans?.flatMap(plan => plan.attributions)} className="mt-4" />
         </>
       )}
     </ResponsiveDialog>

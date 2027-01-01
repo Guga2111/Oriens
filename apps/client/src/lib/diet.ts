@@ -3,7 +3,7 @@ import { ptBR } from 'date-fns/locale';
 import { parseLocalDate } from '@/lib/date';
 import { toNumber } from '@/lib/health';
 import type {
-  CustomFood, DietDay, DietItem, DietItemInput, DietMeal, DietSource, Food, FoodPortion, FoodUnit, Intake, MealPhoto, MealSlot, MealStatus, Nutrient, Nutrition,
+  CustomFood, DietDay, DietItem, DietItemInput, DietMeal, DietSource, Food, FoodCredit, FoodPortion, FoodUnit, Intake, MealPhoto, MealSlot, MealStatus, Nutrient, Nutrition,
   NutritionInput, SavedMeal, SavedMealItem,
 } from '@/types/health';
 
@@ -107,6 +107,8 @@ export type Measure = { portion: string | null; amount: number; label: string; s
 export type Choice = {
   key: string; source: Exclude<DietSource, 'QUICK'>; originId: number; name: string; brand: string | null; unit: FoodUnit; photo: MealPhoto | null;
   base: Nutrition; baseAmount: number; missing: Nutrient[]; measures: Measure[];
+  /** What its licences ask to show beside it. */
+  credits: readonly FoodCredit[];
 };
 
 const PORTION_COUNT = { start: 1, step: 0.25, presets: [0.5, 1, 1.5, 2] } as const;
@@ -119,11 +121,13 @@ const measuresOf = (unit: FoodUnit, portions: readonly FoodPortion[]): Measure[]
   [...portions.map(({ name, amount }) => portionMeasure(name, amount, unit)), ...(unit === 'PORTION' ? [] : [unitMeasure(unit)])];
 export const measureKey = ({ portion, amount }: Measure) => `${portion ?? ''}|${amount}`;
 
-export const foodChoice = ({ source, id, name, brand, unit, nutrition, baseAmount, portions }: Food): Choice => ({
+/** `attributions` are those of the answer that brought the food. */
+export const foodChoice = ({ source, id, name, brand, unit, nutrition, baseAmount, portions }: Food, attributions: readonly FoodCredit[] = []): Choice => ({
   key: `${source}-${id}`, source, originId: id, name, brand, unit, photo: null, base: nutrition, baseAmount, missing: missingOf(nutrition), measures: measuresOf(unit, portions),
+  credits: attributions.filter(credit => credit.source === source),
 });
-export const mealChoice = ({ id, name, photo, nutrition, missing }: SavedMeal): Choice => ({
-  key: `SAVED_MEAL-${id}`, source: 'SAVED_MEAL', originId: id, name, brand: null, unit: 'PORTION', photo, base: nutrition, baseAmount: 1, missing, measures: [WHOLE_MEAL],
+export const mealChoice = ({ id, name, photo, nutrition, missing, attributions }: SavedMeal): Choice => ({
+  key: `SAVED_MEAL-${id}`, source: 'SAVED_MEAL', originId: id, name, brand: null, unit: 'PORTION', photo, base: nutrition, baseAmount: 1, missing, measures: [WHOLE_MEAL], credits: attributions,
 });
 export const customChoice = ({ id, name, portion, nutrition }: CustomFood): Choice =>
   foodChoice({ source: 'CUSTOM', id, name, brand: null, barcode: null, unit: 'PORTION', baseAmount: 1, nutrition, portions: [{ name: portion, amount: 1, origin: 'OWN' }] });
@@ -172,7 +176,7 @@ export const draftOfItem = (item: DietItem): DraftItem => {
   const measure = itemMeasure(item);
   return {
     key: crypto.randomUUID(), source: item.source, originId: item.originId, itemId: item.id, name: item.name, brand: item.brand, unit: item.unit, photo: item.photo,
-    base: item.baseNutrition, baseAmount: item.baseAmount, missing: item.missing, measures: [measure], measure, quantity: typed(item.quantity), gone: false,
+    base: item.baseNutrition, baseAmount: item.baseAmount, missing: item.missing, measures: [measure], measure, quantity: typed(item.quantity), gone: false, credits: [],
   };
 };
 export const draftOfSavedItem = (item: SavedMealItem): DraftItem => {
@@ -182,7 +186,7 @@ export const draftOfSavedItem = (item: SavedMealItem): DraftItem => {
   return {
     key: crypto.randomUUID(), source: item.source, originId: item.foodId, itemId: null, name: item.name, brand: item.brand, unit: item.unit, photo: null,
     base: item.baseNutrition, baseAmount: item.baseAmount, missing: missingOf(item.baseNutrition), measures, measure: measure ?? saved!, quantity: typed(item.quantity),
-    gone: !measure,
+    gone: !measure, credits: [],
   };
 };
 /** Null while the quantity is not a number that counts. */
@@ -213,6 +217,10 @@ export function relink(items: readonly DraftItem[], latest: readonly DietItem[])
 /** What tells whether the person changed it. */
 export const draftContent = (items: readonly DraftItem[]) =>
   JSON.stringify(items.map(({ source, originId, name, measure, quantity, base }) => [source, originId, name, measureKey(measure), parseQuantity(quantity), base.kcal]));
+
+/** The credits of what was saved and of what was just chosen. */
+export const draftCredits = (saved: { attributions: FoodCredit[] } | null, items: readonly DraftItem[]): FoodCredit[] =>
+  [...(saved?.attributions ?? []), ...items.flatMap(({ credits }) => credits)];
 
 // ---- The day ---------------------------------------------------------------------------------------------------------------
 

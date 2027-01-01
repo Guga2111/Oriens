@@ -71,12 +71,12 @@ describe('Resumo da Saúde', () => {
 
   it('leva à Dieta, e à Evolução só quando ela existir', async () => {
     const first = await open();
-    expect(screen.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/health/diet']);
+    expect(screen.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/health/nutrition']);
     first.unmount();
     Object.assign(HEALTH_TABS, { evolution: '/health/evolution' });
     try {
       await open();
-      expect(screen.getByRole('link', { name: 'Abrir diário alimentar' })).toHaveAttribute('href', '/health/diet');
+      expect(screen.getByRole('link', { name: 'Abrir diário alimentar' })).toHaveAttribute('href', '/health/nutrition');
       expect(screen.getByRole('link', { name: 'Ver evolução' })).toHaveAttribute('href', '/health/evolution');
     } finally {
       Object.assign(HEALTH_TABS, { evolution: null });

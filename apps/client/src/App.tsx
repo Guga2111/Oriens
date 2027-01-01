@@ -87,7 +87,7 @@ const App = () => {
                     <Route element={<HealthTour><Outlet /></HealthTour>}>
                       <Route path="/health" element={<HealthSummaryPage />} />
                       <Route path="/health/workouts" element={<HealthWorkoutsPage />} />
-                      <Route path="/health/diet" element={<HealthNutritionPage />} />
+                      <Route path="/health/nutrition" element={<HealthNutritionPage />} />
                     </Route>
                   )}
                   <Route path="/support" element={<HelpSupportPage />} />

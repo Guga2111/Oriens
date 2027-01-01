@@ -15,7 +15,7 @@ import { useDeleteMeal, useMealPhoto, useReread, useSaveMeal } from '@/hooks/use
 import { photoError, useRefreshHealth, writeError } from '@/hooks/useHealth';
 import { useReturnFocus } from '@/hooks/useReturnFocus';
 import { isConflict, isNotFound } from '@/hooks/useWorkoutSession';
-import { draftContent, draftIntake, draftOfSavedItem, isReady, parseQuantity, type DraftItem } from '@/lib/diet';
+import { draftContent, draftCredits, draftIntake, draftOfSavedItem, isReady, parseQuantity, type DraftItem } from '@/lib/diet';
 import { formatInt } from '@/lib/health';
 import { shake } from '@/lib/motion';
 import { PHOTO_ACCEPT, preparePhoto } from '@/lib/photo';
@@ -119,11 +119,14 @@ export function SavedMealDialog({ open, meal, onOpenChange }: { open: boolean; m
       return isDue(latest) ? sendPhoto.mutateAsync({ meal: latest, photo: file }) : latest;
     }
   };
+  const gone = () => { setNotice('Esta refeição foi excluída em outro lugar. O que você montou continua aqui: salve de novo para criar outra.'); setKnown(null); };
   const recover = async (error: unknown) => {
-    if (known && isNotFound(error)) { setNotice('Esta refeição foi excluída em outro lugar. O que você montou continua aqui: salve de novo para criar outra.'); setKnown(null); return; }
+    if (known && isNotFound(error)) { gone(); return; }
     if (!known || !isConflict(error)) { setNotice(writeError(error, 'Não foi possível confirmar a refeição. Tente de novo: ela não é criada duas vezes.')); return; }
-    const latest = await reread.meal(known.id).catch(() => null);
-    if (latest) adopt(known, latest);
+    const latest = await reread.meal(known.id).catch(() => undefined);
+    if (latest === null) { gone(); return; }
+    if (!latest) { setNotice('Esta refeição mudou em outro lugar, e não foi possível ler como ela está. O que você montou continua aqui: tente de novo.'); return; }
+    adopt(known, latest);
     setNotice('Esta refeição mudou em outro lugar. O que você mexeu continua aqui, e o resto veio de lá: confira e salve de novo.');
   };
 
@@ -189,7 +192,7 @@ export function SavedMealDialog({ open, meal, onOpenChange }: { open: boolean; m
               {refused && !items.length && <p role="alert" className="mt-2 text-xs text-now">Adicione pelo menos um alimento.</p>}
               <Total items={items} />
             </section>
-            <FoodCredits credits={known?.attributions} />
+            <FoodCredits credits={draftCredits(known, items)} />
           </fieldset>
           <Notices messages={[refused && !isReady(items) && 'Confira a porção e a quantidade dos alimentos marcados acima.', notice]} />
         </form>

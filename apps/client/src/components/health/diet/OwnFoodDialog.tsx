@@ -35,14 +35,15 @@ export function OwnFoodDialog({ open, food, onOpenChange }: { open: boolean; foo
   const reread = useReread();
   const returnFocus = useReturnFocus(open);
 
+  const gone = () => setNotice('Este alimento foi excluído em outro lugar. Feche para voltar à busca.');
   const recover = async (error: unknown) => {
-    if (isNotFound(error)) { setNotice('Este alimento foi excluído em outro lugar. Feche para voltar à busca.'); return; }
+    if (isNotFound(error)) { gone(); return; }
     if (!isConflict(error)) { setNotice(writeError(error, 'Não foi possível salvar o alimento. O que você digitou continua aqui.')); return; }
-    const latest = await reread.food(known.id).catch(() => null);
-    if (latest) {
-      setDraft(now => rebase(now, draftOf(known), draftOf(latest)));
-      setKnown(latest);
-    }
+    const latest = await reread.food(known.id).catch(() => undefined);
+    if (latest === null) { gone(); return; }
+    if (!latest) { setNotice('Este alimento mudou em outro lugar, e não foi possível ler como ele está. O que você digitou continua aqui: tente de novo.'); return; }
+    setDraft(now => rebase(now, draftOf(known), draftOf(latest)));
+    setKnown(latest);
     setNotice('Este alimento mudou em outro lugar. O que você digitou continua aqui, e o resto veio de lá: confira e salve de novo.');
   };
   const submit = async () => {

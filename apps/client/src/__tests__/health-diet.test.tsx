@@ -17,7 +17,7 @@ vi.mock('@/lib/photo', async original => ({ ...await original<typeof import('@/l
 
 const STATUS = /\/status$/;
 let server: ReturnType<typeof mockDiet>;
-const open = async (options: DietOptions = {}, url = '/health/diet') => {
+const open = async (options: DietOptions = {}, url = '/health/nutrition') => {
   server = mockDiet(options);
   return renderWork(<><HealthNutritionPage /><Toaster /></>, url);
 };
@@ -126,7 +126,7 @@ describe('o dia', () => {
   });
 
   it('passar da meta é um número neutro em âmbar, nunca um erro', async () => {
-    await open({}, '/health/diet?date=2026-12-24');
+    await open({}, '/health/nutrition?date=2026-12-24');
     const summary = await ready();
     expect(within(summary).getByText('kcal acima')).toHaveClass('text-now');
     expect(summary).toHaveTextContent('+180');
@@ -145,7 +145,7 @@ describe('o dia', () => {
   });
 
   it('um dia por vir só troca de cardápio', async () => {
-    await open({}, '/health/diet?date=2026-12-28');
+    await open({}, '/health/nutrition?date=2026-12-28');
     await ready();
     expect(screen.getByText(/Este dia ainda não chegou/)).toBeVisible();
     expect(check('Almoço')).toBeDisabled();
@@ -154,7 +154,7 @@ describe('o dia', () => {
   });
 
   it('uma data impossível no endereço tem saída', async () => {
-    await open({}, '/health/diet?date=2026-02-31');
+    await open({}, '/health/nutrition?date=2026-02-31');
     expect(await screen.findByText('Este dia não pode ser aberto')).toBeVisible();
     expect(server.callsTo('GET', /diet\/days/)).toHaveLength(0);
     await userEvent.click(screen.getByRole('button', { name: 'Ver hoje' }));
@@ -164,7 +164,7 @@ describe('o dia', () => {
   it('carregando e erro têm a sua tela, e o erro tenta de novo', async () => {
     server = mockDiet();
     server.always('GET', /diet\/days/, () => { throw refusal(404); });
-    renderWork(<HealthNutritionPage />, '/health/diet');
+    renderWork(<HealthNutritionPage />, '/health/nutrition');
     expect(screen.getByText('Carregando o dia…')).toBeInTheDocument();
     expect(await screen.findByText('Não foi possível carregar o dia')).toBeVisible();
   });
@@ -322,6 +322,14 @@ describe('adicionar', () => {
     expect(window.location.href).not.toContain('arroz');
   });
 
+  it('credita as fontes também quando só há refeições salvas na lista', async () => {
+    await open();
+    await ready();
+    server.always('GET', /^\/foods\/recent$/, () => ({ meals: server.fake.saved, foods: [], attributions: [] }));
+    const dialog = await add();
+    expect(await within(within(dialog).getByRole('tabpanel')).findByRole('link', { name: /TACO/ })).toBeVisible();
+  });
+
   it('uma resposta atrasada não toma o lugar da busca mais nova', async () => {
     await open();
     await ready();
@@ -403,6 +411,18 @@ describe('alimento próprio', () => {
     expect(kcal).toHaveValue('350');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar alimento' }));
     await waitFor(() => expect(server.fake.foods.find(({ id, source }) => source === 'CUSTOM' && id === 1)).toMatchObject({ name: 'Tapioca de coalho', nutrition: { kcal: 350, proteinG: 12, fiberG: 0.9 } }));
+  });
+
+  it('no conflito que não consegue reler, não diz que trouxe o que mudou', async () => {
+    await open();
+    await ready();
+    const dialog = await edit();
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Nome do alimento' }), ' 2');
+    server.fake.answer('PUT', '/foods/custom/1', new URLSearchParams(), { name: 'Outro', portion: '1 unidade (140 g)', nutrition: { kcal: 339 } }, 0);
+    server.always('GET', /foods\/custom\/1$/, () => { throw refusal(503); });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar alimento' }));
+    expect(await within(dialog).findByText(/não foi possível ler como ele está/)).toBeVisible();
+    expect(within(dialog).getByRole('textbox', { name: 'Nome do alimento' })).toHaveValue('Tapioca com queijo coalho 2');
   });
 
   it('diz por que não pode excluir', async () => {
@@ -504,6 +524,9 @@ describe('cardápios', () => {
     expect(within(form).getByText('Sex sai de “Dia de treino”.')).toBeVisible();
     await userEvent.click(within(form).getByRole('button', { name: /^Alimento ?em Jantar$/ }));
     await userEvent.click(await within(form).findByRole('button', { name: /^Incluir ?PF Clássico/ }));
+    await userEvent.click(within(form).getByRole('button', { name: /^Pronto ?em Jantar$/ }));
+    // The sources of what was just chosen are credited before it is saved.
+    expect(within(within(form).getByRole('region', { name: 'Fontes dos alimentos' })).getByRole('link', { name: /TACO/ })).toBeVisible();
     await userEvent.click(within(form).getByRole('button', { name: 'Salvar cardápio' }));
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Cardápio deste dia', hidden: true })).toHaveTextContent('Leve'));
     expect(server.fake.day(DIET_TODAY).meals.map(({ status, items }) => [status, items.length])).toEqual([['EATEN', 3], ['EATEN', 4], ['PENDING', 0], ['PENDING', 1], ['PENDING', 0]]);

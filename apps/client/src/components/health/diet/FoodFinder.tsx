@@ -67,7 +67,7 @@ export function FoodFinder({ query, onQuery, withMeals, columns, empty, children
   const search = useFoodSearch(query, confirmed);
   const recent = useRecentFoods();
   const found = search.searching ? search.data : recent.data;
-  const choices = found && [...(withMeals ? found.meals.map(mealChoice) : []), ...found.foods.map(foodChoice)];
+  const choices = found && [...(withMeals ? found.meals.map(mealChoice) : []), ...found.foods.map(food => foodChoice(food, found.attributions))];
   const failed = search.searching ? Boolean(search.error) : recent.isError && !recent.data;
   return (
     <div className={cn('flex min-w-0 flex-col gap-2', className)}>
@@ -81,7 +81,7 @@ export function FoodFinder({ query, onQuery, withMeals, columns, empty, children
         {children}
       </Results>
       {search.searching && search.notice && <p role="status" className="text-xs text-muted-foreground">{search.notice}</p>}
-      {found && <FoodCredits credits={found.attributions} className="pt-1" />}
+      <FoodCredits credits={choices?.flatMap(({ credits }) => credits)} className="pt-1" />
     </div>
   );
 }

@@ -12,7 +12,7 @@ import { useDeleteMealPlan, useMealPlans, useReread, useSaveMealPlan } from '@/h
 import { writeError } from '@/hooks/useHealth';
 import { useReturnFocus } from '@/hooks/useReturnFocus';
 import { isConflict, isNotFound } from '@/hooks/useWorkoutSession';
-import { MEALS, WEEKDAYS, draftContent, draftInput, draftIntake, draftOfItem, isReady, relink, type DraftItem } from '@/lib/diet';
+import { MEALS, WEEKDAYS, draftContent, draftCredits, draftInput, draftIntake, draftOfItem, isReady, relink, type DraftItem } from '@/lib/diet';
 import { formatInt, missingNote } from '@/lib/health';
 import { shake } from '@/lib/motion';
 import { cn } from '@/lib/utils';
@@ -79,21 +79,21 @@ export function MealPlanDialog({ open, plan, goalKcal, onOpenChange }: { open: b
   const locked = save.isPending || save.uncertain;
 
   const change = (next: Partial<PlanDraft>) => { save.change(); setNotice(null); setDraft(before => ({ ...before, ...next })); };
+  const gone = () => {
+    // Nothing of the plan can be kept by its id any more: what has a food is chosen again.
+    setDraft(now => ({ ...now, meals: Object.fromEntries(MEALS.map(({ slot }) => [slot, relink(now.meals[slot], [])])) as PlanDraft['meals'] }));
+    setKnown(null);
+    setNotice('Este cardápio foi excluído em outro lugar. O que você montou continua aqui: salve de novo para criar outro.');
+  };
   const recover = async (error: unknown) => {
-    if (known && isNotFound(error)) {
-      // Nothing of the plan can be kept by its id any more: what has a food is chosen again.
-      setDraft(now => ({ ...now, meals: Object.fromEntries(MEALS.map(({ slot }) => [slot, relink(now.meals[slot], [])])) as PlanDraft['meals'] }));
-      setKnown(null);
-      setNotice('Este cardápio foi excluído em outro lugar. O que você montou continua aqui: salve de novo para criar outro.');
-      return;
-    }
+    if (known && isNotFound(error)) { gone(); return; }
     if (!known || !isConflict(error)) { setNotice(writeError(error, 'Não foi possível confirmar o cardápio. Tente de novo: ele não é criado duas vezes.')); return; }
-    const latest = await reread.plan(known.id).catch(() => null);
-    if (latest) {
-      setDraft(now => rebase(now, start, latest));
-      setStart(draftOf(latest));
-      setKnown(latest);
-    }
+    const latest = await reread.plan(known.id).catch(() => undefined);
+    if (latest === null) { gone(); return; }
+    if (!latest) { setNotice('Este cardápio mudou em outro lugar, e não foi possível ler como ele está. O que você montou continua aqui: tente de novo.'); return; }
+    setDraft(now => rebase(now, start, latest));
+    setStart(draftOf(latest));
+    setKnown(latest);
     setNotice('Este cardápio mudou em outro lugar. O que você mexeu continua aqui, e o resto veio de lá: confira e salve de novo.');
   };
   const submit = async (event: FormEvent) => {
@@ -142,7 +142,7 @@ export function MealPlanDialog({ open, plan, goalKcal, onOpenChange }: { open: b
                 ))}
               </div>
             </div>
-            <FoodCredits credits={known?.attributions} />
+            <FoodCredits credits={draftCredits(known, all)} />
           </fieldset>
           <Notices messages={[refused && !isReady(all) && 'Confira a quantidade dos alimentos marcados acima.', notice]} />
         </form>

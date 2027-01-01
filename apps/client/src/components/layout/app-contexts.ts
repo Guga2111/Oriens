@@ -33,7 +33,7 @@ const healthContext: AppContext = {
   items: [
     { label: 'Resumo', icon: House, url: '/health' },
     { label: 'Treinos', icon: Dumbbell, url: '/health/workouts' },
-    { label: 'Dieta', icon: Utensils, url: '/health/diet' },
+    { label: 'Dieta', icon: Utensils, url: '/health/nutrition' },
   ],
 };
 

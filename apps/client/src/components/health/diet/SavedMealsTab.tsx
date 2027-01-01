@@ -23,7 +23,6 @@ export function SavedMealsTab({ times, action, onAdd, onEdit, onCreate }: {
       <Button type="button" size="sm" onClick={onCreate} className="max-md:min-h-11"><Plus aria-hidden />Nova refeição</Button>
     </EmptyResult>
   );
-  const credits = [...new Map(meals.flatMap(meal => meal.attributions).map(credit => [credit.source, credit])).values()];
   return (
     <>
       <Button type="button" variant="outline" size="sm" onClick={onCreate} className="w-full border-dashed bg-transparent max-md:min-h-11"><Plus aria-hidden />Nova refeição</Button>
@@ -43,16 +42,16 @@ export function SavedMealsTab({ times, action, onAdd, onEdit, onCreate }: {
                 <p className="mt-0.5 truncate text-xs text-muted-foreground">{meal.items.map(item => item.name).join(', ')}</p>
                 {missingNote(meal.missing) && <p className="text-2xs text-muted-foreground">{missingNote(meal.missing)}</p>}
                 <div className="mt-auto flex items-center justify-between gap-1 pt-1.5">
-                  <span className="min-w-0 text-xs tabular-nums text-muted-foreground">
-                    {MACROS.map(({ key, label }) => (
-                      <span key={key} className="mr-1.5 inline-block"><span aria-hidden>{label[0]} </span><span className="sr-only">{label} </span>{meal.nutrition[key] === null ? '—' : `${formatInt(meal.nutrition[key]!)} g`}</span>
-                    ))}
+                  <span className="min-w-0 truncate text-xs tabular-nums text-muted-foreground">
+                    {MACROS.map(({ key, label }, index) => (
+                      <span key={key}>{index > 0 && <span aria-hidden> · </span>}<span aria-hidden>{label[0]} </span><span className="sr-only">{label} </span>{meal.nutrition[key] === null ? '—' : formatInt(meal.nutrition[key]!)}</span>
+                    ))} g
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
                     <Button type="button" variant="ghost" size="icon" onClick={() => onEdit(meal)} aria-label={`Editar ${meal.name}`} className="max-md:size-11"><Pencil aria-hidden /></Button>
                     <Button type="button" variant="secondary" size="sm" onClick={() => onAdd(choice)} aria-label={`${count ? `Lançada${again}, lançar de novo` : action} ${meal.name}`}
-                      className={cn('tabular-nums max-md:min-h-11', count > 0 && 'bg-positive/15 hover:bg-positive/20')}>
-                      {count ? <Check aria-hidden /> : <Plus aria-hidden />}{count ? `Lançada${again}` : action}
+                      className={cn('tabular-nums max-md:size-11', count > 0 && 'bg-positive/15 hover:bg-positive/20')}>
+                      {count ? <Check aria-hidden /> : <Plus aria-hidden />}<span className="max-md:sr-only">{count ? `Lançada${again}` : action}</span>
                     </Button>
                   </span>
                 </div>
@@ -61,7 +60,7 @@ export function SavedMealsTab({ times, action, onAdd, onEdit, onCreate }: {
           );
         })}
       </ul>
-      <FoodCredits credits={credits} />
+      <FoodCredits credits={meals.flatMap(meal => meal.attributions)} />
     </>
   );
 }
