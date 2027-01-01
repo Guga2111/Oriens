@@ -41,7 +41,7 @@ function Headline({ intake, goal }: Pick<DietDay, 'intake' | 'goal'>) {
         </>
       ) : (
         <p className="mt-2 text-xs text-muted-foreground">
-          Sem metas para comparar. <Link to={HEALTH_TABS.summary!} className="underline underline-offset-2 hover:text-foreground">Defina as suas no Resumo</Link>
+          Sem metas para comparar. <Link to={HEALTH_TABS.summary} className="underline underline-offset-2 hover:text-foreground">Defina as suas no Resumo</Link>
         </p>
       )}
     </div>

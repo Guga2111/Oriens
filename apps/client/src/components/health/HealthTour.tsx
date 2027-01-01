@@ -6,8 +6,8 @@ import { HEALTH_TABS } from '@/lib/health';
 import { HEALTH_TOUR_KEY, markTourSeen } from '@/lib/tour';
 
 const HOME = '/health';
-/** One step for each tab that exists; #330 adds its own. */
-const STEPS: readonly (TourStep & { url: string | null })[] = [{
+/** One step for each tab. */
+const STEPS: readonly (TourStep & { url: string })[] = [{
   id: 'summary', target: 'health-summary', url: HEALTH_TABS.summary,
   title: 'Resumo: como está o seu dia',
   description: 'Comida, água, treino e peso de hoje em uma tela. É por aqui que você começa.',
@@ -19,6 +19,10 @@ const STEPS: readonly (TourStep & { url: string | null })[] = [{
   id: 'diet', target: 'health-diet', url: HEALTH_TABS.diet,
   title: 'Dieta: marque o que comeu',
   description: 'O cardápio do dia já vem montado. Toque no check de cada refeição e veja aqui quanto falta das suas metas.',
+}, {
+  id: 'evolution', target: 'health-evolution', url: HEALTH_TABS.evolution,
+  title: 'Evolução: seu caminho até a meta',
+  description: 'Compare peso, comida e treino ao longo do tempo. As metas também são editadas aqui.',
 }];
 
 /** Keeps the tour over the tabs, since each step opens one of them. It ends where it began, on the Resumo. */

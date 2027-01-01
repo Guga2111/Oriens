@@ -89,11 +89,9 @@ export function IntakeCard({ intake, goal }: { intake: Intake; goal: DailyGoal |
     <div onPointerLeave={() => setActive(undefined)} className="flex flex-col gap-4 rounded-2xl border border-border/75 bg-muted/35 p-4 md:p-5">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold tracking-tight">Alimentos de hoje</h2>
-        {HEALTH_TABS.diet && (
-          <Button asChild variant="ghost" size="icon" className="relative size-7 max-md:min-h-0 max-md:min-w-0 after:absolute after:-inset-2">
-            <Link to={HEALTH_TABS.diet} aria-label="Abrir diário alimentar"><ArrowRight aria-hidden /></Link>
-          </Button>
-        )}
+        <Button asChild variant="ghost" size="icon" className="relative size-7 max-md:min-h-0 max-md:min-w-0 after:absolute after:-inset-2">
+          <Link to={HEALTH_TABS.diet} aria-label="Abrir diário alimentar"><ArrowRight aria-hidden /></Link>
+        </Button>
       </div>
       <div className="flex items-center gap-3 md:gap-6">
         <CaloriesDisc kcal={intake.nutrition?.kcal ?? null} goal={goal?.kcal} />

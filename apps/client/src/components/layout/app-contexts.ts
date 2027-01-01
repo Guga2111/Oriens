@@ -6,7 +6,7 @@ import { ReadCvLogoIcon } from '@phosphor-icons/react/dist/csr/ReadCvLogo';
 import { TipJarIcon } from '@phosphor-icons/react/dist/csr/TipJar';
 import {
   Briefcase, CalendarCheck, CalendarDays, ChartLine, Dumbbell, Flag, Headset,
-  History, House, Layers2, Library, LifeBuoy, PiggyBank, Landmark, ReceiptText, Repeat, Search, Settings, Shield, Telescope, Utensils, type LucideIcon,
+  History, House, Layers2, Library, LifeBuoy, PiggyBank, Landmark, ReceiptText, Repeat, Search, Settings, Shield, Telescope, TrendingUp, Utensils, type LucideIcon,
 } from 'lucide-react';
 import { HEALTH_ENABLED } from '@/lib/features';
 
@@ -29,11 +29,11 @@ type AppContext = {
 
 const healthContext: AppContext = {
   id: 'health', label: 'Saúde', railLabel: 'Saúde', icon: BarbellIcon, prefixes: ['/health'],
-  // Only the tabs that exist: Evolução enters with its screen (#330).
   items: [
     { label: 'Resumo', icon: House, url: '/health' },
     { label: 'Treinos', icon: Dumbbell, url: '/health/workouts' },
     { label: 'Dieta', icon: Utensils, url: '/health/nutrition' },
+    { label: 'Evolução', icon: TrendingUp, url: '/health/evolution' },
   ],
 };
 

@@ -4,7 +4,6 @@ import { AxiosError, AxiosHeaders } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HealthTour } from '@/components/health/HealthTour';
 import { Toaster } from '@/components/ui/sonner';
-import { HEALTH_TABS } from '@/lib/health';
 import HealthSummaryPage from '@/pages/HealthSummaryPage';
 import api from '@/services/api';
 import type { HealthProfile, HealthSummary } from '@/types/health';
@@ -69,18 +68,10 @@ describe('Resumo da Saúde', () => {
     expect(get.mock.calls.map(([url]) => url).sort()).toEqual(['/health/profile', '/health/summary']);
   });
 
-  it('leva à Dieta, e à Evolução só quando ela existir', async () => {
-    const first = await open();
-    expect(screen.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/health/nutrition']);
-    first.unmount();
-    Object.assign(HEALTH_TABS, { evolution: '/health/evolution' });
-    try {
-      await open();
-      expect(screen.getByRole('link', { name: 'Abrir diário alimentar' })).toHaveAttribute('href', '/health/nutrition');
-      expect(screen.getByRole('link', { name: 'Ver evolução' })).toHaveAttribute('href', '/health/evolution');
-    } finally {
-      Object.assign(HEALTH_TABS, { evolution: null });
-    }
+  it('leva à Dieta e à Evolução', async () => {
+    await open();
+    expect(screen.getByRole('link', { name: 'Abrir diário alimentar' })).toHaveAttribute('href', '/health/nutrition');
+    expect(screen.getByRole('link', { name: 'Ver evolução' })).toHaveAttribute('href', '/health/evolution');
   });
 
   it('diz "sem registro" para a conta vazia, nunca zero', async () => {
