@@ -107,17 +107,20 @@ A tela `/health/evolution` lê `GET /health/evolution` e `GET /health/weights`. 
   tem a sua resposta: ao trocar, a tela carrega em vez de mostrar os números do anterior.
 - **Três faixas.** Peso, calorias e volume usam as mesmas datas, cada um com a sua escala, e um dia em foco nas três. O gráfico é um
   `slider`: as setas, Home e End mudam o dia, e o texto dele diz os valores. A linha da meta usa o `goalKcal` de cada dia.
-- **Ausência.** Dia sem registro interrompe a linha de calorias, e dia isolado vira ponto. Zero só aparece se foi registrado.
+- **Ausência.** Dia sem registro interrompe a linha de calorias, e dia isolado vira ponto. Zero só aparece se foi registrado. Hoje
+  ainda está em andamento, então a faixa diz quanto resta, e a média deixa o dia de fora.
 - **Síntese.** [`lib/evolution.ts`](../../apps/client/src/lib/evolution.ts) monta o texto por regras, com um teste por regra. Ela
   não aponta causa nem projeta. Com menos da metade dos dias registrados, diz que são poucos registros.
 - **Exercícios.** O recorde casa com o exercício por `source` e `id`, porque o nome pode mudar ou se repetir. Sem carga não há
-  1RM: o cartão de carga mostra as repetições.
+  1RM. No exercício feito ora com carga, ora sem, o treino sem carga só entra na tabela. Se nunca teve carga, o gráfico mostra as
+  repetições.
 - **Séries por músculo** são o `equivalentSets` da API: a série direta vale 1, e a que só ajuda vale meia.
 - **Mapa de 52 semanas.** Lê o ano à parte, e no celular só quando a aba Ritmo abre. O tom é o volume do dia em quartos do dia de
   maior volume. Treino sem carga fica no primeiro tom. As médias por semana contam desde o primeiro treino, e a tela diz a data.
 - **Corrigir pesagem** manda o que a pessoa tocou, com a versão que a API tem agora. Em um 409 o que foi digitado fica.
-- **Editar metas** reabre os primeiros passos preenchidos e mostra o plano antes de salvar. Não registra pesagem, e as calorias
-  ajustadas à mão ficam até a pessoa mudar. Uma pesagem nova não muda as metas.
+- **Editar metas** reabre os primeiros passos preenchidos e mostra o plano antes de salvar. Não registra pesagem. Vale a última escolha
+  de calorias: as salvas à mão, as digitadas agora ou a sugestão. Uma pesagem nova não muda as metas.
+- **Virada do dia.** Um diálogo aberto fica como está, e a pesagem é gravada na data que ele mostra.
 
 ## Mídia dos exercícios
 

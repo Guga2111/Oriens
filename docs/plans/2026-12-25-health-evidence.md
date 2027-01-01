@@ -635,10 +635,12 @@ Os testes da tela ficam em `apps/client/src/__tests__/`: `health-evolution.test.
 | Conflito de versão e 404 visíveis | tela: `no conflito mantém o que foi digitado, e o que não foi tocado segue a API`, `se ela já foi excluída, diz e não deixa salvar`, `pergunta antes de excluir; no conflito pede de novo, com a versão nova` |
 | Falha de gravação não parece salva | tela: `numa queda nada parece salvo; um peso fora da faixa nem é enviado` |
 | Editar metas mostra o plano antes de salvar | tela: `abre com o que está salvo, mostra o plano antes de salvar e não registra pesagem`; E2E confere a versão do perfil antes e as calorias depois |
-| Calorias à mão, prévia atrasada e 409 nas metas | tela: `respeita as calorias ajustadas à mão…`, `a prévia atrasada não entra no lugar da mais nova`, `no 409 mantém o que foi digitado e salva com a versão nova` |
+| Calorias à mão, prévia atrasada e 409 nas metas | tela: `respeita as calorias ajustadas à mão…`, `voltar para a sugestão vale também depois de mudar outra resposta`, `as calorias digitadas agora valem mais que as salvas…`, `a prévia atrasada não entra no lugar da mais nova`, `no 409 mantém o que foi digitado e salva com a versão nova` |
 | Períodos pelo dia da API, até 366 dias | regras: `contam os dias até o dia da API…`, `um ano nunca passa dos 366 dias…, nem com 29 de fevereiro` |
 | A resposta do período anterior não entra no lugar | tela: `o período fica no endereço, e a resposta atrasada do anterior não entra no lugar` |
 | Exercício excluído, sem carga e com nome repetido | tela: `procura um exercício, inclusive o próprio já excluído e o sem carga`; regras: `casa o recorde pela origem e pelo id, não pelo nome`; API: `eachRecordSaysWhichExerciseItIsOf` |
+| Exercício feito ora com carga, ora sem | tela: `sem carga na primeira sessão…`, `…numa do meio…`, `…na última sessão…` e `só uma sessão com carga…` |
+| A virada do dia não mexe em diálogo aberto | tela: `Pesar mantém o que foi digitado e grava na data que mostra` e `Editar metas continua no mesmo passo, sem pedir o peso`, com a leitura nova atrasada, recusada e sem o dia |
 | Mapa com regra de tom testada | regras: `o tom vem do quarto do dia de maior volume…`, `só com treinos sem carga, os dias ainda aparecem`; tela: `o mapa tem uma parada de Tab…` |
 | O mapa não atrasa a tela | tela: `no celular o mapa só é lido quando a aba Ritmo abre`, `em um ano, o mapa aproveita a leitura da tela` |
 | Alternativa em texto, sem depender só de cor | `slider` com os valores em texto, tabela de treinos e rótulo em cada dia do mapa; recorde marcado como “PR” na tabela |
@@ -676,6 +678,7 @@ Em cada captura, o protótipo vem à esquerda. Os dados são sintéticos.
 | Mapa de segunda a domingo, com células de 44 px e rolagem no celular | Alvo de toque |
 | Corrigir pesagem, paginação e confirmação ao excluir | Pedidos da tarefa e padrão do app |
 | “Editar metas” quando elas existem, sem pedir o peso e com “Cancelar” | Uma pesagem nova e uma meta são coisas diferentes |
+| Hoje com “Restam 1.190 kcal hoje”, sem comparar como dia encerrado | O dia ainda está em andamento |
 | Medidas corporais fora | São da #333 |
 | Menu do Oriens, e não a barra flutuante no celular | Navegação do app |
 
@@ -687,6 +690,13 @@ Em cada captura, o protótipo vem à esquerda. Os dados são sintéticos.
 - O rótulo do primeiro mês podia sumir no mapa. A grade é a mesma do Calendário de atividade das Estatísticas, então a correção vale nos dois.
 - A área de toque nova dos primeiros passos mudava a suavização do texto também no desktop. Ela vale só no celular.
 - Cinco períodos, botões de diálogo e ordenação da tabela tinham alvos menores que 44 px no celular.
+
+Da revisão do coordenador em `93eb6fe0`, cada um com teste que falhava antes:
+
+- **Importante.** No exercício feito ora com carga, ora sem, a sessão sem carga virava “1RM de 0 kg”, e a variação e a carga caíam até zero. Ela agora só entra na tabela, com “—” e as repetições.
+- **Menor.** A virada do dia fechava “Pesar” por dentro e apagava o peso digitado, e “Editar metas” passava a pedir o peso. O mesmo acontecia se a leitura do dia novo falhasse. Os dois diálogos agora ficam como estavam.
+- **Menor.** Em “Editar metas”, voltar para a sugestão de calorias se perdia ao mudar outra resposta, e as calorias antigas reapareciam. As digitadas ali também se perdiam.
+- **Detalhe.** Hoje era comparado com a meta como um dia encerrado.
 
 ### Comandos
 
@@ -702,8 +712,22 @@ Em cada captura, o protótipo vem à esquerda. Os dados são sintéticos.
 | `scripts/postgres-tests.sh` | 143 testes, 0 falhas, 9 ignorados |
 | `check-docs-links.py` e os testes dele | 0 erros, 8 testes |
 
+Depois da revisão do coordenador, sem mudança na API:
+
+| Comando | Resultado |
+| --- | --- |
+| `bun run lint`, com a verificação de tipos | 0 erros; os mesmos 19 avisos |
+| `bun run test`, com Node 22.24.0 | 956 testes, 0 falhas. Os da Saúde e das Estatísticas são 245 |
+| `bun run build`, com a variável ligada e desligada | concluídos |
+| `bun run test:visual health-`, na imagem Linux amd64 | 84 testes: 83 iguais e 1 falha de 32 pixels em `health-evolution-goals`, no celular claro, que passou ao rodar de novo com a mesma imagem. Só as 4 imagens do mês mudaram, pelo texto de hoje |
+| `bun run test:a11y`, telas da Saúde, na imagem Linux amd64 | 144 testes: 135 aprovados, 0 falhas, 9 ignorados pelo próprio spec |
+| `scripts/e2e.sh` com `health-mvp`, `health`, `diet` e `workouts` | 14 aprovados, 0 falhas |
+
+**`test-visual` no CI, em `93eb6fe0`:** cancelado pelo limite de 25 minutos nas duas rodadas, sem teste falhando. As 314 comparações de imagem passaram nas duas, em 21m33s e 18m51s, contra 18m19s no PR anterior. O corte veio durante a acessibilidade, com 187 de 232 testes feitos na segunda. Na segunda rodada, os specs visuais da Saúde somaram 9 segundos a menos que no PR anterior, mesmo com a Evolução, e a acessibilidade ganhou 16 testes. O job do PR anterior já tinha levado 24m13s. O limite é uma decisão do dono.
+
 ### Lacunas
 
+- A imagem `health-evolution-goals` no celular pega um fio da página atrás da gaveta, que depende da rolagem. Ela oscilou em 2 rodadas locais e passou nas duas do CI. O conserto é fixar a rolagem no spec.
 - Girar o celular para uma largura a partir de 768 px com o diálogo de corrigir pesagem aberto fecha o diálogo, e o que foi digitado se perde. Nada é gravado.
 - `project-timeline.spec.ts:44` continua podendo falhar em alguns dias do mês, como descrito na #327.
 - Leitor de tela real e aparelho físico não foram usados. O toque foi simulado.
