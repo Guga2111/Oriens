@@ -5968,6 +5968,30 @@
         "tags" : [ "health-food-controller" ]
       }
     },
+    "/api/v1/health/foods/recent" : {
+      "get" : {
+        "operationId" : "HealthFoodController_recent",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthRecentFoods"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-food-controller" ]
+      }
+    },
     "/api/v1/health/meals" : {
       "get" : {
         "operationId" : "HealthSavedMealController_list",
@@ -15510,6 +15534,29 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/HealthDayWorkout"
+            }
+          }
+        }
+      },
+      "HealthRecentFoods" : {
+        "type" : "object",
+        "properties" : {
+          "attributions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthFoodAttribution"
+            }
+          },
+          "foods" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthFood"
+            }
+          },
+          "meals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSavedMeal"
             }
           }
         }

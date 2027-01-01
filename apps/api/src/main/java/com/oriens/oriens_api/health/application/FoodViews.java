@@ -36,6 +36,10 @@ public final class FoodViews {
     @Schema(name = "HealthFoodSearch")
     public record FoodSearchView(List<SavedMealView> meals, List<FoodView> foods, boolean partial, String notice, List<Attribution> attributions) {}
 
+    /** What the person can add with one tap, in the shape of the search: the last ones first, then the most used. */
+    @Schema(name = "HealthRecentFoods")
+    public record RecentFoodsView(List<SavedMealView> meals, List<FoodView> foods, List<Attribution> attributions) {}
+
     /**
      * A food of a meal: {@code quantity} portions or, with a null {@code portion}, {@code quantity} of {@code unit}.
      * {@code nutrition} is that of the whole quantity.

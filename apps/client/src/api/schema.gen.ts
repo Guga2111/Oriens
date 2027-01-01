@@ -1425,6 +1425,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/health/foods/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthFoodController_recent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health/meals": {
         parameters: {
             query?: never;
@@ -4512,6 +4528,11 @@ export interface components {
             /** Format: int32 */
             waterMl?: number;
             workouts?: components["schemas"]["HealthDayWorkout"][];
+        };
+        HealthRecentFoods: {
+            attributions?: components["schemas"]["HealthFoodAttribution"][];
+            foods?: components["schemas"]["HealthFood"][];
+            meals?: components["schemas"]["HealthSavedMeal"][];
         };
         HealthRecordPoint: {
             /** Format: date */
@@ -9538,6 +9559,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthFoodController_recent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthRecentFoods"];
+                };
             };
             "4XX": components["responses"]["Problem"];
             "5XX": components["responses"]["Problem"];
