@@ -35,6 +35,9 @@ import org.springframework.test.web.servlet.request.AbstractMockHttpServletReque
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.List;
+import java.math.RoundingMode;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -130,6 +133,31 @@ class HealthSavedMealsPostgresTest {
         JsonNode item = read(meal).path("items").get(0);
         assertThat(item.path("name").asString() + "|" + item.path("portion").asString()).isEqualTo("Pão integral|1 fatia");
         assertThat(read(meal).path("nutrition").path("kcal").decimalValue()).isEqualByComparingTo("160");
+    }
+
+    /** Half a portion of 2.1 kcal and 4.3 g falls exactly between two values. */
+    @Test
+    void anotherQuantityCalculatedFromTheBaseIsWhatIsSaved() throws Exception {
+        String food = "{\"name\":\"Bala\",\"portion\":\"1 unidade\",\"nutrition\":{\"kcal\":2.1,\"proteinG\":4.3}}";
+        long candy = id(api.create(CUSTOM_FOODS, food, owner));
+        JsonNode meal = api.create(MEALS, meal("Doce", item("CUSTOM", candy, "3", "1 unidade"), taco(BEANS, "1", "1 concha média")), owner);
+        JsonNode item = meal.path("items").get(0), beans = meal.path("items").get(1);
+        assertThat(item.path("baseAmount").asInt() + " " + item.path("baseNutrition").path("kcal") + " " + item.path("baseNutrition").path("carbsG")).isEqualTo("1 2.1 null");
+        assertThat(beans.path("baseAmount").asInt() + " " + beans.path("baseNutrition").path("kcal").asInt()).isEqualTo("100 76");
+
+        JsonNode saved = api.ok(put(path(meal)).header("If-Match", match(0)), meal("Doce", item("CUSTOM", candy, "0.5", "1 unidade"), taco(BEANS, "0.25", "1 concha média")), owner);
+        for (int i = 0; i < 2; i++) for (String nutrient : List.of("kcal", "proteinG")) {
+            JsonNode before = meal.path("items").get(i), now = saved.path("items").get(i);
+            BigDecimal preview = before.path("baseNutrition").path(nutrient).decimalValue().multiply(now.path("quantity").decimalValue())
+                .multiply(before.path("portionAmount").decimalValue()).divide(before.path("baseAmount").decimalValue(), 1, RoundingMode.HALF_UP);
+            assertThat(now.path("nutrition").path(nutrient).decimalValue()).as(nutrient + " of " + i).isEqualByComparingTo(preview);
+        }
+        assertThat(saved.path("items").get(0).path("nutrition").path("kcal").decimalValue()).as("1.05").isEqualByComparingTo("1.1");
+        assertThat(saved.path("items").get(0).path("nutrition").path("proteinG").decimalValue()).as("2.15").isEqualByComparingTo("2.2");
+        assertThat(saved.path("missing")).extracting(JsonNode::asString).containsExactly("CARBS", "FAT", "FIBER");
+
+        api.ok(put(CUSTOM_FOODS + "/" + candy).header("If-Match", match(0)), food("Bala", "1 unidade", "9"), owner);
+        assertThat(read(meal).path("items").get(0).path("baseNutrition").path("kcal").decimalValue()).as("the food as it is now").isEqualByComparingTo("9");
     }
 
     @ParameterizedTest

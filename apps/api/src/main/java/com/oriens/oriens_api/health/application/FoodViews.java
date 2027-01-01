@@ -42,11 +42,12 @@ public final class FoodViews {
 
     /**
      * A food of a meal: {@code quantity} portions or, with a null {@code portion}, {@code quantity} of {@code unit}.
-     * {@code nutrition} is that of the whole quantity.
+     * {@code nutrition} is of the whole quantity and {@code baseNutrition} of {@code baseAmount}, as the food is now, to
+     * calculate another one.
      */
     @Schema(name = "HealthSavedMealItem")
     public record MealItemView(FoodSource source, Long foodId, String name, String brand, FoodUnit unit, BigDecimal quantity, String portion,
-                               BigDecimal portionAmount, Nutrition nutrition) {}
+                               BigDecimal portionAmount, Nutrition nutrition, BigDecimal baseAmount, Nutrition baseNutrition) {}
 
     /**
      * {@code nutrition} is the sum of the items. {@code missing} names the nutrients that some item does not tell, whose

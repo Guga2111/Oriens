@@ -4638,6 +4638,8 @@ export interface components {
             name: string;
         };
         HealthSavedMealItem: {
+            baseAmount?: number;
+            baseNutrition?: components["schemas"]["HealthNutrition"];
             brand?: string;
             /** Format: int64 */
             foodId?: number;
