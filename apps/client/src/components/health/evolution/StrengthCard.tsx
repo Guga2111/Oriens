@@ -50,7 +50,8 @@ function Strength({ entries, endDate }: { entries: ProgressEntry[]; endDate: str
   const [chosenKey, setChosenKey] = useState(entries[0].key);
   const [scrubbed, setScrubbed] = useState<number | null>(null);
   const entry = entries.find(({ key }) => key === chosenKey) ?? entries[0];
-  const { sessions, best, records } = entry;
+  const { loaded: sessions, best, records } = entry;
+  const without = entry.sessions.length - sessions.length;
   const last = sessions.length - 1;
   const active = Math.min(scrubbed ?? last, last);
   const first = sessions[0].estimatedOneRepMaxKg;
@@ -59,7 +60,6 @@ function Strength({ entries, endDate }: { entries: ProgressEntry[]; endDate: str
   const top = entries.slice(0, CHIPS);
   const chips = top.includes(entry) ? top : [entry, ...top.slice(0, CHIPS - 1)];
   const choose = (key: string) => { setChosenKey(key); setScrubbed(null); };
-  const values = [first, latest].every(value => value > 0) && last > 0;
 
   return (
     <>
@@ -83,19 +83,20 @@ function Strength({ entries, endDate }: { entries: ProgressEntry[]; endDate: str
           <span className="text-2xl font-semibold tracking-tight text-foreground">{formatKg(sessions[active].estimatedOneRepMaxKg)} kg</span>
           <span className="text-xs text-muted-foreground">1RM est. · {dayIn(sessions[active].date, endDate)}</span>
         </div>
-        {values && <Badge variant={gain > 0 ? 'positive' : 'secondary'} className="tabular-nums">{signed(gain, formatKg(Math.abs((gain / first) * 100)))}% desde {dayIn(sessions[0].date, endDate)}</Badge>}
+        {last > 0 && <Badge variant={gain > 0 ? 'positive' : 'secondary'} className="tabular-nums">{signed(gain, formatKg(Math.abs((gain / first) * 100)))}% desde {dayIn(sessions[0].date, endDate)}</Badge>}
       </div>
       <ExerciseLine label={`1RM estimado de ${entry.exercise.name} em cada treino. Use as setas para mudar.`} sessions={sessions} endDate={endDate} valueOf={session => session.estimatedOneRepMaxKg} steps={[1, 2, 2.5, 5, 10, 20, 50]}
         describe={session => `${formatKg(session.estimatedOneRepMaxKg)} kg de 1RM estimado`} active={active} onActive={setScrubbed} className="h-[210px]" />
       <dl className="grid grid-cols-3 divide-x divide-border/70 border-t border-border/70 pt-3">
         <Figure label={`Início (${dayIn(sessions[0].date, endDate)})`} value={`${formatKg(first)} kg`} />
         <Figure label={`Atual (${dayIn(sessions[last].date, endDate)})`} value={`${formatKg(latest)} kg`} />
-        <Figure label="Variação" value={`${signed(gain, formatKg(Math.abs(gain)))} kg`} className={gain > 0 ? 'text-positive' : undefined} />
+        <Figure label="Variação" value={last > 0 ? `${signed(gain, formatKg(Math.abs(gain)))} kg` : '—'} className={gain > 0 ? 'text-positive' : undefined} />
       </dl>
       <div className="flex flex-col gap-2 border-t border-border/70 pt-3">
         {best && <p className="text-xs text-muted-foreground">Melhor de sempre: <strong className="font-medium tabular-nums text-foreground">{formatWeight(best.weightKg)} kg</strong> de carga e <strong className="font-medium tabular-nums text-foreground">{formatTyped(best.estimatedOneRepMaxKg)} kg</strong> de 1RM</p>}
         <RecordList records={records} endDate={endDate} />
         <RecordLegend sessions={sessions} />
+        {without > 0 && <p className="text-xs text-muted-foreground">{without === 1 ? 'Um treino sem carga não tem 1RM e ficou de fora.' : `${without} treinos sem carga não têm 1RM e ficaram de fora.`}</p>}
       </div>
     </>
   );

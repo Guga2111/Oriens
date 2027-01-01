@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  chartDays, describeChartDay, describeMapDay, goalProgress, isAlone, mapDays, mapRange, periodRange, periodStory, progressEntries, readPeriod, trainingWeeks,
+  chartDays, compareWithGoal, describeChartDay, describeMapDay, goalProgress, isAlone, mapDays, mapRange, periodRange, periodStory, progressEntries, readPeriod, trainingWeeks,
 } from '@/lib/evolution';
 import { draftOf, paceOptions, profileInput } from '@/lib/health-profile';
 import { intervalDays } from '@/lib/statistics';
@@ -64,6 +64,13 @@ describe('dias do gráfico', () => {
     expect(none.kcal).toBeNull();
     expect(describeChartDay(none)).toBe('quinta-feira, 24 de dezembro: tendência sem registro; balança sem registro; calorias sem registro, sem meta; sem treino');
     expect(describeChartDay(zero)).toBe('sexta-feira, 25 de dezembro: tendência 80,26 kg; balança 80,5 kg; calorias 0 kcal, meta de 2.200; treino Push A e Core, volume de 900 kg');
+  });
+
+  it('compara com a meta um dia encerrado e o de hoje, que ainda não acabou', () => {
+    const compare = (kcal: number | null, goalKcal: number | null, isToday: boolean) => compareWithGoal({ ...point('2026-12-25', { goalKcal }), kcal, sessions: [] }, isToday);
+    expect([1000, 2000, 2150].map(kcal => compare(kcal, 2000, false))).toEqual(['1.000 kcal abaixo da meta', 'Na meta', '150 kcal acima da meta']);
+    expect([1000, 2000, 2150].map(kcal => compare(kcal, 2000, true))).toEqual(['Restam 1.000 kcal hoje', 'Na meta até agora', '150 kcal acima até agora']);
+    expect([compare(null, 2000, true), compare(1000, null, true)]).toEqual([null, null]);
   });
 
   it('acha o dia que nenhuma linha mostraria', () => {

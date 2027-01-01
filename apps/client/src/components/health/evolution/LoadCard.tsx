@@ -71,7 +71,9 @@ function Load({ entries, endDate }: { entries: ProgressEntry[]; endDate: string 
   const [chosenKey, setChosenKey] = useState(first.key);
   const [scrubbed, setScrubbed] = useState<number | null>(null);
   const entry = entries.find(({ key }) => key === chosenKey) ?? first;
-  const { sessions, hasLoad, exercise } = entry;
+  const { hasLoad, exercise } = entry;
+  // A workout without load is no drop of it: where there is a load to compare, that one is only in the table.
+  const sessions = hasLoad ? entry.loaded : entry.sessions;
   const last = sessions.length - 1;
   const active = Math.min(scrubbed ?? last, last);
   const valueOf = (session: ProgressSession) => (hasLoad ? session.weightKg : session.maxReps);
@@ -95,10 +97,11 @@ function Load({ entries, endDate }: { entries: ProgressEntry[]; endDate: string 
         {last > 0 && <Badge variant={change > 0 ? 'positive' : 'secondary'}>{change === 0 ? same : `${change > 0 ? '+' : '−'}${textOf(Math.abs(change))}`} desde {dayIn(sessions[0].date, endDate)}</Badge>}
       </div>
       {!hasLoad && <p className="text-xs text-muted-foreground">Exercício sem carga: o gráfico mostra as repetições da melhor série.</p>}
+      {hasLoad && sessions.length < entry.sessions.length && <p className="text-xs text-muted-foreground">Os treinos sem carga aparecem só na tabela.</p>}
       <ExerciseLine label={`${hasLoad ? 'Maior carga' : 'Repetições'} de ${exercise.name} em cada treino. Use as setas para mudar.`} sessions={sessions} endDate={endDate} valueOf={valueOf} steps={[1, 2, 2.5, 5, 10, 20, 50]}
         describe={session => textOf(valueOf(session))} active={active} onActive={setScrubbed} className="h-36 md:min-h-36 md:flex-1" />
       <RecordLegend sessions={sessions} />
-      <LoadTable key={entry.key} name={exercise.name} sessions={sessions} endDate={endDate} />
+      <LoadTable key={entry.key} name={exercise.name} sessions={entry.sessions} endDate={endDate} />
     </>
   );
 }

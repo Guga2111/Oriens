@@ -23,6 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useApiToday } from '@/hooks/useDiet';
 import { useEvolution } from '@/hooks/useEvolution';
 import { useHealthProfile } from '@/hooks/useHealth';
+import { useLastKnown } from '@/hooks/useLastKnown';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { DEFAULT_PERIOD, EVOLUTION_PERIODS, progressEntries, readPeriod, type EvolutionPeriod } from '@/lib/evolution';
 import { cn } from '@/lib/utils';
@@ -52,7 +53,9 @@ function Evolution({ period, today, profile, isMobile }: { period: EvolutionPeri
   const [weighing, setWeighing] = useState(false);
   const [goalsOpen, setGoalsOpen] = useState(false);
   const { data } = evolution;
-  const latest = data?.weight.latest ?? null;
+  // When the day turns, the period is another one and has no data yet: an open dialog keeps the weight it began with.
+  const weight = useLastKnown(data?.weight);
+  const latest = weight?.latest ?? null;
   const openGoals = () => setGoalsOpen(true);
   const reload = () => void evolution.refetch();
 
@@ -109,7 +112,7 @@ function Evolution({ period, today, profile, isMobile }: { period: EvolutionPeri
         </>
       )}
 
-      {data && <WeighDialog open={weighing} onOpenChange={setWeighing} summary={{ latestWeight: latest, date: today }} />}
+      {weight && <WeighDialog open={weighing} onOpenChange={setWeighing} summary={{ latestWeight: latest, date: today }} />}
       <HealthOnboarding
         open={goalsOpen}
         version={profile.version}
@@ -129,9 +132,10 @@ export default function HealthEvolutionPage() {
   const isMobile = useMediaQuery('(max-width: 767px)');
   const [params, setParams] = useSearchParams();
   const period = readPeriod(params.get('period'));
-  const today = useApiToday();
+  const day = useApiToday();
+  const today = useLastKnown(day.data);
   const profile = useHealthProfile();
-  const failed = (today.isError && !today.data) || (profile.isError && !profile.data);
+  const failed = (day.isError && !today) || (profile.isError && !profile.data);
 
   const periods = (
     <SegmentedControl label="Período da evolução" value={period} options={PERIOD_OPTIONS} className={cn(isMobile && 'flex [&>button]:flex-1 [&>button]:max-md:min-h-11')}
@@ -143,8 +147,8 @@ export default function HealthEvolutionPage() {
       <h1 className="sr-only">Evolução</h1>
       {/* Five targets for a finger do not fit beside the title of a phone. */}
       {isMobile ? periods : <HeaderActions>{periods}</HeaderActions>}
-      {today.data && profile.data ? <Evolution period={period} today={today.data} profile={profile.data} isMobile={isMobile} />
-        : failed ? <LoadFailure onRetry={() => { void today.refetch(); void profile.refetch(); }} /> : <Loading />}
+      {today && profile.data ? <Evolution period={period} today={today} profile={profile.data} isMobile={isMobile} />
+        : failed ? <LoadFailure onRetry={() => { void day.refetch(); void profile.refetch(); }} /> : <Loading />}
     </div>
   );
 }

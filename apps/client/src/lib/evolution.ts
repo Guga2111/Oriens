@@ -54,12 +54,12 @@ export function chartDays({ points, sessions }: Pick<HealthEvolution, 'points' |
 }
 export const sessionNames = (sessions: readonly EvolutionSession[]) => sessions.map(({ name }) => name).join(' e ');
 
-/** The day in words, for who does not see the chart. */
-export function describeChartDay(day: ChartDay): string {
+/** The day in words, for who does not see the chart. Today is not over, so its calories are the ones so far. */
+export function describeChartDay(day: ChartDay, isToday = false): string {
   return [
     `${longDay(day.date)}: tendência ${day.trendKg === null ? 'sem registro' : `${formatTrend(day.trendKg)} kg`}`,
     `balança ${day.weightKg === null ? 'sem registro' : `${formatTyped(day.weightKg)} kg`}`,
-    `calorias ${day.kcal === null ? 'sem registro' : `${formatInt(day.kcal)} kcal`}${day.goalKcal === null ? ', sem meta' : `, meta de ${formatInt(day.goalKcal)}`}`,
+    `calorias ${day.kcal === null ? 'sem registro' : `${formatInt(day.kcal)} kcal${isToday ? ' até agora' : ''}`}${day.goalKcal === null ? ', sem meta' : `, meta de ${formatInt(day.goalKcal)}`}`,
     day.volumeKg === null ? 'sem treino' : `treino ${sessionNames(day.sessions)}, volume de ${formatLoad(day.volumeKg)}`,
   ].join('; ');
 }
@@ -129,24 +129,38 @@ export const periodStory = (evolution: HealthEvolution) => [
 export const isBlank = ({ points }: Pick<HealthEvolution, 'points'>) =>
   points.every(({ weightKg, trendKg, intake, volumeKg }) => weightKg === null && trendKg === null && intake.nutrition === null && volumeKg === null);
 
+/** How the calories of a day compare with its goal. Today is not over, so it says what is left instead of judging the day. */
+export function compareWithGoal({ kcal, goalKcal }: ChartDay, isToday: boolean): string | null {
+  if (kcal === null || goalKcal === null) return null;
+  const difference = `${formatInt(Math.abs(kcal - goalKcal))} kcal`;
+  if (kcal === goalKcal) return isToday ? 'Na meta até agora' : 'Na meta';
+  if (kcal > goalKcal) return `${difference} acima ${isToday ? 'até agora' : 'da meta'}`;
+  return isToday ? `Restam ${difference} hoje` : `${difference} abaixo da meta`;
+}
+
 /** One workout of an exercise. The reps count when it has no load. */
 export type ProgressSession = ExerciseProgress['sessions'][number] & { maxReps: number; isRecord: boolean };
-export type ProgressEntry = Omit<ExerciseProgress, 'sessions'> & { key: string; hasLoad: boolean; sessions: ProgressSession[]; records: RecordPoint[] };
+export type ProgressEntry = Omit<ExerciseProgress, 'sessions'> & {
+  key: string;
+  sessions: ProgressSession[];
+  /** The ones with load. The API says zero for the 1RM of the others, which have none. */
+  loaded: ProgressSession[];
+  hasLoad: boolean;
+  records: RecordPoint[];
+};
 
 /** The exercises with their own records, matched by source and id: the name may have changed, or be of two exercises. */
 export function progressEntries({ exercises, records }: Pick<HealthEvolution, 'exercises' | 'records'>): ProgressEntry[] {
   return exercises.map(({ exercise, best, sessions }) => {
     const key = refKey(exercise);
     const own = records.filter(record => refKey(record) === key);
-    return {
-      key, exercise, best, records: own,
-      hasLoad: sessions.some(({ weightKg }) => weightKg > 0),
-      sessions: sessions.map(session => ({
-        ...session,
-        maxReps: Math.max(...session.sets.map(({ reps }) => reps)),
-        isRecord: own.some(({ sessionId }) => sessionId === session.sessionId),
-      })),
-    };
+    const all = sessions.map(session => ({
+      ...session,
+      maxReps: Math.max(...session.sets.map(({ reps }) => reps)),
+      isRecord: own.some(({ sessionId }) => sessionId === session.sessionId),
+    }));
+    const loaded = all.filter(({ weightKg }) => weightKg > 0);
+    return { key, exercise, best, records: own, sessions: all, loaded, hasLoad: loaded.length > 0 };
   });
 }
 

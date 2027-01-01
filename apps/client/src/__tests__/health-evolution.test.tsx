@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { Route, Routes, useLocation } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Toaster } from '@/components/ui/sonner';
 import HealthEvolutionPage from '@/pages/HealthEvolutionPage';
 import api from '@/services/api';
@@ -79,7 +79,7 @@ describe('Evolução', () => {
 
   it('percorre os dias pelo teclado e diz os três valores juntos', async () => {
     await open();
-    expect(day()).toHaveAttribute('aria-valuetext', expect.stringMatching(/^sexta-feira, 25 de dezembro: tendência .+ kg; balança 80,8 kg; calorias 1\.010 kcal, meta de 2\.200; sem treino$/));
+    expect(day()).toHaveAttribute('aria-valuetext', expect.stringMatching(/^sexta-feira, 25 de dezembro: tendência .+ kg; balança 80,8 kg; calorias 1\.010 kcal até agora, meta de 2\.200; sem treino$/));
     fireEvent.keyDown(day(), { key: 'Home' });
     expect(day()).toHaveAttribute('aria-valuenow', '0');
     expect(day()).toHaveAttribute('aria-valuetext', expect.stringContaining('quinta-feira, 26 de novembro'));
@@ -109,6 +109,15 @@ describe('Evolução', () => {
     fireEvent.pointerDown(lane, { clientX: 44 + 8 * 10 + 5, pointerType: 'touch' });
     fireEvent.pointerLeave(lane, { pointerType: 'touch' });
     expect(day()).toHaveAttribute('aria-valuenow', '8');
+  });
+
+  it('compara hoje com a meta como dia em andamento, e um dia encerrado sem ressalva', async () => {
+    await open();
+    const chart = screen.getByRole('region', { name: 'Peso, calorias e treino no período' });
+    expect(within(chart).getByText('Restam 1.190 kcal hoje')).toBeVisible();
+    fireEvent.keyDown(day(), { key: 'ArrowLeft' });
+    expect(within(chart).getByText(/^[\d.]+ kcal (abaixo|acima) da meta$/)).toBeVisible();
+    expect(day()).toHaveAttribute('aria-valuetext', expect.not.stringContaining('até agora'));
   });
 
   it('usa a média da API e avisa a soma parcial', async () => {
@@ -213,6 +222,65 @@ describe('exercícios e mapa', () => {
     expect(loads()).toEqual([...loads()].sort((a, b) => b - a));
   });
 
+  describe('exercício feito ora com carga, ora sem', () => {
+    const SQUAT = 'Agachamento livre com barra';
+    /** Takes the load from some of the five workouts of the exercise, counted from the oldest. */
+    const unload = (...indexes: number[]) => {
+      adjust = evolution => ({ ...evolution, records: [], exercises: evolution.exercises.map(one => (one.exercise.name !== SQUAT ? one : {
+        ...one, sessions: one.sessions.map((session, index) => (indexes.includes(index)
+          ? { ...session, weightKg: 0, volumeKg: 0, estimatedOneRepMaxKg: 0, sets: session.sets.map(({ reps }) => ({ weightKg: 0, reps })) } : session)),
+      })) });
+    };
+    const force = () => screen.getByRole('region', { name: 'Força por exercício' });
+    const load = () => screen.getByRole('region', { name: 'Carga por treino' });
+    const figure = (label: RegExp) => within(force()).getByText(label).nextElementSibling;
+    /** What a screen reader hears in each workout of the chart. */
+    const heard = (card: HTMLElement) => {
+      const line = within(card).getByRole('slider');
+      fireEvent.keyDown(line, { key: 'Home' });
+      return Array.from({ length: Number(line.getAttribute('aria-valuemax')) + 1 }, () => {
+        const text = line.getAttribute('aria-valuetext')!;
+        fireEvent.keyDown(line, { key: 'ArrowRight' });
+        return text;
+      });
+    };
+
+    it.each([
+      ['na primeira sessão', [0], '4 dez', '21 dez', '+2,5 kg desde 4 dez'], ['numa do meio', [2], '27 nov', '21 dez', '+5 kg desde 27 nov'], ['na última sessão', [4], '27 nov', '14 dez', '+2,5 kg desde 27 nov'],
+    ])('sem carga %s, a sessão só fica na tabela', async (_, indexes, first, last, change) => {
+      unload(...indexes);
+      await open();
+      expect(figure(/^Início/)!.previousElementSibling).toHaveTextContent(`Início (${first})`);
+      expect(figure(/^Atual/)!.previousElementSibling).toHaveTextContent(`Atual (${last})`);
+      expect(within(force()).getByText('Um treino sem carga não tem 1RM e ficou de fora.')).toBeVisible();
+      expect(within(load()).getByText(change)).toBeVisible();
+      for (const card of [force(), load()]) {
+        const all = heard(card);
+        expect(all).toHaveLength(4);
+        expect(all.join()).not.toMatch(/ 0(,0)? kg/);
+        expect(card).not.toHaveTextContent(/(^|[^\d,.])0(,0)? kg/);
+      }
+      const rows = within(load()).getAllByRole('row').slice(1);
+      expect(rows).toHaveLength(5);
+      const [weight, volume, reps] = within(rows[4 - indexes[0]]).getAllByRole('cell');
+      expect([weight, volume].map(({ textContent }) => textContent)).toEqual(['—', '—']);
+      expect(reps).toHaveTextContent(/^\d+ · \d+/);
+    });
+
+    it('só uma sessão com carga: mostra o valor dela, sem comparar', async () => {
+      unload(0, 1, 3, 4);
+      await open();
+      expect(figure(/^Início/)!.previousElementSibling).toHaveTextContent('Início (9 dez)');
+      expect(figure(/^Variação/)).toHaveTextContent('—');
+      for (const card of [force(), load()]) {
+        expect(heard(card)).toEqual([expect.stringContaining('9 dez')]);
+        expect(card).not.toHaveTextContent(/desde/);
+      }
+      expect(within(force()).getByText('4 treinos sem carga não têm 1RM e ficaram de fora.')).toBeVisible();
+      expect(within(load()).getAllByRole('row')).toHaveLength(6);
+    });
+  });
+
   it('o mapa tem uma parada de Tab, anda pelas setas e diz cada dia', async () => {
     const { user } = await open();
     const grid = await screen.findByRole('grid', { name: /^Dias com treino/ });
@@ -313,6 +381,56 @@ describe('corrigir e excluir pesagem', () => {
   });
 });
 
+describe('o dia vira com um diálogo aberto', () => {
+  /** The summary of the next day; `reading` is what the new period does. */
+  let isNextDay: boolean;
+  const turn = async (reading: 'late' | 'refused' | 'no day') => {
+    isNextDay = true;
+    get.mockImplementation(async (url, options) => {
+      if (url === '/health/summary') { if (reading === 'no day') throw refusal(400); return { data: { ...visualHealth, date: '2026-12-26' } }; }
+      if (url === '/health/evolution' && (options as Options).params!.endDate === '2026-12-26') { if (reading === 'refused') throw refusal(400); return new Promise(() => {}); }
+      return ask('GET', url, undefined, options as Options);
+    });
+    vi.setSystemTime(new Date('2026-12-26T03:00:05Z'));
+    await act(async () => { fireEvent.focus(window); });
+    if (reading !== 'no day') await waitFor(() => expect(reads('/health/evolution').some(({ endDate }) => endDate === '2026-12-26')).toBe(true));
+    else await waitFor(() => expect(get.mock.calls.filter(([url]) => url === '/health/summary')).toHaveLength(2));
+    await act(async () => {});
+  };
+  beforeEach(() => { isNextDay = false; vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-26T02:59:00Z') }); });
+  afterEach(() => { expect(isNextDay).toBe(true); vi.useRealTimers(); });
+
+  it.each(['late', 'refused', 'no day'] as const)('Pesar mantém o que foi digitado e grava na data que mostra (%s)', async reading => {
+    const { user } = await open();
+    await user.click(screen.getByRole('button', { name: 'Pesar: registrar pesagem' }));
+    const field = screen.getByLabelText('Peso na balança, em quilos');
+    await user.clear(field);
+    await user.type(field, '77,7');
+    await turn(reading);
+    const [date, shown] = reading === 'no day' ? ['2026-12-25', 'Hoje, 25 dez'] : ['2026-12-26', 'Hoje, 26 dez'];
+    const dialog = screen.getByRole('dialog', { name: 'Registrar pesagem' });
+    expect(dialog).toHaveTextContent(shown);
+    expect(screen.getByLabelText('Peso na balança, em quilos')).toHaveValue('77,7');
+    post.mockImplementation(async (url, body, options) => (url === '/health/weights' ? { data: {} } : ask('POST', url, body, options as Options)));
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar pesagem' }));
+    await waitFor(() => expect(post.mock.calls.find(([url]) => url === '/health/weights')?.[1]).toEqual({ weightKg: 77.7, weighedOn: date }));
+  });
+
+  it.each(['late', 'refused', 'no day'] as const)('Editar metas continua no mesmo passo, sem pedir o peso (%s)', async reading => {
+    const { user } = await open();
+    await user.click(await screen.findByRole('button', { name: 'Editar metas' }));
+    await user.clear(screen.getByLabelText('Altura'));
+    await user.type(screen.getByLabelText('Altura'), '181');
+    await turn(reading);
+    expect(screen.getByRole('dialog', { name: 'Sobre você' })).toHaveTextContent('Perfil e metas · 1 de 4');
+    expect(screen.getByLabelText('Altura')).toHaveValue('181');
+    expect(screen.queryByLabelText('Peso de hoje')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByText(/^Tendência de hoje: 80,\d+ kg$/)).toBeVisible();
+  });
+});
+
 describe('meta física', () => {
   it('a menos de 100 g da meta, não diz que faltam 0,0 kg', async () => {
     adjust = evolution => ({ ...evolution, weight: { ...evolution.weight, latest: { ...evolution.weight.latest!, trendKg: 76.04 } } });
@@ -363,6 +481,35 @@ describe('editar metas', () => {
     await toPlan(async user => { await user.click(screen.getByRole('radio', { name: '0,5 kg' })); });
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Calorias por dia' })).toHaveValue('2.100'));
     expect(screen.getByRole('button', { name: 'Voltar para 2.430 kcal' })).toBeVisible();
+  });
+
+  /** From the plan to the goal, another pace, and the plan again. */
+  async function changePace(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(next('Voltar'));
+    await user.click(screen.getByRole('radio', { name: '0,5 kg' }));
+    await user.click(next());
+    await screen.findByRole('dialog', { name: 'Seu plano' });
+  }
+  const calories = () => screen.getByRole('textbox', { name: 'Calorias por dia' });
+
+  it('voltar para a sugestão vale também depois de mudar outra resposta', async () => {
+    profile = { ...evolutionProfile, profile: { ...evolutionProfile.profile!, goal: 'LOSE', targetWeightKg: 76, weeklyPaceKg: 0.25, manualKcal: 2100 } };
+    put.mockResolvedValue({ data: profile });
+    const { user } = await toPlan();
+    await user.click(screen.getByRole('button', { name: 'Voltar para 2.430 kcal' }));
+    await changePace(user);
+    expect(calories()).toHaveValue('2.430');
+    await user.click(next('Salvar metas'));
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+    expect(put.mock.calls[0][1]).not.toHaveProperty('manualKcal');
+  });
+
+  it('as calorias digitadas agora valem mais que as salvas, também depois de mudar outra resposta', async () => {
+    profile = { ...evolutionProfile, profile: { ...evolutionProfile.profile!, goal: 'LOSE', targetWeightKg: 76, weeklyPaceKg: 0.25, manualKcal: 2100 } };
+    const { user } = await toPlan();
+    fireEvent.change(calories(), { target: { value: '2300' } });
+    await changePace(user);
+    expect(calories()).toHaveValue('2.300');
   });
 
   it('a prévia atrasada não entra no lugar da mais nova', async () => {

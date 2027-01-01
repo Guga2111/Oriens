@@ -153,8 +153,9 @@ export function HealthOnboarding({ open, version, today, todayKg, editing = null
 
   const change = (patch: Partial<ProfileDraft>) => {
     setFailure(null);
-    // Calories typed here for other answers do not fit the new ones. The ones saved by hand stay until the person changes them.
-    setAnswers(({ kcal: _, ...current }) => ({ ...current, ...patch }));
+    // In the first steps, calories typed for other answers do not fit the new ones. Who changes their goals keeps the last
+    // choice: the calories saved by hand, the ones typed now or, with null, the suggestion.
+    setAnswers(current => ({ ...current, ...(!saved && { kcal: null }), ...patch }));
     if (patch.weight !== undefined) setTypedWeight(patch.weight);
     setErrors(current => Object.fromEntries(Object.entries(current).filter(([field]) => !(field in patch))));
   };

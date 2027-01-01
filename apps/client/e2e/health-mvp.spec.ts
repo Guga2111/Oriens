@@ -113,7 +113,7 @@ test("primeiros passos, treino, refeição e pesagem chegam ao Resumo e à Evolu
   });
 
   await test.step("Evolução", async () => {
-    await expect(chart(page)).toHaveAttribute("aria-valuetext", /balança 80,2 kg; calorias 2\d\d kcal, meta de [\d.]+; treino Push.*, volume de 1,4 t$/);
+    await expect(chart(page)).toHaveAttribute("aria-valuetext", /balança 80,2 kg; calorias 2\d\d kcal até agora, meta de [\d.]+; treino Push.*, volume de 1,4 t$/);
     await chart(page).press("ArrowLeft");
     await expect(chart(page)).toHaveAttribute("aria-valuetext", /balança 81,0 kg; calorias 2\d\d kcal, sem meta; sem treino$/);
     await chart(page).press("ArrowLeft");

@@ -4,7 +4,7 @@ import { ChartScrubber } from '@/components/health/ChartScrubber';
 import { EmptyResult } from '@/components/health/EmptyResult';
 import { ChartContainer } from '@/components/ui/chart';
 import { scrubProps } from '@/lib/chart-scrub';
-import { chartDays, dayIn, describeChartDay, formatLoad, isAlone, isBlank, sessionNames, type ChartDay } from '@/lib/evolution';
+import { chartDays, compareWithGoal, dayIn, describeChartDay, formatLoad, isAlone, isBlank, sessionNames, type ChartDay } from '@/lib/evolution';
 import { dayAndMonth, formatChange, formatInt, formatKg, formatTrend, formatTyped, niceTicks } from '@/lib/health';
 import { cn } from '@/lib/utils';
 import type { HealthEvolution } from '@/types/health';
@@ -108,6 +108,7 @@ function WeightLane({ days, active, changeKg, startDate, pointer }: { days: Char
 
 function FoodLane({ days, active, pointer }: { days: ChartDay[]; active: number; pointer: ComponentProps<'div'> }) {
   const day = days[active];
+  const compared = compareWithGoal(day, active === days.length - 1);
   const kcal = days.map(value => value.kcal);
   const goal = days.map(({ goalKcal }) => goalKcal);
   const known = numbers([...kcal, ...goal]);
@@ -115,7 +116,7 @@ function FoodLane({ days, active, pointer }: { days: ChartDay[]; active: number;
     <Lane days={days} active={active} pointer={pointer} title="Calorias por dia" value={day.kcal === null ? null : formatInt(day.kcal)} unit="kcal"
       className="h-[84px] md:h-24" ticks={niceTicks(known.length ? known : [0, 2000], [100, 200, 250, 500, 1000, 2000], 4)} formatTick={formatInt}
       notes={<>
-        {day.kcal !== null && day.goalKcal !== null && <span className="block">{day.kcal === day.goalKcal ? 'Na meta' : `${formatInt(Math.abs(day.kcal - day.goalKcal))} kcal ${day.kcal < day.goalKcal ? 'abaixo' : 'acima'} da meta`}</span>}
+        {compared && <span className="block">{compared}</span>}
         <span className="inline-flex items-center gap-1.5 md:mt-1"><span className="w-4 border-t-2 border-dotted border-muted-foreground" aria-hidden />{day.goalKcal === null ? 'Sem meta no dia' : `Meta ${formatInt(day.goalKcal)}`}</span>
       </>}>
       <Line type="step" dataKey="goalKcal" stroke="hsl(var(--muted-foreground))" strokeDasharray="4 4" strokeWidth={1.5} connectNulls={false}
@@ -163,7 +164,7 @@ export function EvolutionChart({ evolution }: { evolution: HealthEvolution }) {
         {!isBlank(evolution) && <span className="text-xs font-medium tabular-nums">{active === last && 'Hoje · '}{dayIn(day.date, evolution.endDate)}</span>}
       </div>
       {isBlank(evolution) ? <EmptyResult title="Nada registrado neste período" description="Pesagens, refeições marcadas e treinos concluídos aparecem aqui, no mesmo calendário." /> : (
-        <ChartScrubber label="Dia mostrado no gráfico. Use as setas para mudar." valueText={describeChartDay(day)} count={days.length} active={active} onActive={choose} className="cursor-crosshair">
+        <ChartScrubber label="Dia mostrado no gráfico. Use as setas para mudar." valueText={describeChartDay(day, active === last)} count={days.length} active={active} onActive={choose} className="cursor-crosshair">
           <WeightLane {...lane} changeKg={evolution.weight.changeKg} startDate={evolution.startDate} />
           <FoodLane {...lane} />
           <VolumeLane {...lane} />
