@@ -244,6 +244,112 @@ describe('cadastro de exercício', () => {
     expect(api.callsTo('POST', CUSTOM)).toHaveLength(1);
     expect(api.callsTo('PUT', PHOTOS)).toHaveLength(2);
   });
+
+  describe('depois de uma mudança em outro aparelho', () => {
+    const other = { ...photo, url: '/health/exercises/custom/photos/content/2' };
+    const edit = async (start: CustomExercise) => {
+      const view = await open();
+      const { api, user } = view;
+      let now = start;
+      // As in the API, each reading signs the links again.
+      let reads = 0;
+      const signed = (of: CustomExercise['startPhoto']) => of && { ...of, url: `${of.url}?signature=${++reads}` };
+      api.always('GET', /\/exercises\/custom\/1$/, () => ({ ...now, startPhoto: signed(now.startPhoto), endPhoto: signed(now.endPhoto) }));
+      api.always('PUT', /\/exercises\/custom\/1$/, ({ body, headers }) => {
+        if (headers['If-Match'] !== `"${now.version}"`) throw refusal(409, { code: 'VERSION_CONFLICT' });
+        now = { ...now, ...(body as object), version: now.version + 1 };
+        return now;
+      });
+      api.always('DELETE', PHOTOS, ({ path, headers }) => {
+        if (headers['If-Match'] !== `"${now.version}"`) throw refusal(409, { code: 'VERSION_CONFLICT' });
+        now = { ...now, version: now.version + 1, [path.endsWith('START') ? 'startPhoto' : 'endPhoto']: null };
+        return now;
+      });
+      await user.click(screen.getByRole('radio', { name: /^Biblioteca/ }));
+      await user.click(await screen.findByRole('button', { name: /^Remada articulada do clube/ }));
+      await user.click(await screen.findByRole('button', { name: 'Editar' }));
+      const dialog = within(await screen.findByRole('dialog', { name: 'Editar exercício' }));
+      const rename = async () => {
+        await user.clear(dialog.getByLabelText('Nome do exercício'));
+        await user.type(dialog.getByLabelText('Nome do exercício'), 'Meu nome');
+      };
+      const save = () => user.click(dialog.getByRole('button', { name: 'Salvar exercício' }));
+      const conflict = async () => { await save(); expect(await dialog.findByText(/Este exercício mudou em outro lugar/)).toBeVisible(); };
+      return { ...view, dialog, rename, save, conflict, elsewhere: (change: Partial<CustomExercise>) => { now = { ...now, ...change, version: now.version + 1 }; }, now: () => now };
+    };
+    const picturesIn = () => [...screen.getByRole('dialog', { name: 'Editar exercício' }).querySelectorAll('img')].map(image => image.getAttribute('src')!.split('/').pop()!.split('?')[0]);
+
+    it('a foto incluída lá aparece e não é apagada, e o campo não tocado segue a API', async () => {
+      const { api, dialog, rename, save, conflict, elsewhere, now } = await edit(saved({ id: 1 }));
+      await rename();
+      elsewhere({ startPhoto: photo, equipment: 'CABLE' });
+      await conflict();
+      expect(picturesIn()).toEqual(['1']);
+      expect(dialog.getByRole('combobox', { name: 'Equipamento' })).toHaveTextContent('Cabo');
+      await save();
+      expect(await screen.findByText('Exercício salvo')).toBeVisible();
+      expect(api.callsTo('DELETE', PHOTOS)).toEqual([]);
+      expect(now()).toMatchObject({ name: 'Meu nome', equipment: 'CABLE', startPhoto: photo });
+    });
+
+    it('a foto trocada lá aparece no lugar da antiga', async () => {
+      const { api, rename, save, conflict, elsewhere } = await edit(saved({ id: 1, startPhoto: photo }));
+      await rename();
+      elsewhere({ startPhoto: other });
+      await conflict();
+      expect(picturesIn()).toEqual(['2']);
+      await save();
+      expect(await screen.findByText('Exercício salvo')).toBeVisible();
+      expect([...api.callsTo('DELETE', PHOTOS), ...api.callsTo('PUT', PHOTOS)]).toEqual([]);
+    });
+
+    it('a foto que a pessoa removeu sai depois do conflito', async () => {
+      const { user, dialog, rename, save, conflict, elsewhere, now } = await edit(saved({ id: 1, startPhoto: photo, endPhoto: other }));
+      await rename();
+      await user.click(dialog.getByRole('button', { name: 'Remover foto do início' }));
+      elsewhere({ equipment: 'CABLE' });
+      await conflict();
+      expect(picturesIn()).toEqual(['2']);
+      await save();
+      expect(await screen.findByText('Exercício salvo')).toBeVisible();
+      expect(now()).toMatchObject({ name: 'Meu nome', startPhoto: null, endPhoto: other });
+    });
+
+    it('a remoção vale para a foto que a pessoa viu, não para a que entrou no lugar', async () => {
+      const { api, user, dialog, rename, save, conflict, elsewhere, now } = await edit(saved({ id: 1, startPhoto: photo }));
+      await rename();
+      await user.click(dialog.getByRole('button', { name: 'Remover foto do início' }));
+      elsewhere({ startPhoto: other });
+      await conflict();
+      expect(picturesIn()).toEqual(['2']);
+      await save();
+      expect(await screen.findByText('Exercício salvo')).toBeVisible();
+      expect(api.callsTo('DELETE', PHOTOS)).toEqual([]);
+      expect(now().startPhoto).toEqual(other);
+    });
+
+    it('remover a foto que já saiu lá não é erro', async () => {
+      const { api, user, dialog, save, elsewhere } = await edit(saved({ id: 1, startPhoto: photo }));
+      await user.click(dialog.getByRole('button', { name: 'Remover foto do início' }));
+      elsewhere({ startPhoto: null });
+      await save();
+      expect(await screen.findByText('Exercício salvo')).toBeVisible();
+      expect(api.callsTo('DELETE', PHOTOS)).toHaveLength(1);
+    });
+
+    it('escolher e tirar uma foto nova não apaga a que entrou lá', async () => {
+      const { api, user, dialog, rename, save, conflict, elsewhere, now } = await edit(saved({ id: 1 }));
+      await rename();
+      await user.upload(dialog.getByLabelText('Arquivos das fotos do movimento'), picture('a.jpg'));
+      await user.click(await dialog.findByRole('button', { name: 'Remover foto do início' }));
+      elsewhere({ startPhoto: photo });
+      await conflict();
+      await save();
+      expect(await screen.findByText('Exercício salvo')).toBeVisible();
+      expect(api.callsTo('DELETE', PHOTOS)).toEqual([]);
+      expect(now().startPhoto).toEqual(photo);
+    });
+  });
 });
 
 describe('fichas', () => {

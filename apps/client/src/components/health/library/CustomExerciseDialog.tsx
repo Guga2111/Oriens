@@ -24,10 +24,21 @@ type Fields = { name: string; primaryMuscle: MuscleGroup; equipment: Equipment; 
 
 const POSITIONS: { position: PhotoPosition; of: string }[] = [{ position: 'START', of: 'do início' }, { position: 'END', of: 'do fim' }];
 const photoOf = (photo: ExercisePhoto | null | undefined): DraftPhoto | null => (photo ? { url: mediaUrl(photo.url), file: null } : null);
-const photosOf = (exercise: CustomExercise | null): DraftPhotos => ({ START: photoOf(exercise?.startPhoto), END: photoOf(exercise?.endPhoto) });
+const savedPhoto = (of: CustomExercise | null, position: PhotoPosition) => (position === 'START' ? of?.startPhoto : of?.endPhoto) ?? null;
+/** What tells one saved photo from another: the rest of its address changes at each reading. */
+const photoId = (of: CustomExercise | null, position: PhotoPosition) => savedPhoto(of, position)?.url.split('?')[0];
+/** What the person did to a position: a new photo, or the removal of the saved one that was on screen. */
+type PhotoChange = DraftPhoto | { removed: string };
 const fieldsOf = (exercise: CustomExercise | null, seed: ExerciseSeed): Fields => (exercise
   ? { name: exercise.name, primaryMuscle: exercise.primaryMuscle, equipment: exercise.equipment, note: exercise.note ?? '' }
   : { name: seed.name, primaryMuscle: seed.muscle, equipment: 'MACHINE', note: '' });
+/** What the person did not touch since `from` follows `latest`. */
+const rebase = (fields: Fields, from: Fields, latest: Fields): Fields => ({
+  name: fields.name === from.name ? latest.name : fields.name,
+  primaryMuscle: fields.primaryMuscle === from.primaryMuscle ? latest.primaryMuscle : fields.primaryMuscle,
+  equipment: fields.equipment === from.equipment ? latest.equipment : fields.equipment,
+  note: fields.note === from.note ? latest.note : fields.note,
+});
 const same = (a: Fields, b: Fields) => JSON.stringify({ ...a, name: a.name.trim(), note: a.note.trim() }) === JSON.stringify(b);
 /** Nginx refuses a big file before the API can say why. */
 const photoError = (error: unknown) => (isAxiosError(error) && error.response?.status === 413 ? 'Envie uma imagem de até 2 MB.' : writeError(error, 'A conexão falhou.'));
@@ -61,7 +72,18 @@ export function CustomExerciseDialog({ open, exercise, seed, onOpenChange }: {
   const [known, setKnown] = useState(exercise);
   const [start] = useState(() => fieldsOf(exercise, seed));
   const [fields, setFields] = useState(start);
-  const [photos, setPhotos] = useState(() => photosOf(exercise));
+  /** A position without a change shows, and keeps, the saved photo. */
+  const [changes, setChanges] = useState<Partial<Record<PhotoPosition, PhotoChange>>>({});
+  const isPending = (of: CustomExercise | null, position: PhotoPosition) => {
+    const change = changes[position];
+    return !!change && (!('removed' in change) || change.removed === photoId(of, position));
+  };
+  const shownPhoto = (position: PhotoPosition) => {
+    const change = changes[position];
+    if (!change || !isPending(known, position)) return photoOf(savedPhoto(known, position));
+    return 'removed' in change ? null : change;
+  };
+  const photos: DraftPhotos = { START: shownPhoto('START'), END: shownPhoto('END') };
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [unnamed, setUnnamed] = useState(false);
@@ -76,7 +98,8 @@ export function CustomExerciseDialog({ open, exercise, seed, onOpenChange }: {
   const setPhoto = (position: PhotoPosition, next: DraftPhoto | null) => {
     if (next?.file) urls.current.add(next.url);
     setNotice(null);
-    setPhotos(before => ({ ...before, [position]: next }));
+    const removed = photoId(known, position);
+    setChanges(before => ({ ...before, [position]: next ?? (removed && { removed }) }));
   };
   const change = (next: Partial<Fields>) => {
     forget();
@@ -85,16 +108,20 @@ export function CustomExerciseDialog({ open, exercise, seed, onOpenChange }: {
     setFields(before => ({ ...before, ...next }));
   };
 
-  const savedPhoto = (of: CustomExercise, position: PhotoPosition) => (position === 'START' ? of.startPhoto : of.endPhoto);
-  const isPending = (of: CustomExercise, position: PhotoPosition) => photos[position]?.file != null || (photos[position] === null && savedPhoto(of, position) !== null);
+  const adopt = (from: CustomExercise, latest: CustomExercise) => {
+    setKnown(latest);
+    setFields(before => rebase(before, fieldsOf(from, seed), fieldsOf(latest, seed)));
+  };
   /** With the version of another place, the photo goes over what is there now: it is the one the person chose. */
   const sendPhoto = async (of: CustomExercise, position: PhotoPosition) => {
-    const change = { position, photo: photos[position]?.file ?? null };
+    const draft = changes[position];
+    const change = { position, photo: draft && 'file' in draft ? draft.file : null };
     try {
       return await photo.mutateAsync({ exercise: of, change });
     } catch (error) {
       if (!isConflict(error)) throw error;
-      return photo.mutateAsync({ exercise: await reread(of.id), change });
+      const latest = await reread(of.id);
+      return isPending(latest, position) ? photo.mutateAsync({ exercise: latest, change }) : latest;
     }
   };
 
@@ -123,9 +150,10 @@ export function CustomExerciseDialog({ open, exercise, seed, onOpenChange }: {
       for (const { position, of } of POSITIONS) {
         if (!isPending(current, position)) continue;
         try {
-          current = await sendPhoto(current, position);
-          setKnown(current);
-          setPhotos(before => ({ ...before, [position]: before[position] && { ...before[position], file: null } }));
+          const sent = await sendPhoto(current, position);
+          adopt(current, sent);
+          current = sent;
+          setChanges(before => ({ ...before, [position]: undefined }));
         } catch (error) {
           failures.push(`a foto ${of} não foi enviada. ${photoError(error)}`);
         }
@@ -140,7 +168,7 @@ export function CustomExerciseDialog({ open, exercise, seed, onOpenChange }: {
     } catch (error) {
       if (known && isConflict(error)) {
         const latest = await reread(known.id).catch(() => null);
-        if (latest) setKnown(latest);
+        if (latest) adopt(known, latest);
         setNotice('Este exercício mudou em outro lugar. O que você digitou continua aqui: salve de novo para valer o que está na tela.');
       } else setNotice(writeError(error, 'Não foi possível salvar o exercício. Tente de novo: ele não é criado duas vezes.'));
     } finally {
@@ -148,7 +176,7 @@ export function CustomExerciseDialog({ open, exercise, seed, onOpenChange }: {
     }
   };
 
-  const dirty = known ? !same(fields, fieldsOf(known, seed)) || POSITIONS.some(({ position }) => isPending(known, position)) : !same(fields, start) || photos.START !== null || photos.END !== null;
+  const dirty = !same(fields, known ? fieldsOf(known, seed) : start) || POSITIONS.some(({ position }) => isPending(known, position));
   return (
     <DraftDialog open={open} onOpenChange={onOpenChange} dirty={dirty} busy={sending} uncertain={uncertain} className="sm:max-w-md"
       title={exercise ? 'Editar exercício' : 'Novo exercício'} description="Só você vê. O músculo primário conta para a fadiga."

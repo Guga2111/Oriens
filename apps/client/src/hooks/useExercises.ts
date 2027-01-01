@@ -105,7 +105,12 @@ export function useSaveExercise() {
 export function useReadCustomExercise() {
   const { userId } = useAuth();
   const client = useQueryClient();
-  return (id: number) => client.fetchQuery({ queryKey: customKey(userId, id), staleTime: 0, queryFn: ({ signal }) => exerciseService.custom(id, signal) });
+  // Not through the query of the demonstration, which cancels its request on closing, just as the form opens.
+  return async (id: number) => {
+    const latest = await exerciseService.custom(id);
+    client.setQueryData(customKey(userId, id), latest);
+    return latest;
+  };
 }
 
 /** Reads again what is on screen, for new links to the photos of the person. */
