@@ -124,6 +124,7 @@ session	POST /health/foods/custom
 session	DELETE /health/foods/custom/{foodId}
 session	GET /health/foods/custom/{foodId}
 session	PUT /health/foods/custom/{foodId}
+session	GET /health/foods/recent
 session	GET /health/meals
 session	POST /health/meals
 public	GET /health/meals/photos/content/{photoId}

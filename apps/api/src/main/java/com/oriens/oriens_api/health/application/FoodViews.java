@@ -36,13 +36,19 @@ public final class FoodViews {
     @Schema(name = "HealthFoodSearch")
     public record FoodSearchView(List<SavedMealView> meals, List<FoodView> foods, boolean partial, String notice, List<Attribution> attributions) {}
 
+    /** What the person can add with one tap, in the shape of the search: the last ones first, then the most used. */
+    @Schema(name = "HealthRecentFoods")
+    public record RecentFoodsView(List<SavedMealView> meals, List<FoodView> foods, List<Attribution> attributions) {}
+
     /**
      * A food of a meal: {@code quantity} portions or, with a null {@code portion}, {@code quantity} of {@code unit}.
-     * {@code nutrition} is that of the whole quantity.
+     * {@code nutrition} is of the whole quantity and {@code baseNutrition} of {@code baseAmount}, as the food is now, to
+     * calculate another one. {@code portions} are those that an edit can choose now: the one of the item may no longer be there.
      */
     @Schema(name = "HealthSavedMealItem")
     public record MealItemView(FoodSource source, Long foodId, String name, String brand, FoodUnit unit, BigDecimal quantity, String portion,
-                               BigDecimal portionAmount, Nutrition nutrition) {}
+                               BigDecimal portionAmount, Nutrition nutrition, BigDecimal baseAmount, Nutrition baseNutrition,
+                               List<FoodPortion> portions) {}
 
     /**
      * {@code nutrition} is the sum of the items. {@code missing} names the nutrients that some item does not tell, whose

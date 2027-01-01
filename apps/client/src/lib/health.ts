@@ -57,7 +57,7 @@ export const longDay = (date: string) => formatDay(date, "EEEE, d 'de' MMMM");
  * that delivers a screen puts its address here and its item in `app-contexts`.
  */
 export const HEALTH_TABS: Record<'summary' | 'workouts' | 'diet' | 'evolution', string | null> = {
-  summary: '/health', workouts: '/health/workouts', diet: null, evolution: null,
+  summary: '/health', workouts: '/health/workouts', diet: '/health/nutrition', evolution: null,
 };
 export type HealthTab = keyof typeof HEALTH_TABS;
 
@@ -86,6 +86,10 @@ const NUTRIENTS: Record<Nutrient, string> = { PROTEIN: 'proteína', CARBS: 'carb
 /** Says which sums are lower than the real ones, or null when all of them are whole. */
 export const missingNote = (missing: readonly Nutrient[]) => missing.length === 0 ? null
   : `Soma parcial de ${missing.map(nutrient => NUTRIENTS[nutrient]).join(', ')}: algum alimento não informa.`;
+
+/** The same about one food, which is not a sum. */
+export const unknownNote = (missing: readonly Nutrient[]) => missing.length === 0 ? null
+  : `A fonte não informa ${missing.map(nutrient => NUTRIENTS[nutrient]).join(', ')}.`;
 
 const lastOf = <T,>(items: readonly T[]): T | undefined => items[items.length - 1];
 const liveOf = (workouts: DayWorkout[]) => lastOf(workouts.filter(workout => workout.status === 'IN_PROGRESS'));

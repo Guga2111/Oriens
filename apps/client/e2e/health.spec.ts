@@ -42,6 +42,9 @@ test("primeiros passos, pesagem e água chegam ao Resumo da Saúde", async ({ pa
   await tour.getByRole("button", { name: "Próximo" }).click();
   await expect(page.getByRole("dialog", { name: "Treinos: sua ficha pronta" })).toBeVisible();
   await expect(page).toHaveURL(/\/health\/workouts$/);
+  await page.getByRole("dialog", { name: "Treinos: sua ficha pronta" }).getByRole("button", { name: "Próximo" }).click();
+  await expect(page.getByRole("dialog", { name: "Dieta: marque o que comeu" })).toBeVisible();
+  await expect(page).toHaveURL(/\/health\/nutrition$/);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Abrir tour guiado" })).toBeFocused();
   await page.reload();

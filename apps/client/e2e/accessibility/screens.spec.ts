@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type { Theme } from "../../src/types/settings";
 import type { DayResponse } from "../../src/types/work";
 import { SUMMARY_NOW, routeEntertainment, routeSummary, visualSummary } from "../visual/entertainment-fixtures";
+import { blankDiet, routeDiet } from "../visual/diet-fixtures";
 import { prepareVisualPage } from "../visual/fixtures";
 import { blankHealth, dismissedProfile, newProfile, routeHealth } from "../visual/health-fixtures";
 import { freeSession, routeWorkouts } from "../visual/workout-fixtures";
@@ -53,6 +54,21 @@ async function openWorkouts(page: Page, options: Parameters<typeof routeWorkouts
   const network = await routeWorkouts(page, options);
   await page.goto("/health/workouts");
   return network;
+}
+
+async function openDiet(page: Page, options?: Parameters<typeof routeDiet>[1]) {
+  const network = await routeDiet(page, options);
+  await page.goto("/health/nutrition");
+  await expect(page.getByRole("region", { name: "Resumo nutricional do dia" })).toBeVisible();
+  return network;
+}
+
+async function openAdd(page: Page, tab?: string) {
+  await openDiet(page, { partial: true });
+  await page.getByRole("button", { name: "Adicionar alimento" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Adicionar em Ceia" });
+  if (tab) await dialog.getByRole("tab", { name: tab }).click();
+  return dialog;
 }
 
 async function openLibrary(page: Page) {
@@ -189,6 +205,21 @@ const screens: { name: string; signedOut?: boolean; open: (page: Page) => Promis
     await page.goto("/health/workouts/live/99");
     await expect(page.getByText("Este treino não existe")).toBeVisible();
   } },
+  { name: "dieta: dia com refeição aberta", open: async (page) => {
+    await openDiet(page);
+    await page.getByRole("region", { name: "Almoço" }).getByRole("button", { expanded: false }).click();
+    await expect(page.getByRole("button", { name: "Não comi" })).toBeVisible();
+  } },
+  { name: "dieta: conta sem dados", open: async (page) => {
+    await openDiet(page, blankDiet());
+    await expect(page.getByText("Nenhum cardápio ainda")).toBeVisible();
+  } },
+  { name: "dieta: marcação que não foi salva", open: async (page) => {
+    const network = await openDiet(page);
+    network.drop = true;
+    await page.getByRole("button", { name: "Comi: Lanche" }).click();
+    await expect(page.getByRole("alert")).toContainText("não foi salva");
+  } },
   { name: "configurações", open: openSettings },
   { name: "admin: suporte", open: async (page) => {
     await routeAdmin(page);
@@ -268,6 +299,47 @@ const screens: { name: string; signedOut?: boolean; open: (page: Page) => Promis
     await page.getByRole("button", { name: /^Substituir ou tirar/ }).click();
     await expect(page.getByRole("dialog").getByRole("button", { name: /^Remada baixa/ })).toBeVisible();
   } },
+  { name: "diálogo: adicionar alimento", open: async (page) => {
+    const dialog = await openAdd(page);
+    await dialog.getByRole("button", { name: /^Adicionar .* de Tapioca/ }).click();
+    await expect(dialog.getByText("1 item · 339 kcal")).toBeVisible();
+  } },
+  { name: "diálogo: porção do alimento", open: async (page) => {
+    const dialog = await openAdd(page);
+    await dialog.getByRole("searchbox").fill("leite");
+    await page.keyboard.press("Enter");
+    await expect(dialog.getByText(/O Open Food Facts não respondeu/)).toBeVisible();
+    await dialog.getByText("Leite desnatado").click();
+    await expect(dialog.getByRole("region", { name: /^Porção de/ })).toBeVisible();
+  } },
+  { name: "diálogo: lançamento rápido com erro", open: async (page) => {
+    const dialog = await openAdd(page, "Rápido");
+    await dialog.getByRole("button", { name: "Salvar em Ceia" }).click();
+    await expect(dialog.getByRole("alert")).toBeVisible();
+  } },
+  { name: "diálogo: cadastrar alimento", open: async (page) => {
+    const dialog = await openAdd(page, "Criar");
+    await dialog.getByRole("button", { name: "Cadastrar e adicionar" }).click();
+    await expect(dialog.getByRole("alert").first()).toBeVisible();
+  } },
+  { name: "diálogo: ajustar item da refeição", open: async (page) => {
+    await openDiet(page);
+    await page.getByRole("region", { name: "Almoço" }).getByRole("button", { expanded: false }).click();
+    await page.getByRole("button", { name: /^Ajustar ou trocar Peito/ }).click();
+    await expect(page.getByRole("dialog", { name: "Peito de frango grelhado" })).toBeVisible();
+  } },
+  { name: "diálogo: editor de cardápio", open: async (page) => {
+    await openDiet(page);
+    await page.getByRole("button", { name: "Cardápios", exact: true }).click();
+    await page.getByRole("button", { name: /^Editar Descanso/ }).click();
+    await page.getByRole("button", { name: "Alimento em Almoço" }).click();
+    await expect(page.getByRole("button", { name: /^Incluir Banana/ })).toBeVisible();
+  } },
+  { name: "diálogo: refeição salva", open: async (page) => {
+    await openAdd(page, "Refeições");
+    await page.getByRole("button", { name: "Editar PF Clássico" }).click();
+    await expect(page.getByRole("dialog", { name: "Editar refeição" })).toBeVisible();
+  } },
   { name: "menu: ações do hábito", open: async (page) => {
     await openHabits(page);
     await page.getByRole("button", { name: "Ações de Estudar SQL" }).click();
@@ -287,13 +359,13 @@ for (const { name, signedOut, open } of screens) {
   });
 }
 
-/** The targets under 44 px, counting what grows the touch without growing the look: an ::after around them. */
+/** The targets under 44 px, counting what grows the touch without growing the look: an ::after around them, or the label of a field. */
 const smallTargets = (page: Page, where: string) => page.evaluate((within) => [...document.querySelectorAll<HTMLElement>("button, input, [role=combobox]")]
   .filter((target) => target.checkVisibility() && target.closest(within))
   .flatMap((target) => {
     const around = getComputedStyle(target, "::after");
     const grown = (size: string) => (around.content !== "none" && around.position === "absolute" ? Number.parseFloat(size) : 0);
-    const { width, height } = target.getBoundingClientRect();
+    const { width, height } = (target.closest("label") ?? target).getBoundingClientRect();
     return Math.min(Math.max(width, grown(around.width)), Math.max(height, grown(around.height))) < 44 ? [`${target.getAttribute("aria-label") ?? target.textContent}: ${width}×${height}`] : [];
   }), where);
 
@@ -311,6 +383,41 @@ test("Treinos e o treino ao vivo têm alvos de ao menos 44 px no celular", async
   await expect(page.getByRole("button", { name: /^Puxada frontal/ })).toBeVisible();
   // Without the magnifier, which is the one of every header of the app.
   expect(await smallTargets(page, "[aria-label='Biblioteca de exercícios'], [role=group][aria-label='Visão de treinos']")).toEqual([]);
+});
+
+test("a Dieta e os seus diálogos têm alvos de ao menos 44 px no celular", async ({ page, colorScheme }, testInfo) => {
+  test.skip(testInfo.project.name !== "390-light", "Só a largura do celular muda a altura; o tema, não.");
+  await prepareVisualPage(page, themeOf(colorScheme), true);
+  await openDiet(page);
+  await page.getByRole("region", { name: "Almoço" }).getByRole("button", { expanded: false }).click();
+  await expect(page.getByRole("button", { name: "Não comi" })).toBeVisible();
+  expect(await smallTargets(page, "main, header:not([aria-label='Barra superior'])")).toEqual([]);
+  await page.getByRole("button", { name: /^Ajustar ou trocar Peito/ }).click();
+  await expect(page.getByRole("button", { name: "Salvar porção" })).toBeVisible();
+  expect(await smallTargets(page, "[role=dialog]")).toEqual([]);
+
+  let dialog = await openAdd(page);
+  await expect(dialog.getByRole("button", { name: /^Adicionar .* de Tapioca/ })).toBeVisible();
+  expect(await smallTargets(page, "[role=dialog]")).toEqual([]);
+  await dialog.getByText("Peito de frango grelhado").click();
+  await expect(dialog.getByRole("region", { name: /^Porção de/ })).toBeVisible();
+  expect(await smallTargets(page, "[role=dialog]")).toEqual([]);
+  for (const tab of ["Rápido", "Criar"]) {
+    await dialog.getByRole("tab", { name: tab }).click();
+    await expect(dialog.getByLabel("Calorias em kcal")).toBeVisible();
+    expect(await smallTargets(page, "[role=dialog]"), tab).toEqual([]);
+  }
+  dialog = await openAdd(page, "Refeições");
+  await dialog.getByRole("button", { name: "Editar PF Clássico" }).click();
+  const meal = page.getByRole("dialog", { name: "Editar refeição" });
+  await meal.getByRole("button", { name: "Alimento em Alimentos" }).click();
+  await expect(meal.getByRole("button", { name: /^Incluir Banana/ })).toBeVisible();
+  expect(await smallTargets(page, "[role=dialog]")).toEqual([]);
+  await openDiet(page);
+  await page.getByRole("button", { name: "Cardápios", exact: true }).click();
+  await page.getByRole("button", { name: /^Editar Descanso/ }).click();
+  await expect(page.getByRole("dialog", { name: "Editar cardápio" })).toBeVisible();
+  expect(await smallTargets(page, "[role=dialog]")).toEqual([]);
 });
 
 test("campos do MCP têm ao menos 44 px no celular", async ({ page, colorScheme }, testInfo) => {

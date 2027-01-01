@@ -108,3 +108,50 @@ export type WorkoutRecord = Omit<Schema<'HealthWorkoutRecord'>, 'record'> & { re
 export type SessionSummary = Omit<Schema<'HealthWorkoutSessionSummary'>, 'totals' | 'records'> & { totals: WorkoutTotals; records: WorkoutRecord[] };
 export type SessionPage = Omit<Schema<'PageResponseHealthWorkoutSessionSummary'>, 'content'> & { content: SessionSummary[] };
 export type ExercisePage = Omit<Schema<'PageResponseHealthExerciseSummary'>, 'content'> & { content: Exercise[] };
+
+export type MealSlot = Schema<'HealthDietDayMeal'>['meal'];
+export type MealStatus = Schema<'HealthDietDayMeal'>['status'];
+export type FoodUnit = Schema<'HealthFood'>['unit'];
+export type FoodPortion = Schema<'HealthFoodPortion'>;
+/** The credit that the licence of a source demands, with its links. */
+export type FoodCredit = Schema<'HealthFoodAttribution'>;
+/** `nutrition` is of `baseAmount`. The id is unique within its source only. */
+export type Food = Omit<Nullable<Schema<'HealthFood'>, 'brand' | 'barcode'>, 'nutrition' | 'portions'> & { nutrition: Nutrition; portions: FoodPortion[] };
+/** `nutrition` is of one portion. */
+export type CustomFood = Omit<Schema<'HealthCustomFood'>, 'nutrition'> & { nutrition: Nutrition };
+export type CustomFoodInput = components['schemas']['HealthCustomFoodInput'];
+export type NutritionInput = components['schemas']['HealthNutritionInput'];
+/** Opens without a session until it expires; read the meal again for a new one. */
+export type MealPhoto = Schema<'HealthMealPhoto'>;
+/** `portions` are those of the food now: the one of the item may no longer be there. */
+export type SavedMealItem = Omit<Nullable<Schema<'HealthSavedMealItem'>, 'brand' | 'portion' | 'portionAmount'>, 'nutrition' | 'baseNutrition' | 'portions'>
+  & { nutrition: Nutrition; baseNutrition: Nutrition; portions: FoodPortion[] };
+export type SavedMeal = Omit<Schema<'HealthSavedMeal'>, 'photo' | 'nutrition' | 'items' | 'attributions'>
+  & { photo: MealPhoto | null; nutrition: Nutrition; items: SavedMealItem[]; attributions: FoodCredit[] };
+export type SavedMealInput = components['schemas']['HealthSavedMealInput'];
+export type SavedMealPage = Omit<Schema<'PageResponseHealthSavedMeal'>, 'content'> & { content: SavedMeal[] };
+export type RecentFoods = { meals: SavedMeal[]; foods: Food[]; attributions: FoodCredit[] };
+/** With `partial`, Open Food Facts did not answer and `notice` says so. */
+export type FoodSearch = RecentFoods & { partial: boolean; notice: string | null };
+
+/** A copy from when it was chosen. `originId` is null in a quick entry and when the person deleted the origin. */
+export type DietItem = Omit<Nullable<Schema<'HealthDietItem'>, 'originId' | 'brand' | 'portion' | 'portionAmount'>, 'nutrition' | 'baseNutrition' | 'photo'>
+  & { nutrition: Nutrition; baseNutrition: Nutrition; photo: MealPhoto | null };
+export type DietSource = DietItem['source'];
+export type DietItemInput = components['schemas']['HealthDietItemInput'];
+export type DietMeal = Omit<Schema<'HealthDietDayMeal'>, 'intake' | 'items'> & { intake: Intake; items: DietItem[] };
+/** `version` is the sum of those of the five meals. */
+export type DietDay = {
+  date: string;
+  version: number;
+  plan: Schema<'HealthDietDayPlan'> | null;
+  goal: DailyGoal | null;
+  intake: Intake;
+  meals: DietMeal[];
+  water: { totalMl: number | null; logs: WaterLog[] };
+  attributions: FoodCredit[];
+};
+/** `weekdays` are ISO days, 1 for Monday. */
+export type MealPlan = Omit<Schema<'HealthMealPlan'>, 'intake' | 'meals' | 'attributions'>
+  & { intake: Intake; meals: { meal: MealSlot; endsAt: string; intake: Intake; items: DietItem[] }[]; attributions: FoodCredit[] };
+export type MealPlanInput = components['schemas']['HealthMealPlanInput'];

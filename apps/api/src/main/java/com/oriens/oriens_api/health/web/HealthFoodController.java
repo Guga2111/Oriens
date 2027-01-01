@@ -6,6 +6,8 @@ import com.oriens.oriens_api.health.application.CustomFoods;
 import com.oriens.oriens_api.health.application.FoodSearch;
 import com.oriens.oriens_api.health.application.FoodViews.CustomFoodView;
 import com.oriens.oriens_api.health.application.FoodViews.FoodSearchView;
+import com.oriens.oriens_api.health.application.FoodViews.RecentFoodsView;
+import com.oriens.oriens_api.health.application.RecentFoods;
 import com.oriens.oriens_api.health.web.FoodCommands.CustomFoodInput;
 import com.oriens.oriens_api.security.WorkOwner;
 import com.oriens.oriens_api.service.WorkCreationService;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/health/foods")
 public class HealthFoodController {
     private final FoodSearch search;
+    private final RecentFoods recent;
     private final CustomFoods foods;
     private final WorkCreationService creation;
     private final WorkOwner owner;
@@ -36,6 +39,12 @@ public class HealthFoodController {
     @GetMapping
     public FoodSearchView search(Authentication auth, @RequestParam String q, @RequestParam(defaultValue = "true") boolean external) {
         return search.search(owner.id(auth), q, external);
+    }
+
+    /** What the person ate last and eats most, and then their newest foods and meals, to choose before typing anything. */
+    @GetMapping("/recent")
+    public RecentFoodsView recent(Authentication auth) {
+        return recent.of(owner.id(auth));
     }
 
     @GetMapping("/custom")

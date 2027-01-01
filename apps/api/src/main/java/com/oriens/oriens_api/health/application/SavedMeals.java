@@ -194,6 +194,6 @@ public class SavedMeals {
     private static MealItemView item(SavedMealItem row, FoodView food) {
         String portion = food.unit() == FoodUnit.PORTION ? food.portions().getFirst().name() : row.getPortionName();
         return new MealItemView(food.source(), food.id(), food.name(), food.brand(), food.unit(), row.getQuantity(), portion, row.getPortionAmount(),
-            food.nutrition().of(row.amount(), food.baseAmount()));
+            food.nutrition().of(row.amount(), food.baseAmount()), food.baseAmount(), food.nutrition(), food.portions());
     }
 }

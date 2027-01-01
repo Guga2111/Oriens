@@ -69,17 +69,17 @@ describe('Resumo da Saúde', () => {
     expect(get.mock.calls.map(([url]) => url).sort()).toEqual(['/health/profile', '/health/summary']);
   });
 
-  it('não leva a telas que ainda não existem, e leva quando existirem', async () => {
+  it('leva à Dieta, e à Evolução só quando ela existir', async () => {
     const first = await open();
-    expect(screen.queryAllByRole('link')).toEqual([]);
+    expect(screen.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/health/nutrition']);
     first.unmount();
-    Object.assign(HEALTH_TABS, { diet: '/health/diet', evolution: '/health/evolution' });
+    Object.assign(HEALTH_TABS, { evolution: '/health/evolution' });
     try {
       await open();
-      expect(screen.getByRole('link', { name: 'Abrir diário alimentar' })).toHaveAttribute('href', '/health/diet');
+      expect(screen.getByRole('link', { name: 'Abrir diário alimentar' })).toHaveAttribute('href', '/health/nutrition');
       expect(screen.getByRole('link', { name: 'Ver evolução' })).toHaveAttribute('href', '/health/evolution');
     } finally {
-      Object.assign(HEALTH_TABS, { diet: null, evolution: null });
+      Object.assign(HEALTH_TABS, { evolution: null });
     }
   });
 

@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { isAxiosError } from 'axios';
 import { DraftDialog } from '@/components/common/DraftDialog';
 import { WorkFeedback } from '@/components/common/WorkFeedback';
 import { MovementPhotos, type DraftPhoto, type DraftPhotos } from '@/components/health/library/MovementPhotos';
@@ -9,11 +8,12 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
 import { useReadCustomExercise, useSaveExercise } from '@/hooks/useExercises';
-import { writeError } from '@/hooks/useHealth';
+import { photoError, writeError } from '@/hooks/useHealth';
 import { useReturnFocus } from '@/hooks/useReturnFocus';
 import { isConflict } from '@/hooks/useWorkoutSession';
 import { MUSCLES } from '@/lib/health';
 import { shake } from '@/lib/motion';
+import { isPhotoDue, photoId, photoShown, type PhotoChange } from '@/lib/photo-change';
 import { EQUIPMENT } from '@/lib/workout';
 import { mediaUrl } from '@/services/workoutService';
 import type { CustomExercise, CustomExerciseInput, Equipment, ExercisePhoto, MuscleGroup, PhotoPosition } from '@/types/health';
@@ -25,10 +25,6 @@ type Fields = { name: string; primaryMuscle: MuscleGroup; equipment: Equipment; 
 const POSITIONS: { position: PhotoPosition; of: string }[] = [{ position: 'START', of: 'do início' }, { position: 'END', of: 'do fim' }];
 const photoOf = (photo: ExercisePhoto | null | undefined): DraftPhoto | null => (photo ? { url: mediaUrl(photo.url), file: null } : null);
 const savedPhoto = (of: CustomExercise | null, position: PhotoPosition) => (position === 'START' ? of?.startPhoto : of?.endPhoto) ?? null;
-/** What tells one saved photo from another: the rest of its address changes at each reading. */
-const photoId = (of: CustomExercise | null, position: PhotoPosition) => savedPhoto(of, position)?.url.split('?')[0];
-/** What the person did to a position: a new photo, or the removal of the saved one that was on screen. */
-type PhotoChange = DraftPhoto | { removed: string };
 const fieldsOf = (exercise: CustomExercise | null, seed: ExerciseSeed): Fields => (exercise
   ? { name: exercise.name, primaryMuscle: exercise.primaryMuscle, equipment: exercise.equipment, note: exercise.note ?? '' }
   : { name: seed.name, primaryMuscle: seed.muscle, equipment: 'MACHINE', note: '' });
@@ -40,8 +36,6 @@ const rebase = (fields: Fields, from: Fields, latest: Fields): Fields => ({
   note: fields.note === from.note ? latest.note : fields.note,
 });
 const same = (a: Fields, b: Fields) => JSON.stringify({ ...a, name: a.name.trim(), note: a.note.trim() }) === JSON.stringify(b);
-/** Nginx refuses a big file before the API can say why. */
-const photoError = (error: unknown) => (isAxiosError(error) && error.response?.status === 413 ? 'Envie uma imagem de até 2 MB.' : writeError(error, 'A conexão falhou.'));
 
 function SelectField<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: Record<T, string>; onChange: (value: T) => void }) {
   const id = useId();
@@ -73,15 +67,11 @@ export function CustomExerciseDialog({ open, exercise, seed, onOpenChange }: {
   const [start] = useState(() => fieldsOf(exercise, seed));
   const [fields, setFields] = useState(start);
   /** A position without a change shows, and keeps, the saved photo. */
-  const [changes, setChanges] = useState<Partial<Record<PhotoPosition, PhotoChange>>>({});
-  const isPending = (of: CustomExercise | null, position: PhotoPosition) => {
-    const change = changes[position];
-    return !!change && (!('removed' in change) || change.removed === photoId(of, position));
-  };
+  const [changes, setChanges] = useState<Partial<Record<PhotoPosition, PhotoChange<DraftPhoto>>>>({});
+  const isPending = (of: CustomExercise | null, position: PhotoPosition) => isPhotoDue(changes[position], savedPhoto(of, position));
   const shownPhoto = (position: PhotoPosition) => {
-    const change = changes[position];
-    if (!change || !isPending(known, position)) return photoOf(savedPhoto(known, position));
-    return 'removed' in change ? null : change;
+    const { draft, saved } = photoShown(changes[position], savedPhoto(known, position));
+    return draft ?? photoOf(saved);
   };
   const photos: DraftPhotos = { START: shownPhoto('START'), END: shownPhoto('END') };
   const [loading, setLoading] = useState(false);
@@ -98,7 +88,7 @@ export function CustomExerciseDialog({ open, exercise, seed, onOpenChange }: {
   const setPhoto = (position: PhotoPosition, next: DraftPhoto | null) => {
     if (next?.file) urls.current.add(next.url);
     setNotice(null);
-    const removed = photoId(known, position);
+    const removed = photoId(savedPhoto(known, position));
     setChanges(before => ({ ...before, [position]: next ?? (removed && { removed }) }));
   };
   const change = (next: Partial<Fields>) => {
