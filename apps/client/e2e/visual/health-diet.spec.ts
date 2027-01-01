@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { blankDiet, routeDiet } from "./diet-fixtures";
-import { prepareVisualPage, showAll } from "./fixtures";
+import { prepareVisualPage, showAll, skipTimersUntil } from "./fixtures";
 
 type Theme = "light" | "dark";
 type Routes = Parameters<typeof routeDiet>[1];
@@ -69,7 +69,7 @@ test("Dia acima da meta, sem cardápio, carregando e sem conexão", async ({ pag
   await expect(page.getByRole("main")).toHaveScreenshot("diet-loading.png");
 
   await reopen(page, theme, size, { fail: true });
-  await expect(page.getByText("Não foi possível carregar o dia")).toBeVisible({ timeout: 20_000 });
+  await skipTimersUntil(page, page.getByText("Não foi possível carregar o dia"));
   await waitForRender(page, theme);
   await expect(page.getByRole("main")).toHaveScreenshot("diet-error.png");
 });

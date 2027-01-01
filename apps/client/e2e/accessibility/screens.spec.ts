@@ -4,6 +4,7 @@ import type { Theme } from "../../src/types/settings";
 import type { DayResponse } from "../../src/types/work";
 import { SUMMARY_NOW, routeEntertainment, routeSummary, visualSummary } from "../visual/entertainment-fixtures";
 import { blankDiet, routeDiet } from "../visual/diet-fixtures";
+import { routeEvolution } from "../visual/evolution-fixtures";
 import { prepareVisualPage } from "../visual/fixtures";
 import { blankHealth, dismissedProfile, newProfile, routeHealth } from "../visual/health-fixtures";
 import { freeSession, routeWorkouts } from "../visual/workout-fixtures";
@@ -69,6 +70,14 @@ async function openAdd(page: Page, tab?: string) {
   const dialog = page.getByRole("dialog", { name: "Adicionar em Ceia" });
   if (tab) await dialog.getByRole("tab", { name: tab }).click();
   return dialog;
+}
+
+async function openEvolution(page: Page, options?: Parameters<typeof routeEvolution>[1], tab?: string) {
+  await routeEvolution(page, options);
+  await page.goto("/health/evolution");
+  await expect(page.getByRole("region", { name: "Números do período" })).toBeVisible();
+  // On a desktop the sections are one below the other.
+  if (tab && page.viewportSize()!.width < 768) await page.getByRole("tab", { name: tab }).click();
 }
 
 async function openLibrary(page: Page) {
@@ -150,6 +159,19 @@ const screens: { name: string; signedOut?: boolean; open: (page: Page) => Promis
     await routeHealth(page, { summary: blankHealth, profile: dismissedProfile });
     await page.goto("/health");
     await expect(page.getByText("Nenhum treino para hoje")).toBeVisible();
+  } },
+  { name: "evolução", open: async (page) => {
+    await openEvolution(page, {}, "Ritmo");
+    await expect(page.getByRole("grid", { name: /^Dias com treino/ })).toBeVisible();
+  } },
+  { name: "evolução: pesagens de conta sem metas", open: async (page) => {
+    await openEvolution(page, { profile: dismissedProfile }, "Pesagens");
+    await expect(page.getByText("25 dez (hoje)")).toBeVisible();
+  } },
+  { name: "diálogo: corrigir pesagem", open: async (page) => {
+    await openEvolution(page, {}, "Pesagens");
+    await page.getByRole("button", { name: "Corrigir pesagem de 24 dez" }).click();
+    await expect(page.getByRole("dialog", { name: "Corrigir pesagem" })).toContainText("80,20 kg");
   } },
   { name: "treinos: fichas", open: async (page) => {
     await openWorkouts(page);
@@ -417,6 +439,27 @@ test("a Dieta e os seus diálogos têm alvos de ao menos 44 px no celular", asyn
   await page.getByRole("button", { name: "Cardápios", exact: true }).click();
   await page.getByRole("button", { name: /^Editar Descanso/ }).click();
   await expect(page.getByRole("dialog", { name: "Editar cardápio" })).toBeVisible();
+  expect(await smallTargets(page, "[role=dialog]")).toEqual([]);
+});
+
+test("a Evolução e os seus diálogos têm alvos de ao menos 44 px no celular", async ({ page, colorScheme }, testInfo) => {
+  test.skip(testInfo.project.name !== "390-light", "Só a largura do celular muda a altura; o tema, não.");
+  await prepareVisualPage(page, themeOf(colorScheme), true);
+  await openEvolution(page);
+  const where = "main, header:not([aria-label='Barra superior'])";
+  await expect(page.getByRole("region", { name: "Força por exercício" })).toBeVisible();
+  expect(await smallTargets(page, where)).toEqual([]);
+  for (const [tab, ready] of [["Carga", "Reps por série"], ["Ritmo", "Sem treino"], ["Pesagens", "25 dez (hoje)"]]) {
+    await page.getByRole("tab", { name: tab }).click();
+    await expect(page.getByRole("tabpanel").getByText(ready, { exact: true }).first()).toBeVisible();
+    expect(await smallTargets(page, where), tab).toEqual([]);
+  }
+  await page.getByRole("button", { name: "Corrigir pesagem de 24 dez" }).click();
+  await expect(page.getByRole("button", { name: "Salvar correção" })).toBeVisible();
+  expect(await smallTargets(page, "[role=dialog]")).toEqual([]);
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  await page.getByRole("button", { name: "Editar metas" }).click();
+  await expect(page.getByRole("button", { name: "Continuar" })).toBeVisible();
   expect(await smallTargets(page, "[role=dialog]")).toEqual([]);
 });
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { prepareVisualPage, showAll } from "./fixtures";
+import { prepareVisualPage, showAll, skipTimersUntil } from "./fixtures";
 import { freeSession, routeWorkouts, visualSession } from "./workout-fixtures";
 
 type Theme = "light" | "dark";
@@ -67,7 +67,7 @@ test("Treinos carregando e sem conexão", async ({ page, colorScheme }) => {
   await expect(page.getByRole("main")).toHaveScreenshot("workouts-loading.png");
 
   await reopen(page, theme, size, "/health/workouts", { fail: true });
-  await expect(page.getByRole("main").getByRole("alert").first()).toBeVisible({ timeout: 20_000 });
+  await skipTimersUntil(page, page.getByRole("main").getByRole("alert").first());
   await waitForRender(page, theme);
   await expect(page.getByRole("main")).toHaveScreenshot("workouts-error.png");
 });
@@ -208,7 +208,7 @@ test("Treino carregando, sem conexão e que não existe", async ({ page, colorSc
   await expect(page).toHaveScreenshot("live-loading.png");
 
   await reopen(page, theme, size, LIVE, { fail: true });
-  await expect(page.getByText("Não foi possível abrir o treino")).toBeVisible({ timeout: 20_000 });
+  await skipTimersUntil(page, page.getByText("Não foi possível abrir o treino"));
   await waitForRender(page, theme);
   await expect(page).toHaveScreenshot("live-error.png");
 

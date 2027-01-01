@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { prepareVisualPage, showAll } from "./fixtures";
+import { prepareVisualPage, showAll, skipTimersUntil } from "./fixtures";
 import { blankHealth, dismissedProfile, newProfile, restHealth, routeHealth, visualPlan } from "./health-fixtures";
 
 async function waitForRender(page: Page, theme: "light" | "dark") {
@@ -73,8 +73,7 @@ test("Resumo carregando e sem conexão", async ({ page, colorScheme }) => {
 
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await open(page, theme, { fail: true });
-  // The queries retry before they show the error.
-  await expect(page.getByRole("alert")).toContainText("Não foi possível carregar o resumo", { timeout: 20_000 });
+  await skipTimersUntil(page, page.getByRole("alert").filter({ hasText: "Não foi possível carregar o resumo" }));
   await waitForRender(page, theme);
   await expect(page.getByRole("main")).toHaveScreenshot("health-summary-error.png");
 });
@@ -131,10 +130,10 @@ test("Primeiros passos, plano com o mínimo de calorias e tour", async ({ page, 
   await expect(page).toHaveScreenshot("health-setup-plan.png");
 
   await dialog.getByRole("button", { name: "Salvar e ver o tour" }).click();
-  await expect(page.getByText("Tour guiado · 1 de 3")).toBeVisible();
+  await expect(page.getByText("Tour guiado · 1 de 4")).toBeVisible();
   await expect(page.locator("[data-tour-spotlight]")).toBeVisible();
   // Its confirmation leaves after some seconds, at a moment that varies.
-  await expect(page.getByText("Metas salvas")).toBeHidden({ timeout: 15_000 });
+  await skipTimersUntil(page, page.getByText("Metas salvas"), false);
   await waitForRender(page, theme);
   await expect(page).toHaveScreenshot("health-tour.png");
   expect(unexpected).toEqual([]);
