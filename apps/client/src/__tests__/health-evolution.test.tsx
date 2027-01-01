@@ -164,9 +164,12 @@ describe('Evolução', () => {
     const { user, client } = await open(undefined, () => screen.findByText('Não foi possível carregar a evolução'));
     expect(screen.getByText('Não foi possível carregar o mapa de treinos.')).toBeVisible();
     expect(within(history()).getByText('25 dez (hoje)')).toBeVisible();
+    // Without the trend, the form would take the account for one with no weighing and ask for the weight.
+    expect(within(history()).getByRole('button', { name: 'Editar metas' })).toBeDisabled();
     get.mockImplementation(async (url, options) => ask('GET', url, undefined, options as Options));
     await user.click(screen.getAllByRole('button', { name: 'Tentar de novo' })[0]);
     await waitFor(() => expect(day()).toBeVisible());
+    expect(within(history()).getByRole('button', { name: 'Editar metas' })).toBeEnabled();
     get.mockRejectedValue(refusal(400));
     await act(() => client.invalidateQueries());
     expect(await screen.findByText('Não foi possível atualizar. Os dados abaixo podem estar desatualizados.')).toBeVisible();
@@ -225,6 +228,8 @@ describe('exercícios e mapa', () => {
     expect(twice).toHaveAccessibleName(/ e .*Core em casa|Core em casa e /);
     await user.click(twice);
     expect(region).toHaveTextContent(/14 dez · .*Core em casa/);
+    fireEvent.pointerLeave(grid.parentElement!, { pointerType: 'mouse' });
+    expect(region).toHaveTextContent(/treinos · média de .+ por semana desde/);
   });
 });
 
@@ -305,6 +310,14 @@ describe('corrigir e excluir pesagem', () => {
     expect(await screen.findByText('Pesagem excluída')).toBeVisible();
     expect(remove.mock.calls.map(call => (call[1] as Options).headers)).toEqual([{ 'If-Match': '"0"' }, { 'If-Match': '"1"' }]);
     await waitFor(() => expect(within(history()).queryByText('24 dez')).not.toBeInTheDocument());
+  });
+});
+
+describe('meta física', () => {
+  it('a menos de 100 g da meta, não diz que faltam 0,0 kg', async () => {
+    adjust = evolution => ({ ...evolution, weight: { ...evolution.weight, latest: { ...evolution.weight.latest!, trendKg: 76.04 } } });
+    await open();
+    expect(screen.getByText('Falta menos de 0,1 kg')).toBeVisible();
   });
 });
 

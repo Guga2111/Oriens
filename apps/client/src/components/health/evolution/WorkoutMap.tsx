@@ -39,7 +39,7 @@ export function WorkoutMap({ today, isMobile }: { today: string; isMobile: boole
       {days && !span && <EmptyResult title={`Nenhum treino nas últimas ${MAP_WEEKS} semanas`} description="Cada treino concluído pinta o dia dele aqui." />}
       {days && span && (
         <>
-          <div className="[container-type:inline-size]">
+          <div className="[container-type:inline-size]" onPointerLeave={event => { if (event.pointerType === 'mouse') setShown(null); }}>
             <div style={isMobile ? undefined : FITTED} className={cn(!isMobile && '[&_.activity-scroll]:[--activity-cell:inherit]')}>
               <DayGrid period={period} today={today} label="Dias com treino. Use as setas para percorrer." focused={focused} selected={shown}
                 describe={date => `${longDay(date)} de ${date.slice(0, 4)}: ${describeMapDay(days.get(date))}`}

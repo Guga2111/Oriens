@@ -85,7 +85,7 @@ function GoalTile({ profile, latest, onGoals }: { profile: HealthProfile; latest
           <span className="pointer-events-none absolute text-2xs font-semibold tabular-nums text-foreground" aria-hidden>{percent}%</span>
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-semibold tabular-nums text-foreground">{missingKg === 0 ? 'Meta alcançada' : `Faltam ${formatKg(missingKg)} kg`}</p>
+          <p className="text-sm font-semibold tabular-nums text-foreground">{missingKg === 0 ? 'Meta alcançada' : missingKg < 0.1 ? 'Falta menos de 0,1 kg' : `Faltam ${formatKg(missingKg)} kg`}</p>
           <p className="text-xs tabular-nums text-muted-foreground">{formatChange(movedKg)} kg desde {dayAndMonth(plan.calculatedOn)}</p>
         </div>
       </div>

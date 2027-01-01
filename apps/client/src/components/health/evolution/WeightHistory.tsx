@@ -26,7 +26,7 @@ function goalText({ profile }: HealthProfile): string {
 }
 
 /** The weighings of the period, to correct or to delete, with the goal of the weight above them. Mount it again for each period. */
-export function WeightHistory({ period, today, profile, onGoals }: { period: EvolutionPeriod; today: string; profile: HealthProfile; onGoals: () => void }) {
+export function WeightHistory({ period, today, profile, goalsReady, onGoals }: { period: EvolutionPeriod; today: string; profile: HealthProfile; goalsReady: boolean; onGoals: () => void }) {
   const history = useWeightHistory(period, today);
   const refresh = useRefreshHealth();
   const goalsRef = useRef<HTMLButtonElement>(null);
@@ -54,7 +54,7 @@ export function WeightHistory({ period, today, profile, onGoals }: { period: Evo
           <h2 className="text-sm font-semibold text-foreground">Histórico de peso</h2>
           <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">{goalText(profile)}</p>
         </div>
-        <Button ref={goalsRef} type="button" size="sm" variant="ghost" className="shrink-0 max-md:min-h-11" onClick={onGoals}>
+        <Button ref={goalsRef} type="button" size="sm" variant="ghost" className="shrink-0 max-md:min-h-11" disabled={!goalsReady} onClick={onGoals}>
           {profile.status === 'COMPLETE' ? 'Editar metas' : 'Definir metas'}
         </Button>
       </div>

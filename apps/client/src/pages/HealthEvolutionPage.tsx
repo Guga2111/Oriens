@@ -67,7 +67,8 @@ function Evolution({ period, today, profile, isMobile }: { period: EvolutionPeri
   const load = fromEvolution('h-[28rem]', ({ endDate }) => <LoadCard entries={entries} endDate={endDate} />);
   const muscles = fromEvolution('h-48', loaded => <MuscleSets muscles={loaded.muscles} sessions={loaded.sessions} endDate={loaded.endDate} />);
   const map = <WorkoutMap today={today} isMobile={isMobile} />;
-  const weights = <WeightHistory key={period} period={period} today={today} profile={profile} onGoals={openGoals} />;
+  // The goals start from the trend: before it arrives, the form would ask for the weight as if there were no weighing.
+  const weights = <WeightHistory key={period} period={period} today={today} profile={profile} goalsReady={Boolean(data)} onGoals={openGoals} />;
   const saved = profile.profile;
 
   return (
