@@ -3,7 +3,6 @@ package com.oriens.oriens_api.service;
 import com.oriens.oriens_api.entity.Notification;
 import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.entity.dto.NotificationDTO;
-import com.oriens.oriens_api.entity.dto.NotificationDeleteCountDTO;
 import com.oriens.oriens_api.entity.dto.NotificationUpdateCountDTO;
 import com.oriens.oriens_api.exception.WorkDomainException;
 import com.oriens.oriens_api.repository.NotificationRepository;
@@ -62,9 +61,8 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     @Transactional
-    public NotificationDeleteCountDTO clearAll(Long userId) {
-        int deletedCount = notificationRepository.deleteByUserId(userId);
-        return new NotificationDeleteCountDTO(deletedCount);
+    public void clearAll(Long userId) {
+        notificationRepository.deleteByUserId(userId);
     }
 
     private static WorkDomainException missing() {

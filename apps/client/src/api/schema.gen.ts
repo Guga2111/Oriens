@@ -5142,10 +5142,6 @@ export interface components {
             message?: string;
             read?: boolean;
         };
-        NotificationDeleteCountDTO: {
-            /** Format: int32 */
-            deletedCount?: number;
-        };
         NotificationUpdateCountDTO: {
             /** Format: int32 */
             updatedCount?: number;
@@ -10815,9 +10811,7 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "*/*": components["schemas"]["NotificationDeleteCountDTO"];
-                };
+                content?: never;
             };
             "4XX": components["responses"]["Problem"];
             "5XX": components["responses"]["Problem"];

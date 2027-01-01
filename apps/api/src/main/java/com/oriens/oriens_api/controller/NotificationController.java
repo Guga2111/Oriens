@@ -1,7 +1,6 @@
 package com.oriens.oriens_api.controller;
 
 import com.oriens.oriens_api.entity.dto.NotificationDTO;
-import com.oriens.oriens_api.entity.dto.NotificationDeleteCountDTO;
 import com.oriens.oriens_api.entity.dto.NotificationUpdateCountDTO;
 import com.oriens.oriens_api.security.WorkOwner;
 import com.oriens.oriens_api.service.NotificationServiceImpl;
@@ -49,8 +48,9 @@ public class NotificationController {
    }
 
    @DeleteMapping("/user/{userId}")
-    public ResponseEntity<NotificationDeleteCountDTO> clearAll (Authentication auth, @PathVariable Long userId) {
+    public ResponseEntity<Void> clearAll (Authentication auth, @PathVariable Long userId) {
         Long ownerId = owner.matching(auth, userId);
-        return new ResponseEntity<>(notificationService.clearAll(ownerId), HttpStatus.NO_CONTENT);
+        notificationService.clearAll(ownerId);
+        return ResponseEntity.noContent().build();
    }
 }

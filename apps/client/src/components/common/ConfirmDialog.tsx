@@ -26,6 +26,8 @@ interface ConfirmDialogProps {
   description?: ReactNode;
   error?: unknown;
   confirmDisabled?: boolean;
+  /** Devolve o foco ao fechar, quando a origem já saiu da tela (ex.: item de menu). Ver `useReturnFocus`. */
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 /**
@@ -43,6 +45,7 @@ export function ConfirmDialog({
   description,
   error,
   confirmDisabled = false,
+  onCloseAutoFocus,
 }: ConfirmDialogProps) {
   const [failure, setFailure] = useState<unknown>(null);
   const [isConfirming, setIsConfirming] = useState(false);
@@ -68,7 +71,7 @@ export function ConfirmDialog({
         if (!isConfirming) onOpenChange(nextOpen);
       }}
     >
-      <AlertDialogContent>
+      <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>
