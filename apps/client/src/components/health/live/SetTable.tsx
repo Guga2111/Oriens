@@ -101,8 +101,8 @@ export function SetTable({ sessionId, saved, exercise, live, pending, showRir, o
   };
 
   const columns = showRir
-    ? 'grid-cols-[2rem_3.75rem_minmax(0,1fr)_minmax(0,0.8fr)_2.25rem_2.25rem] max-md:grid-cols-[2.75rem_3.5rem_minmax(0,1fr)_minmax(0,0.8fr)_2.75rem_2.75rem]'
-    : 'grid-cols-[2rem_4.25rem_minmax(0,1.1fr)_minmax(0,0.9fr)_2.25rem] max-md:grid-cols-[2.75rem_4rem_minmax(0,1.1fr)_minmax(0,0.9fr)_2.75rem]';
+    ? 'grid-cols-[2rem_3.75rem_minmax(0,1fr)_minmax(0,0.8fr)_2.25rem_2.25rem] max-md:grid-cols-[2.75rem_4.25rem_minmax(0,1fr)_minmax(0,0.8fr)_2.75rem_2.75rem]'
+    : 'grid-cols-[2rem_4.25rem_minmax(0,1.1fr)_minmax(0,0.9fr)_2.25rem] max-md:grid-cols-[2.75rem_4.5rem_minmax(0,1.1fr)_minmax(0,0.9fr)_2.75rem]';
   const mode = finished ? 'correct' : removing ? 'remove' : 'mark';
   return (
     <section aria-label={`Registro de séries de ${exercise.exercise.name}`} className="flex flex-col">

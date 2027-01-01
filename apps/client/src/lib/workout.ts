@@ -1,3 +1,4 @@
+import { agoLabel } from '@/lib/entertainment-summary';
 import { dayAndMonth, formatInt, formatTyped } from '@/lib/health';
 import { productNow } from '@/lib/product-time';
 import type {
@@ -52,10 +53,12 @@ export const setText = ({ weightKg, reps }: { weightKg: number; reps: number }) 
 /** "70" or "72,5": only the decimals there are. */
 export const formatWeight = (kg: number) => kg.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 
-/** A day in the product's time zone: "Hoje" or "24 dez". */
-export function trainedOn(instant: string, now = new Date()): string {
-  const { date } = productNow(new Date(instant));
-  return date === productNow(now).date ? 'Hoje' : dayAndMonth(date);
+/** A day in the product's time zone: "hoje", "ontem", "há 5 dias" or, from 30 days on, "24 nov". */
+export const trainedOn = (instant: string, now = new Date()) => agoLabel(productNow(new Date(instant)).date, productNow(now).date);
+/** "24 dez · 18:10", in the product's time zone. */
+export function trainedAt(instant: string): string {
+  const { date, time } = productNow(new Date(instant));
+  return `${dayAndMonth(date)} · ${time.slice(0, 5)}`;
 }
 
 export const worksMuscle = (exercise: Exercise, muscle: MuscleGroup) =>
@@ -179,7 +182,7 @@ export const historyLine = ({ startedAt, finishedAt, totals }: SessionSummary) =
 /** The heaviest news of a session: the last record, as in "Supino reto: 80 kg × 9". */
 export function recordLine({ records }: SessionSummary): string | null {
   const last = records.filter(({ record }) => record.type === 'WEIGHT').pop() ?? records[records.length - 1];
-  return last ? `${last.exerciseName}: ${formatTyped(last.weightKg)} kg × ${last.reps}` : null;
+  return last ? `${last.exerciseName}: ${formatWeight(last.weightKg)} kg × ${last.reps} (1RM ${formatTyped(last.estimatedOneRepMaxKg)} kg)` : null;
 }
 
 export type DraftWorkout = { key: string; id?: number; name: string; weekdays: number[]; exercises: DraftExercise[] };

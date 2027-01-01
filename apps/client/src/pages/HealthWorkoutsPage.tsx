@@ -42,6 +42,7 @@ export default function HealthWorkoutsPage() {
   const start = useStartWorkout();
   const inLibrary = subview === 'library';
   const routine = routineInUse(routines.data);
+  const next = routine && upcoming(routine);
   const total = library.data ? ` (${library.data.length})` : '';
 
   const openEditor = (edited: Routine | null, draft: RoutineDraft) => setEditor(before => ({ open: true, key: before.key + 1, routine: edited, start: draft }));
@@ -75,8 +76,8 @@ export default function HealthWorkoutsPage() {
                 <Plus aria-hidden />{!isMobile && <span>Nova ficha</span>}
               </Button>
             )}
-            <LiveWorkoutMenu compact={isMobile} live={live} next={routine ? upcoming(routine) : null} busy={start.busy} onContinue={() => live && start.open(live.id)}
-              onStart={startWorkout} onFree={() => void start.start({ workoutId: null, name: FREE_WORKOUT })} />
+            <LiveWorkoutMenu compact={isMobile} live={live} next={next && next.id !== live?.workoutId ? { name: next.name, exercises: next.exercises.length } : null} busy={start.busy}
+              onContinue={() => live && start.open(live.id)} onStart={() => next && startWorkout(next)} onFree={() => void start.start({ workoutId: null, name: FREE_WORKOUT })} />
           </>
         )}
       </HeaderActions>

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { HelpCircle, RefreshCw, Target, TriangleAlert } from 'lucide-react';
 import { HeaderActions } from '@/components/common/HeaderActions';
 import { WorkFeedback } from '@/components/common/WorkFeedback';
+import { StartFromSummary } from '@/components/health/workouts/StartFromSummary';
 import { HealthOnboarding } from '@/components/health/onboarding/HealthOnboarding';
 import { HealthSummaryBody, HealthSummarySkeleton } from '@/components/health/HealthSummaryBody';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -80,6 +81,7 @@ export default function HealthSummaryPage() {
           </TooltipTrigger>
           <TooltipContent>Como funciona</TooltipContent>
         </Tooltip>
+        {summary.data && <StartFromSummary summary={summary.data} />}
       </HeaderActions>
       {body}
       {profile.data && today && (

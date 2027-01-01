@@ -11,8 +11,8 @@ export function ExerciseTile({ exercise, plan, onOpen }: { exercise: Exercise; p
     <SurfaceButton onClick={onOpen} className="group flex w-full flex-col gap-1.5 [&_svg]:size-3.5">
       <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-lg bg-muted">
         <ExerciseImage exercise={exercise} className="size-full transition-transform duration-200 group-hover:scale-[1.03]" />
-        <span className="absolute left-2 top-2 rounded-md bg-popover/90 px-1.5 py-0.5 text-2xs font-medium tabular-nums text-popover-foreground">{plan}</span>
-        <span aria-hidden className="absolute bottom-2 right-2 inline-flex size-7 items-center justify-center rounded-md bg-popover/90 text-popover-foreground">
+        <span className="absolute left-2 top-2 rounded-md border border-border bg-popover/90 px-1.5 py-0.5 text-2xs font-medium tabular-nums text-popover-foreground">{plan}</span>
+        <span aria-hidden className="absolute bottom-2 right-2 inline-flex size-7 items-center justify-center rounded-md border border-border bg-popover/90 text-popover-foreground">
           <Play className="size-3.5 fill-current" />
         </span>
       </span>

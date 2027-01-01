@@ -67,7 +67,7 @@ function PreviousButton({ previous, record, onCopy }: { previous: LastSet | null
   return (
     <SurfaceButton disabled={!previous} onClick={onCopy} title="Copiar carga e repetições da última vez"
       className="flex min-h-11 w-full flex-col items-center justify-center rounded-md text-center transition-colors hover:bg-muted/60 disabled:cursor-default disabled:opacity-100 [&_svg]:size-3">
-      <span className="text-xs tabular-nums text-muted-foreground">{previous ? setText(previous) : '—'}</span>
+      <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground max-md:text-2xs">{previous ? setText(previous) : '—'}</span>
       {record && <span className="inline-flex items-center gap-0.5 text-2xs font-semibold leading-tight text-primary"><Trophy className="size-3" aria-hidden />PR</span>}
       {previous && <span className="sr-only">: copiar da última vez</span>}
     </SurfaceButton>
@@ -89,13 +89,13 @@ function RirCell({ set, position, onFocus, onRir }: { set: WorkoutSet; position:
   );
 }
 
-/** A set that is not saved says so here, and what was typed stays until the person decides. */
+/** A set that is not saved says so here, and what was typed stays until the person decides. UnsavedNotice announces it. */
 function PendingNotice({ pending, saved, position, onSave, onResolve }: Pick<SetRowProps, 'saved' | 'position' | 'onSave' | 'onResolve'> & { pending: PendingSet }) {
   if (pending.state !== 'failed' && pending.state !== 'conflict') return null;
   const conflict = pending.state === 'conflict';
   const there = saved.weightKg === null || saved.reps === null ? 'sem carga' : setText({ weightKg: saved.weightKg, reps: saved.reps });
   return (
-    <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border-t border-now/30 bg-now/10 px-3 py-2 text-xs text-foreground">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-now/30 bg-now/10 px-3 py-2 text-xs text-foreground">
       <span className="min-w-0"><strong className="font-semibold">Série {position}:</strong> {pending.message}{conflict && ` Lá está ${there}${saved.done ? ', feita' : ''}.`}</span>
       <span className="flex gap-2">
         {conflict ? (

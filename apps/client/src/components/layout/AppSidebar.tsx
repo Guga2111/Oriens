@@ -7,6 +7,7 @@ import { OverviewIcon } from '@/components/icons/OverviewIcon';
 import { ProjectCoverThumbnail } from '@/components/projects/ProjectCoverThumbnail';
 import { SidebarGoals } from '@/components/goals/SidebarGoals';
 import { SidebarPinnedEntries } from '@/components/entertainment/SidebarPinnedEntries';
+import { SidebarLiveWorkout } from '@/components/health/workouts/SidebarLiveWorkout';
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupAction, SidebarGroupContent, SidebarGroupLabel,
   SidebarHeader, SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem,
@@ -180,6 +181,7 @@ export function AppSidebar({ projectsVersion = 0, onNewTask, onNewProject, onNew
           )}
         </nav>
       </SidebarContent>
+      {context.id === 'health' && <SidebarLiveWorkout />}
     </Sidebar>
   );
 }

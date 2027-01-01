@@ -68,7 +68,7 @@ export function ActiveExercise({ sessionId, item, isMobile, onSwap, onDemo }: { 
         <div className="flex flex-col gap-1.5">
           <ExerciseMedia name={exercise.name} demonstration={demonstration} className="max-w-none md:max-w-[30rem]" action={(
             <Button type="button" variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Recolher demonstração" title="Recolher demonstração"
-              className="size-9 bg-popover/90 text-popover-foreground hover:bg-popover hover:text-popover-foreground max-md:size-11"><Minimize2 aria-hidden /></Button>
+              className="size-9 border border-border bg-popover/90 text-popover-foreground hover:bg-popover hover:text-popover-foreground max-md:size-11"><Minimize2 aria-hidden /></Button>
           )} />
           <MediaCredit catalog={demonstration.catalog} />
         </div>
@@ -77,7 +77,7 @@ export function ActiveExercise({ sessionId, item, isMobile, onSwap, onDemo }: { 
         {!open && (
           <SurfaceButton onClick={() => setOpen(true)} aria-label={`Mostrar demonstração de ${exercise.name}`} className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-muted">
             <ExerciseImage exercise={exercise} className="size-full" />
-            <span className="absolute bottom-1 right-1 flex size-5 items-center justify-center rounded bg-popover/90 text-popover-foreground"><Play className="!size-2.5 fill-current" aria-hidden /></span>
+            <span className="absolute bottom-1 right-1 flex size-5 items-center justify-center rounded border border-border bg-popover/90 text-popover-foreground"><Play className="!size-2.5 fill-current" aria-hidden /></span>
           </SurfaceButton>
         )}
         <div className="min-w-0 flex-1">

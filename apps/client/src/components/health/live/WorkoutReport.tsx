@@ -15,7 +15,7 @@ import { SuccessCheck } from '@/components/ui/success-check';
 import { useLiveSession, useRecovery } from '@/hooks/useWorkoutSession';
 import { MUSCLES, RECOVERY_BANDS, formatInt, hoursToRecover } from '@/lib/health';
 import { after } from '@/lib/motion';
-import { beatRecord, clock, isWarmup, muscleSets, secondsBetween, setCount, setText, shortName, totalsOf, trainedOn, volumeGain, withPending } from '@/lib/workout';
+import { beatRecord, clock, isWarmup, muscleSets, secondsBetween, setCount, setText, shortName, totalsOf, trainedAt, volumeGain, withPending } from '@/lib/workout';
 import { cn } from '@/lib/utils';
 import type { MuscleGroup, SessionExercise, WorkoutSession } from '@/types/health';
 
@@ -136,7 +136,7 @@ export function WorkoutReport({ session, planned, entering }: { session: Workout
             <div className="md:flex md:items-end md:justify-between md:gap-10">
               <div className="min-w-0">
                 <h1 ref={title} tabIndex={-1} className="break-words text-base font-semibold focus:outline-none">{name}{focus && <span className="font-normal text-muted-foreground"> · {focus}</span>}</h1>
-                {planned === null && <p className="mt-0.5 text-xs text-muted-foreground">{trainedOn(session.startedAt)}</p>}
+                {planned === null && <p className="mt-0.5 text-xs text-muted-foreground">{trainedAt(session.startedAt)}</p>}
                 <p className="mt-5 text-5xl font-semibold leading-none tabular-nums tracking-tight md:mt-6 md:text-6xl">{formatInt(totals.volumeKg)}<span className="ml-1.5 text-xl font-medium tracking-normal text-muted-foreground">kg</span></p>
                 <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                   <span>Volume total</span>

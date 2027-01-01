@@ -5,7 +5,7 @@ import { EmptyResult } from '@/components/health/EmptyResult';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSessionHistory } from '@/hooks/useWorkoutSession';
-import { LIVE_PATH, historyLine, recordLine, trainedOn } from '@/lib/workout';
+import { LIVE_PATH, historyLine, recordLine, trainedAt } from '@/lib/workout';
 
 const RETRY = { message: 'Não foi possível carregar o histórico.', retryLabel: 'Tentar de novo' };
 
@@ -29,7 +29,7 @@ export function SessionHistory() {
                   className="group flex flex-col gap-1 rounded-md py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <span className="flex items-baseline justify-between gap-2">
                     <strong className="min-w-0 break-words text-sm font-medium text-foreground group-hover:underline group-hover:underline-offset-4">{session.name}</strong>
-                    <span className="shrink-0 text-xs text-muted-foreground">{trainedOn(session.startedAt)}</span>
+                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{trainedAt(session.startedAt)}</span>
                   </span>
                   <span className="text-xs tabular-nums text-muted-foreground">{historyLine(session)}</span>
                   {record && (

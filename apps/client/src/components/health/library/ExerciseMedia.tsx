@@ -77,13 +77,13 @@ export function ExerciseMedia({ name, demonstration, action, className }: { name
         ))}
       </SurfaceButton>
       {still.length > 1 && (
-        <span aria-hidden className="pointer-events-none absolute bottom-2.5 left-2.5 rounded-md bg-popover/90 px-2 py-1 text-2xs font-medium tabular-nums text-popover-foreground">
+        <span aria-hidden className="pointer-events-none absolute bottom-2.5 left-2.5 rounded-md border border-border bg-popover/90 px-2 py-1 text-2xs font-medium tabular-nums text-popover-foreground">
           {paused ? 'Pausado' : turn === 0 ? '1/2 · Início' : '2/2 · Fim'}
         </span>
       )}
       <div className="pointer-events-none absolute bottom-2.5 right-2.5 flex items-center gap-1.5 [&>*]:pointer-events-auto">
         {moves && (
-          <span aria-hidden className="!pointer-events-none flex size-9 items-center justify-center rounded-lg bg-popover/90 text-popover-foreground">
+          <span aria-hidden className="!pointer-events-none flex size-9 items-center justify-center rounded-lg border border-border bg-popover/90 text-popover-foreground">
             {paused ? <Play className="size-3.5 fill-current" /> : <Pause className="size-3.5 fill-current" />}
           </span>
         )}

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Collapse } from '@/components/ui/collapse';
 import { SlidingIndicator } from '@/components/ui/sliding-indicator';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { capitalize } from '@/lib/entertainment-summary';
 import {
   ROUTINE_MODES, STATUS_LABEL, exerciseCount, plural, planOf, refKey, shortName, trainedOn, weekdayNames, workoutStatus,
 } from '@/lib/workout';
@@ -28,7 +29,7 @@ export interface RoutineView {
   onDemo: (exercise: Exercise) => void;
 }
 
-const lastTime = ({ lastStartedAt }: RoutineWorkout) => (lastStartedAt ? trainedOn(lastStartedAt) : 'Nunca feito');
+const lastTime = ({ lastStartedAt }: RoutineWorkout) => (lastStartedAt ? capitalize(trainedOn(lastStartedAt)) : 'Nunca feito');
 
 function StatusBadge({ view, workout }: { view: RoutineView; workout: RoutineWorkout }) {
   const status = workoutStatus(workout, view.routine, view.live);
@@ -78,7 +79,7 @@ export function SelectedWorkout({ view }: { view: RoutineView }) {
           </div>
           <h2 className="mt-1 break-words text-lg font-semibold leading-snug tracking-tight text-foreground">{workout.name}</h2>
           <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-            {exerciseCount(workout.exercises.length)} · {workout.lastStartedAt ? `última vez: ${lastTime(workout).toLowerCase()}` : 'nunca feito'}
+            {exerciseCount(workout.exercises.length)} · {workout.lastStartedAt ? `última vez: ${trainedOn(workout.lastStartedAt)}` : 'nunca feito'}
           </p>
         </div>
         <Button type="button" size="sm" variant="ghost" onClick={() => view.onEdit(routine)} aria-label="Editar ficha ativa" className="h-11 shrink-0 px-3 text-xs text-muted-foreground">

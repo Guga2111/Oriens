@@ -6,19 +6,19 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useNow } from '@/hooks/useNow';
 import { useReturnFocus } from '@/hooks/useReturnFocus';
-import { clock, exerciseCount, secondsBetween, shortName } from '@/lib/workout';
+import { FREE_WORKOUT, clock, exerciseCount, secondsBetween, shortName } from '@/lib/workout';
 import { cn } from '@/lib/utils';
-import type { RoutineWorkout, WorkoutSession } from '@/types/health';
 
 interface LiveWorkoutMenuProps {
   /** On a phone the same choice comes up from the bottom, in tall rows within reach of the thumb. */
   compact: boolean;
-  live: WorkoutSession | null;
-  /** The workout of the routine to do now. */
-  next: RoutineWorkout | null;
+  /** The one under way; where its start is not known, the sets done say how far it is. */
+  live: { name: string; startedAt?: string; progress?: string } | null;
+  /** The workout of the routine to do now, when it is not the one under way. */
+  next: { name: string; exercises: number } | null;
   busy: boolean;
   onContinue: () => void;
-  onStart: (workout: RoutineWorkout) => void;
+  onStart: () => void;
   onFree: () => void;
 }
 type Option = { id: string; title: string; detail: string; icon: LucideIcon; current?: boolean; run: () => void };
@@ -42,15 +42,15 @@ export function LiveWorkoutMenu({ compact, live, next, busy, onContinue, onStart
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const returnFocus = useReturnFocus(open, triggerRef);
-  const now = useNow(open && live !== null);
+  const now = useNow(open && live?.startedAt !== undefined);
   const options: Option[] = [];
   if (live) options.push({
-    id: 'live', title: `Continuar ${shortName(live.name)}`, detail: `Em andamento · ${clock(secondsBetween(live.startedAt, now))}`, icon: Play, current: true, run: onContinue,
+    id: 'live', title: `Continuar ${shortName(live.name)}`, detail: `Em andamento · ${live.startedAt ? clock(secondsBetween(live.startedAt, now)) : live.progress}`, icon: Play, current: true, run: onContinue,
   });
-  if (next && next.id !== live?.workoutId) options.push({
-    id: 'next', title: next.name, detail: exerciseCount(next.exercises.length), icon: Dumbbell, run: () => onStart(next),
+  if (next) options.push({
+    id: 'next', title: next.name, detail: exerciseCount(next.exercises), icon: Dumbbell, run: onStart,
   });
-  if (!live || live.workoutId !== null) options.push({ id: 'free', title: 'Treino livre', detail: 'Escolha os exercícios na hora', icon: Zap, run: onFree });
+  if (live?.name !== FREE_WORKOUT) options.push({ id: 'free', title: FREE_WORKOUT, detail: 'Escolha os exercícios na hora', icon: Zap, run: onFree });
 
   if (!compact) return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
