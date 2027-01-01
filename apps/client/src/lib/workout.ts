@@ -58,12 +58,6 @@ export function trainedOn(instant: string, now = new Date()): string {
   return date === productNow(now).date ? 'Hoje' : dayAndMonth(date);
 }
 
-const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-/** Every word of the search, without accents, in the name, the primary muscle or the equipment. */
-export function matchesExercise(exercise: Exercise, query: string, muscles: Record<MuscleGroup, string>): boolean {
-  const text = fold(`${exercise.name} ${muscles[exercise.primaryMuscle]} ${EQUIPMENT[exercise.equipment]}`);
-  return fold(query).split(/\s+/).every(word => text.includes(word));
-}
 export const worksMuscle = (exercise: Exercise, muscle: MuscleGroup) =>
   exercise.primaryMuscle === muscle || exercise.secondaryMuscles.includes(muscle);
 
@@ -77,6 +71,10 @@ export function recordsOf(progress: ExerciseProgress[]): Map<string, ExerciseRec
   }));
 }
 export const recordText = ({ weightKg, reps }: ExerciseRecord) => `${formatWeight(weightKg)} kg${reps === null ? '' : ` × ${reps}`}`;
+
+export const routineInUse = (routines: Routine[] | undefined) => routines?.find(({ active }) => active) ?? routines?.[0];
+/** The workout that comes next in a routine, or the first one of it. */
+export const upcoming = ({ workouts, next }: Routine) => workouts.find(({ id }) => id === next?.workoutId) ?? workouts[0];
 
 export type WorkoutStatus = 'LIVE' | 'DONE' | 'TODAY' | 'NEXT' | null;
 /** What to say about a workout of the active routine today. */

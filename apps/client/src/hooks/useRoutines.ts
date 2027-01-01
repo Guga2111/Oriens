@@ -50,7 +50,18 @@ export function useSaveRoutine() {
       void refresh();
     },
   });
-  return { ...save, /** Another content is another routine, with a key of its own. */ change: () => { attempt.reset(); save.reset(); } };
+  return {
+    ...save,
+    /** The answer was lost: only the same request again tells whether the routine exists. */
+    uncertain: attempt.uncertain,
+    /** Another content is another routine, with a key of its own. */
+    change: () => { attempt.reset(); save.reset(); },
+    /** The routine as it is now, or null when it was deleted. */
+    reread: async (id: number) => {
+      const routines = await client.fetchQuery({ queryKey: routinesKey(userId), staleTime: 0, queryFn: ({ signal }) => routineService.list(signal) });
+      return routines.find(routine => routine.id === id) ?? null;
+    },
+  };
 }
 
 export function useDeleteRoutine() {
