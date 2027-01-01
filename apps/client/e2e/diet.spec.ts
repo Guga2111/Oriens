@@ -18,6 +18,8 @@ const meal = (page: Page, name: string) => page.getByRole("region", { name, exac
 const check = (page: Page, name: string) => page.getByRole("button", { name: `Comi: ${name}` });
 /** The number at the top as it is read out: the digits that roll are only for the eyes. */
 const expectTop = (page: Page, text: string) => expect(page.getByRole("region", { name: "Resumo nutricional do dia" }).getByRole("paragraph").first()).toMatchAriaSnapshot(`- paragraph: ${text}`);
+/** The screen answers before the API does. Nothing is left to send when the browser would no longer ask before leaving. */
+const saved = (page: Page) => expect.poll(() => page.evaluate(() => window.dispatchEvent(new Event("beforeunload", { cancelable: true })))).toBe(true);
 const expand = (page: Page, name: string) => meal(page, name).getByRole("button", { expanded: false }).click();
 const undo = (page: Page) => page.getByRole("button", { name: /^Desfazer/ }).first().click();
 const closeNotice = (page: Page) => page.getByRole("button", { name: "Fechar aviso" }).first().click();
@@ -52,6 +54,7 @@ test("monta o cardápio, marca, ajusta, desfaz, troca o cardápio do dia e respo
   // A double click is one answer.
   await check(page, "Almoço").dblclick();
   await expectTop(page, "268 kcal");
+  await saved(page);
   await page.reload();
   await expect(check(page, "Almoço")).toHaveAttribute("aria-pressed", "true");
   await expectTop(page, "268 kcal");
@@ -61,7 +64,7 @@ test("monta o cardápio, marca, ajusta, desfaz, troca o cardápio do dia e respo
   const item = page.getByRole("dialog", { name: "Arroz, tipo 1, cozido" });
   await item.getByRole("textbox", { name: "Quantidade em g" }).fill("75,5");
   const preview = (await item.getByRole("definition").first().innerText()).trim();
-  expect(preview).toBe("96,6");
+  expect(preview).toBe("97");
   await item.getByRole("button", { name: "Salvar porção" }).click();
   await expectTop(page, "173 kcal");
   await expect(meal(page, "Almoço").getByText("Ajustada")).toBeVisible();
@@ -88,6 +91,7 @@ test("monta o cardápio, marca, ajusta, desfaz, troca o cardápio do dia e respo
   await page.getByRole("option", { name: "Todo dia" }).click();
   await check(page, "Café da manhã").click();
   await expectTop(page, "98 kcal");
+  await saved(page);
   await page.reload();
   await expectTop(page, "98 kcal");
   await page.goto("/health/nutrition?date=2026-02-31");
@@ -134,6 +138,27 @@ test("cria refeição com foto, lança, usa o lançamento rápido, perde a conex
   await page.context().setOffline(false);
   await expect(page.getByRole("alert")).toBeHidden();
   await expectTop(page, "147 kcal");
+
+  // The first answer gets to the API and its reply is lost, when the person has already changed their mind: the last one stays.
+  await saved(page);
+  let lose = () => {};
+  const lost = new Promise<void>((resolve) => { lose = resolve; });
+  await page.route(/\/meals\/LUNCH\/status$/, async (route) => { await route.fetch(); await lost; await route.abort("connectionfailed"); }, { times: 1 });
+  // Sooner than this after the last one, a click is the second of a double click.
+  await page.waitForTimeout(700);
+  await check(page, "Almoço").click();
+  await expectTop(page, "647 kcal");
+  await page.waitForTimeout(700);
+  await check(page, "Almoço").click();
+  await expectTop(page, "147 kcal");
+  const reread = page.waitForResponse((response) => response.request().method() === "PUT" && response.url().endsWith("/LUNCH/status") && response.ok());
+  lose();
+  await reread;
+  await expect(page.getByRole("alert")).toBeHidden();
+  await saved(page);
+  await page.reload();
+  await expectTop(page, "147 kcal");
+  await expect(check(page, "Almoço")).toHaveAttribute("aria-pressed", "false");
 
   // Deleting the saved meal does not change the day that has it.
   await page.getByRole("button", { name: "Adicionar alimento" }).first().click();

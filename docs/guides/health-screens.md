@@ -85,18 +85,22 @@ impossível mostra como voltar para hoje.
 - **O que falhou** sai do total e fica avisado, com a refeição, até a pessoa repetir ou descartar. A fila fica só em memória e
   vale fora da tela: a conexão que volta repete sozinha, e fechar a página pergunta antes. Um 409 mostra o dia como está e só
   grava por cima se a pessoa pedir.
+- **A última escolha vale.** Se a pessoa muda de ideia com a mudança anterior a caminho e esta falha, ela sai da fila sem aviso e
+  nunca é enviada depois. A nova relê o dia antes de ir. Se a anterior bateu em um 409, é a nova que pede a confirmação.
 - **Resposta perdida.** Antes de repetir, a fila relê o dia e vê se a mudança já chegou. Item e água repetem a mesma
   `Idempotency-Key`.
 - **Leitura antiga** não desfaz uma gravação: a versão do dia só cresce, e o cache fica com a maior.
 - **Contas.** A prévia de [`lib/diet.ts`](../../apps/client/src/lib/diet.ts) parte sempre da base do alimento, em decimal
-  exato e com meio para cima, como a API. Nutriente que a fonte não informa fica “—”, e a soma avisa que é parcial.
+  exato e com meio para cima, como a API. As calorias só são arredondadas para inteiro ao mostrar. Nutriente que a fonte não informa fica “—”, e a soma avisa que é parcial.
 - **Porções.** O item do dia e do cardápio é uma cópia: muda a quantidade na porção que tem, e outra porção entra por
-  “Trocar”. Na refeição salva a porção pode mudar. Se a porção salva não existe mais, a tela pede outra, sem escolher sozinha.
+  “Trocar”. Na refeição salva a porção pode mudar, e a quantidade volta à usual da nova. Se a porção salva não existe mais, a tela pede outra, sem escolher sozinha, e mantém a quantidade.
 - **Busca.** Ao digitar, só o que está no Oriens. O Open Food Facts entra na pausa ou no Enter, e o aviso de resultado
   parcial fica discreto. O termo não vai para o endereço da página.
 - **Crédito.** Toda lista com dado de fonte mostra [`FoodCredits`](../../apps/client/src/components/health/diet/FoodCredits.tsx)
   com o `attributions` da resposta, e a origem aparece em cada item.
-- **Foto da refeição.** Vai depois da refeição salva. Se ela falha, a refeição fica, e repetir só envia a foto.
+- **Foto da refeição.** Vai depois da refeição salva. Se ela falha, a refeição fica, e repetir só envia a foto. A remoção
+  vale só para a foto que a pessoa viu: [`photo-change.ts`](../../apps/client/src/lib/photo-change.ts) decide isso aqui e no
+  exercício próprio.
 
 ## Mídia dos exercícios
 

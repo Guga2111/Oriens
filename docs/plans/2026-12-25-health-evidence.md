@@ -519,7 +519,8 @@ Os testes da tela ficam em `apps/client/src/__tests__/`: `health-diet.test.tsx` 
 | Foto inválida ou que falha avisa e mantém o que foi preenchido | tela: `cria com foto; a foto que falha não perde a refeição nem cria outra` |
 | Open Food Facts fora do ar mostra o que há no Oriens, com aviso discreto | tela: `busca sem o Open Food Facts enquanto digita e completa ao confirmar, sem pôr o termo no endereço`; imagem `diet-add-partial` |
 | Clique duplo e resposta perdida não duplicam | tela: `o clique duplo no check não marca e desmarca`, `o item que não chegou não conta como adicionado e repete a mesma chave`, `cadastra um alimento uma vez só, mesmo com a resposta perdida, e já adiciona` |
-| Falha de gravação sempre à vista, também fora da tela | tela: `uma marcação que falha sai do total, diz qual refeição foi e pode ser tentada de novo`, `o que falhou continua à vista em outro dia e avisa depois de sair da tela`; fila: 10 testes; E2E com queda de rede no check |
+| A última escolha da pessoa vale quando a anterior falha a caminho | tela: os 8 testes de `a última escolha da pessoa vale quando a anterior falha a caminho`; fila: os 6 de `a última resposta da pessoa vale`; E2E com a resposta perdida depois de chegar à API |
+| Falha de gravação sempre à vista, também fora da tela | tela: `uma marcação que falha sai do total, diz qual refeição foi e pode ser tentada de novo`, `o que falhou continua à vista em outro dia e avisa depois de sair da tela`; fila: 16 testes; E2E com queda de rede no check |
 | Conflito de versão e 404 visíveis | tela: `conflito de versão mostra o dia como está e só repete se a pessoa quiser`, `no conflito guarda o que foi mexido e manda os itens com os ids de agora`, `no conflito que não consegue reler, não diz que trouxe o que mudou`, `um cardápio excluído em outro lugar pode ser salvo como outro` |
 | Porção salva que não existe mais | tela: `pede outra porção quando a salva não existe mais, sem perder a quantidade nem os outros itens` |
 | Sem registro, sem meta e sem cardápio são diferentes de zero | tela: `sem registro, sem meta e sem cardápio são diferentes de zero` |
@@ -570,6 +571,15 @@ Algumas somas diferem do protótipo em 1 kcal, como o almoço, 658 e 657: o app 
 - Depois de um conflito, três formulários diziam ter trazido o que mudou mesmo quando a releitura falhava ou o registro já não existia.
 - O axe acusou nomes diferentes do texto visível e um aviso com papel errado dentro de uma lista. O teste de 44 px acusou alvos menores no seletor de dia, no check e nas quantidades.
 
+Da revisão independente do PR, cada um com teste que falhava antes:
+
+- Uma mudança que falhava a caminho ficava na fila mesmo com outra mais nova da mesma refeição, do cardápio do dia ou do mesmo item. Ao voltar a conexão, ela ia por cima da escolha mais nova. Agora ela sai da fila, e a nova relê o dia antes de ir.
+- No mesmo fluxo, a segunda mudança de quantidade acusava um conflito que não existia, e uma mudança de outro aparelho seria desfeita sem perguntar. Os dois casos têm teste.
+- Depois de um conflito, a refeição salva escondia a foto que outro aparelho tinha posto. Ela usa agora a mesma regra do exercício próprio. Sem outra mudança na tela, um aviso mostra a foto nova antes de fechar.
+- Trocar a porção de um item da refeição salva mantinha o número: 150 g viravam 150 conchas.
+- A prévia mostrava calorias com decimal.
+- O `diet.spec.ts` recarregava a página antes de a gravação sair, o que o navegador perguntaria a uma pessoa, e falhava conforme o tempo. Agora ele espera a fila esvaziar.
+
 ### Comandos
 
 | Comando | Resultado |
@@ -583,6 +593,17 @@ Algumas somas diferem do protótipo em 1 kcal, como o almoço, 658 e 657: o app 
 | `./mvnw test`, sem as três classes do MCP | 1173 testes, 0 falhas, 5 ignorados |
 | `scripts/postgres-tests.sh` | 143 testes, 0 falhas, 9 ignorados |
 | `check-docs-links.py` e os testes dele | 0 erros, 8 testes |
+
+Depois da revisão independente, sem mudança na API:
+
+| Comando | Resultado |
+| --- | --- |
+| `bun run lint`, com a verificação de tipos | 0 erros; os mesmos 19 avisos |
+| `bun run test`, com Node 22.24.0 | 903 testes, 0 falhas |
+| `bun run build`, com a variável ligada e desligada | concluídos |
+| `bun run test:a11y`, telas da Saúde | 84 testes: 78 aprovados, 0 falhas, 6 ignorados pelo próprio spec |
+| `bun run test:visual health-`, na imagem Linux amd64 | 72 testes: 68 iguais; os 4 de `diet-item` mudaram só no número das calorias, e as imagens foram atualizadas |
+| `scripts/e2e.sh diet.spec.ts health.spec.ts workouts.spec.ts --repeat-each=3` | 36 aprovados, 0 falhas |
 
 ### Lacunas
 
