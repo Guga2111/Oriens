@@ -23,8 +23,8 @@ export function RestTimer({ rest, live }: { rest: Rest | null; live: LiveSession
   }, [over]);
   useEffect(() => { if (rest && !over) setFinished(false); }, [rest, over]);
   const actions = [
-    { label: '−15 s', name: 'Tirar 15 segundos do descanso', run: () => live.adjustRest(-STEP_MS) },
-    { label: '+15 s', name: 'Somar 15 segundos ao descanso', run: () => live.adjustRest(STEP_MS) },
+    { label: '−15 s', name: '−15 s no descanso', run: () => live.adjustRest(-STEP_MS) },
+    { label: '+15 s', name: '+15 s no descanso', run: () => live.adjustRest(STEP_MS) },
     { label: 'Pular', name: 'Pular descanso', run: live.skipRest },
   ];
   return (

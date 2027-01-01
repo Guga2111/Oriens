@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Collapse } from '@/components/ui/collapse';
 import { Progress } from '@/components/ui/progress';
 import { SuccessCheck } from '@/components/ui/success-check';
-import { useLiveSession, useRecovery } from '@/hooks/useWorkoutSession';
+import { useFreshSession, useLiveSession, useRecovery } from '@/hooks/useWorkoutSession';
 import { MUSCLES, RECOVERY_BANDS, formatInt, hoursToRecover } from '@/lib/health';
 import { after } from '@/lib/motion';
 import { beatRecord, clock, isWarmup, muscleSets, secondsBetween, setCount, setText, shortName, totalsOf, trainedAt, volumeGain, withPending } from '@/lib/workout';
@@ -103,8 +103,9 @@ function Corrections({ session, exercises }: { session: WorkoutSession; exercise
 }
 
 /** What was done in a finished workout. `planned` is known only right after it ends, as the sets not done are dropped. */
-export function WorkoutReport({ session, planned, entering }: { session: WorkoutSession; planned: number | null; /** Comes from the celebration, whose button had the focus. */ entering: boolean }) {
+export function WorkoutReport({ session: opened, planned, entering }: { session: WorkoutSession; planned: number | null; /** Comes from the celebration, whose button had the focus. */ entering: boolean }) {
   const navigate = useNavigate();
+  const session = useFreshSession(opened);
   const { pending } = useLiveSession(session.id);
   const [editing, setEditing] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);

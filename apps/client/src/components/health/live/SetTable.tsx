@@ -40,7 +40,7 @@ function TableTitle({ exercise, showRir, onRir }: { exercise: SessionExercise; s
         )}
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
-        <Button type="button" onClick={onRir} aria-pressed={showRir} title="Mostrar ou ocultar a coluna RIR" variant={showRir ? 'secondary' : 'ghost'} size="sm">RIR</Button>
+        <Button type="button" onClick={onRir} aria-pressed={showRir} title="Mostrar ou ocultar a coluna RIR" variant={showRir ? 'secondary' : 'ghost'} size="sm" className="max-md:h-11 max-md:min-w-11">RIR</Button>
         <HelpTip term="RIR e tipos de série">
           <p><strong className="font-semibold">RIR</strong>: quantas repetições você ainda faria ao parar. 0 é falha, 2 é sobrar duas.</p>
           <p className="mt-2"><strong className="font-semibold">Tipo</strong>: A é aquecimento e não conta no volume; número é série de trabalho; F é até a falha. Toque no marcador para alternar.</p>

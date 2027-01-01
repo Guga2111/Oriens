@@ -5,6 +5,7 @@ import type { DayResponse } from "../../src/types/work";
 import { SUMMARY_NOW, routeEntertainment, routeSummary, visualSummary } from "../visual/entertainment-fixtures";
 import { prepareVisualPage } from "../visual/fixtures";
 import { blankHealth, dismissedProfile, newProfile, routeHealth } from "../visual/health-fixtures";
+import { freeSession, routeWorkouts } from "../visual/workout-fixtures";
 import { board, project, task } from "../visual/project-board-fixtures";
 import { DATE, TIMEZONE, goalTree, habitsSummary, todayOccurrences, todayTasks } from "../visual/today-habits-fixtures";
 import { expectAccessible } from "./axe";
@@ -46,6 +47,25 @@ async function openMcpConnection(page: Page) {
   await openSettings(page);
   await page.getByRole("button", { name: "Gerenciar Revisão semanal" }).click();
   await expect(page.getByRole("dialog").getByText("Conexão autorizada · Sucesso")).toBeVisible();
+}
+
+async function openWorkouts(page: Page, options: Parameters<typeof routeWorkouts>[1] = {}) {
+  const network = await routeWorkouts(page, options);
+  await page.goto("/health/workouts");
+  return network;
+}
+
+async function openLibrary(page: Page) {
+  await openWorkouts(page);
+  await page.getByRole("radio", { name: /^Bib/ }).click();
+  await expect(page.getByRole("button", { name: /^Puxada frontal na polia/ })).toBeVisible();
+}
+
+async function openLive(page: Page) {
+  const network = await routeWorkouts(page);
+  await page.goto("/health/workouts/live/25");
+  await expect(page.getByLabel("Carga da série 4 em kg")).toBeVisible();
+  return network;
 }
 
 /** Each entry ends with the screen's own data on it. */
@@ -115,6 +135,50 @@ const screens: { name: string; signedOut?: boolean; open: (page: Page) => Promis
     await page.goto("/health");
     await expect(page.getByText("Nenhum treino para hoje")).toBeVisible();
   } },
+  { name: "treinos: fichas", open: async (page) => {
+    await openWorkouts(page);
+    await expect(page.getByText("Pull A — Costas e Bíceps")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continuar Pull B" })).toBeVisible();
+  } },
+  { name: "treinos: primeira ficha", open: async (page) => {
+    await openWorkouts(page, { session: null, routines: [], history: [] });
+    await expect(page.getByRole("button", { name: /^PPL Hipertrofia/ })).toBeVisible();
+  } },
+  { name: "treinos: biblioteca", open: async (page) => {
+    await openLibrary(page);
+    await page.getByRole("radio", { name: /^Costas/ }).click();
+    await expect(page.getByRole("heading", { name: "Costas como apoio" })).toBeVisible();
+  } },
+  { name: "treino ao vivo: descanso e série que não foi salva", open: async (page) => {
+    const network = await openLive(page);
+    network.drop = true;
+    await page.getByRole("button", { name: "Marcar série 4", exact: true }).click();
+    await expect(page.getByRole("alert")).toContainText("não foi salva");
+    await expect(page.getByRole("timer")).toBeVisible();
+  } },
+  { name: "treino ao vivo: vazio", open: async (page) => {
+    await routeWorkouts(page, { session: freeSession() });
+    await page.goto("/health/workouts/live/26");
+    await expect(page.getByText("Monte o treino na hora")).toBeVisible();
+  } },
+  { name: "treino ao vivo: recorde de carga", open: async (page) => {
+    await openLive(page);
+    await page.getByLabel("Carga da série 4 em kg").fill("80");
+    await page.getByRole("button", { name: "Marcar série 4", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Parabéns, novo PR!" })).toBeVisible();
+  } },
+  { name: "treino ao vivo: resultado", open: async (page) => {
+    await openLive(page);
+    await page.getByRole("button", { name: "Finalizar" }).click();
+    await page.getByRole("button", { name: "Encerrar agora" }).click();
+    await page.getByRole("button", { name: /^Puxada frontal na polia/ }).click();
+    await expect(page.getByText("88%")).toBeVisible();
+  } },
+  { name: "treino que não existe", open: async (page) => {
+    await routeWorkouts(page);
+    await page.goto("/health/workouts/live/99");
+    await expect(page.getByText("Este treino não existe")).toBeVisible();
+  } },
   { name: "configurações", open: openSettings },
   { name: "admin: suporte", open: async (page) => {
     await routeAdmin(page);
@@ -162,6 +226,38 @@ const screens: { name: string; signedOut?: boolean; open: (page: Page) => Promis
     await dialog.getByRole("button", { name: "Continuar" }).click();
     await expect(dialog.getByLabel("Calorias por dia")).toHaveValue("2.430");
   } },
+  { name: "diálogo: demonstração do exercício", open: async (page) => {
+    await openLibrary(page);
+    await page.getByRole("button", { name: /^Puxada frontal na polia/ }).click();
+    await expect(page.getByRole("dialog").getByText("CC BY 4.0")).toBeVisible();
+  } },
+  { name: "diálogo: novo exercício", open: async (page) => {
+    await openLibrary(page);
+    await page.getByRole("button", { name: "Novo exercício" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Criar exercício" }).click();
+    await expect(page.getByText("Dê um nome para o exercício.")).toBeVisible();
+  } },
+  { name: "diálogo: ficha de treino", open: async (page) => {
+    await openWorkouts(page);
+    await page.getByRole("button", { name: /^Editar/ }).click();
+    await expect(page.getByRole("dialog").getByText("3 treinos · 9 exercícios")).toBeVisible();
+  } },
+  { name: "diálogo: mapa de fadiga do treino", open: async (page) => {
+    await openLive(page);
+    await page.getByRole("button", { name: /^Abrir mapa de fadiga/ }).click();
+    await expect(page.getByRole("dialog").getByText("Pronto · 88%")).toBeVisible();
+  } },
+  { name: "diálogo: adicionar exercícios", open: async (page) => {
+    await openLive(page);
+    await page.getByRole("button", { name: "Adicionar exercício ao treino" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /^Supino reto/ }).click();
+    await expect(page.getByRole("button", { name: "Adicionar 1 exercício" })).toBeVisible();
+  } },
+  { name: "diálogo: substituir exercício", open: async (page) => {
+    await openLive(page);
+    await page.getByRole("button", { name: /^Substituir ou tirar/ }).click();
+    await expect(page.getByRole("dialog").getByRole("button", { name: /^Remada baixa/ })).toBeVisible();
+  } },
   { name: "menu: ações do hábito", open: async (page) => {
     await openHabits(page);
     await page.getByRole("button", { name: "Ações de Estudar SQL" }).click();
@@ -180,6 +276,24 @@ for (const { name, signedOut, open } of screens) {
     expect(unexpected).toEqual([]);
   });
 }
+
+test("o treino ao vivo tem alvos de ao menos 44 px no celular", async ({ page, colorScheme }, testInfo) => {
+  test.skip(testInfo.project.name !== "390-light", "Só a largura do celular muda a altura; o tema, não.");
+  await prepareVisualPage(page, themeOf(colorScheme), true);
+  await openLive(page);
+  await page.getByRole("button", { name: "Marcar série 4", exact: true }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("button, input, [role=combobox]")]
+    .filter((target) => target.checkVisibility() && target.closest("main, header, [role=timer]"))
+    .flatMap((target) => {
+      // What grows the touch without growing the look is an ::after around it.
+      const around = getComputedStyle(target, "::after");
+      const grown = around.content !== "none" && around.position === "absolute" ? -2 * Number.parseFloat(around.top) : 0;
+      const { width, height } = target.getBoundingClientRect();
+      return Math.min(width, height) + Math.max(0, grown) < 44 ? [`${target.getAttribute("aria-label") ?? target.textContent}: ${width}×${height}`] : [];
+    }));
+  expect(small).toEqual([]);
+});
 
 test("campos do MCP têm ao menos 44 px no celular", async ({ page, colorScheme }, testInfo) => {
   test.skip(testInfo.project.name !== "390-light", "Só a largura do celular muda a altura; o tema, não.");

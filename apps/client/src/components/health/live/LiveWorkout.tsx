@@ -18,9 +18,9 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '
 import { toast, undoToast } from '@/components/ui/sonner';
 import { writeError } from '@/hooks/useHealth';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { isConflict, useFinishWorkout, useLeaveEmpty, useLiveSession, useSessionExercises } from '@/hooks/useWorkoutSession';
+import { isConflict, useFinishWorkout, useFreshSession, useLeaveEmpty, useLiveSession, useSessionExercises } from '@/hooks/useWorkoutSession';
 import { formatKg } from '@/lib/health';
-import { isComplete, isWarmup, recordOf, refKey, sameExercise, shortName, totalsOf, withPending, type NewRecord } from '@/lib/workout';
+import { beatRecord, isComplete, isWarmup, recordOf, refKey, sameExercise, shortName, totalsOf, withPending, type NewRecord } from '@/lib/workout';
 import type { Exercise, SessionExercise, WorkoutSession, WorkoutSet, WorkoutTotals } from '@/types/health';
 
 /** The workout as it was when it ended: the API drops the sets that were not done. */
@@ -46,14 +46,16 @@ function useRecords(session: WorkoutSession) {
   const latest = useRef(session);
   latest.current = session;
   const told = useRef<Set<number>>();
+  // The records this screen opens with are old news, even when their set is marked again.
+  const [known] = useState(() => new Set(session.exercises.flatMap(({ sets }) => sets).filter(beatRecord).map(({ id }) => id)));
   const onMarked = useCallback((set: WorkoutSet) => {
     const item = latest.current.exercises.find(({ sets }) => sets.some(({ id }) => id === set.id));
     const news = item && recordOf(item, set);
-    if (!news || told.current?.has(set.id)) return;
+    if (!news || known.has(set.id) || told.current?.has(set.id)) return;
     told.current?.add(set.id);
     if ('celebrate' in news) setRecord(news.celebrate);
     else toast(`Novo PR em ${item.exercise.name}! 1RM estimado: ${formatKg(news.oneRepMaxKg)} kg`);
-  }, []);
+  }, [known]);
   return { record, close: () => setRecord(null), onMarked, told };
 }
 
@@ -103,7 +105,8 @@ function useExerciseChange(session: WorkoutSession, item: SessionExercise | unde
 }
 
 /** The workout under way, on a clean screen: one exercise at a time and one touch per set. */
-export function LiveWorkout({ session, onEnd }: { session: WorkoutSession; onEnd: (end: WorkoutEnd | null) => void }) {
+export function LiveWorkout({ session: opened, onEnd }: { session: WorkoutSession; onEnd: (end: WorkoutEnd | null) => void }) {
+  const session = useFreshSession(opened);
   const navigate = useNavigate();
   const isMobile = useMediaQuery('(max-width: 767px)');
   const body = useRef<HTMLElement>(null);

@@ -39,6 +39,12 @@ export function useWorkoutSession(id: number) {
   return useQuery({ ...sessionOptions(userId, id), enabled: userId !== null && id > 0 });
 }
 
+/**
+ * The session for a screen that also shows what is pending. A set leaves the queue and enters the cache at once, but the
+ * parent hears of the cache a moment later: read from there, the set would flash back to what it was.
+ */
+export const useFreshSession = (session: WorkoutSession) => useWorkoutSession(session.id).data ?? session;
+
 /** The workout under way, null without one. */
 export function useCurrentSession() {
   const { userId } = useAuth();

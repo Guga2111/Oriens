@@ -39,6 +39,9 @@ test("primeiros passos, pesagem e água chegam ao Resumo da Saúde", async ({ pa
 
   const tour = page.getByRole("dialog", { name: "Resumo: como está o seu dia" });
   await expect(tour).toBeVisible();
+  await tour.getByRole("button", { name: "Próximo" }).click();
+  await expect(page.getByRole("dialog", { name: "Treinos: sua ficha pronta" })).toBeVisible();
+  await expect(page).toHaveURL(/\/health\/workouts$/);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Abrir tour guiado" })).toBeFocused();
   await page.reload();

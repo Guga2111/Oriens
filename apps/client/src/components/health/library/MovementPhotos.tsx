@@ -61,7 +61,7 @@ export function MovementPhotos({ photos, onPhoto, loading, onLoading }: {
           const photo = photos[position];
           return (
             <div key={position} className="relative">
-              <SurfaceButton aria-label={`${photo ? 'Trocar' : 'Adicionar'} foto ${of}`} disabled={loading}
+              <SurfaceButton aria-label={photo ? `${label}: trocar foto` : undefined} disabled={loading}
                 onClick={() => { target.current = position; input.current?.click(); }}
                 onDragOver={event => { event.preventDefault(); setOver(position); }} onDragLeave={() => setOver(null)} onDrop={drop(position)}
                 className={cn('relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-input active:scale-100',

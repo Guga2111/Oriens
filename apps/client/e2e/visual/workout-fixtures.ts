@@ -14,13 +14,13 @@ const catalog = (id: number, name: string, primaryMuscle: MuscleGroup, secondary
 // A part of the catalogue of #323, with the numbers it has in the API.
 export const pulldown = catalog(110, "Puxada frontal na polia", "BACK", ["BICEPS"], "CABLE", "lat-pulldown");
 export const row = catalog(12, "Remada curvada com barra", "BACK", ["SHOULDERS", "BICEPS"], "BARBELL", "barbell-bent-over-row");
-export const singleRow = catalog(91, "Remada unilateral com halter", "BACK", ["SHOULDERS", "BICEPS"], "DUMBBELL", "dumbbell-single-arm-row");
-export const curl = catalog(96, "Rosca direta com barra W", "BICEPS", [], "BARBELL", "ez-bar-curl");
-export const bench = catalog(11, "Supino reto com barra", "CHEST", ["SHOULDERS", "TRICEPS"], "BARBELL", "barbell-bench-press");
-export const inclineBench = catalog(77, "Supino inclinado com halteres", "CHEST", ["SHOULDERS", "TRICEPS"], "DUMBBELL", "dumbbell-incline-bench-press");
+const singleRow = catalog(91, "Remada unilateral com halter", "BACK", ["SHOULDERS", "BICEPS"], "DUMBBELL", "dumbbell-single-arm-row");
+const curl = catalog(96, "Rosca direta com barra W", "BICEPS", [], "BARBELL", "ez-bar-curl");
+const bench = catalog(11, "Supino reto com barra", "CHEST", ["SHOULDERS", "TRICEPS"], "BARBELL", "barbell-bench-press");
+const inclineBench = catalog(77, "Supino inclinado com halteres", "CHEST", ["SHOULDERS", "TRICEPS"], "DUMBBELL", "dumbbell-incline-bench-press");
 const shoulderPress = catalog(87, "Desenvolvimento sentado com halteres", "SHOULDERS", ["BACK", "TRICEPS"], "DUMBBELL", "dumbbell-seated-shoulder-press");
 const pushdown = catalog(51, "Tríceps na polia com corda", "TRICEPS", [], "CABLE", "cable-rope-triceps-pushdown");
-export const squat = catalog(10, "Agachamento livre com barra", "QUADS", ["BACK", "GLUTES"], "BARBELL", "barbell-back-squat");
+const squat = catalog(10, "Agachamento livre com barra", "QUADS", ["BACK", "GLUTES"], "BARBELL", "barbell-back-squat");
 const legPress = catalog(112, "Leg press 45°", "QUADS", ["HAMSTRINGS", "GLUTES"], "MACHINE", "leg-press");
 const legCurl = catalog(114, "Mesa flexora", "HAMSTRINGS", ["CALVES"], "MACHINE", "lying-leg-curl");
 const hipThrust = catalog(19, "Elevação pélvica com barra", "GLUTES", ["HAMSTRINGS"], "BARBELL", "barbell-hip-thrust");
@@ -52,7 +52,7 @@ export const visualRoutines: Routine[] = [{
   ],
 }];
 
-export const visualTemplates: RoutineTemplate[] = [
+const visualTemplates: RoutineTemplate[] = [
   { key: "PPL", name: "PPL Hipertrofia", mode: "SEQUENTIAL", workouts: [
     { name: "Push — Peito, Ombro e Tríceps", weekdays: [], exercises: [{ exercise: bench, sets: 4, repsMin: 6, repsMax: 10 }, { exercise: pushdown, sets: 3, repsMin: 10, repsMax: 15 }] },
     { name: "Pull — Costas e Bíceps", weekdays: [], exercises: [{ exercise: pulldown, sets: 4, repsMin: 8, repsMax: 12 }] },
@@ -138,7 +138,7 @@ const customDetails: CustomExercise = {
   startPhoto: null, endPhoto: null,
 };
 
-export type Answer = { status: number; body: unknown };
+type Answer = { status: number; body: unknown };
 interface WorkoutRoutes {
   session?: WorkoutSession | null;
   routines?: Routine[];

@@ -48,7 +48,7 @@ interface SetRowProps extends SetActions {
   onRemove: () => void;
 }
 
-const CELL = 'h-11 rounded-md border-0 bg-transparent px-1 text-center text-sm font-semibold tabular-nums text-foreground transition-colors placeholder:text-muted-foreground hover:bg-muted/50 focus:bg-card focus-visible:ring-offset-0 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-now';
+const CELL = 'h-11 max-md:h-11 rounded-md border-0 bg-transparent px-1 text-center text-sm font-semibold tabular-nums text-foreground transition-colors placeholder:text-muted-foreground hover:bg-muted/50 focus:bg-card focus-visible:ring-offset-0 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-now';
 /** On a phone, 44 px to touch without growing what is seen. */
 const TOUCH = 'relative after:absolute after:-inset-x-0.5 after:-inset-y-1.5 max-md:after:-inset-1.5';
 
@@ -66,7 +66,7 @@ function KindButton({ set, position, number, onClick }: { set: WorkoutSet; posit
 function PreviousButton({ previous, record, onCopy }: { previous: LastSet | null; record: boolean; onCopy: () => void }) {
   return (
     <SurfaceButton disabled={!previous} onClick={onCopy} title="Copiar carga e repetições da última vez"
-      className="flex min-h-11 w-full flex-col items-center justify-center rounded-md text-center transition-colors hover:bg-muted/60 disabled:cursor-default disabled:opacity-100 [&_svg]:size-3">
+      className="flex min-h-11 w-full flex-col max-md:min-h-11 items-center justify-center rounded-md text-center transition-colors hover:bg-muted/60 disabled:cursor-default disabled:opacity-100 [&_svg]:size-3">
       <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground max-md:text-2xs">{previous ? setText(previous) : '—'}</span>
       {record && <span className="inline-flex items-center gap-0.5 text-2xs font-semibold leading-tight text-primary"><Trophy className="size-3" aria-hidden />PR</span>}
       {previous && <span className="sr-only">: copiar da última vez</span>}
