@@ -277,22 +277,30 @@ for (const { name, signedOut, open } of screens) {
   });
 }
 
-test("o treino ao vivo tem alvos de ao menos 44 px no celular", async ({ page, colorScheme }, testInfo) => {
+/** The targets under 44 px, counting what grows the touch without growing the look: an ::after around them. */
+const smallTargets = (page: Page, where: string) => page.evaluate((within) => [...document.querySelectorAll<HTMLElement>("button, input, [role=combobox]")]
+  .filter((target) => target.checkVisibility() && target.closest(within))
+  .flatMap((target) => {
+    const around = getComputedStyle(target, "::after");
+    const grown = (size: string) => (around.content !== "none" && around.position === "absolute" ? Number.parseFloat(size) : 0);
+    const { width, height } = target.getBoundingClientRect();
+    return Math.min(Math.max(width, grown(around.width)), Math.max(height, grown(around.height))) < 44 ? [`${target.getAttribute("aria-label") ?? target.textContent}: ${width}×${height}`] : [];
+  }), where);
+
+test("Treinos e o treino ao vivo têm alvos de ao menos 44 px no celular", async ({ page, colorScheme }, testInfo) => {
   test.skip(testInfo.project.name !== "390-light", "Só a largura do celular muda a altura; o tema, não.");
   await prepareVisualPage(page, themeOf(colorScheme), true);
   await openLive(page);
   await page.getByRole("button", { name: "Marcar série 4", exact: true }).click();
   await expect(page.getByRole("timer")).toBeVisible();
-  const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("button, input, [role=combobox]")]
-    .filter((target) => target.checkVisibility() && target.closest("main, header, [role=timer]"))
-    .flatMap((target) => {
-      // What grows the touch without growing the look is an ::after around it.
-      const around = getComputedStyle(target, "::after");
-      const grown = around.content !== "none" && around.position === "absolute" ? -2 * Number.parseFloat(around.top) : 0;
-      const { width, height } = target.getBoundingClientRect();
-      return Math.min(width, height) + Math.max(0, grown) < 44 ? [`${target.getAttribute("aria-label") ?? target.textContent}: ${width}×${height}`] : [];
-    }));
-  expect(small).toEqual([]);
+  expect(await smallTargets(page, "main, header, [role=timer]")).toEqual([]);
+  await page.goto("/health/workouts");
+  await expect(page.getByRole("button", { name: "Continuar Pull B" })).toBeVisible();
+  expect(await smallTargets(page, "main, header:not([aria-label='Barra superior'])")).toEqual([]);
+  await page.getByRole("radio", { name: /^Bib/ }).click();
+  await expect(page.getByRole("button", { name: /^Puxada frontal/ })).toBeVisible();
+  // Without the magnifier, which is the one of every header of the app.
+  expect(await smallTargets(page, "[aria-label='Biblioteca de exercícios'], [role=group][aria-label='Visão de treinos']")).toEqual([]);
 });
 
 test("campos do MCP têm ao menos 44 px no celular", async ({ page, colorScheme }, testInfo) => {

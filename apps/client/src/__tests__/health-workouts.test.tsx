@@ -1,4 +1,4 @@
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -176,6 +176,21 @@ describe('biblioteca', () => {
     expect(await within(demo).findByText('Não foi possível carregar a demonstração de Puxada frontal na polia.')).toBeVisible();
     await user.click(within(demo).getByRole('button', { name: 'Tentar de novo' }));
     await waitFor(() => expect(demo.querySelector('img')).not.toBeNull());
+  });
+
+  it('a foto em pé aparece inteira, e a deitada preenche o quadro', async () => {
+    const { user } = await library();
+    await user.click(screen.getByRole('button', { name: /^Puxada frontal na polia/ }));
+    const demo = await screen.findByRole('dialog', { name: 'Puxada frontal na polia' });
+    const image = await waitFor(() => { const found = demo.querySelector('img'); expect(found).not.toBeNull(); return found!; });
+    const load = (width: number, height: number) => {
+      Object.defineProperties(image, { naturalWidth: { configurable: true, value: width }, naturalHeight: { configurable: true, value: height } });
+      fireEvent.load(image);
+    };
+    load(600, 800);
+    expect(image).toHaveClass('object-contain');
+    load(800, 600);
+    expect(image).toHaveClass('object-cover');
   });
 });
 

@@ -70,7 +70,7 @@ export function LiveWorkoutMenu({ compact, live, next, busy, onContinue, onStart
   return (
     <>
       <Button ref={triggerRef} type="button" size="sm" disabled={busy} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
-        className="h-7 gap-1.5 px-2.5 text-xs max-md:min-h-0 max-md:min-w-0">
+        className="relative h-7 gap-1.5 px-2.5 text-xs after:absolute after:-inset-2 max-md:min-h-0 max-md:min-w-0">
         <Play className="size-3.5 fill-current" aria-hidden />Ao vivo
       </Button>
       <ResponsiveDialog open={open} onOpenChange={setOpen} title="Treino ao vivo" className="sm:max-w-sm"

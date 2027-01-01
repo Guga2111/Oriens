@@ -127,7 +127,7 @@ export function RoutineSwitcher({ view }: { view: RoutineView }) {
       {others.length > 0 && (
         <div>
           <SurfaceButton aria-expanded={open} onClick={() => setOpen(!open)}
-            className="flex min-h-11 w-full items-center justify-between rounded-lg bg-muted/40 px-3 py-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/70">
+            className="flex min-h-11 w-full max-md:min-h-11 items-center justify-between rounded-lg bg-muted/40 px-3 py-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/70">
             <span>Trocar de ficha</span>
             <ChevronDown className="t-chevron size-4 text-muted-foreground" aria-hidden />
           </SurfaceButton>

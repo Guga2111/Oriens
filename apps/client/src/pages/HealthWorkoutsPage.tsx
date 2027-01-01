@@ -69,10 +69,10 @@ export default function HealthWorkoutsPage() {
         {!(isMobile && inLibrary && search.open) && (
           <>
             <SegmentedControl<Subview> label="Visão de treinos" value={subview} onChange={setSubview}
-              className={cn(isMobile && '[&>button]:max-md:min-h-0 [&>button]:max-md:min-w-0 [&>button]:max-md:px-2')}
+              className={cn(isMobile && '[&>button]:relative [&>button]:after:absolute [&>button]:after:-inset-y-2.5 [&>button]:after:inset-x-0 [&>button]:max-md:min-h-0 [&>button]:max-md:min-w-0 [&>button]:max-md:px-2')}
               options={[{ value: 'routines', label: 'Fichas' }, { value: 'library', label: `${isMobile ? 'Bib.' : 'Biblioteca'}${total}` }]} />
             {!inLibrary && routine && (
-              <Button type="button" size="sm" variant="outline" aria-label="Nova ficha" onClick={() => openEditor(null, blankDraft())} className={cn(isMobile && 'size-7 px-0 max-md:min-h-0 max-md:min-w-0')}>
+              <Button type="button" size="sm" variant="outline" aria-label="Nova ficha" onClick={() => openEditor(null, blankDraft())} className={cn(isMobile && 'relative size-7 px-0 after:absolute after:-inset-2.5 max-md:min-h-0 max-md:min-w-0')}>
                 <Plus aria-hidden />{!isMobile && <span>Nova ficha</span>}
               </Button>
             )}
