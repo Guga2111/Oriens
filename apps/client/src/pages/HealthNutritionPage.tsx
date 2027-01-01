@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { CalendarX2, ClipboardList, Plus, TriangleAlert, Zap } from 'lucide-react';
 import { HeaderActions } from '@/components/common/HeaderActions';
@@ -22,24 +22,14 @@ import { useDayActions, useDietDay, useDietWriter, useHealthToday, usePendingWri
 import { useReread } from '@/hooks/useFoods';
 import { writeError } from '@/hooks/useHealth';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useOpened } from '@/hooks/useOpened';
 import { useReturnFocus } from '@/hooks/useReturnFocus';
 import { freeSlot, readDay } from '@/lib/diet';
 import { cn } from '@/lib/utils';
 import type { CustomFood, DietDay, DietItem, MealPlan, MealSlot, SavedMeal } from '@/types/health';
 
-/** `key` changes at each opening, so a form never starts with what another one left. */
-type Opened<T> = T & { open: boolean; key: number };
 type Editing = { slot: MealSlot; item: DietItem; index: number };
 const COMPACT = 'relative size-7 px-0 after:absolute after:-inset-2.5 max-md:min-h-0 max-md:min-w-0';
-
-function useOpened<T extends object>(first: T) {
-  const [state, setState] = useState<Opened<T>>({ ...first, open: false, key: 0 });
-  return {
-    ...state,
-    show: (next: T) => setState(before => ({ ...next, open: true, key: before.key + 1 })),
-    onOpenChange: (open: boolean) => setState(before => ({ ...before, open })),
-  };
-}
 
 function DaySkeleton() {
   return (
