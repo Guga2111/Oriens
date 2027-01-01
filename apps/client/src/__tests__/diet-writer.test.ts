@@ -130,6 +130,73 @@ describe('fila de escrita do dia', () => {
     expect([writer.getSnapshot().length, guarded()]).toEqual([0, false]);
   });
 
+  describe('a última resposta da pessoa vale', () => {
+    /** Two answers to the same meal, the first one on its way when the second one comes, and then it fails. */
+    const answerTwice = async (first: (real: () => Promise<DietDay>) => Promise<DietDay>, second: MealStatus) => {
+      const all = start();
+      let release = () => {};
+      const real = all.send.getMockImplementation()!;
+      all.send.mockImplementationOnce(async (...args) => { await new Promise<void>(resolve => { release = resolve; }); return first(() => real(...args)); });
+      all.writer.put(all.answer('SNACK', 'EATEN'));
+      await tick();
+      all.writer.put(all.answer('SNACK', second));
+      return { ...all, release: async () => { release(); await tick(); }, sent: () => all.send.mock.calls.map(([, , status, version]) => [status, version]) };
+    };
+    const back = async (writer: DietWriter) => { writer.retryFailed(); await tick(); };
+
+    it('a antiga que falhou a caminho sai sem aviso e não volta por cima da nova', async () => {
+      const { writer, release, status, onUnseen, sent } = await answerTwice(async () => { throw offline(); }, 'PENDING');
+      await release();
+      expect([writer.getSnapshot(), status('SNACK'), guarded()]).toEqual([[], 'PENDING', false]);
+      expect(onUnseen).not.toHaveBeenCalled();
+      await back(writer);
+      expect([status('SNACK'), sent()]).toEqual(['PENDING', [['EATEN', 0]]]);
+    });
+
+    it('a antiga que chegou, com a resposta perdida: a nova relê o dia e vale', async () => {
+      const { writer, release, status, read, sent } = await answerTwice(async real => { await real(); throw offline(); }, 'PENDING');
+      await release();
+      expect(read).toHaveBeenCalledTimes(1);
+      expect([writer.getSnapshot(), status('SNACK'), sent()]).toEqual([[], 'PENDING', [['EATEN', 0], ['PENDING', 1]]]);
+    });
+
+    it('a antiga recusada também sai, e a nova vai', async () => {
+      const { writer, release, status } = await answerTwice(async () => { throw refusal(422, { code: 'MEAL_EMPTY', detail: 'Refeição vazia.' }); }, 'SKIPPED');
+      await release();
+      expect([writer.getSnapshot(), status('SNACK')]).toEqual([[], 'SKIPPED']);
+    });
+
+    it('as duas sem conexão: só a última fica avisada, e só ela é enviada', async () => {
+      const { writer, release, status, read, onUnseen, sent } = await answerTwice(async () => { throw offline(); }, 'SKIPPED');
+      read.mockRejectedValueOnce(offline());
+      const last = writer.getSnapshot()[1].id;
+      await release();
+      expect(writer.getSnapshot()).toMatchObject([{ id: last, state: 'failed' }]);
+      expect(onUnseen.mock.calls.map(([{ id }]) => id)).toEqual([last]);
+      await back(writer);
+      expect([writer.getSnapshot(), status('SNACK'), sent()]).toEqual([[], 'SKIPPED', [['EATEN', 0], ['SKIPPED', 0]]]);
+    });
+
+    it('a mudança de outro aparelho, que a antiga encontrou, não é desfeita pela nova sem a pessoa confirmar', async () => {
+      const { writer, server, release, status, sent } = await answerTwice(real => real(), 'EATEN');
+      const last = writer.getSnapshot()[1].id;
+      server.answer('PUT', `/diet/days/${DIET_TODAY}/meals/SNACK/status`, new URLSearchParams(), { status: 'SKIPPED' }, 0);
+      await release();
+      expect(writer.getSnapshot()).toMatchObject([{ id: last, state: 'conflict' }]);
+      expect([status('SNACK'), sent()]).toEqual(['SKIPPED', [['EATEN', 0]]]);
+      writer.retry(last);
+      await tick();
+      expect([writer.getSnapshot(), status('SNACK')]).toEqual([[], 'EATEN']);
+    });
+
+    it('se o outro aparelho já deixou o que a nova pede, não há o que confirmar', async () => {
+      const { writer, server, release, status } = await answerTwice(real => real(), 'SKIPPED');
+      server.answer('PUT', `/diet/days/${DIET_TODAY}/meals/SNACK/status`, new URLSearchParams(), { status: 'SKIPPED' }, 0);
+      await release();
+      expect([writer.getSnapshot(), status('SNACK')]).toEqual([[], 'SKIPPED']);
+    });
+  });
+
   it('dias diferentes não esperam um pelo outro', async () => {
     const { writer, send, answer } = start();
     send.mockImplementationOnce(() => new Promise(() => {}));

@@ -120,6 +120,7 @@ async function restoreMeal(start: DietDay, before: DietMeal, status: MealStatus)
   return now().status === status ? day : dietDayService.answer(date, slot, version(day, slot), status);
 }
 
+const itemKey = (slot: MealSlot, item: DietItem) => `item-${slot}-${item.id}`;
 /** A meal left with nothing is one that was not eaten. */
 const statusWith = (items: DietItem[], status: MealStatus): MealStatus => (items.length ? (status === 'SKIPPED' ? 'EATEN' : status) : 'SKIPPED');
 
@@ -127,6 +128,8 @@ const statusWith = (items: DietItem[], status: MealStatus): MealStatus => (items
 export function useDayActions(date: string) {
   const writer = useDietWriter();
   const clicks = useRef(new Map<string, number>());
+  /** Each item with the last quantity asked for it, which the day may already have without having told. */
+  const asked = useRef(new Map<string, DietItem>());
   /** The second click of a double click is not another intention. `at` is the timestamp of the click. */
   const isRepeated = (what: string, at: number) => {
     const last = clicks.current.get(what) ?? -Infinity;
@@ -183,10 +186,16 @@ export function useDayActions(date: string) {
     let before: DietMeal | undefined;
     /** What the meal has to have after it, to know whether an answer that got lost did arrive. */
     let wanted = '';
+    const key = itemKey(slot, item);
+    const earlier = asked.current.get(key);
+    const placeIn = (items: readonly DietItem[]) => {
+      const at = placeOf(items, item, index);
+      return at < 0 && earlier ? placeOf(items, earlier, index) : at;
+    };
     writer.put({
-      date, slot, key: `item-${slot}-${item.id}`, failure,
+      date, slot, key, failure,
       show: day => withMeal(day, slot, ({ items, status }) => {
-        const at = placeOf(items, item, index);
+        const at = placeIn(items);
         const shown = at < 0 ? undefined : next(items[at]).show;
         if (shown === undefined) return {};
         const changed = items.flatMap((one, place) => (place === at ? (shown ? [shown] : []) : [one]));
@@ -194,7 +203,7 @@ export function useDayActions(date: string) {
       }),
       send: day => {
         const meal = mealOf(day, slot);
-        const at = placeOf(meal.items, item, index);
+        const at = placeIn(meal.items);
         if (at < 0) throw new DayConflict();
         before = meal;
         const choice = next(meal.items[at]).send;
@@ -219,9 +228,11 @@ export function useDayActions(date: string) {
     },
     remove: (slot: MealSlot, item: DietItem, index: number) =>
       replaceItem(slot, item, index, `${item.name} não saiu de ${mealName(slot)}.`, `${item.name} removido`, () => ({ send: null, show: null })),
-    setQuantity: (slot: MealSlot, item: DietItem, index: number, quantity: number) =>
+    setQuantity: (slot: MealSlot, item: DietItem, index: number, quantity: number) => {
       replaceItem(slot, item, index, `A nova quantidade de ${item.name} não foi salva.`, `${item.name}: ${quantityLabel({ ...item, quantity })}`,
-        now => ({ send: { ...keepItem(now), quantity }, show: withQuantity(now, quantity) })),
+        now => ({ send: { ...keepItem(now), quantity }, show: withQuantity(now, quantity) }));
+      asked.current.set(itemKey(slot, item), withQuantity(item, quantity));
+    },
     swap: (slot: MealSlot, item: DietItem, index: number, choice: DietItemInput, name: string) =>
       replaceItem(slot, item, index, `${item.name} não foi trocado por ${name}.`, `${item.name} trocado por ${name}`, () => ({ send: choice })),
     /** One item more, with a key of its own that every retry repeats, so it never goes in twice. Returns what identifies it. */

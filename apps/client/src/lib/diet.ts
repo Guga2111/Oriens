@@ -246,9 +246,12 @@ const sameFood = (a: DietItem, b: DietItem) => a.source === b.source && a.origin
   && JSON.stringify(a.baseNutrition) === JSON.stringify(b.baseNutrition);
 const sameItem = (a: DietItem, b: DietItem) => sameFood(a, b) && a.quantity === b.quantity;
 export const sameItems = (a: readonly DietItem[], b: readonly DietItem[]) => a.length === b.length && a.every((item, index) => sameItem(item, b[index]));
-/** The place of an item that was on screen, which gets another id at each change of its meal; -1 when it is not there. */
+/**
+ * The place of an item that was on screen; -1 when it is not there. Each change of its meal gives it another id: with the
+ * same one, only the quantity on screen can differ, when it was not saved.
+ */
 export function placeOf(items: readonly DietItem[], item: DietItem, index: number): number {
-  const known = items.findIndex(one => one.id === item.id && sameItem(one, item));
+  const known = items.findIndex(one => one.id === item.id && sameFood(one, item));
   if (known >= 0) return known;
   return items[index] && sameItem(items[index], item) ? index : items.findIndex(one => sameItem(one, item));
 }

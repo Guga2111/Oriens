@@ -232,7 +232,7 @@ export function fakeDiet({ plans = visualPlans(), saved = visualMeals(), days = 
     if (known && known.version !== version) return conflict();
     if (method === "DELETE" && !photo) { saved = saved.filter((meal) => meal !== known); return ok(null, 204); }
     const input = body as SavedMealInput;
-    const next = photo ? { ...known!, version: known!.version + 1, photo: method === "DELETE" ? null : { url: `/health/meals/${id}/photo?token=${nextId++}`, contentType: "image/jpeg", expiresAt: "2026-12-25T15:05:00Z" } }
+    const next = photo ? { ...known!, version: known!.version + 1, photo: method === "DELETE" ? null : { url: `/health/meals/photos/content/${nextId++}?signature=visual`, contentType: "image/jpeg", expiresAt: "2026-12-25T15:05:00Z" } }
       : savedMeal(known?.id ?? nextId++, input.name, input.items.map(({ source, foodId, quantity, portion: name }) => savedItem(foodOf(source, foodId)!, quantity, name ?? null)), known?.photo ?? null, known ? known.version + 1 : 0);
     saved = known ? saved.map((meal) => (meal === known ? next : meal)) : [...saved, next];
     return ok(next, known ? 200 : 201);

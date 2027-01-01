@@ -197,7 +197,7 @@ describe('mudar uma refeição só neste dia', () => {
     await userEvent.clear(field);
     expect(within(dialog).getByRole('button', { name: 'Salvar porção' })).toBeDisabled();
     await userEvent.type(field, '90,5');
-    const shown = within(dialog).getByText('143,9');
+    const shown = within(dialog).getByText('144');
     expect(shown).toBeVisible();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar porção' }));
     await waitFor(() => expect(server.fake.day(DIET_TODAY).meals[1].items[0]).toMatchObject({ quantity: 90.5, nutrition: { kcal: 143.9 } }));
@@ -228,6 +228,115 @@ describe('mudar uma refeição só neste dia', () => {
     expect(changed.meals[3].items.map(({ name }) => name)).toEqual(['Tapioca com queijo coalho', 'Leite desnatado']);
     await userEvent.click(await screen.findByRole('button', { name: /Desfazer/ }));
     await waitFor(() => expect(server.fake.day(DIET_TODAY).plan).toMatchObject({ name: 'Dia de treino', chosen: false }));
+  });
+});
+
+describe('a última escolha da pessoa vale quando a anterior falha a caminho', () => {
+  /** The first request waits for `release` and then loses the connection, before or after the API got it. */
+  const losing = (route: RegExp, arrived: boolean) => {
+    let release = () => {};
+    server.once('PUT', route, async ({ path, body, headers }) => {
+      await new Promise<void>(resolve => { release = resolve; });
+      if (arrived) server.fake.answer('PUT', path, new URLSearchParams(), body, Number(headers['If-Match'].replace(/"/g, '')));
+      throw offline();
+    });
+    return () => release();
+  };
+  const online = async () => { await act(async () => { window.dispatchEvent(new Event('online')); await new Promise(resolve => { setTimeout(resolve, 20); }); }); };
+  const nothingPending = async () => {
+    await waitFor(() => expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true));
+    expect(screen.queryByRole('alert')).toBeNull();
+  };
+
+  it.each([false, true])('check: marcar e desmarcar (a marcação chegou à API: %s)', async arrived => {
+    await open();
+    await ready();
+    const release = losing(STATUS, arrived);
+    click(check('Lanche'));
+    await waitFor(() => expect(check('Lanche')).toHaveAttribute('aria-pressed', 'true'));
+    await waitFor(() => expect(server.callsTo('PUT', STATUS)).toHaveLength(1));
+    click(check('Lanche'));
+    release();
+    await nothingPending();
+    await online();
+    expect(server.fake.day(DIET_TODAY).meals[2].status).toBe('PENDING');
+    expect(kcalOf()).toBe('1.010 de 2.200 kcal');
+  });
+
+  it.each([false, true])('cardápio do dia (o primeiro chegou à API: %s)', async arrived => {
+    await open();
+    await ready();
+    const release = losing(/\/plan$/, arrived);
+    const choose = async (name: string) => {
+      await userEvent.click(screen.getByRole('combobox', { name: 'Cardápio deste dia' }));
+      await userEvent.click(await screen.findByRole('option', { name }));
+    };
+    await choose('Descanso');
+    await waitFor(() => expect(server.callsTo('PUT', /\/plan$/)).toHaveLength(1));
+    await choose('Fim de semana');
+    release();
+    await nothingPending();
+    await online();
+    expect(server.fake.day(DIET_TODAY).plan).toMatchObject({ name: 'Fim de semana' });
+    expect(screen.getByRole('combobox', { name: 'Cardápio deste dia' })).toHaveTextContent('Fim de semana');
+  });
+
+  const setQuantity = async (quantity: string) => {
+    await userEvent.click(within(meal('Almoço')).getByRole('button', { name: /Ajustar ou trocar ?Peito/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Peito de frango grelhado' });
+    const field = within(dialog).getByRole('textbox', { name: 'Quantidade em g' });
+    await userEvent.clear(field);
+    await userEvent.type(field, quantity);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar porção' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Peito de frango grelhado' })).toBeNull());
+  };
+  const LUNCH = /\/meals\/LUNCH$/;
+
+  it.each([false, true])('quantidade do item (a primeira chegou à API: %s)', async arrived => {
+    await open();
+    await ready();
+    await expand('Almoço');
+    const release = losing(LUNCH, arrived);
+    await setQuantity('150');
+    await waitFor(() => expect(server.callsTo('PUT', LUNCH)).toHaveLength(1));
+    await setQuantity('200');
+    release();
+    await nothingPending();
+    await online();
+    expect(server.fake.day(DIET_TODAY).meals[1].items.map(({ quantity }) => quantity)).toEqual([200, 150, 1, 1]);
+  });
+
+  it('quantidade pedida de novo depois do aviso, com a primeira já na API', async () => {
+    await open();
+    await ready();
+    await expand('Almoço');
+    const release = losing(LUNCH, true);
+    await setQuantity('150');
+    await waitFor(() => expect(server.callsTo('PUT', LUNCH)).toHaveLength(1));
+    release();
+    await screen.findByRole('alert');
+    await setQuantity('200');
+    await nothingPending();
+    expect(server.fake.day(DIET_TODAY).meals[1].items.map(({ quantity }) => quantity)).toEqual([200, 150, 1, 1]);
+  });
+
+  it('as duas sem conexão: só a última fica avisada e vai quando a conexão volta', async () => {
+    await open();
+    await ready();
+    await expand('Lanche');
+    const release = losing(STATUS, false);
+    click(check('Lanche'));
+    await waitFor(() => expect(server.callsTo('PUT', STATUS)).toHaveLength(1));
+    // The day cannot be read again either.
+    server.once('GET', /diet\/days/, () => { throw offline(); });
+    click(screen.getByRole('button', { name: 'Não comi: Lanche' }));
+    release();
+    expect(await screen.findAllByRole('alert')).toHaveLength(1);
+    expect(server.callsTo('PUT', STATUS)).toHaveLength(1);
+    await online();
+    await nothingPending();
+    expect(server.callsTo('PUT', STATUS).map(({ body }) => body)).toEqual([{ status: 'EATEN' }, { status: 'SKIPPED' }]);
+    expect(server.fake.day(DIET_TODAY).meals[2].status).toBe('SKIPPED');
   });
 });
 
@@ -300,9 +409,10 @@ describe('adicionar', () => {
     const dialog = await add();
     await userEvent.click(await within(dialog).findByText('Feijão carioca cozido'));
     const portion = await within(dialog).findByRole('region', { name: 'Porção de Feijão carioca cozido' });
-    expect(portion).toHaveTextContent('91,2');
+    // The sum is exact, and only what shows is rounded.
+    expect(within(portion).getByText('91')).toBeVisible();
     await userEvent.click(within(portion).getByRole('button', { name: '1,5×' }));
-    expect(portion).toHaveTextContent('136,8');
+    expect(within(portion).getByText('137')).toBeVisible();
     await userEvent.click(within(portion).getByRole('button', { name: 'Adicionar em Ceia' }));
     await waitFor(() => expect(server.fake.day(DIET_TODAY).meals[4].items[0]).toMatchObject({ quantity: 1.5, portion: '1 concha média', nutrition: { kcal: 136.8 } }));
   });
@@ -492,6 +602,81 @@ describe('refeições salvas', () => {
       { foodId: 1, quantity: 1, portion: '1 filé médio' }, { foodId: 2, quantity: 1.5 }, { foodId: 3, quantity: 1 }, { foodId: 7, quantity: 1 }] });
     expect(server.callsTo('PUT', /^\/meals\/1$/)[0].body).not.toMatchObject({ items: [{}, { portion: expect.anything() }, {}, {}] });
     view.unmount();
+  });
+
+  it('trocar entre porções que existem volta para a quantidade usual da nova', async () => {
+    await open();
+    await ready();
+    const dialog = await add('Refeições');
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Editar PF Clássico' }));
+    const form = await screen.findByRole('dialog', { name: 'Editar refeição' });
+    const quantity = within(form).getByRole('textbox', { name: 'Quantidade de Feijão carioca cozido' });
+    const choose = async (name: string) => {
+      await userEvent.click(within(form).getByRole('combobox', { name: 'Porção de Feijão carioca cozido' }));
+      await userEvent.click(screen.getByRole('option', { name }));
+    };
+    await choose('gramas');
+    expect(quantity).toHaveValue('100');
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, '150');
+    await choose('1 concha média (120 g)');
+    expect(quantity).toHaveValue('1');
+  });
+
+  describe('a foto depois de uma mudança em outro aparelho', () => {
+    const PHOTO = /\/photo$/;
+    /** Edits a meal that has the photo A, which the person removes. `elsewhere` changes it in another device. */
+    const removePhoto = async () => {
+      await open();
+      await ready();
+      const elsewhere = (method: string, path: string, body: unknown = null) => server.fake.answer(method, `/meals/1${path}`, new URLSearchParams(), body, server.fake.saved[0].version);
+      elsewhere('PUT', '/photo');
+      const dialog = await add('Refeições');
+      await userEvent.click(await within(dialog).findByRole('button', { name: 'Editar PF Clássico' }));
+      const form = await screen.findByRole('dialog', { name: 'Editar refeição' });
+      await userEvent.click(within(form).getByRole('button', { name: 'Remover foto' }));
+      expect(within(form).getByRole('button', { name: 'Adicionar foto' })).toBeVisible();
+      return { form, elsewhere, save: () => userEvent.click(within(form).getByRole('button', { name: 'Salvar refeição' })), rename: () => userEvent.type(within(form).getByRole('textbox', { name: 'Nome da refeição' }), ' 2') };
+    };
+    const addressNow = () => server.fake.saved[0].photo!.url.split('?')[0];
+
+    it('a que entrou no lugar aparece, e salvar não a tira', async () => {
+      const { form, rename, save, elsewhere } = await removePhoto();
+      await rename();
+      elsewhere('PUT', '/photo');
+      const other = addressNow();
+      await save();
+      expect(await within(form).findByText(/Esta refeição mudou em outro lugar/)).toBeVisible();
+      expect(within(form).getByRole('button', { name: 'Trocar foto' })).toBeVisible();
+      expect(form.querySelector('img')?.getAttribute('src')).toContain(other);
+      await save();
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Editar refeição' })).toBeNull());
+      expect(server.fake.saved[0]).toMatchObject({ name: 'PF Clássico 2', photo: { url: expect.stringContaining(other) } });
+      expect(server.callsTo('DELETE', PHOTO)).toEqual([]);
+    });
+
+    it('sem outra mudança na tela, ela também aparece antes de fechar', async () => {
+      const { form, save, elsewhere } = await removePhoto();
+      elsewhere('PUT', '/photo');
+      const other = addressNow();
+      await save();
+      expect(await within(form).findByText(/A foto foi trocada em outro lugar/)).toBeVisible();
+      expect(within(form).getByRole('button', { name: 'Trocar foto' })).toBeVisible();
+      expect(addressNow()).toBe(other);
+    });
+
+    it('a que a pessoa removeu sai depois do conflito', async () => {
+      const { form, rename, save, elsewhere } = await removePhoto();
+      await rename();
+      const { items } = server.fake.saved[0];
+      elsewhere('PUT', '', { name: 'Outro nome', items: items.map(({ source, foodId, quantity, portion }) => ({ source, foodId, quantity, portion })) });
+      await save();
+      expect(await within(form).findByText(/Esta refeição mudou em outro lugar/)).toBeVisible();
+      expect(within(form).getByRole('button', { name: 'Adicionar foto' })).toBeVisible();
+      await save();
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Editar refeição' })).toBeNull());
+      expect(server.fake.saved[0]).toMatchObject({ name: 'PF Clássico 2', photo: null });
+    });
   });
 
   it('entra como um item só e excluir não muda o dia', async () => {

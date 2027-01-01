@@ -21,7 +21,7 @@ export function MacroBar({ nutrition }: { nutrition: Pick<Nutrition, 'proteinG' 
   );
 }
 
-/** Calories and macros of one portion, as the API will save them. */
+/** Calories and macros of one portion. The sum is the one that the API will save; its calories are only shown whole. */
 export function NutritionGrid({ nutrition, label }: { nutrition: Nutrition | null; label: string }) {
   const cell = 'rounded-lg bg-card p-2';
   const name = 'flex items-center justify-center gap-1 text-2xs text-muted-foreground';
@@ -29,7 +29,7 @@ export function NutritionGrid({ nutrition, label }: { nutrition: Nutrition | nul
     <dl aria-label={label} className="grid grid-cols-4 gap-2 text-center tabular-nums">
       <div className={cell}>
         <dt className={name}>Calorias</dt>
-        <dd className="mt-0.5 text-sm font-semibold">{nutrition ? upToOne(nutrition.kcal) : <Unknown />}</dd>
+        <dd className="mt-0.5 text-sm font-semibold">{nutrition ? formatInt(nutrition.kcal) : <Unknown />}</dd>
       </div>
       {MACROS.map(({ key, label: macro, short, dot }) => {
         const value = nutrition?.[key] ?? null;

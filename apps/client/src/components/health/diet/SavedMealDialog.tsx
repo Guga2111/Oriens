@@ -19,18 +19,15 @@ import { draftContent, draftCredits, draftIntake, draftOfSavedItem, isReady, par
 import { formatInt } from '@/lib/health';
 import { shake } from '@/lib/motion';
 import { PHOTO_ACCEPT, preparePhoto } from '@/lib/photo';
+import { isPhotoDue, photoId, photoShown, type PhotoChange } from '@/lib/photo-change';
 import type { SavedMeal, SavedMealInput } from '@/types/health';
 
 const draftsOf = (meal: SavedMeal | null) => meal?.items.map(draftOfSavedItem) ?? [];
-/** A new photo still to send, or the removal of the saved one that was on screen. */
-type PhotoChange = { url: string; file: File } | { removed: string };
-/** What tells one saved photo from another: the rest of its address changes at each reading. */
-const photoId = (meal: SavedMeal | null) => meal?.photo?.url.split('?')[0];
+type NewPhoto = { url: string; file: File };
 
-function PhotoField({ meal, change, loading, onPick, onRemove }: { meal: SavedMeal | null; change: PhotoChange | null; loading: boolean; onPick: (file: File) => void; onRemove: () => void }) {
+function PhotoField({ meal, change, loading, onPick, onRemove }: { meal: SavedMeal | null; change: PhotoChange<NewPhoto> | null; loading: boolean; onPick: (file: File) => void; onRemove: () => void }) {
   const input = useRef<HTMLInputElement>(null);
-  const fresh = change && 'file' in change ? change : null;
-  const saved = change ? null : meal?.photo ?? null;
+  const { draft: fresh, saved } = photoShown(change, meal?.photo ?? null);
   return (
     <div className="flex items-center gap-4">
       {fresh ? <img src={fresh.url} alt="" className="size-24 shrink-0 rounded-lg object-cover" /> : <MealImage photo={saved} className="size-24" />}
@@ -66,7 +63,7 @@ export function SavedMealDialog({ open, meal, onOpenChange }: { open: boolean; m
   const [known, setKnown] = useState(meal);
   const [name, setName] = useState(meal?.name ?? '');
   const [items, setItems] = useState<DraftItem[]>(() => draftsOf(meal));
-  const [photo, setPhoto] = useState<PhotoChange | null>(null);
+  const [photo, setPhoto] = useState<PhotoChange<NewPhoto> | null>(null);
   const [refused, setRefused] = useState(false);
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
@@ -106,7 +103,7 @@ export function SavedMealDialog({ open, meal, onOpenChange }: { open: boolean; m
     setItems(now => (draftContent(now) === draftContent(draftsOf(from)) ? draftsOf(latest) : now));
     setKnown(latest);
   };
-  const isDue = (of: SavedMeal) => photo !== null && ('file' in photo || photo.removed === photoId(of));
+  const isDue = (of: SavedMeal | null) => isPhotoDue(photo, of?.photo);
   const putPhoto = async (of: SavedMeal): Promise<SavedMeal> => {
     const file = photo && 'file' in photo ? photo.file : null;
     try {
@@ -154,8 +151,10 @@ export function SavedMealDialog({ open, meal, onOpenChange }: { open: boolean; m
       }
       if (current && isDue(current)) {
         try {
-          adopt(current, await putPhoto(current));
+          const sent = await putPhoto(current);
+          adopt(current, sent);
           setPhoto(null);
+          if (photo && 'removed' in photo && sent.photo) { setNotice('A foto foi trocada em outro lugar, e a nova continua aqui. Remova de novo se não a quiser.'); return; }
         } catch (error) {
           setNotice(`A refeição está salva, mas a foto não foi enviada. ${photoError(error)} Tente de novo, ou feche e adicione depois.`);
           return;
@@ -174,7 +173,7 @@ export function SavedMealDialog({ open, meal, onOpenChange }: { open: boolean; m
 
   return (
     <>
-      <DraftDialog open={open} onOpenChange={onOpenChange} dirty={photo !== null || changed} busy={sending} uncertain={save.uncertain} title={meal ? 'Editar refeição' : 'Nova refeição'}
+      <DraftDialog open={open} onOpenChange={onOpenChange} dirty={isDue(known) || changed} busy={sending} uncertain={save.uncertain} title={meal ? 'Editar refeição' : 'Nova refeição'}
         description="Entra no dia e no cardápio como um item só. Os dias já registrados não mudam." contentProps={{ onCloseAutoFocus: returnFocus }}
         footer={(
           <>
@@ -185,7 +184,7 @@ export function SavedMealDialog({ open, meal, onOpenChange }: { open: boolean; m
         <form id={id} onSubmit={event => void submit(event)} noValidate>
           <fieldset disabled={locked} className="flex min-w-0 flex-col gap-5">
             <PhotoField meal={known} change={photo} loading={loading} onPick={file => void pick(file)}
-              onRemove={() => { setNotice(null); const removed = photoId(known); setPhoto(removed ? { removed } : null); }} />
+              onRemove={() => { setNotice(null); const removed = photoId(known?.photo); setPhoto(removed ? { removed } : null); }} />
             <NameField ref={nameRef} id={`${id}-name`} label="Nome da refeição" value={name} missing={refused && 'Dê um nome para a refeição.'} placeholder="Ex.: Marmita de frango" onChange={next => { change(); setName(next); }} />
             <section aria-label="Alimentos da refeição" className="border-t border-border pt-3">
               <ItemsEditor title="Alimentos" items={items} withMeals={false} onChange={next => { change(); setItems(next); }} />

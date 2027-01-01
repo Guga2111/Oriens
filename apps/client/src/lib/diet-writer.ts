@@ -6,7 +6,7 @@ import type { DietDay, MealSlot } from '@/types/health';
 /** One change of a day. Its `send` reads the versions from the day it receives, which is the last one known. */
 export type DayWrite = {
   date: string;
-  /** What it changes: a newer write with the same key takes the place of one that was not sent or that failed. */
+  /** What it changes. Only the last write of a key counts: it takes the place of one not sent yet, or that fails. */
   key: string;
   /** The meal it changes, to say so beside it. */
   slot?: MealSlot;
@@ -113,8 +113,8 @@ export class DietWriter {
     const entry = this.entries.find(one => one.id === id);
     if (!entry) return;
     await this.queue(entry.write.date, async () => {
-      // It may have been replaced while it waited.
-      if (!this.entries.some(one => one.id === id)) return;
+      // It may have been replaced while it waited, or need the person first.
+      if (!this.entries.some(one => one.id === id && one.state === 'waiting')) return;
       this.sending.add(id);
       try {
         const day = await this.send(entry.write);
@@ -155,6 +155,16 @@ export class DietWriter {
   }
 
   private fail(id: number, error: unknown) {
+    const failed = this.entries.find(one => one.id === id);
+    const newer = failed && this.entries.find(one => one.id > id && one.write.key === failed.write.key && one.write.date === failed.write.date);
+    if (newer) {
+      // The person already wants something else: sent later, this one would go over it.
+      this.remove(id);
+      // What another place changed is not in what the person saw, so the newer one needs the confirmation in its place.
+      const now = this.options.known(newer.write.date);
+      if (error instanceof DayConflict && !(now && newer.write.done?.(now))) this.fail(newer.id, error);
+      return;
+    }
     const state = error instanceof DayConflict ? 'conflict' : isUnanswered(error) ? 'failed' : 'refused';
     this.set(id, { state, message: state === 'conflict' ? CONFLICT : state === 'failed' ? OFFLINE : apiError(error).message ?? null });
     const entry = this.entries.find(one => one.id === id);

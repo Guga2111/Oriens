@@ -6,7 +6,7 @@ import { MeasureSelect } from '@/components/health/diet/MeasureFields';
 import { MealImage } from '@/components/health/diet/MealImage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { MAX_ITEMS, SOURCES, draftNutrition, draftOfChoice, measureUnit, parseQuantity, type DraftItem } from '@/lib/diet';
+import { MAX_ITEMS, SOURCES, draftNutrition, draftOfChoice, measureUnit, parseQuantity, typed, type DraftItem } from '@/lib/diet';
 import { formatInt } from '@/lib/health';
 
 function ItemRow({ item, target, onChange, onRemove }: { item: DraftItem; target: string; onChange: (next: Partial<DraftItem>) => void; onRemove: () => void }) {
@@ -36,7 +36,7 @@ function ItemRow({ item, target, onChange, onRemove }: { item: DraftItem; target
       {choosable && (
         <div className="flex items-center gap-2">
           {amount}
-          <MeasureSelect label={`Porção de ${name}`} measures={measures} value={gone ? null : measure} onChange={next => onChange({ measure: next, gone: false })} className="flex-1" />
+          <MeasureSelect label={`Porção de ${name}`} measures={measures} value={gone ? null : measure} onChange={next => onChange({ measure: next, gone: false, ...(!gone && { quantity: typed(next.start) }) })} className="flex-1" />
         </div>
       )}
       {gone && (
