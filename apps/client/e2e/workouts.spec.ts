@@ -18,7 +18,8 @@ async function markSet(page: Page, position: number, kg: string, reps: string) {
   await page.getByLabel(`Carga da série ${position} em kg`).fill(kg);
   await page.getByLabel(`Repetições da série ${position}`).fill(reps);
   await page.getByRole("button", { name: `Marcar série ${position}`, exact: true }).click();
-  await expect(page.getByRole("button", { name: `Marcar série ${position}`, exact: true })).toHaveAttribute("aria-pressed", "true");
+  // A record may open its celebration at once, which hides the rest of the page from the roles.
+  await expect(page.getByRole("button", { name: `Marcar série ${position}`, exact: true, includeHidden: true })).toHaveAttribute("aria-pressed", "true");
 }
 async function doSet(page: Page, position: number, kg: string, reps: string) {
   const saved = page.waitForResponse((response) => response.request().method() === "PUT" && response.ok() && response.request().postDataJSON()?.done === true);
