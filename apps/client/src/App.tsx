@@ -34,6 +34,7 @@ import EntertainmentSearchPage from "./pages/EntertainmentSearchPage";
 import EntertainmentSummaryPage from "./pages/EntertainmentSummaryPage";
 import HealthSummaryPage from "./pages/HealthSummaryPage";
 import HealthNutritionPage from "./pages/HealthNutritionPage";
+import HealthEvolutionPage from "./pages/HealthEvolutionPage";
 import HealthWorkoutsPage from "./pages/HealthWorkoutsPage";
 import HealthLiveWorkoutPage from "./pages/HealthLiveWorkoutPage";
 import { HealthTour } from "./components/health/HealthTour";
@@ -88,6 +89,7 @@ const App = () => {
                       <Route path="/health" element={<HealthSummaryPage />} />
                       <Route path="/health/workouts" element={<HealthWorkoutsPage />} />
                       <Route path="/health/nutrition" element={<HealthNutritionPage />} />
+                      <Route path="/health/evolution" element={<HealthEvolutionPage />} />
                     </Route>
                   )}
                   <Route path="/support" element={<HelpSupportPage />} />

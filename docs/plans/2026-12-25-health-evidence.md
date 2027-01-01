@@ -613,3 +613,137 @@ Depois da revisão independente, sem mudança na API:
 - O aviso de refeição sem resposta depende da central de notificações do dono.
 - Leitor de tela real, aparelho físico e câmera não foram usados.
 - A produção continua sem a Saúde até o dono ligar a variável no build de deploy.
+
+## #330 — Evolução Unificada: Treino × Dieta × Peso, PRs e Volume (01/01/2027)
+
+- **Aprovações:** protótipo aprovado pelo dono em 28/12/2026. Sem migração e sem dependência nova. O contrato cresceu em um ponto, aprovado na coordenação: `source` e `id` do exercício em cada item de `records`. O mapa de 52 semanas e as barras por músculo entram juntos, também por decisão da coordenação.
+- **Entrega:** aba Evolução em `/health/evolution`, nos quatro lugares do contexto, com o atalho do Resumo funcionando. Tem quatro números, síntese, gráfico em três faixas, força e carga por exercício, séries por músculo, mapa de treinos, pesagens editáveis e **Editar metas**. O contexto continua desligado por padrão. As regras das telas estão no [guia](../guides/health-screens.md#evolução).
+
+### Critérios e provas
+
+Os testes da tela ficam em `apps/client/src/__tests__/`: `health-evolution.test.tsx` (tela) e `evolution-rules.test.ts` (regras). O E2E é `e2e/health-mvp.spec.ts`, com a API real, em 1440 e 390 px.
+
+| Critério | Prova |
+| --- | --- |
+| Paridade com o protótipo | Capturas lado a lado e lista de diferenças abaixo |
+| O dia em foco aparece nas três faixas, por mouse, toque e teclado | tela: `mostra o mesmo dia nas três faixas pelo ponteiro…`, `percorre os dias pelo teclado e diz os três valores juntos`; E2E com as setas |
+| Dia sem registro é ausência, nunca zero | regras: `separa ausência de um dia registrado com zero`; tela: `…diz a ausência, nunca zero`; E2E: dia sem nada é lido como “sem registro” |
+| O gráfico confere com as médias da API | tela: `usa a média da API e avisa a soma parcial`; E2E: com um só dia encerrado, a média da API é igual ao ponto do gráfico |
+| Tendência em destaque, sem vermelho nem tom punitivo | tela: o primeiro teste recusa as classes destrutivas e negativas; imagens |
+| A mesma entrada dá a mesma síntese; com poucos dados, ela diz | regras: os 4 testes de `síntese`, um por bloco e um de repetição; E2E: “São poucos registros” |
+| Editar ou excluir pesagem atualiza tendência e gráfico | tela: `um duplo clique corrige uma vez…e relê gráfico, mapa, lista e Resumo`; E2E |
+| Conflito de versão e 404 visíveis | tela: `no conflito mantém o que foi digitado, e o que não foi tocado segue a API`, `se ela já foi excluída, diz e não deixa salvar`, `pergunta antes de excluir; no conflito pede de novo, com a versão nova` |
+| Falha de gravação não parece salva | tela: `numa queda nada parece salvo; um peso fora da faixa nem é enviado` |
+| Editar metas mostra o plano antes de salvar | tela: `abre com o que está salvo, mostra o plano antes de salvar e não registra pesagem`; E2E confere a versão do perfil antes e as calorias depois |
+| Calorias à mão, prévia atrasada e 409 nas metas | tela: `respeita as calorias ajustadas à mão…`, `voltar para a sugestão vale também depois de mudar outra resposta`, `as calorias digitadas agora valem mais que as salvas…`, `a prévia atrasada não entra no lugar da mais nova`, `no 409 mantém o que foi digitado e salva com a versão nova` |
+| Períodos pelo dia da API, até 366 dias | regras: `contam os dias até o dia da API…`, `um ano nunca passa dos 366 dias…, nem com 29 de fevereiro` |
+| A resposta do período anterior não entra no lugar | tela: `o período fica no endereço, e a resposta atrasada do anterior não entra no lugar` |
+| Exercício excluído, sem carga e com nome repetido | tela: `procura um exercício, inclusive o próprio já excluído e o sem carga`; regras: `casa o recorde pela origem e pelo id, não pelo nome`; API: `eachRecordSaysWhichExerciseItIsOf` |
+| Exercício feito ora com carga, ora sem | tela: `sem carga na primeira sessão…`, `…numa do meio…`, `…na última sessão…` e `só uma sessão com carga…` |
+| A virada do dia não mexe em diálogo aberto | tela: `Pesar mantém o que foi digitado e grava na data que mostra` e `Editar metas continua no mesmo passo, sem pedir o peso`, com a leitura nova atrasada, recusada e sem o dia |
+| Mapa com regra de tom testada | regras: `o tom vem do quarto do dia de maior volume…`, `só com treinos sem carga, os dias ainda aparecem`; tela: `o mapa tem uma parada de Tab…` |
+| O mapa não atrasa a tela | tela: `no celular o mapa só é lido quando a aba Ritmo abre`, `em um ano, o mapa aproveita a leitura da tela` |
+| Alternativa em texto, sem depender só de cor | `slider` com os valores em texto, tabela de treinos e rótulo em cada dia do mapa; recorde marcado como “PR” na tabela |
+| Vazio, carregando e erro | tela: `conta vazia…`, `erro com nova tentativa…`; imagens dos três estados |
+| Teclado, foco, rótulos e ARIA; alvos de 44 px | axe na tela e no diálogo, nos quatro projetos, e um teste de 44 px no celular para a Evolução |
+| Regressão visual em 1440 e 390 px, claro e escuro | `e2e/visual/health-evolution.spec.ts`, 34 imagens |
+| E2E do MVP inteiro | `health-mvp.spec.ts`: primeiros passos, tour, treino, refeição, pesagem, Resumo, Evolução, correção, exclusão e metas |
+| Dono e consultas em lote | API: `eachRecordSaysWhichExerciseItIsOf` com duas contas e `aYearOfRecordsNeedsNoMoreQueriesThanAWeek`, da #326 |
+
+### Medição do ano inteiro
+
+`GET /health/evolution` com 366 dias de registros e treino em 4 dias de cada 7, com 6 exercícios de 4 séries, no MockMvc com PostgreSQL 17: 109 a 176 ms e 417 KB de JSON, ou 17 KB comprimido. Os dados são repetitivos, então a compressão real é menor. Em 30 dias, 32 ms e 40 KB. O tempo inclui ler e comprimir a resposta no teste. O mapa usa essa leitura à parte e não segura o resto da tela.
+
+### Protótipo e app
+
+Em cada captura, o protótipo vem à esquerda. Os dados são sintéticos.
+
+| Tela | 1440 claro | 1440 escuro | 390 claro | 390 escuro |
+| --- | --- | --- | --- | --- |
+| Evolução em 30 dias | [captura](../screenshots/health/330-evolucao-1440-light.png) | [captura](../screenshots/health/330-evolucao-1440-dark.png) | [captura](../screenshots/health/330-evolucao-390-light.png) | [captura](../screenshots/health/330-evolucao-390-dark.png) |
+| Abas Carga, Ritmo e Pesagens, em pares | — | — | [captura](../screenshots/health/330-abas-390-light.png) | [captura](../screenshots/health/330-abas-390-dark.png) |
+| Metas, com a correção de pesagem no fim, que só existe no app | [captura](../screenshots/health/330-metas-e-pesagem-1440-light.png) | [captura](../screenshots/health/330-metas-e-pesagem-1440-dark.png) | [captura](../screenshots/health/330-metas-e-pesagem-390-light.png) | [captura](../screenshots/health/330-metas-e-pesagem-390-dark.png) |
+
+| Diferença | Motivo |
+| --- | --- |
+| Síntese do período e séries por músculo | Pedidas pela spec; o protótipo não as tem |
+| Cinco períodos também no celular, abaixo do cabeçalho | A spec pede `6m`, e cinco alvos de 44 px não cabem ao lado do título |
+| Um ponto por dia, e não um por semana; volume por dia, com o nome do treino | Dados reais, nas mesmas datas das três faixas |
+| “Hoje” no lugar de “Atual” e “Média diária” no lugar de “Calorias” | Dizem o que o número é |
+| Volume médio com o número de treinos e a data de início, sem “+18%” nem “Progressão de carga” | A API não compara com outro período, e a média conta desde o primeiro treino |
+| Progresso da meta contado do peso e da data do plano | É o começo que a API guarda |
+| Força com nome inteiro, “Todos”, melhor de sempre e recordes; “Variação” no lugar de “Ganho líquido” | Pedido da tarefa, e a variação pode ser negativa |
+| Carga com a coluna Volume e “PR”, sem “por halter” | Pedido da tarefa, e a API não diz se a carga é por halter |
+| Mapa com “Sem treino” e tons em partes do maior dia, e não “Descanso” e “Treino intenso / PR” | A legenda só diz o que a regra faz |
+| Mapa de segunda a domingo, com células de 44 px e rolagem no celular | Alvo de toque |
+| Corrigir pesagem, paginação e confirmação ao excluir | Pedidos da tarefa e padrão do app |
+| “Editar metas” quando elas existem, sem pedir o peso e com “Cancelar” | Uma pesagem nova e uma meta são coisas diferentes |
+| Hoje com “Restam 1.190 kcal hoje”, sem comparar como dia encerrado | O dia ainda está em andamento |
+| Medidas corporais fora | São da #333 |
+| Menu do Oriens, e não a barra flutuante no celular | Navegação do app |
+
+### Achados corrigidos
+
+- A revisão de código achou três defeitos, cada um com teste que falhava antes. Com a leitura do período em erro ou a caminho, “Editar metas” tratava a conta como sem pesagem e pedia o peso. Perto da meta, a tela dizia “Faltam 0,0 kg”. O mapa ficava no último dia apontado depois que o mouse saía.
+- O recorde casava pelo nome, que muda e se repete. Por isso a API passou a mandar `source` e `id`.
+- O cartão de carga abria em um exercício sem carga. Agora abre no mais treinado que tem carga.
+- O rótulo do primeiro mês podia sumir no mapa. A grade é a mesma do Calendário de atividade das Estatísticas, então a correção vale nos dois.
+- A área de toque nova dos primeiros passos mudava a suavização do texto também no desktop. Ela vale só no celular.
+- Cinco períodos, botões de diálogo e ordenação da tabela tinham alvos menores que 44 px no celular.
+
+Da revisão do coordenador em `93eb6fe0`, cada um com teste que falhava antes:
+
+- **Importante.** No exercício feito ora com carga, ora sem, a sessão sem carga virava “1RM de 0 kg”, e a variação e a carga caíam até zero. Ela agora só entra na tabela, com “—” e as repetições.
+- **Menor.** A virada do dia fechava “Pesar” por dentro e apagava o peso digitado, e “Editar metas” passava a pedir o peso. O mesmo acontecia se a leitura do dia novo falhasse. Os dois diálogos agora ficam como estavam.
+- **Menor.** Em “Editar metas”, voltar para a sugestão de calorias se perdia ao mudar outra resposta, e as calorias antigas reapareciam. As digitadas ali também se perdiam.
+- **Detalhe.** Hoje era comparado com a meta como um dia encerrado.
+
+### Comandos
+
+| Comando | Resultado |
+| --- | --- |
+| `bun run lint`, com a verificação de tipos | 0 erros; os mesmos 19 avisos da `main` |
+| `bun run test`, com Node 22.24.0 | 942 testes, 0 falhas |
+| `bun run build`, com a variável ligada e desligada | concluídos; a tela só está no build com a variável |
+| `bun run test:a11y` | 232 testes: 216 aprovados, 0 falhas, 16 ignorados pelo próprio spec |
+| `bun run test:visual`, na imagem Linux amd64, um contêiner por projeto | 328 testes: 309 aprovados, 14 ignorados pelo próprio spec e 5 falhas. Duas eram da Evolução em erro: “Editar metas” passou a ficar desligado ali, e as duas imagens foram atualizadas. As outras três, no Diário do Entretenimento, no roadmap de Metas e no quadro, são de telas sem mudança e variaram de projeto entre duas rodadas com quatro contêineres emulados ao mesmo tempo. O Diário passou na segunda rodada, e os outros dois passaram nos quatro projetos em um contêiner só |
+| `scripts/e2e.sh` | 132 testes: 108 aprovados, 0 falhas, 24 ignorados pelo próprio spec. `health-mvp.spec.ts` também rodou 2 vezes seguidas: 4 aprovados |
+| `./mvnw test`, sem as três classes do MCP | 1174 testes, 0 falhas, 5 ignorados |
+| `scripts/postgres-tests.sh` | 143 testes, 0 falhas, 9 ignorados |
+| `check-docs-links.py` e os testes dele | 0 erros, 8 testes |
+
+Depois da revisão do coordenador, sem mudança na API:
+
+| Comando | Resultado |
+| --- | --- |
+| `bun run lint`, com a verificação de tipos | 0 erros; os mesmos 19 avisos |
+| `bun run test`, com Node 22.24.0 | 956 testes, 0 falhas. Os da Saúde e das Estatísticas são 245 |
+| `bun run build`, com a variável ligada e desligada | concluídos |
+| `bun run test:visual health-`, na imagem Linux amd64 | 84 testes: 83 iguais e 1 falha de 32 pixels em `health-evolution-goals`, no celular claro, que passou ao rodar de novo com a mesma imagem. Só as 4 imagens do mês mudaram, pelo texto de hoje |
+| `bun run test:a11y`, telas da Saúde, na imagem Linux amd64 | 144 testes: 135 aprovados, 0 falhas, 9 ignorados pelo próprio spec |
+| `scripts/e2e.sh` com `health-mvp`, `health`, `diet` e `workouts` | 14 aprovados, 0 falhas |
+
+**`test-visual` no CI, em `93eb6fe0`:** cancelado pelo limite de 25 minutos nas duas rodadas, sem teste falhando. As 314 comparações de imagem passaram nas duas, em 21m33s e 18m51s, contra 18m19s no PR anterior. O corte veio durante a acessibilidade, com 187 de 232 testes feitos na segunda. Na segunda rodada, os specs visuais da Saúde somaram 9 segundos a menos que no PR anterior, mesmo com a Evolução, e a acessibilidade ganhou 16 testes. O job do PR anterior já tinha levado 24m13s. O limite é uma decisão do dono.
+
+**Imagem `health-evolution-goals` no celular:** ela tinha oscilado em 2 rodadas locais. A gaveta deixa à vista um fio da página, e a rolagem dependia do que já tinha carregado no primeiro clique: com a CPU lenta, parou em 1100 em vez de 785 em 1 de 12 vezes. O spec agora fixa a rolagem antes de abrir “Editar metas”, no ponto em que ela costumava parar, e a imagem de referência não mudou. Prova em Linux amd64, sem outro contêiner de teste ao mesmo tempo: `bun run test:visual health-evolution --repeat-each=5 --update-snapshots=none`, nos 4 projetos, com 60 aprovados e 0 falhas. A tolerância segue em zero pixel, e não há nova tentativa.
+
+### Lacunas
+
+- Girar o celular para uma largura a partir de 768 px com o diálogo de corrigir pesagem aberto fecha o diálogo, e o que foi digitado se perde. Nada é gravado.
+- `project-timeline.spec.ts:44` continua podendo falhar em alguns dias do mês, como descrito na #327.
+- Leitor de tela real e aparelho físico não foram usados. O toque foi simulado.
+
+## Fechamento do MVP (#322 a #330)
+
+**Provado.** O caminho inteiro funciona contra a API real, em 1440 e 390 px: primeiros passos, treino, refeição, pesagem, Resumo, Evolução, correção e metas. Cada escrita tem dono, versão ou chave de repetição, e recurso de outra conta responde 404. Nenhum dado de saúde vai para log, console, `localStorage` ou telemetria.
+
+**Não provado.** Uso em aparelho físico, com leitor de tela real e com a tela sempre acesa durante o treino. Anos de treino de uma pessoa real: as medições usam dados gerados. A volta para a versão anterior com dados de Saúde gravados não foi ensaiada.
+
+**O que o dono precisa fazer antes do deploy:**
+
+1. Provar o par de rollback. Entre a `v1.12.0` e esta versão há as migrações V30 a V34, então vale a prova com banco do [guia de deploy](../guides/deploy.md#falha-e-rollback). Sem ela, apagar a variável do par. O risco conhecido da volta está nas lacunas da #324 e da #326.
+2. Instalar o vhost do Nginx desta versão, que aceita as fotos acima de 1 MB (#323).
+3. Ligar `VITE_HEALTH_ENABLED=true` no build de deploy. É uma mudança em `.github/workflows/`, que não estava liberada. Sem ela, a API vai ao ar e a Saúde não aparece.
+4. Decidir se informa `OPEN_FOOD_FACTS_CONTACT`, o contato que a fonte pede (#325).
+
+O aviso de refeição sem resposta continua dependendo da central de notificações do dono. Ficam para as próximas fatias o código de barras (#334), o cardio e as medidas (#333).

@@ -15568,12 +15568,20 @@
             "type" : "string",
             "format" : "date"
           },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "record" : {
             "$ref" : "#/components/schemas/HealthWorkoutRecord"
           },
           "sessionId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CATALOG", "CUSTOM" ]
           }
         }
       },

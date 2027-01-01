@@ -1,6 +1,7 @@
 import api from './api';
 import type {
-  HealthPlan, HealthProfile, HealthProfileInput, HealthSummary, HealthWeight, HealthWeightInput, HealthWeightPreview, WaterLog,
+  HealthEvolution, HealthPlan, HealthProfile, HealthProfileInput, HealthSummary, HealthWeight, HealthWeightEdit, HealthWeightHistory,
+  HealthWeightInput, HealthWeightPreview, WaterLog,
 } from '@/types/health';
 
 const PROFILE = '/health/profile';
@@ -22,6 +23,19 @@ export const healthService = {
 
   /** Today, the 6 days before it, the next workout and the recovery of the muscles. */
   summary: async (signal?: AbortSignal): Promise<HealthSummary> => (await api.get<HealthSummary>('/health/summary', { signal })).data,
+
+  /** The weight, the food and the workouts of a period of up to 366 days, on the same dates. */
+  evolution: async (startDate: string, endDate: string, signal?: AbortSignal): Promise<HealthEvolution> =>
+    (await api.get<HealthEvolution>('/health/evolution', { params: { startDate, endDate }, signal })).data,
+
+  weights: async (startDate: string, endDate: string, signal?: AbortSignal): Promise<HealthWeightHistory> =>
+    (await api.get<HealthWeightHistory>(WEIGHTS, { params: { startDate, endDate }, signal })).data,
+
+  /** Without a note, the weighing loses the one it had. */
+  editWeight: async (id: number, version: number, body: HealthWeightEdit): Promise<HealthWeight> =>
+    (await api.put<HealthWeight>(`${WEIGHTS}/${id}`, body, { headers: { 'If-Match': `"${version}"` } })).data,
+
+  removeWeight: async (id: number, version: number): Promise<void> => { await api.delete(`${WEIGHTS}/${id}`, { headers: { 'If-Match': `"${version}"` } }); },
 
   /** Weighing again on a day corrects the weighing of that day. */
   logWeight: async (body: HealthWeightInput, key: string): Promise<HealthWeight> =>

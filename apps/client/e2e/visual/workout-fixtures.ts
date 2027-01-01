@@ -240,6 +240,11 @@ interface RouteOptions extends WorkoutRoutes {
   noMedia?: boolean;
 }
 
+/** A picture of the catalogue, from its path after `/health`. */
+export const exerciseMedia = (path: string) => ({
+  contentType: "image/webp", path: fileURLToPath(new URL(`./fixtures${path.replace(/(-poster)?\.webp$/, "-poster.webp")}`, import.meta.url)),
+});
+
 /** Saúde with its workouts. Give the answer `drop = true` to lose the next changes, as in a tunnel. */
 export async function routeWorkouts(page: Page, { hold = false, fail = false, noMedia = false, ...options }: RouteOptions = {}) {
   await routeHealth(page);
@@ -250,8 +255,7 @@ export async function routeWorkouts(page: Page, { hold = false, fail = false, no
     const url = new URL(request.url());
     const path = url.pathname.replace("/visual-api/health", "");
     if (path.startsWith("/exercise-media/")) {
-      return noMedia ? route.abort("connectionfailed")
-        : route.fulfill({ contentType: "image/webp", path: fileURLToPath(new URL(`./fixtures${path.replace(/(-poster)?\.webp$/, "-poster.webp")}`, import.meta.url)) });
+      return noMedia ? route.abort("connectionfailed") : route.fulfill(exerciseMedia(path));
     }
     if (path === "/summary" || path.startsWith("/profile")) return route.fallback();
     if (hold) return;

@@ -19,7 +19,7 @@ import java.util.List;
 import static com.oriens.oriens_api.health.HealthApi.*;
 import static com.oriens.oriens_api.health.HealthMealPlansPostgresTest.quick;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
 /** Task #326: the goals that each day had, the summary and the evolution. 25/12/2026 is a Friday. */
 @DietTest
@@ -199,6 +199,40 @@ class HealthOverviewPostgresTest {
         assertThat(evolution("2026-12-21", "2026-12-22").path("exercises")).isEmpty();
     }
 
+    /** The name in a record is a copy of that day, so only the source and the id say which exercise it was. */
+    @Test
+    void eachRecordSaysWhichExerciseItIsOf() throws Exception {
+        long catalog = api.catalog("supino reto");
+        String name = api.ok(get(EXERCISES).param("q", "supino reto"), null, owner).path("content").get(0).path("name").asString();
+        long renamed = api.exercise(owner, "Meu agachamento", "QUADS", "BARBELL").path("id").asLong();
+        long sameName = api.exercise(owner, name, "CHEST", "MACHINE").path("id").asLong();
+        Account other = api.account();
+        long theirs = api.exercise(other, "Meu agachamento", "QUADS", "BARBELL").path("id").asLong();
+        List<String> exercises = List.of("CATALOG " + catalog, "CUSTOM " + renamed, "CUSTOM " + sameName);
+        for (String day : List.of("2026-12-21", "2026-12-23")) {
+            today.setDay(day);
+            String kg = day.endsWith("21") ? "60" : "70";
+            for (String exercise : exercises) workout(owner, exercise, kg, 8);
+            workout(other, "CUSTOM " + theirs, kg, 8);
+            workout(other, "CATALOG " + catalog, kg, 8);
+        }
+        String edited = "{\"name\":\"Agachamento da garagem\",\"primaryMuscle\":\"QUADS\",\"equipment\":\"BARBELL\"}";
+        api.ok(put(CUSTOM + "/" + renamed).header("If-Match", match(0)), edited, owner);
+        today.setDay("2026-12-25");
+        workout(owner, "CUSTOM " + renamed, "80", 8);
+        assertThat(api.send(delete(CUSTOM + "/" + sameName).header("If-Match", match(0)), null, owner).getStatus()).isEqualTo(204);
+
+        JsonNode evolution = evolution("2026-12-19", "2026-12-25");
+        assertThat(evolution.path("records").valueStream().map(row -> row.path("source").asString() + " " + row.path("id").asLong() + " " + row.at("/record/exerciseName").asString()))
+            .containsExactlyInAnyOrder("CATALOG " + catalog + " " + name, "CUSTOM " + renamed + " Meu agachamento", "CUSTOM " + renamed + " Agachamento da garagem",
+                "CUSTOM " + sameName + " " + name);
+        assertThat(evolution.path("exercises").valueStream().map(row -> row.at("/exercise/source").asString() + " " + row.at("/exercise/id").asLong()))
+            .as("the same pair in both, also for the one that was deleted").containsExactlyInAnyOrderElementsOf(exercises);
+        JsonNode others = api.ok(period("2026-12-19", "2026-12-25"), null, other);
+        assertThat(others.path("records").valueStream().map(row -> row.path("source").asString() + " " + row.path("id").asLong()))
+            .containsExactlyInAnyOrder("CUSTOM " + theirs, "CATALOG " + catalog);
+    }
+
     @ParameterizedTest
     @CsvSource({"2025-12-25,2026-12-25,", "2025-12-24,2026-12-25,400 INVALID_REQUEST startDate", "2026-12-26,2026-12-25,400 INVALID_REQUEST startDate",
         "2026-12-26,2026-12-27,400 INVALID_REQUEST startDate", "2026-12-25,2027-01-10,", "x,2026-12-25,400 INVALID_REQUEST"})
@@ -259,10 +293,12 @@ class HealthOverviewPostgresTest {
         return statistics.getPrepareStatementCount();
     }
 
-    private void workout(String exercise, String kg, int reps) throws Exception {
-        JsonNode session = api.free(owner, exercise);
-        api.did(owner, session, 0, 0, kg, reps);
-        api.finish(owner, session);
+    private void workout(String exercise, String kg, int reps) throws Exception { workout(owner, exercise, kg, reps); }
+
+    private void workout(Account as, String exercise, String kg, int reps) throws Exception {
+        JsonNode session = api.free(as, exercise);
+        api.did(as, session, 0, 0, kg, reps);
+        api.finish(as, session);
     }
 
     private JsonNode evolution(String start, String end) throws Exception { return api.ok(period(start, end), null, owner); }

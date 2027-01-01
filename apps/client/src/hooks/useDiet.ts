@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import { queryOptions, replaceEqualDeep, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions, replaceEqualDeep, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { toast, undoToast } from '@/components/ui/sonner';
 import { useAuth } from '@/context/AuthContext';
 import { DOUBLE_CLICK_MS, healthKey, retryFailure } from '@/hooks/useHealth';
@@ -30,15 +30,22 @@ const dayOptions = (user: number | null, date: string) => queryOptions({
   queryFn: ({ signal }) => dietDayService.get(date, signal),
 });
 
+const todayOptions = (user: number | null, local: string) => queryOptions({
+  queryKey: healthKey(user, 'product-today', local), enabled: user !== null, retry: retryFailure, staleTime: TODAY_MS, refetchInterval: TODAY_MS,
+  queryFn: async ({ signal }) => (await healthService.summary(signal)).date,
+});
+
 /** Today as the API says it, in the product's time zone. Until it answers, as this device does. */
 export function useHealthToday() {
   const { userId } = useAuth();
   const local = useProductToday();
-  const today = useQuery({
-    queryKey: healthKey(userId, 'product-today', local), enabled: userId !== null, retry: retryFailure, staleTime: TODAY_MS, refetchInterval: TODAY_MS,
-    queryFn: async ({ signal }) => (await healthService.summary(signal)).date,
-  });
-  return today.data ?? local;
+  return useQuery(todayOptions(userId, local)).data ?? local;
+}
+
+/** Only what the API says, for who counts days back from it. When the day turns, the one before stays until the answer. */
+export function useApiToday() {
+  const { userId } = useAuth();
+  return useQuery({ ...todayOptions(userId, useProductToday()), placeholderData: keepPreviousData });
 }
 
 /** Puts the day that a write answered in the cache. A read under way began before it, so it is dropped and asked again. */

@@ -1,6 +1,6 @@
 import type { ApiFieldError } from '@/lib/api-error';
-import { toNumber } from '@/lib/health';
-import type { ActivityLevel, HealthProfileInput, Sex, WeightGoal } from '@/types/health';
+import { formatTyped, toNumber } from '@/lib/health';
+import type { ActivityLevel, HealthProfileInput, PhysicalProfile, Sex, WeightGoal } from '@/types/health';
 
 /** What the first steps ask, as the person typed it. It lives in memory only. */
 export type ProfileDraft = {
@@ -21,6 +21,13 @@ export type DraftErrors = Partial<Record<keyof ProfileDraft, string>>;
 export const EMPTY_DRAFT: ProfileDraft = {
   sex: '', birthDate: '', height: '', weight: '', activityLevel: '', goal: '', target: '', pace: 0.25, kcal: null,
 };
+/** The answers that are saved, or none. The weight is not one of them: it comes from the weighings. */
+export const draftOf = (saved: PhysicalProfile | null): ProfileDraft => (saved === null ? EMPTY_DRAFT : {
+  sex: saved.sex, birthDate: saved.birthDate, height: String(saved.heightCm), weight: '', activityLevel: saved.activityLevel, goal: saved.goal,
+  target: saved.targetWeightKg === null ? '' : formatTyped(saved.targetWeightKg),
+  pace: saved.weeklyPaceKg ?? EMPTY_DRAFT.pace,
+  kcal: saved.manualKcal === null ? null : String(saved.manualKcal),
+});
 export const STEP_TITLES = ['Sobre você', 'Sua rotina', 'Seu objetivo', 'Seu plano'] as const;
 export const PLAN_STEP = STEP_TITLES.length - 1;
 /** The oldest and the youngest year of birth that the wheel offers; the API checks the exact age. */
@@ -33,13 +40,16 @@ const inRange = (value: number, min: number, max: number) => value >= min && val
 export const ageOn = (birthDate: string, today: string) =>
   Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4)) - (today.slice(5) < birthDate.slice(5) ? 1 : 0);
 
-/** The weekly paces to offer, up to 1% of the weight, which is the most that the API takes. */
-export const paceOptions = (goal: WeightGoal | '', weightKg: number): number[] =>
-  (goal === 'GAIN' ? [0.1, 0.25, 0.5] : [0.25, 0.5, 0.75]).filter(pace => pace <= weightKg * MAX_WEEKLY_SHARE);
+/** The weekly paces to offer, up to 1% of the weight, which is the most that the API takes, and the one already saved. */
+export function paceOptions(goal: WeightGoal | '', weightKg: number, saved?: PhysicalProfile | null): number[] {
+  const paces = (goal === 'GAIN' ? [0.1, 0.25, 0.5] : [0.25, 0.5, 0.75]).filter(pace => pace <= weightKg * MAX_WEEKLY_SHARE);
+  const kept = saved?.goal === goal ? saved.weeklyPaceKg : null;
+  return kept === null || paces.includes(kept) ? paces : [...paces, kept].sort((a, b) => a - b);
+}
 
 /** The chosen pace, or the slowest one when the weight no longer allows it. */
-export function draftPace(draft: ProfileDraft): number {
-  const options = paceOptions(draft.goal, toNumber(draft.weight));
+export function draftPace(draft: ProfileDraft, saved?: PhysicalProfile | null): number {
+  const options = paceOptions(draft.goal, toNumber(draft.weight), saved);
   return options.includes(draft.pace) ? draft.pace : options[0];
 }
 
@@ -63,16 +73,19 @@ export function stepErrors(step: number, draft: ProfileDraft): DraftErrors {
   return Object.fromEntries(Object.entries(errors[step]).filter(([, message]) => message));
 }
 
-/** The request of a draft whose steps are complete. */
-export function profileInput(draft: ProfileDraft): HealthProfileInput {
+/**
+ * The request of a draft whose steps are complete. The weight goes as a weighing of today only when it was asked: who is
+ * changing their goals has the trend there, which the API already knows.
+ */
+export function profileInput(draft: ProfileDraft, saved: PhysicalProfile | null = null, asksWeight = !saved): HealthProfileInput {
   const { sex, activityLevel, goal } = draft;
   if (!sex || !activityLevel || !goal) throw new Error('The draft is incomplete');
   return {
     sex, activityLevel, goal,
     birthDate: draft.birthDate,
     heightCm: Math.round(toNumber(draft.height)),
-    weightKg: toNumber(draft.weight),
-    ...(goal !== 'MAINTAIN' && { targetWeightKg: toNumber(draft.target), weeklyPaceKg: draftPace(draft) }),
+    ...(asksWeight && { weightKg: toNumber(draft.weight) }),
+    ...(goal !== 'MAINTAIN' && { targetWeightKg: toNumber(draft.target), weeklyPaceKg: draftPace(draft, saved) }),
     ...(draft.kcal !== null && { manualKcal: Number(draft.kcal) }),
   };
 }

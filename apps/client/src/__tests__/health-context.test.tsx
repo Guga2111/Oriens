@@ -17,11 +17,11 @@ describe('contexto Saúde ligado', () => {
     expect(within(rail).getByRole('link', { current: 'page' })).toHaveAccessibleName('Saúde');
   });
 
-  it('mostra no menu só as abas que existem', () => {
+  it('mostra as quatro abas no menu', () => {
     const health = getAppContext('/health/qualquer');
     expect(health.id).toBe('health');
-    expect(health.items.map(({ label, url }) => [label, url])).toEqual([['Resumo', '/health'], ['Treinos', '/health/workouts'], ['Dieta', '/health/nutrition']]);
-    expect(health.items).toHaveLength(Object.values(HEALTH_TABS).filter(Boolean).length);
+    expect(health.items.map(({ label, url }) => [label, url])).toEqual([['Resumo', '/health'], ['Treinos', '/health/workouts'], ['Dieta', '/health/nutrition'], ['Evolução', '/health/evolution']]);
+    expect(health.items.map(({ url }) => url)).toEqual(Object.values(HEALTH_TABS));
     expect(getAppContext('/healthy').id).toBe('work');
   });
 
