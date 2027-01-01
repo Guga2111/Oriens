@@ -15914,6 +15914,12 @@
           "portionAmount" : {
             "type" : "number"
           },
+          "portions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthFoodPortion"
+            }
+          },
           "quantity" : {
             "type" : "number"
           },

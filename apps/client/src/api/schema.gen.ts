@@ -4647,6 +4647,7 @@ export interface components {
             nutrition?: components["schemas"]["HealthNutrition"];
             portion?: string;
             portionAmount?: number;
+            portions?: components["schemas"]["HealthFoodPortion"][];
             quantity?: number;
             /** @enum {string} */
             source?: "CUSTOM" | "TACO" | "OPEN_FOOD_FACTS";

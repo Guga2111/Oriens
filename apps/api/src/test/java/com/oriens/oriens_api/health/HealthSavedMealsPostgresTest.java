@@ -135,6 +135,32 @@ class HealthSavedMealsPostgresTest {
         assertThat(read(meal).path("nutrition").path("kcal").decimalValue()).isEqualByComparingTo("160");
     }
 
+    /** The portion that the meal keeps may leave the food, and then an edit has to choose one of those that are there. */
+    @Test
+    void eachFoodBringsThePortionsItHasNow() throws Exception {
+        JsonNode meal = api.create(MEALS, meal("Almoço", taco(BEANS, "2", "1 concha média"), taco(RICE, "100", null)), owner);
+        String portions = db.queryForObject("select portions::text from health_food_catalog where id = ?", String.class, meal.path("items").get(0).path("foodId").asLong());
+        assertThat(meal.path("items").get(0).path("portions").toString()).isEqualTo("[{\"name\":\"1 concha média\",\"amount\":120,\"origin\":\"ORIENS\"}]");
+
+        // From the spoon to grams, calculated from the base: 76 kcal in 100 g, 62.5 g.
+        JsonNode grams = api.ok(put(path(meal)).header("If-Match", match(0)), meal("Almoço", taco(BEANS, "62.5", null)), owner).path("items").get(0);
+        assertThat(grams.path("portion").isNull()).isTrue();
+        assertThat(grams.path("nutrition").path("kcal").decimalValue()).isEqualByComparingTo("47.5");
+        assertThat(grams.path("portions")).as("and back").hasSize(1);
+
+        JsonNode spoon = api.create(MEALS, meal("Jantar", taco(BEANS, "2", "1 concha média")), owner);
+        try {
+            db.update("update health_food_catalog set portions = '[]' where id = ?", meal.path("items").get(0).path("foodId").asLong());
+            JsonNode kept = read(spoon).path("items").get(0);
+            assertThat(kept.path("portion").asString() + kept.path("quantity").asInt()).isEqualTo("1 concha média2");
+            assertThat(kept.path("portions")).isEmpty();
+            assertThat(kept.path("nutrition").path("kcal").decimalValue()).as("its grams stay").isEqualByComparingTo("182.4");
+            assertThat(api.refusal(put(path(spoon)).header("If-Match", match(0)), meal("Jantar", taco(BEANS, "2", "1 concha média")), owner)).isEqualTo("400 INVALID_REQUEST items[0].portion");
+        } finally {
+            db.update("update health_food_catalog set portions = ?::jsonb where id = ?", portions, meal.path("items").get(0).path("foodId").asLong());
+        }
+    }
+
     /** Half a portion of 2.1 kcal and 4.3 g falls exactly between two values. */
     @Test
     void anotherQuantityCalculatedFromTheBaseIsWhatIsSaved() throws Exception {
@@ -396,6 +422,7 @@ class HealthSavedMealsPostgresTest {
         JsonNode large = small;
         for (int i = 0; i < 8; i++) large = api.create(MEALS, meal(word + " " + i, many), owner);
         assertThat(statements(get(MEALS))).as("the page").isEqualTo(page);
+        assertThat(read(large).path("items")).as("every food with its portions").extracting(i -> i.path("portions").size()).contains(1);
         assertThat(statements(get(FOODS).param("q", word))).as("the search").isEqualTo(search);
         assertThat(statements(get(path(large)))).as("one meal").isEqualTo(one);
         assertThat(api.ok(get(MEALS).param("size", "2"), null, owner).path("content")).hasSize(2);
