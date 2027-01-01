@@ -99,7 +99,15 @@ test("Corrigir pesagem e editar metas", async ({ page, colorScheme }) => {
   await weighing.getByRole("button", { name: "Cancelar" }).click();
   await expect(weighing).toBeHidden();
 
-  await page.getByRole("button", { name: "Editar metas" }).click();
+  const editGoals = page.getByRole("button", { name: "Editar metas" });
+  // The drawer leaves a line of the page in sight, and how far the first click scrolled depends on what had loaded by then.
+  if (isMobile(page)) {
+    await editGoals.evaluate((button) => {
+      const content = button.closest("[data-page-content]")!;
+      content.scrollTop += button.getBoundingClientRect().top - content.getBoundingClientRect().top - 540;
+    });
+  }
+  await editGoals.click();
   const goals = page.getByRole("dialog");
   await expect(goals.getByText("Perfil e metas · 1 de 4")).toBeVisible();
   await waitForRender(page, theme);

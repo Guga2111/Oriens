@@ -725,9 +725,10 @@ Depois da revisão do coordenador, sem mudança na API:
 
 **`test-visual` no CI, em `93eb6fe0`:** cancelado pelo limite de 25 minutos nas duas rodadas, sem teste falhando. As 314 comparações de imagem passaram nas duas, em 21m33s e 18m51s, contra 18m19s no PR anterior. O corte veio durante a acessibilidade, com 187 de 232 testes feitos na segunda. Na segunda rodada, os specs visuais da Saúde somaram 9 segundos a menos que no PR anterior, mesmo com a Evolução, e a acessibilidade ganhou 16 testes. O job do PR anterior já tinha levado 24m13s. O limite é uma decisão do dono.
 
+**Imagem `health-evolution-goals` no celular:** ela tinha oscilado em 2 rodadas locais. A gaveta deixa à vista um fio da página, e a rolagem dependia do que já tinha carregado no primeiro clique: com a CPU lenta, parou em 1100 em vez de 785 em 1 de 12 vezes. O spec agora fixa a rolagem antes de abrir “Editar metas”, no ponto em que ela costumava parar, e a imagem de referência não mudou. Prova em Linux amd64, sem outro contêiner de teste ao mesmo tempo: `bun run test:visual health-evolution --repeat-each=5 --update-snapshots=none`, nos 4 projetos, com 60 aprovados e 0 falhas. A tolerância segue em zero pixel, e não há nova tentativa.
+
 ### Lacunas
 
-- A imagem `health-evolution-goals` no celular pega um fio da página atrás da gaveta, que depende da rolagem. Ela oscilou em 2 rodadas locais e passou nas duas do CI. O conserto é fixar a rolagem no spec.
 - Girar o celular para uma largura a partir de 768 px com o diálogo de corrigir pesagem aberto fecha o diálogo, e o que foi digitado se perde. Nada é gravado.
 - `project-timeline.spec.ts:44` continua podendo falhar em alguns dias do mês, como descrito na #327.
 - Leitor de tela real e aparelho físico não foram usados. O toque foi simulado.
