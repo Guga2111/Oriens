@@ -50,11 +50,14 @@ export class LiveSession {
 }
 
 const sessions = new Map<string, LiveSession>();
+/** Back online, what failed goes by itself, also from a workout that is no longer on screen. */
+const retryAll = () => sessions.forEach(session => void session.saver.flush());
 
 export function liveSession(user: number | null, sessionId: number, create: () => SetSaver): LiveSession {
   const key = `${user}:${sessionId}`;
   const known = sessions.get(key);
   if (known) return known;
+  if (!sessions.size) window.addEventListener('online', retryAll);
   const created = new LiveSession(create());
   sessions.set(key, created);
   return created;
@@ -67,4 +70,5 @@ export const openLiveSession = (user: number | null, sessionId: number) => sessi
 export function clearLiveSessions() {
   sessions.forEach(session => session.saver.close());
   sessions.clear();
+  window.removeEventListener('online', retryAll);
 }

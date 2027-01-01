@@ -17,6 +17,7 @@ export const healthKey = (user: number | null, ...params: unknown[]) => workKey(
 const profileKey = (user: number | null) => healthKey(user, 'profile');
 
 /** Refusals answer the same every time; only a failure of the way there is worth another try. */
+export const summaryKey = (user: number | null) => healthKey(user, 'summary');
 export const retryFailure = (count: number, error: unknown) =>
   count < 2 && !(isAxiosError(error) && error.response && error.response.status < 500);
 
@@ -34,7 +35,7 @@ export function useHealthProfile() {
 export function useHealthSummary() {
   const { userId } = useAuth();
   return useQuery({
-    queryKey: healthKey(userId, 'summary'),
+    queryKey: summaryKey(userId),
     enabled: userId !== null,
     retry: retryFailure,
     queryFn: ({ signal }) => healthService.summary(signal),

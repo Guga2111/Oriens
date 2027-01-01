@@ -174,6 +174,16 @@ const screens: { name: string; signedOut?: boolean; open: (page: Page) => Promis
     await page.getByRole("button", { name: /^Puxada frontal na polia/ }).click();
     await expect(page.getByText("88%")).toBeVisible();
   } },
+  { name: "treino ao vivo: resultado com correção que não foi salva", open: async (page) => {
+    const network = await openLive(page);
+    await page.getByRole("button", { name: "Finalizar" }).click();
+    await page.getByRole("button", { name: "Encerrar agora" }).click();
+    await page.getByRole("button", { name: "Editar sessão" }).click();
+    network.drop = true;
+    await page.getByLabel("Carga da série 2 em kg").fill("200");
+    await page.keyboard.press("Tab");
+    await expect(page.getByText("Série 2 de Puxada frontal na polia não foi salva.")).toBeVisible();
+  } },
   { name: "treino que não existe", open: async (page) => {
     await routeWorkouts(page);
     await page.goto("/health/workouts/live/99");

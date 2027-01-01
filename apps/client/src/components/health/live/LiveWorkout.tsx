@@ -18,7 +18,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '
 import { toast, undoToast } from '@/components/ui/sonner';
 import { writeError } from '@/hooks/useHealth';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { isConflict, useFinishWorkout, useFreshSession, useLeaveEmpty, useLiveSession, useSessionExercises } from '@/hooks/useWorkoutSession';
+import { isConflict, useFinishWorkout, useFreshSession, useLeaveLive, useLiveSession, useSessionExercises } from '@/hooks/useWorkoutSession';
 import { formatKg } from '@/lib/health';
 import { beatRecord, isComplete, isWarmup, recordOf, refKey, sameExercise, shortName, totalsOf, withPending, type NewRecord } from '@/lib/workout';
 import type { Exercise, SessionExercise, WorkoutSession, WorkoutSet, WorkoutTotals } from '@/types/health';
@@ -116,7 +116,7 @@ export function LiveWorkout({ session: opened, onEnd }: { session: WorkoutSessio
   const { live, pending, activeId, rest } = useLiveSession(session.id, records.onMarked);
   records.told.current = live.told;
   const { finish, busy, error, clearError } = useFinishWorkout(session);
-  useLeaveEmpty(session.id);
+  useLeaveLive(session.id);
 
   const exercises = withPending(session, pending);
   const totals = totalsOf(exercises);

@@ -1,12 +1,12 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Route, Routes } from 'react-router';
+import { Route, Routes, useNavigate } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Toaster } from '@/components/ui/sonner';
+import { Toaster, toast } from '@/components/ui/sonner';
 import { clearLiveSessions } from '@/lib/live-session';
 import HealthLiveWorkoutPage from '@/pages/HealthLiveWorkoutPage';
 import type { SetValues, WorkoutSession } from '@/types/health';
-import { freeSession, visualSession } from '../../e2e/visual/workout-fixtures';
+import { custom, freeSession, visualSession } from '../../e2e/visual/workout-fixtures';
 import { mockWorkouts, offline, refusal } from './workout-api';
 import { renderWork } from './work-fixtures';
 
@@ -23,6 +23,7 @@ beforeEach(() => {
   window.matchMedia = ((query: string) => ({ ...media(query), matches: query.includes('reduced-motion') && reducedMotion, addEventListener: vi.fn(), removeEventListener: vi.fn() })) as typeof window.matchMedia;
 });
 afterEach(() => {
+  act(() => { toast.dismiss(); });
   // A screen still open would begin another one, tied to the cache of this test.
   cleanup();
   clearLiveSessions();
@@ -31,8 +32,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** As the back button of the browser, which no screen can hold. */
+function BrowserBack() {
+  const navigate = useNavigate();
+  return <button onClick={() => navigate('/health')}>Voltar do navegador</button>;
+}
 const openRoute = (id: number | string) => renderWork(
-  <><Routes><Route path="/health/workouts/live/:sessionId" element={<HealthLiveWorkoutPage />} /><Route path="*" element={<p>Outra tela</p>} /></Routes><Toaster /></>,
+  <><BrowserBack /><Routes><Route path="/health/workouts/live/:sessionId" element={<HealthLiveWorkoutPage />} /><Route path="*" element={<p>Outra tela</p>} /></Routes><Toaster /></>,
   `/health/workouts/live/${id}`,
 );
 async function open(session: WorkoutSession = visualSession()) {
@@ -287,6 +293,166 @@ describe('encerrar', () => {
     expect(api.callsTo('DELETE', SETS)).toEqual([]);
     await user.click(within(ask).getByRole('button', { name: 'Excluir série' }));
     await waitFor(() => expect(api.fake.session!.exercises[0].sets).toHaveLength(2));
+  });
+});
+
+describe('corrigir um treino encerrado', () => {
+  const finished = (): WorkoutSession => {
+    const session = visualSession();
+    const exercises = session.exercises.map(item => ({ ...item, sets: item.sets.filter(({ done }) => done) })).filter(({ sets }) => sets.length);
+    return { ...session, status: 'FINISHED', finishedAt: '2026-12-25T15:00:00Z', exercises };
+  };
+  const edit = async () => {
+    const api = mockWorkouts({ session: finished() });
+    const network: { down: boolean; wait?: Promise<void> } = { down: false };
+    api.always('PUT', SETS, async () => {
+      await network.wait;
+      if (network.down) throw offline();
+    });
+    const view = openRoute(25);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Editar sessão' }));
+    return { api, network, user, ...view };
+  };
+  const correct = async (user: ReturnType<typeof userEvent.setup>, kg: string) => {
+    await type(user, weight(2), kg);
+    await user.tab();
+  };
+  /** What other screens keep, as if they had been open before. */
+  const KEPT = ['summary', 'workout-history', 'exercise-records'];
+  const keep = (client: ReturnType<typeof renderWork>['client']) => KEPT.forEach(name => client.setQueryData(['work', 7, 'health', name], {}));
+  const stale = (client: ReturnType<typeof renderWork>['client']) => KEPT.filter(name => client.getQueryState(['work', 7, 'health', name])?.isInvalidated);
+
+  it('concluir a edição com falha mantém o aviso, o número da API e o caminho até a série', async () => {
+    const { user, network } = await edit();
+    network.down = true;
+    await correct(user, '200');
+    await waitFor(() => expect(unsaved()).toBeVisible());
+    await user.click(screen.getByRole('button', { name: 'Concluir edição' }));
+    expect(unsaved()).toHaveTextContent('Série 2 de Puxada frontal na polia não foi salva.');
+    expect(screen.getByText('1.500')).toBeVisible();
+    expect(screen.queryByText('2.750')).toBeNull();
+
+    await user.click(within(unsaved()!).getByRole('button', { name: 'Ver' }));
+    expect(weight(2)).toHaveValue('200');
+    expect(weight(2).closest('li')).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Concluir edição' }));
+    network.down = false;
+    await user.click(within(unsaved()!).getByRole('button', { name: 'Tentar de novo' }));
+    expect(await screen.findByText('2.750')).toBeVisible();
+    expect(unsaved()).toBeUndefined();
+  });
+
+  it('Voltar ao Resumo tenta salvar, e com falha só sai depois de a pessoa decidir', async () => {
+    const { api, user, network } = await edit();
+    network.down = true;
+    await correct(user, '200');
+    await waitFor(() => expect(unsaved()).toBeVisible());
+    await user.click(screen.getAllByRole('button', { name: 'Voltar ao Resumo' })[0]);
+    const ask = await screen.findByRole('alertdialog', { name: 'Sair sem salvar?' });
+    expect(api.callsTo('PUT', SETS)).toHaveLength(2);
+    await user.click(within(ask).getByRole('button', { name: 'Cancelar' }));
+    expect(weight(2)).toHaveValue('200');
+    await user.click(screen.getAllByRole('button', { name: 'Voltar ao Resumo' })[0]);
+    await user.click(await screen.findByRole('button', { name: 'Descartar e sair' }));
+    expect(await screen.findByText('Outra tela')).toBeVisible();
+    const sent = api.callsTo('PUT', SETS).length;
+    act(() => { window.dispatchEvent(new Event('online')); });
+    expect(api.callsTo('PUT', SETS)).toHaveLength(sent);
+  });
+
+  it('Voltar ao Resumo espera a correção que ainda está sendo salva', async () => {
+    const { user, network } = await edit();
+    let answer = () => {};
+    network.wait = new Promise(resolve => { answer = resolve; });
+    await correct(user, '70');
+    await user.click(screen.getAllByRole('button', { name: 'Voltar ao Resumo' })[0]);
+    expect(screen.queryByText('Outra tela')).toBeNull();
+    await act(async () => answer());
+    expect(await screen.findByText('Outra tela')).toBeVisible();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('sair pelo navegador com falha avisa, e a correção vai quando a conexão volta', async () => {
+    const { api, user, client, network } = await edit();
+    network.down = true;
+    await correct(user, '200');
+    await waitFor(() => expect(unsaved()).toBeVisible());
+    await user.click(screen.getByRole('button', { name: 'Voltar do navegador' }));
+    expect(await screen.findByText('Há correções que não foram salvas em Pull B.')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Ver treino' }));
+    await waitFor(() => expect(unsaved()).toBeVisible());
+    await user.click(screen.getByRole('button', { name: 'Voltar do navegador' }));
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+
+    keep(client);
+    network.down = false;
+    act(() => { window.dispatchEvent(new Event('online')); });
+    await waitFor(() => expect(api.fake.session!.exercises[0].sets[1].weightKg).toBe(200));
+    await waitFor(() => expect(stale(client)).toEqual(KEPT));
+  });
+
+  it('o conflito continua à vista no resultado, e escolher leva ao valor certo', async () => {
+    const { api, user } = await edit();
+    const [item] = api.fake.session!.exercises;
+    api.fake.session = { ...api.fake.session!, version: 9, exercises: [{ ...item, sets: item.sets.map((set, index) => (index === 1 ? { ...set, weightKg: 72, version: set.version + 1 } : set)) }] };
+    await correct(user, '200');
+    await waitFor(() => expect(unsaved()).toBeVisible());
+    await user.click(screen.getByRole('button', { name: 'Concluir edição' }));
+    expect(unsaved()).toBeVisible();
+    expect(screen.getByText('1.470')).toBeVisible();
+    await user.click(within(unsaved()!).getByRole('button', { name: 'Ver' }));
+    await user.click(screen.getByRole('button', { name: 'Usar o de lá' }));
+    await waitFor(() => expect(unsaved()).toBeUndefined());
+    expect(weight(2)).toHaveValue('72');
+    expect(api.callsTo('PUT', SETS)).toHaveLength(1);
+  });
+
+  it('a correção e a remoção chegam às outras telas da Saúde', async () => {
+    const { user, client } = await edit();
+    keep(client);
+    await correct(user, '70');
+    await waitFor(() => expect(stale(client)).toEqual(KEPT));
+    keep(client);
+    expect(stale(client)).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Remover série 3' }));
+    await user.click(await screen.findByRole('button', { name: 'Excluir série' }));
+    await waitFor(() => expect(stale(client)).toEqual(KEPT));
+  });
+
+  it('marcar séries não relê as outras telas; sair do treino ao vivo atualiza o Resumo', async () => {
+    const { api, user, client } = await open();
+    keep(client);
+    await user.click(mark(4));
+    await waitFor(() => expect(api.fake.session!.exercises[0].sets[3].done).toBe(true));
+    expect(stale(client)).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Minimizar treino ao vivo' }));
+    await waitFor(() => expect(stale(client)).toEqual(['summary']));
+  });
+
+  it('a série salva depois de sair do treino ao vivo também atualiza o Resumo', async () => {
+    const { api, user, client } = await open();
+    api.once('PUT', SETS, () => { throw offline(); });
+    await user.click(mark(4));
+    await waitFor(() => expect(unsaved()).toBeVisible());
+    await user.click(screen.getByRole('button', { name: 'Minimizar treino ao vivo' }));
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+    keep(client);
+    act(() => { window.dispatchEvent(new Event('online')); });
+    await waitFor(() => expect(api.fake.session!.exercises[0].sets[3].done).toBe(true));
+    await waitFor(() => expect(stale(client)).toEqual(['summary']));
+  });
+
+  it('a nota fixa salva no treino renova a demonstração do exercício próprio', async () => {
+    const session = visualSession();
+    const own = { ...session, exercises: [{ ...session.exercises[0], exercise: custom }] };
+    const { user, client } = await open(own);
+    const key = ['work', 7, 'health', 'exercise', 'CUSTOM', custom.id];
+    await user.click(screen.getByRole('button', { name: 'Recolher demonstração' }));
+    client.setQueryData(key, { note: 'Antiga' });
+    await user.click(screen.getByRole('button', { name: 'Editar nota' }));
+    await user.click(screen.getByRole('button', { name: 'Salvar nota' }));
+    await waitFor(() => expect(client.getQueryState(key)?.isInvalidated).toBe(true));
   });
 });
 

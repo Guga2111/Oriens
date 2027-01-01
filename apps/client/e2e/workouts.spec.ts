@@ -70,11 +70,23 @@ test("monta a ficha de um modelo, treina, recarrega, troca um exercício e encer
   // Opened again, it goes straight to the result.
   await page.reload();
   await expect(page.getByText("Exercícios realizados")).toBeVisible();
+
+  // A correction without a connection stays in sight, out of the numbers, and goes by itself when the connection is back.
+  await page.getByRole("button", { name: "Editar sessão" }).click();
+  await page.context().setOffline(true);
+  await page.getByLabel("Carga da série 1 em kg").first().fill("80");
+  await page.keyboard.press("Tab");
+  await expect(page.getByText("Série 1 de Supino reto com barra não foi salva.")).toBeVisible();
+  await page.getByRole("button", { name: "Concluir edição" }).click();
+  await expect(page.getByText("Série 1 de Supino reto com barra não foi salva.")).toBeVisible();
+  await expect(page.getByText("1.638kg", { exact: true })).toBeVisible();
+  await page.context().setOffline(false);
+  await expect(page.getByText("1.738kg", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Voltar ao Resumo" }).click();
   await page.getByRole("button", { name: "Agora não" }).click();
-  await expect(page.getByText("3 séries · 1.638 kg de volume")).toBeVisible();
+  await expect(page.getByText("3 séries · 1.738 kg de volume")).toBeVisible();
   await page.goto("/health/workouts");
-  await expect(page.getByRole("region", { name: "Histórico recente" }).getByText(/1\.638 kg · 3 séries/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Histórico recente" }).getByText(/1\.738 kg · 3 séries/)).toBeVisible();
 });
 
 test("uma queda ao salvar a série não perde nem repete, e a carga nova comemora", async ({ page }) => {

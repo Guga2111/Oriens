@@ -147,7 +147,7 @@ test("Treino ao vivo, descanso e recorde de carga", async ({ page, colorScheme }
 
 test("Encerrar com séries pendentes e resultado", async ({ page, colorScheme }) => {
   const theme = themeOf(colorScheme);
-  const { unexpected } = await open(page, theme, LIVE);
+  const { unexpected, network } = await open(page, theme, LIVE);
   await page.getByRole("button", { name: "Finalizar" }).click();
   const ask = page.getByRole("dialog", { name: /^Encerrar com \d+ séries pendentes/ });
   await expect(ask).toBeVisible();
@@ -160,6 +160,16 @@ test("Encerrar com séries pendentes e resultado", async ({ page, colorScheme })
   await showAll(page);
   await waitForRender(page, theme);
   await expect(page).toHaveScreenshot("live-report.png");
+
+  // A correction that was not saved stays in sight, and out of the numbers.
+  await page.getByRole("button", { name: "Editar sessão" }).click();
+  network.drop = true;
+  await page.getByLabel("Carga da série 2 em kg").fill("200");
+  await page.keyboard.press("Tab");
+  await expect(page.getByText("Série 2 de Puxada frontal na polia não foi salva.")).toBeVisible();
+  await page.getByRole("button", { name: "Concluir edição" }).click();
+  await waitForRender(page, theme);
+  await expect(page).toHaveScreenshot("live-report-unsaved.png");
   expect(unexpected).toEqual([]);
 });
 

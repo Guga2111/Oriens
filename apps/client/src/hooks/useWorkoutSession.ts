@@ -3,14 +3,15 @@ import {
   keepPreviousData, queryOptions, replaceEqualDeep, useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient,
 } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { toast } from '@/components/ui/sonner';
+import { useNavigate } from 'react-router';
+import { UNDO_TOAST_MS, toast } from '@/components/ui/sonner';
 import { useAuth } from '@/context/AuthContext';
 import { useCreationAttempt } from '@/hooks/useCreationAttempt';
-import { healthKey, retryFailure, settle, useRefreshHealth, writeError } from '@/hooks/useHealth';
+import { healthKey, retryFailure, settle, summaryKey, useRefreshHealth, writeError } from '@/hooks/useHealth';
 import { apiError } from '@/lib/api-error';
 import { liveSession, openLiveSession } from '@/lib/live-session';
 import { SetSaver } from '@/lib/set-saver';
-import { newestSession } from '@/lib/workout';
+import { LIVE_PATH, newestSession } from '@/lib/workout';
 import { exerciseService, sessionService } from '@/services/workoutService';
 import type { ExerciseRef, SessionExercise, SetValues, WorkoutSession, WorkoutSet } from '@/types/health';
 
@@ -92,6 +93,15 @@ const withSet = (set: WorkoutSet) => (session: WorkoutSession | undefined) => se
   ...session, exercises: session.exercises.map(exercise => ({ ...exercise, sets: exercise.sets.map(known => (known.id === set.id ? set : known)) })),
 });
 
+/**
+ * After a correction or a removal, which may give or take the record of other sets. In a finished workout it also changes
+ * the history, the records and the Resumo; in the one under way the other screens are read again on leaving.
+ */
+const refreshAround = (client: QueryClient, user: number | null, id: number) => {
+  const finished = client.getQueryData<WorkoutSession>(sessionKey(user, id))?.status === 'FINISHED';
+  return finished ? client.invalidateQueries({ queryKey: healthKey(user) }) : client.invalidateQueries({ queryKey: sessionKey(user, id), exact: true });
+};
+
 function createSaver(client: QueryClient, user: number | null, id: number) {
   return new SetSaver({
     send: (setId, version, values) => sessionService.saveSet(id, setId, version, values),
@@ -108,9 +118,11 @@ function createSaver(client: QueryClient, user: number | null, id: number) {
     },
     onSaved: (set, { marked, corrected }) => {
       writeSession(client, user, id, withSet(set));
-      if (marked) openLiveSession(user, id)?.onMarked?.(set);
-      // The answer brings only this set, and a correction may give or take the record of others.
-      if (corrected) void client.invalidateQueries({ queryKey: sessionKey(user, id), exact: true });
+      const screen = openLiveSession(user, id)?.onMarked;
+      if (marked) screen?.(set);
+      if (corrected) void refreshAround(client, user, id);
+      // Saved after the person left the workout, when the Resumo may have been read already.
+      if (!screen) void client.invalidateQueries({ queryKey: summaryKey(user) });
     },
     onGone: () => toast.error('Uma série que você editou não existe mais: ela foi tirada do treino em outro lugar.'),
   });
@@ -131,12 +143,6 @@ export function useLiveSession(id: number, onMarked?: (set: WorkoutSet) => void)
     live.onMarked = onMarked;
     return () => { live.onMarked = null; };
   }, [live, onMarked]);
-  // Back online, what failed goes by itself.
-  useEffect(() => {
-    const retry = () => void live.saver.flush();
-    window.addEventListener('online', retry);
-    return () => window.removeEventListener('online', retry);
-  }, [live]);
 
   const pending = useSyncExternalStore(live.saver.subscribe, live.saver.getSnapshot);
   const state = useSyncExternalStore(live.subscribe, live.getSnapshot);
@@ -224,7 +230,7 @@ export function useSessionSets(sessionId: number, exerciseId: number) {
     },
     onSuccess: (_, removed) => {
       writeSession(client, userId, sessionId, withSets(exerciseId, sets => sets.filter(set => set.id !== removed.id)));
-      void reread();
+      void refreshAround(client, userId, sessionId);
     },
     onError: error => {
       toast.error(isConflict(error) ? 'Esta série mudou em outro lugar. Confira e tire de novo.' : writeError(error, 'Não foi possível tirar a série. Tente de novo em instantes.'));
@@ -279,21 +285,9 @@ export function useFinishWorkout(session: WorkoutSession) {
   return { finish, busy, error, clearError: useCallback(() => setError(null), []) };
 }
 
-/** A workout that is left without any exercise leaves nothing behind. */
-export function useLeaveEmpty(id: number) {
-  const { userId } = useAuth();
-  const client = useQueryClient();
-  const refresh = useRefreshHealth();
+/** Runs once the person leaves the screen, by any way out. */
+function useLeave(leave: () => void) {
   const open = useRef(false);
-  const leave = () => {
-    const live = openLiveSession(userId, id);
-    const session = client.getQueryData<WorkoutSession>(sessionKey(userId, id));
-    if (!live || live.ended || session?.status !== 'IN_PROGRESS' || session.exercises.length > 0) return;
-    live.ended = true;
-    client.setQueryData(currentKey(userId), null);
-    // If it does not get there, the next workout takes the place of this one without asking.
-    sessionService.finish(id, session.version).catch(() => { live.ended = false; }).finally(() => void refresh());
-  };
   const latest = useRef(leave);
   latest.current = leave;
   useEffect(() => {
@@ -306,6 +300,40 @@ export function useLeaveEmpty(id: number) {
   }, []);
 }
 
+/** Leaving the live workout: one without any exercise leaves nothing behind, and the Resumo hears of the sets of the others. */
+export function useLeaveLive(id: number) {
+  const { userId } = useAuth();
+  const client = useQueryClient();
+  const refresh = useRefreshHealth();
+  useLeave(() => {
+    const live = openLiveSession(userId, id);
+    const session = client.getQueryData<WorkoutSession>(sessionKey(userId, id));
+    if (!live || live.ended || session?.status !== 'IN_PROGRESS') return;
+    if (session.exercises.length > 0) {
+      void client.invalidateQueries({ queryKey: summaryKey(userId) });
+      return;
+    }
+    live.ended = true;
+    client.setQueryData(currentKey(userId), null);
+    // If it does not get there, the next workout takes the place of this one without asking.
+    sessionService.finish(id, session.version).catch(() => { live.ended = false; }).finally(() => void refresh());
+  });
+}
+
+/**
+ * Leaving the result with corrections to save. The button of the screen asks first; the back of the browser cannot be
+ * held, so what does not get saved is told on the next screen, with the way back to it.
+ */
+export function useLeaveReport(id: number, name: string) {
+  const { userId } = useAuth();
+  const navigate = useNavigate();
+  useLeave(() => {
+    void openLiveSession(userId, id)?.saver.flush().then(unsaved => {
+      if (unsaved.length) toast.error(`Há correções que não foram salvas em ${name}.`, { duration: UNDO_TOAST_MS, action: { label: 'Ver treino', onClick: () => navigate(`${LIVE_PATH}/${id}`) } });
+    });
+  });
+}
+
 /** The fixed note, edited in the middle of the workout and shown in every other one. */
 export function useSessionNote(sessionId: number, item: SessionExercise) {
   const { userId } = useAuth();
@@ -313,9 +341,13 @@ export function useSessionNote(sessionId: number, item: SessionExercise) {
   return useMutation({
     retry: false,
     mutationFn: ({ version, text }: { version: number; text: string }) => exerciseService.annotate(item.exercise, version, text.trim() || null),
-    onSuccess: note => writeSession(client, userId, sessionId, session => session && ({
-      ...session, exercises: session.exercises.map(exercise => (exercise.id === item.id ? { ...exercise, note } : exercise)),
-    })),
+    onSuccess: note => {
+      writeSession(client, userId, sessionId, session => session && ({
+        ...session, exercises: session.exercises.map(exercise => (exercise.id === item.id ? { ...exercise, note } : exercise)),
+      }));
+      // The demonstration of an exercise of the person shows the same note.
+      void client.invalidateQueries({ queryKey: healthKey(userId, 'exercise', item.exercise.source, item.exercise.id) });
+    },
     onError: error => { if (isConflict(error)) void client.invalidateQueries({ queryKey: sessionKey(userId, sessionId), exact: true }); },
   });
 }

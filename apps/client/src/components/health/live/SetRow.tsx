@@ -138,7 +138,7 @@ export function SetRow({
   const kind = KINDS[set.type];
 
   return (
-    <li className={cn('relative transition-colors', active && 'bg-muted/25')}>
+    <li tabIndex={-1} data-set={set.id} className={cn('relative transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring', active && 'bg-muted/25')}>
       {active && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-primary" />}
       <div className={cn('grid items-center gap-1 px-2.5 py-1', columns)}>
         <KindButton set={set} position={position} number={number} onClick={() => commit({ type: kind.next })} />

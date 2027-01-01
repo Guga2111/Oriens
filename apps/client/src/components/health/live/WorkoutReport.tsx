@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, Pencil, Trophy } from 'lucide-react';
 import { useNavigate } from 'react-router';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { MusclePair } from '@/components/health/body/MusclePair';
 import { BAND_STYLE } from '@/components/health/body/figures';
 import { ExerciseImage } from '@/components/health/library/ExerciseImage';
@@ -12,12 +13,15 @@ import { Button } from '@/components/ui/button';
 import { Collapse } from '@/components/ui/collapse';
 import { Progress } from '@/components/ui/progress';
 import { SuccessCheck } from '@/components/ui/success-check';
-import { useFreshSession, useLiveSession, useRecovery } from '@/hooks/useWorkoutSession';
+import { useRefreshHealth } from '@/hooks/useHealth';
+import { useFreshSession, useLeaveReport, useLiveSession, useRecovery } from '@/hooks/useWorkoutSession';
 import { MUSCLES, RECOVERY_BANDS, formatInt, hoursToRecover } from '@/lib/health';
 import { after } from '@/lib/motion';
 import { beatRecord, clock, isWarmup, muscleSets, secondsBetween, setCount, setText, shortName, totalsOf, trainedAt, volumeGain, withPending } from '@/lib/workout';
 import { cn } from '@/lib/utils';
 import type { MuscleGroup, SessionExercise, WorkoutSession } from '@/types/health';
+
+const HOME = '/health';
 
 /** One touch on the row shows each set. */
 function CompletedExercise({ item }: { item: SessionExercise }) {
@@ -84,14 +88,13 @@ function Readiness({ muscles, fresh }: { muscles: MuscleGroup[]; fresh: boolean 
 }
 
 /** The sets of a finished workout: they can be corrected or taken out, and nothing else enters. */
-function Corrections({ session, exercises }: { session: WorkoutSession; exercises: SessionExercise[] }) {
+function Corrections({ session, exercises }: { session: WorkoutSession; /** As the person sees them, with what is still to be saved. */ exercises: SessionExercise[] }) {
   const { live, pending } = useLiveSession(session.id);
   const [showRir, setShowRir] = useState(false);
   const total = session.exercises.flatMap(({ sets }) => sets).length;
   return (
     <div className="mt-6 flex flex-col gap-6 border-t border-border pt-5">
       <p className="text-xs text-muted-foreground">Corrija ou exclua as séries feitas. Cada mudança é salva na hora.</p>
-      <UnsavedNotice exercises={exercises} pending={pending} onRetry={() => void live.saver.flush()} />
       {exercises.map((item, index) => (
         <div key={item.id} className="flex flex-col gap-2">
           <h3 className="break-words text-sm font-semibold">{item.exercise.name}</h3>
@@ -102,23 +105,47 @@ function Corrections({ session, exercises }: { session: WorkoutSession; exercise
   );
 }
 
-/** What was done in a finished workout. `planned` is known only right after it ends, as the sets not done are dropped. */
+/** What was done in a finished workout, by what is saved: a correction counts only after the API takes it. `planned` is known only right after it ends, as the sets not done are dropped. */
 export function WorkoutReport({ session: opened, planned, entering }: { session: WorkoutSession; planned: number | null; /** Comes from the celebration, whose button had the focus. */ entering: boolean }) {
   const navigate = useNavigate();
   const session = useFreshSession(opened);
-  const { pending } = useLiveSession(session.id);
+  const { live, pending } = useLiveSession(session.id);
+  const refresh = useRefreshHealth();
   const [editing, setEditing] = useState(false);
+  /** The set to take the person to, once the corrections are on screen. */
+  const [target, setTarget] = useState<number | null>(null);
+  const [leaving, setLeaving] = useState<'saving' | 'asking' | null>(null);
+  const main = useRef<HTMLElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (entering) title.current?.focus({ preventScroll: true }); }, [entering]);
   const enter = (order: number) => (entering ? { className: 't-rise', style: after(120 + order * 80) } : {});
-  const exercises = withPending(session, pending);
+  useEffect(() => {
+    if (target === null) return;
+    main.current?.querySelector<HTMLElement>(`[data-set="${target}"]`)?.focus();
+    setTarget(null);
+  }, [target]);
+  const { exercises } = session;
+  const corrected = withPending(session, pending);
   const completed = exercises.filter(({ sets }) => sets.length > 0);
   const totals = totalsOf(exercises);
   const gain = volumeGain(exercises);
   const muscles = muscleSets(exercises).map(({ muscle }) => muscle);
   const name = shortName(session.name);
   const focus = session.name.split(/ [—·] /)[1];
-  const back = <Button type="button" className="max-md:h-11 max-md:w-full" onClick={() => navigate('/health')}>Voltar ao Resumo<ArrowRight aria-hidden /></Button>;
+  useLeaveReport(session.id, name);
+  const leave = async () => {
+    setLeaving('saving');
+    const unsaved = await live.saver.flush();
+    if (unsaved.length) setLeaving('asking');
+    else navigate(HOME);
+  };
+  const discard = () => {
+    pending.forEach((_, id) => live.saver.drop(id));
+    // One that lost its answer may have been saved.
+    void refresh();
+    navigate(HOME);
+  };
+  const back = <Button type="button" className="max-md:h-11 max-md:w-full" onClick={() => { if (!leaving) void leave(); }}>{leaving === 'saving' ? 'Salvando…' : 'Voltar ao Resumo'}<ArrowRight aria-hidden /></Button>;
   const facts = [
     { label: 'Duração', value: clock(secondsBetween(session.startedAt, session.finishedAt ?? session.startedAt)), of: null },
     { label: 'Séries efetivas', value: String(totals.effectiveSets), of: planned },
@@ -131,7 +158,10 @@ export function WorkoutReport({ session: opened, planned, entering }: { session:
           <Button type="button" variant="ghost" size="sm" aria-pressed={editing} className="text-muted-foreground max-md:h-11" onClick={() => setEditing(!editing)}><Pencil aria-hidden />{editing ? 'Concluir edição' : 'Editar sessão'}</Button>
         </div>
       </header>
-      <main className="min-h-0 flex-1 overflow-y-auto">
+      <div className="mx-auto w-full max-w-4xl shrink-0 px-4 pt-3 empty:hidden md:px-8">
+        <UnsavedNotice exercises={corrected} pending={pending} onRetry={() => void live.saver.flush()} onShow={(_, set) => { setEditing(true); setTarget(set); }} />
+      </div>
+      <main ref={main} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-4xl px-4 py-4 md:px-8 md:py-10">
           <div {...enter(0)}>
             <div className="md:flex md:items-end md:justify-between md:gap-10">
@@ -157,7 +187,7 @@ export function WorkoutReport({ session: opened, planned, entering }: { session:
               </dl>
             </div>
           </div>
-          {editing ? <Corrections session={session} exercises={exercises} /> : (
+          {editing ? <Corrections session={session} exercises={corrected} /> : (
             <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4 md:mt-6 md:grid md:grid-cols-2 md:gap-10 md:pt-5">
               <section {...enter(1)}>
                 <h2 className="text-sm font-semibold">Exercícios realizados</h2>
@@ -170,6 +200,8 @@ export function WorkoutReport({ session: opened, planned, entering }: { session:
         </div>
       </main>
       <footer className="shrink-0 border-t border-border px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">{back}</footer>
+      <ConfirmDialog open={leaving === 'asking'} onOpenChange={open => setLeaving(open ? 'asking' : null)} title="Sair sem salvar?" objectName={name} confirmLabel="Descartar e sair"
+        description="Há correções que não foram salvas. Se sair agora, o que você digitou nelas é descartado." onConfirm={discard} />
     </div>
   );
 }
