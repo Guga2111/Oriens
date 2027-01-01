@@ -20,7 +20,7 @@ describe('contexto Saúde ligado', () => {
   it('mostra no menu só as abas que existem', () => {
     const health = getAppContext('/health/qualquer');
     expect(health.id).toBe('health');
-    expect(health.items.map(({ label, url }) => [label, url])).toEqual([['Resumo', '/health'], ['Treinos', '/health/workouts']]);
+    expect(health.items.map(({ label, url }) => [label, url])).toEqual([['Resumo', '/health'], ['Treinos', '/health/workouts'], ['Dieta', '/health/diet']]);
     expect(health.items).toHaveLength(Object.values(HEALTH_TABS).filter(Boolean).length);
     expect(getAppContext('/healthy').id).toBe('work');
   });
