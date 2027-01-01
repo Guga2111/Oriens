@@ -73,6 +73,42 @@ export type ExerciseProgress = {
   sessions: (Omit<Schema<'HealthExercisePoint'>, 'sets'> & { sets: Schema<'HealthSetPoint'>[] })[];
 };
 
+/** One day of the evolution. A null value is one that nobody recorded, never a zero; without a finished workout there is no volume. */
+export type EvolutionPoint = {
+  date: string;
+  /** Of the weighing of that day. */
+  weightKg: number | null;
+  trendKg: number | null;
+  intake: Intake;
+  goalKcal: number | null;
+  waterMl: number | null;
+  volumeKg: number | null;
+};
+export type EvolutionSession = Schema<'HealthSessionPoint'>;
+/** `equivalentSets` adds half a set for each one in which the muscle only helped. */
+export type MuscleVolume = Schema<'HealthMuscleVolume'>;
+/** `source` and `id` are of the exercise; the name inside `record` is the one it had that day. */
+export type RecordPoint = Omit<Schema<'HealthRecordPoint'>, 'record'> & { record: WorkoutRecord };
+export type HealthEvolution = {
+  startDate: string;
+  endDate: string;
+  /** Every day of the period. */
+  points: EvolutionPoint[];
+  /** The goals that were in force, the oldest first. */
+  goals: DailyGoal[];
+  average: IntakeAverage;
+  /** `changeKg` is null when the trend had not begun on the first day. */
+  weight: { latest: HealthWeight | null; weeklyPace: WeeklyPace; changeKg: number | null };
+  sessions: EvolutionSession[];
+  muscles: MuscleVolume[];
+  /** The most trained first. */
+  exercises: ExerciseProgress[];
+  records: RecordPoint[];
+};
+/** The latest weighing first. */
+export type HealthWeightHistory = { startDate: string; endDate: string; weights: HealthWeight[]; latest: HealthWeight | null; weeklyPace: WeeklyPace };
+export type HealthWeightEdit = components['schemas']['HealthWeightEdit'];
+
 export type SetType = Schema<'HealthWorkoutSet'>['type'];
 export type LastSet = Nullable<Schema<'HealthExerciseLastSet'>, 'rir'>;
 export type LastSession = Omit<Schema<'HealthExerciseLastSession'>, 'sets'> & { sets: LastSet[] };

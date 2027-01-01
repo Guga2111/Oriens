@@ -34,13 +34,13 @@ export function parseKg(text: string): number | null {
   const kg = Math.round(toNumber(text) * 100) / 100;
   return kg >= MIN_KG && kg <= MAX_KG ? kg : null;
 }
-/** How a weight compares with the last one, without calling either of them good or bad. */
-export function compareWeights(kg: number | null, last: number | null): string {
+/** How a weight compares with the one before it, without calling either of them good or bad. */
+export function compareWeights(kg: number | null, last: number | null, other: 'última' | 'anterior' = 'última'): string {
   if (last === null) return 'Sua primeira pesagem';
-  if (kg === null) return `Última: ${formatKg(last)} kg`;
+  if (kg === null) return `${other === 'última' ? 'Última' : 'Anterior'}: ${formatKg(last)} kg`;
   const difference = Math.round((kg - last) * 10) / 10;
-  if (difference === 0) return `Igual à última, ${formatKg(last)} kg`;
-  return `${formatKg(Math.abs(difference))} kg ${difference < 0 ? 'a menos' : 'a mais'} que a última`;
+  if (difference === 0) return `Igual à ${other}, ${formatKg(last)} kg`;
+  return `${formatKg(Math.abs(difference))} kg ${difference < 0 ? 'a menos' : 'a mais'} que a ${other}`;
 }
 
 const formatDay = (date: string, pattern: string) => format(parseLocalDate(date)!, pattern, { locale: ptBR });
@@ -52,14 +52,8 @@ export const dayOfMonth = (date: string) => formatDay(date, 'd');
 /** "sexta-feira, 25 de dezembro", for screen readers. */
 export const longDay = (date: string) => formatDay(date, "EEEE, d 'de' MMMM");
 
-/**
- * The tabs of Saúde and where each one is. Null while its screen does not exist, and then nothing links to it; the task
- * that delivers a screen puts its address here and its item in `app-contexts`.
- */
-export const HEALTH_TABS: Record<'summary' | 'workouts' | 'diet' | 'evolution', string | null> = {
-  summary: '/health', workouts: '/health/workouts', diet: '/health/nutrition', evolution: null,
-};
-export type HealthTab = keyof typeof HEALTH_TABS;
+/** The tabs of Saúde and where each one is. */
+export const HEALTH_TABS = { summary: '/health', workouts: '/health/workouts', diet: '/health/nutrition', evolution: '/health/evolution' } as const;
 
 export const ACTIVITY_LEVELS: { value: ActivityLevel; label: string; hint: string }[] = [
   { value: 'SEDENTARY', label: 'Pouca', hint: 'Dia sentado, quase sem exercício' },

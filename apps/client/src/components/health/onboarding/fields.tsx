@@ -23,7 +23,7 @@ export function NumberField({ label, unit, hint, error, onValue, ...input }: {
     <div className="flex min-w-0 flex-col gap-2">
       <Label htmlFor={id}>{label}</Label>
       <div className="relative">
-        <Input id={id} autoComplete="off" maxLength={6} className="pr-12 tabular-nums" aria-invalid={Boolean(error)}
+        <Input id={id} autoComplete="off" maxLength={6} className="pr-12 tabular-nums max-md:h-11" aria-invalid={Boolean(error)}
           aria-describedby={`${id}-unit${error || hint ? ` ${id}-note` : ''}`} onChange={event => onValue(event.target.value)} {...input} />
         <span id={`${id}-unit`} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{unit}</span>
       </div>

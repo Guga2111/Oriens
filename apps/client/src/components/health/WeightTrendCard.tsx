@@ -1,11 +1,13 @@
-import { useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowUpRight, Scale } from 'lucide-react';
 import { CartesianGrid, ComposedChart, Line, ReferenceLine, Scatter, XAxis, YAxis } from 'recharts';
+import { ChartScrubber } from '@/components/health/ChartScrubber';
 import { HelpTip, TREND_HELP } from '@/components/health/HelpTip';
 import { Button } from '@/components/ui/button';
 import { ChartContainer } from '@/components/ui/chart';
 import { NumberTicker } from '@/components/ui/number-ticker';
+import { scrubProps } from '@/lib/chart-scrub';
 import { HEALTH_TABS, dayAndMonth, formatChange, formatKg, formatTrend, niceTicks } from '@/lib/health';
 import type { HealthSummary, HealthWeight, PhysicalProfile } from '@/types/health';
 
@@ -23,40 +25,18 @@ function trendPoints(summary: HealthSummary, latest: HealthWeight): Point[] {
 }
 
 function TrendChart({ points, active, onActive }: { points: Point[]; active: number; onActive: (index: number | null) => void }) {
-  const last = points.length - 1;
   const point = points[active];
   const ticks = niceTicks(points.flatMap(({ trend, scale }) => scale === null ? [trend] : [trend, scale]), [0.5, 1, 2, 5], 5);
 
-  const scrub = (event: PointerEvent<HTMLDivElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const start = AXIS_WIDTH + EDGE;
-    const ratio = (event.clientX - box.left - start) / Math.max(1, box.width - start - EDGE);
-    onActive(Math.round(Math.min(1, Math.max(0, ratio)) * last));
-  };
-  const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') return onActive(null);
-    const next = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: last }[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    onActive(Math.min(last, Math.max(0, next)));
-  };
-
   return (
-    <div
-      role="slider"
-      tabIndex={0}
-      aria-label="Tendência do peso nos últimos 7 dias. Use as setas para ver cada dia."
-      aria-valuemin={0}
-      aria-valuemax={last}
-      aria-valuenow={active}
-      aria-valuetext={`${point.label}: tendência ${formatTrend(point.trend)} kg${point.scale === null ? '' : `, balança ${formatKg(point.scale)} kg`}`}
-      onPointerDown={scrub}
-      onPointerMove={scrub}
-      // By touch the chosen day stays; when the gesture became a scroll, it goes back to the last one.
-      onPointerLeave={event => event.pointerType === 'mouse' && onActive(null)}
-      onPointerCancel={() => onActive(null)}
-      onKeyDown={handleKeyDown}
-      className="h-52 cursor-crosshair touch-pan-y select-none rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card"
+    <ChartScrubber
+      label="Tendência do peso nos últimos 7 dias. Use as setas para ver cada dia."
+      valueText={`${point.label}: tendência ${formatTrend(point.trend)} kg${point.scale === null ? '' : `, balança ${formatKg(point.scale)} kg`}`}
+      count={points.length}
+      active={active}
+      onActive={onActive}
+      {...scrubProps({ count: points.length, start: AXIS_WIDTH + EDGE, end: EDGE }, onActive)}
+      className="h-52 cursor-crosshair touch-pan-y select-none"
     >
       <ChartContainer config={CONFIG} aria-hidden className="pointer-events-none aspect-auto size-full">
         <ComposedChart data={points} accessibilityLayer={false} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
@@ -77,7 +57,7 @@ function TrendChart({ points, active, onActive }: { points: Point[]; active: num
               : <g />} />
         </ComposedChart>
       </ChartContainer>
-    </div>
+    </ChartScrubber>
   );
 }
 
@@ -142,14 +122,10 @@ export function WeightTrendCard({ summary, profile, onWeigh }: { summary: Health
         </div>
       )}
 
-      {(target || HEALTH_TABS.evolution) && (
-        <div className="flex items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground">
-          {target && <span>{target}</span>}
-          {HEALTH_TABS.evolution && (
-            <Button asChild size="sm" variant="ghost" className="ml-auto"><Link to={HEALTH_TABS.evolution}>Ver evolução<ArrowUpRight aria-hidden /></Link></Button>
-          )}
-        </div>
-      )}
+      <div className="flex items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground">
+        {target && <span>{target}</span>}
+        <Button asChild size="sm" variant="ghost" className="ml-auto"><Link to={HEALTH_TABS.evolution}>Ver evolução<ArrowUpRight aria-hidden /></Link></Button>
+      </div>
     </article>
   );
 }
