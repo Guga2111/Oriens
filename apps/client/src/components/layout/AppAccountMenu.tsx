@@ -11,12 +11,12 @@ import { toast } from 'sonner';
 
 export function AppAccountMenu() {
   const { logout, username, userEmail, profileImageUrl } = useAuth();
-  const { preferences, updatePreference, isUpdating } = useSettings();
+  const { preferences, resolvedTheme, updatePreference, isUpdating } = useSettings();
   const uploadImage = useProfileImage();
   const navigate = useNavigate();
   const handleToggleTheme = async () => {
     if (!preferences) return;
-    const newTheme = preferences.theme === "light" ? "dark" : "light";
+    const newTheme = resolvedTheme === "light" ? "dark" : "light";
     try {
       await updatePreference("theme", newTheme);
       toast.success(
@@ -27,7 +27,6 @@ export function AppAccountMenu() {
     }
   };
 
-  const theme = preferences?.theme || "light";
   const userFallback = (username || userEmail || "?")
     .split(" ")
     .map((n) => n[0])
@@ -41,8 +40,9 @@ export function AppAccountMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="size-7 max-desktop:size-10" aria-label="Menu da conta">
-          <Avatar className="size-6">
+        <Button variant="ghost" size="icon" className="size-7 max-desktop:size-10">
+          <span className="sr-only">Menu da conta</span>
+          <Avatar aria-hidden className="size-6">
             <AvatarImage src={profileImageUrl} alt="" />
             <AvatarFallback>{userFallback}</AvatarFallback>
           </Avatar>
@@ -74,13 +74,13 @@ export function AppAccountMenu() {
             <span>Ajuda &amp; Suporte</span>
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={handleToggleTheme} disabled={isUpdating}>
-            {theme === "light" ? (
+            {resolvedTheme === "light" ? (
               <Moon className="mr-2 h-4 w-4" />
             ) : (
               <Sun className="mr-2 h-4 w-4" />
             )}
             <span>
-              Tema {theme === "light" ? "escuro" : "claro"}
+              Tema {resolvedTheme === "light" ? "escuro" : "claro"}
             </span>
           </DropdownMenuItem>
         </DropdownMenuGroup>

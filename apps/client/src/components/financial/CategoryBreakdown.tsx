@@ -29,7 +29,7 @@ export function CategoryBreakdown({ categories, monthName, onSelect }: CategoryB
             className="h-auto w-full flex-col items-stretch gap-1.5 whitespace-normal px-2 py-2 text-left font-normal max-md:min-h-11"
           >
             <span className="flex w-full items-center justify-between gap-3">
-              <span className="truncate">{category.name}</span>
+              <span className="truncate">{category.name}</span>{" "}
               <span className="shrink-0 tabular-nums">
                 {formatCurrency(category.amount)}{" "}
                 <span className="text-xs text-muted-foreground">· {category.percent}%</span>

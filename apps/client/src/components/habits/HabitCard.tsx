@@ -120,7 +120,7 @@ function HabitDayCell({
     : '';
   const fullLabel = `${habit.name}, ${fullDate(day.date)}: ${stateLabel}.${actionHint ? ` ${actionHint}` : ''}`;
   const { icon: Icon, className } = DAY_CELL_META[day.state];
-  const baseCell = cn('flex size-5 shrink-0 items-center justify-center rounded transition-colors', className);
+  const baseCell = cn('flex size-6 shrink-0 items-center justify-center rounded transition-colors', className);
 
   return (
     <Tooltip>
@@ -278,6 +278,7 @@ export function HabitCard({
   const activeTime = habit.startTime?.slice(0, 5);
   const consistency = rate(habit.completed, habit.expected);
   const recentDays = habit.days.slice(-14);
+  const recentWeeks = [recentDays.slice(0, -7), recentDays.slice(-7)];
   const isArchived = habit.archivedOn !== null;
   const contextLabel = habitContextLabel(habit);
 
@@ -368,17 +369,22 @@ export function HabitCard({
             data-tour={tourAnchor ? 'habit-strip' : undefined}
             role="group"
             aria-label={`Histórico de 14 dias de ${habit.name}`}
-            className="flex shrink-0 gap-0.5 overflow-x-auto py-0.5"
+            className="flex flex-wrap gap-0.5 py-0.5"
           >
-            {recentDays.map(day => (
-              <HabitDayCell
-                key={day.date}
-                habit={habit}
-                day={day}
-                today={today}
-                pending={pending}
-                onToggle={onToggleDay}
-              />
+            {/* Fourteen 24 px targets do not fit a narrow card in one line: the strip breaks between the two weeks. */}
+            {recentWeeks.map((week, index) => (
+              <div key={index} className="flex gap-0.5">
+                {week.map(day => (
+                  <HabitDayCell
+                    key={day.date}
+                    habit={habit}
+                    day={day}
+                    today={today}
+                    pending={pending}
+                    onToggle={onToggleDay}
+                  />
+                ))}
+              </div>
             ))}
           </div>
           <span className="text-xs tabular-nums text-muted-foreground">

@@ -13,7 +13,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalManagementPort;
+import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.config.ScheduledTaskHolder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import javax.sql.DataSource;
 import java.net.URI;
@@ -34,7 +36,7 @@ import static org.mockito.Mockito.when;
 /**
  * Task #172 (D104) on PostgreSQL with the Flyway schema: a scheduled job holds its ShedLock row, so a second caller
  * or a second instance cannot run it at the same time, and every job reports duration, last success and failures
- * on the Prometheus endpoint. The real schedules stay on, so the assertions tolerate a cron run in the middle.
+ * on the Prometheus endpoint. The schedules are off, as in every test context, so only these calls run the job.
  */
 @AutoConfigureMetrics
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
@@ -52,12 +54,19 @@ class SchedulerLockPostgresTest {
     @Autowired RecurringFinancialScheduler scheduler;
     @Autowired DataSource dataSource;
     @Autowired JdbcTemplate db;
+    @Autowired ApplicationContext context;
     @LocalManagementPort int managementPort;
 
     /** Expires every lock. Rows stay: ShedLock remembers that a row exists and from then on only updates it. */
     @BeforeEach
     void releaseLocks() {
         db.update("update shedlock set lock_until = now() - interval '1 second'");
+    }
+
+    /** Oriens #213: src/test/resources/config/application.properties turns them off. ProductionDefaultsTest covers the default. */
+    @Test
+    void noJobIsScheduledInATestContext() {
+        assertThat(context.getBeansOfType(ScheduledTaskHolder.class)).isEmpty();
     }
 
     @Test
@@ -76,7 +85,7 @@ class SchedulerLockPostgresTest {
             List<Future<?>> callers = List.of(pool.submit(scheduler::createRecurringFinancialEntries),
                 pool.submit(scheduler::createRecurringFinancialEntries));
             assertThat(inside.await(20, TimeUnit.SECONDS)).as("one caller entered the job").isTrue();
-            // The other caller (or a cron run that came first) finds the lock taken and returns without running.
+            // The other caller finds the lock taken and returns without running.
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
             while (callers.stream().noneMatch(Future::isDone) && System.nanoTime() < deadline) Thread.sleep(50);
             assertThat(callers.stream().filter(Future::isDone).count()).isGreaterThanOrEqualTo(1);
@@ -121,7 +130,7 @@ class SchedulerLockPostgresTest {
         assertThat(value(succeeded, "oriens_scheduler_failures_total", "")).isEqualTo(value(failed, "oriens_scheduler_failures_total", ""));
     }
 
-    /** Expires the job's lock (a cron run may hold it for lockAtLeastFor) and runs it once through the proxy. */
+    /** Expires the job's lock (the previous run holds it for lockAtLeastFor) and runs it once through the proxy. */
     private void runOnce() {
         db.update("update shedlock set lock_until = now() - interval '1 second' where name = ?", JOB);
         scheduler.createRecurringFinancialEntries();

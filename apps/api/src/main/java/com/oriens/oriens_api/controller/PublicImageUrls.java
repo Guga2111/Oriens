@@ -5,14 +5,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 /**
- * Browser URL of an uploaded picture served by MvcConfig. Nginx strips the public API prefix before the request
- * gets here, so the current request cannot tell it and the profile configures it.
+ * Browser URL of an uploaded picture served by MvcConfig, stored in the database. Pictures stay outside the versioned
+ * API: Nginx publishes them under a prefix it strips, which the current request cannot tell and the profile configures.
  */
 @Component
 public class PublicImageUrls {
     private final String prefix;
 
-    public PublicImageUrls(@Value("${file.task-download-public-prefix:}") String prefix) { this.prefix = prefix; }
+    public PublicImageUrls(@Value("${file.picture-public-prefix:}") String prefix) { this.prefix = prefix; }
 
     public String profilePicture(String filename) { return url("/profile-pictures/", filename); }
 

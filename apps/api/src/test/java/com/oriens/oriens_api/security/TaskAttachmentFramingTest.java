@@ -31,7 +31,7 @@ class TaskAttachmentFramingTest {
   Path file=Files.write(dir.resolve("synthetic.png"),new byte[]{1,2,3});
   when(attachments.download(anyLong(),anyLong(),any(UUID.class),anyLong(),any()))
     .thenReturn(new TaskAttachmentService.Download(new FileSystemResource(file),"image/png"));
-  mvc.perform(get("/task/attachments/content/1/"+UUID.randomUUID()).param("owner","1").param("expires","1").param("signature","synthetic"))
+  mvc.perform(get("/api/v1/task/attachments/content/1/"+UUID.randomUUID()).param("owner","1").param("expires","1").param("signature","synthetic"))
     .andExpect(status().isOk())
     .andExpect(header().string("Content-Security-Policy","default-src 'none'; sandbox; frame-ancestors 'none'"))
     .andExpect(header().string("X-Frame-Options","DENY"));

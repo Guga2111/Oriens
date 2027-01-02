@@ -13,10 +13,11 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
- * Policy for user images served publicly from disk: raster formats only, verified by content
+ * Policy for the images people upload, public or private: raster formats only, verified by content
  * signature. SVG and HTML are never accepted or served, so an upload cannot become stored XSS.
  */
 public final class ImageUploads {
@@ -24,19 +25,39 @@ public final class ImageUploads {
     /** Same limit as spring.servlet.multipart.max-file-size. */
     public static final long MAX_BYTES = 2 * 1024 * 1024;
     private static final String TYPES = "Use uma imagem JPG, PNG, GIF ou WebP.";
+    /** Still photos only. */
+    private static final Map<String, String> PHOTO_TYPES = Map.of(
+        ".jpg", "image/jpeg", ".jpeg", "image/jpeg", ".png", "image/png", ".webp", "image/webp");
 
     private ImageUploads() {}
 
     /** Validates the upload and returns its lower-case extension, including the dot. */
     public static String extension(MultipartFile file, long maxBytes, String field) throws IOException {
+        requireSize(file, maxBytes, field);
+        String extension = extensionOf(file.getOriginalFilename());
+        // The extension goes into a file name: CodeQL only follows this check against a constant set.
+        if (!EXTENSIONS.contains(extension)) throw new WorkDomainException("DOMAIN_VIOLATION", field, TYPES);
+        if (!matches(extension, head(file))) throw new WorkDomainException("DOMAIN_VIOLATION", field, TYPES);
+        return extension;
+    }
+
+    /** Validates a private photo, a JPG, PNG or WebP of up to {@link #MAX_BYTES}, and returns its content type. */
+    public static String photoType(MultipartFile file, String field) throws IOException {
+        requireSize(file, MAX_BYTES, field);
+        String extension = extensionOf(file.getOriginalFilename());
+        String type = PHOTO_TYPES.get(extension);
+        if (type == null || !matches(extension, head(file)))
+            throw new WorkDomainException("DOMAIN_VIOLATION", field, "Use uma imagem JPG, PNG ou WebP.");
+        return type;
+    }
+
+    private static void requireSize(MultipartFile file, long maxBytes, String field) {
         if (file == null || file.isEmpty() || file.getSize() > maxBytes)
             throw new WorkDomainException("DOMAIN_VIOLATION", field, "Envie uma imagem de até " + maxBytes / (1024 * 1024) + " MB.");
-        String extension = extensionOf(file.getOriginalFilename());
-        if (!EXTENSIONS.contains(extension)) throw new WorkDomainException("DOMAIN_VIOLATION", field, TYPES);
-        byte[] head;
-        try (InputStream in = file.getInputStream()) { head = in.readNBytes(12); }
-        if (!matches(extension, head)) throw new WorkDomainException("DOMAIN_VIOLATION", field, TYPES);
-        return extension;
+    }
+
+    private static byte[] head(MultipartFile file) throws IOException {
+        try (InputStream in = file.getInputStream()) { return in.readNBytes(12); }
     }
 
     /** Whether a stored file may be served; older uploads with any other extension stay hidden. */

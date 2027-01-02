@@ -37,14 +37,14 @@ function page(rows,q){const number=Number(q.get('page')||0),size=Number(q.get('s
 const receipts=new Map();
 const initial=structuredClone({tasks,habits,entries});
 http.createServer(async(req,res)=>{
- const url=new URL(req.url,'http://localhost'),u=url.pathname.replace(/^\/api(?=\/)/,''),method=req.method;
+ const url=new URL(req.url,'http://localhost'),u=url.pathname.replace(/^\/api\/v1(?=\/)/,''),method=req.method;
  const send=(value,status=200)=>{res.statusCode=status;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value));};
  if(u==='/__qa/reset'&&!process.env.QA_API_ORIGIN){({tasks,habits,entries}=structuredClone(initial));receipts.clear();return send({reset:true});}
  const qa=new URL(req.headers.referer||'http://localhost').searchParams.get('state');
  if(process.env.QA_API_ORIGIN&&/^\/(auth|statistics|habits|financial|task|project)(\/|$)/.test(u)){
   let body='';for await(const c of req)body+=c;
   const headers={'content-type':'application/json',cookie:qaCookie,'x-xsrf-token':qaXsrf};for(const name of ['idempotency-key','if-match','x-project-version'])if(req.headers[name])headers[name]=req.headers[name];
-  try{const r=await fetch(process.env.QA_API_ORIGIN+u+url.search,{method,headers,body:['GET','HEAD'].includes(method)?undefined:body});res.statusCode=r.status;res.setHeader('Content-Type',r.headers.get('content-type')||'application/json');return res.end(Buffer.from(await r.arrayBuffer()));}catch{return send({message:'Isolated API unavailable'},502);}
+  try{const r=await fetch(process.env.QA_API_ORIGIN+'/api/v1'+u+url.search,{method,headers,body:['GET','HEAD'].includes(method)?undefined:body});res.statusCode=r.status;res.setHeader('Content-Type',r.headers.get('content-type')||'application/json');return res.end(Buffer.from(await r.arrayBuffer()));}catch{return send({message:'Isolated API unavailable'},502);}
  }
  if(u==='/auth/csrf')return send({registrationEnabled:false});
  if(u==='/auth/me')return send({id:1,name:'Conta de análise',email:'statistics@example.invalid',role:'USER'});

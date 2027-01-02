@@ -117,7 +117,7 @@ Registro cumulativo de validação das fatias definidas na
     - Página [`HabitsPage.tsx`](../../apps/client/src/pages/HabitsPage.tsx) na direção visual aprovada
       **C · Agrupado por propósito** (seção **Hábitos independentes** em grade de 2 colunas no desktop, pronta para
       receber hábitos ligados a metas em S4/S5A), com filtro **Ativos / Pausados / Arquivados**, botão `?` para reabrir o
-      [`GuidedTour.tsx`](../../apps/client/src/components/habits/GuidedTour.tsx) (sem dependência externa, persistido em
+      [`GuidedTour.tsx`](../../apps/client/src/components/common/GuidedTour.tsx) (sem dependência externa, persistido em
       `localStorage`), cards em [`HabitCard.tsx`](../../apps/client/src/components/habits/HabitCard.tsx) com chips compactos
       (`h-6 text-xs`), barra de consistência de 4 semanas, faixa interativa de 14 dias para registro retroativo, sequência
       atual/maior e ações de editar, pausar, **retomar** e arquivar, além do editor modular em

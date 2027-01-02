@@ -2,6 +2,7 @@ package com.oriens.oriens_api.mcp;
 
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.ObjectMapper;
+import com.oriens.oriens_api.security.ApiPrefix;
 import jakarta.servlet.http.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -46,9 +47,9 @@ public class McpFlows {
             throw new com.oriens.oriens_api.exception.WorkDomainException("RATE_LIMITED",null,"Aguarde antes de tentar novamente.");
         UUID id=UUID.randomUUID();
         String browser=new org.springframework.security.crypto.keygen.Base64StringKeyGenerator(Base64.getUrlEncoder().withoutPadding(),32).generateKey();
-        var c=org.springframework.http.ResponseCookie.from(COOKIE+"_"+id,browser).httpOnly(true).secure("https".equals(props.issuer().getScheme()))
-            .sameSite("Lax").path("/integrations/mcp/authorization-requests/"+id).maxAge(Duration.ofMinutes(10)).build();
-        response.addHeader("Set-Cookie",c.toString());
+        response.addHeader("Set-Cookie",org.springframework.http.ResponseCookie.from(COOKIE+"_"+id,browser).httpOnly(true)
+            .secure("https".equals(props.issuer().getScheme())).sameSite("Lax").path(ApiPrefix.V1+"/integrations/mcp/authorization-requests/"+id)
+            .maxAge(Duration.ofMinutes(10)).build().toString());
         Request flow=new Request(input.getClientId(),input.getRedirectUri(),input.getState(),input.getScopes(),input.getAdditionalParameters());
         String value;
         try{value=auth.protect(json.writeValueAsString(flow));}catch(Exception e){throw new IllegalStateException("Cannot persist OAuth flow",e);}

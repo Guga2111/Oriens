@@ -81,6 +81,7 @@ Os arquivos da tabela ficam em [`src/components/ui/`](../../../apps/client/src/c
 | `vitest`, `jsdom` | Runner dos testes de unidade e componente e ambiente de DOM em [`vitest.config.ts`](../../../apps/client/vitest.config.ts). |
 | `@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom` | Renderização e consulta por acessibilidade, simulação de interação e matchers de DOM em [`src/__tests__/`](../../../apps/client/src/__tests__/) e [`src/test/setup.ts`](../../../apps/client/src/test/setup.ts). |
 | `@playwright/test` | Testes ponta a ponta e regressão visual em [`e2e/`](../../../apps/client/e2e/), com [configuração funcional](../../../apps/client/playwright.config.ts) e [visual](../../../apps/client/playwright.visual.config.ts). |
+| `@axe-core/playwright` | Regras WCAG nas telas principais, na [verificação de acessibilidade](tests.md#verificação-automática-de-acessibilidade) |
 
 ## Declarações sem uso localizado
 

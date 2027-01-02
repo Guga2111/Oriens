@@ -22,6 +22,7 @@ e2e/.env.test
 # Artefatos do Playwright
 test-results/
 playwright-report/
+playwright-report-accessibility/
 
 # Editor directories and files
 .vscode/*

@@ -46,7 +46,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @PostgresTest
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     SessionAuthPostgresTest.ATTACHMENTS_PROPERTY,
-    "management.server.port=0", "spring.task.scheduling.enabled=false",
+    "management.server.port=0",
     "file.upload-dir=${java.io.tmpdir}/oriens-session-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-session-project",
     "file.upload-task-dir=${java.io.tmpdir}/oriens-session-tasks",
@@ -87,17 +87,17 @@ class SessionAuthPostgresTest {
         User owner = user(UserRole.USER);
         Browser browser = new Browser();
 
-        var csrf = browser.send("GET", "/auth/csrf", null, false);
+        var csrf = browser.send("GET", "/api/v1/auth/csrf", null, false);
         assertThat(csrf.statusCode()).isEqualTo(200);
         assertThat(csrf.body()).isEqualTo("{\"registrationEnabled\":false}");
         assertThat(csrf.headers().firstValue("Cache-Control")).contains("no-store");
         assertThat(setCookie(csrf, XSRF)).contains("Path=/", "Secure", "SameSite=Lax").doesNotContain("HttpOnly", "Domain");
         String csrfBefore = browser.cookies.get(XSRF);
 
-        assertThat(browser.send("POST", "/auth/login", credentials(owner, PASSWORD), false).statusCode()).isEqualTo(403);
+        assertThat(browser.send("POST", "/api/v1/auth/login", credentials(owner, PASSWORD), false).statusCode()).isEqualTo(403);
         assertThat(rows(owner)).isZero();
 
-        var login = browser.send("POST", "/auth/login", credentials(owner, PASSWORD), true);
+        var login = browser.send("POST", "/api/v1/auth/login", credentials(owner, PASSWORD), true);
         assertThat(login.statusCode()).isEqualTo(200);
         assertThat(login.body()).contains("\"email\":\"" + owner.getEmail() + "\"", "\"role\":\"USER\"");
         assertThat(login.headers().firstValue("Cache-Control")).contains("no-store");
@@ -114,13 +114,13 @@ class SessionAuthPostgresTest {
             assertThat(new String(bytes, StandardCharsets.UTF_8)).doesNotContain("password", "role");
         });
 
-        var me = browser.send("GET", "/auth/me", null, false);
+        var me = browser.send("GET", "/api/v1/auth/me", null, false);
         assertThat(me.statusCode()).isEqualTo(200);
         assertThat(me.body()).contains("\"id\":" + owner.getId());
         assertThat(me.headers().firstValue("Cache-Control")).contains("no-store");
 
         // Logging in again never keeps the session id the browser came with (fixation).
-        assertThat(browser.send("POST", "/auth/login", credentials(owner, PASSWORD), true).statusCode()).isEqualTo(200);
+        assertThat(browser.send("POST", "/api/v1/auth/login", credentials(owner, PASSWORD), true).statusCode()).isEqualTo(200);
         assertThat(sessionId(browser)).isNotEqualTo(first);
         assertThat(db.queryForObject("SELECT count(*) FROM spring_session WHERE session_id = ?", Integer.class, first)).isZero();
         assertThat(rows(owner)).isEqualTo(1);
@@ -130,10 +130,10 @@ class SessionAuthPostgresTest {
     void unknownEmailAndWrongPasswordGetTheSameGeneric401() throws Exception {
         User owner = user(UserRole.USER);
         Browser browser = new Browser();
-        browser.send("GET", "/auth/csrf", null, false);
+        browser.send("GET", "/api/v1/auth/csrf", null, false);
 
-        var unknown = browser.send("POST", "/auth/login", json("ghost-" + UUID.randomUUID() + "@example.invalid", PASSWORD), true);
-        var wrong = browser.send("POST", "/auth/login", credentials(owner, "wrong-password"), true);
+        var unknown = browser.send("POST", "/api/v1/auth/login", json("ghost-" + UUID.randomUUID() + "@example.invalid", PASSWORD), true);
+        var wrong = browser.send("POST", "/api/v1/auth/login", credentials(owner, "wrong-password"), true);
 
         for (var response : List.of(unknown, wrong)) {
             assertThat(response.statusCode()).isEqualTo(401);
@@ -148,25 +148,26 @@ class SessionAuthPostgresTest {
         awayFromMinuteBoundary();
         User owner = user(UserRole.USER);
         Browser browser = new Browser();
-        browser.send("GET", "/auth/csrf", null, false);
+        browser.send("GET", "/api/v1/auth/csrf", null, false);
+        // Both prefixes count in the same window.
         for (int attempt = 0; attempt < 3; attempt++) {
-            assertThat(browser.send("POST", "/auth/login", credentials(owner, "wrong-password"), true).statusCode()).isEqualTo(401);
+            assertThat(browser.send("POST", "/api/v1/auth/login", credentials(owner, "wrong-password"), true).statusCode()).isEqualTo(401);
         }
         Browser elsewhere = new Browser();
-        elsewhere.send("GET", "/auth/csrf", null, false);
-        var limited = elsewhere.send("POST", "/auth/login", json("  " + owner.getEmail().toUpperCase(Locale.ROOT), PASSWORD), true);
+        elsewhere.send("GET", "/api/v1/auth/csrf", null, false);
+        var limited = elsewhere.send("POST", "/api/v1/auth/login", json("  " + owner.getEmail().toUpperCase(Locale.ROOT), PASSWORD), true);
         assertThat(limited.statusCode()).isEqualTo(429);
         assertThat(limited.body()).contains("\"code\":\"RATE_LIMITED\"");
         assertThat(Long.parseLong(limited.headers().firstValue("Retry-After").orElseThrow())).isBetween(1L, 60L);
         assertThat(rows(owner)).isZero();
 
         Browser busy = new Browser();
-        busy.send("GET", "/auth/csrf", null, false);
+        busy.send("GET", "/api/v1/auth/csrf", null, false);
         for (int attempt = 0; attempt < 6; attempt++) {
-            assertThat(busy.send("POST", "/auth/login", json("ghost-" + attempt + "@example.invalid", PASSWORD), true).statusCode()).isEqualTo(401);
+            assertThat(busy.send("POST", "/api/v1/auth/login", json("ghost-" + attempt + "@example.invalid", PASSWORD), true).statusCode()).isEqualTo(401);
         }
-        assertThat(busy.send("POST", "/auth/login", json("ghost-7@example.invalid", PASSWORD), true).statusCode()).isEqualTo(429);
-        assertThat(elsewhere.send("POST", "/auth/login", json("ghost-8@example.invalid", PASSWORD), true).statusCode()).isEqualTo(401);
+        assertThat(busy.send("POST", "/api/v1/auth/login", json("ghost-7@example.invalid", PASSWORD), true).statusCode()).isEqualTo(429);
+        assertThat(elsewhere.send("POST", "/api/v1/auth/login", json("ghost-8@example.invalid", PASSWORD), true).statusCode()).isEqualTo(401);
         assertThat(db.queryForList("SELECT bucket FROM mcp_rate_windows", String.class))
             .allMatch(bucket -> bucket.matches("auth:login:(ip|email):[0-9a-f]{64}"));
     }
@@ -177,13 +178,13 @@ class SessionAuthPostgresTest {
         Browser browser = loggedIn(owner);
         String phone = "{\"phoneNumber\":\"+5581999990000\"}";
 
-        var forged = browser.send("PATCH", "/user/" + owner.getId(), phone, false);
+        var forged = browser.send("PATCH", "/api/v1/user/" + owner.getId(), phone, false);
         assertThat(forged.statusCode()).isEqualTo(403);
         assertThat(forged.body()).contains("\"code\":\"FORBIDDEN\"");
-        assertThat(browser.send("PATCH", "/user/" + owner.getId(), phone, true).statusCode()).isEqualTo(200);
+        assertThat(browser.send("PATCH", "/api/v1/user/" + owner.getId(), phone, true).statusCode()).isEqualTo(200);
 
         // PR5 cutover: a Bearer header authenticates nothing and the token login no longer exists.
-        var bearer = http.send(HttpRequest.newBuilder(uri("/user/" + owner.getId()))
+        var bearer = http.send(HttpRequest.newBuilder(uri("/api/v1/user/" + owner.getId()))
                 .header("Authorization", "Bearer eyJhbGciOiJIUzUxMiJ9.e30.synthetic").GET().build(),
             HttpResponse.BodyHandlers.ofString());
         assertThat(bearer.statusCode()).isEqualTo(401);
@@ -196,10 +197,10 @@ class SessionAuthPostgresTest {
     void roleIsReadFromTheDatabaseOnEveryRequest() throws Exception {
         User owner = user(UserRole.USER);
         Browser browser = loggedIn(owner);
-        assertThat(browser.send("GET", "/user/admin/all-users", null, false).statusCode()).isEqualTo(403);
+        assertThat(browser.send("GET", "/api/v1/user/admin/all-users", null, false).statusCode()).isEqualTo(403);
 
         db.update("UPDATE users SET role = 'ADMIN' WHERE id = ?", owner.getId());
-        assertThat(browser.send("GET", "/user/admin/all-users", null, false).statusCode()).isEqualTo(200);
+        assertThat(browser.send("GET", "/api/v1/user/admin/all-users", null, false).statusCode()).isEqualTo(200);
     }
 
     @Test
@@ -210,13 +211,13 @@ class SessionAuthPostgresTest {
         Browser phone = loggedIn(target);
         assertThat(rows(target)).isEqualTo(2);
 
-        var change = admin.send("PATCH", "/user/admin/" + target.getId() + "/role/admin", null, true);
+        var change = admin.send("PATCH", "/api/v1/user/admin/" + target.getId() + "/role/admin", null, true);
         assertThat(change.statusCode()).isEqualTo(200);
 
         assertThat(rows(target)).isZero();
-        assertThat(laptop.send("GET", "/auth/me", null, false).statusCode()).isEqualTo(401);
-        assertThat(phone.send("GET", "/auth/me", null, false).statusCode()).isEqualTo(401);
-        assertThat(admin.send("GET", "/auth/me", null, false).statusCode()).isEqualTo(200);
+        assertThat(laptop.send("GET", "/api/v1/auth/me", null, false).statusCode()).isEqualTo(401);
+        assertThat(phone.send("GET", "/api/v1/auth/me", null, false).statusCode()).isEqualTo(401);
+        assertThat(admin.send("GET", "/api/v1/auth/me", null, false).statusCode()).isEqualTo(200);
     }
 
     @Test
@@ -225,12 +226,12 @@ class SessionAuthPostgresTest {
         Browser laptop = loggedIn(owner);
         Browser phone = loggedIn(owner);
 
-        var delete = laptop.send("DELETE", "/user/" + owner.getId(), null, true);
+        var delete = laptop.send("DELETE", "/api/v1/user/" + owner.getId(), null, true);
 
         assertThat(delete.statusCode()).isEqualTo(204);
         assertExpired(setCookie(delete, SESSION));
         assertThat(rows(owner)).isZero();
-        assertThat(phone.send("GET", "/auth/me", null, false).statusCode()).isEqualTo(401);
+        assertThat(phone.send("GET", "/api/v1/auth/me", null, false).statusCode()).isEqualTo(401);
     }
 
     @Test
@@ -240,20 +241,20 @@ class SessionAuthPostgresTest {
         Browser phone = loggedIn(owner);
         String csrfBefore = laptop.cookies.get(XSRF);
 
-        assertThat(laptop.send("POST", "/auth/logout", null, false).statusCode()).isEqualTo(403);
+        assertThat(laptop.send("POST", "/api/v1/auth/logout", null, false).statusCode()).isEqualTo(403);
         // A Bearer header does not lift CSRF on the routes that act on the session cookie (Iorweth, PR #130).
-        assertThat(laptop.sendWithHeader("POST", "/auth/logout", null, "Authorization", "Bearer forged").statusCode()).isEqualTo(403);
-        assertThat(laptop.sendWithHeader("POST", "/auth/login", credentials(owner, PASSWORD), "Authorization", "Bearer forged").statusCode())
+        assertThat(laptop.sendWithHeader("POST", "/api/v1/auth/logout", null, "Authorization", "Bearer forged").statusCode()).isEqualTo(403);
+        assertThat(laptop.sendWithHeader("POST", "/api/v1/auth/login", credentials(owner, PASSWORD), "Authorization", "Bearer forged").statusCode())
             .isEqualTo(403);
         assertThat(rows(owner)).isEqualTo(2);
 
-        var logout = laptop.send("POST", "/auth/logout", null, true);
+        var logout = laptop.send("POST", "/api/v1/auth/logout", null, true);
         assertThat(logout.statusCode()).isEqualTo(204);
         assertThat(logout.headers().firstValue("Cache-Control")).contains("no-store");
         assertExpired(setCookie(logout, SESSION));
         assertThat(laptop.cookies.get(XSRF)).isNotEqualTo(csrfBefore);
         assertThat(rows(owner)).isZero();
-        assertThat(phone.send("GET", "/auth/me", null, false).statusCode()).isEqualTo(401);
+        assertThat(phone.send("GET", "/api/v1/auth/me", null, false).statusCode()).isEqualTo(401);
     }
 
     @Test
@@ -262,10 +263,10 @@ class SessionAuthPostgresTest {
         Browser browser = loggedIn(owner);
 
         shiftActivity(browser, Duration.ofHours(15));
-        assertThat(browser.send("GET", "/auth/me", null, false).statusCode()).isEqualTo(200);
+        assertThat(browser.send("GET", "/api/v1/auth/me", null, false).statusCode()).isEqualTo(200);
 
         shiftActivity(browser, Duration.ofHours(16).plusMinutes(1));
-        var expired = browser.send("GET", "/auth/me", null, false);
+        var expired = browser.send("GET", "/api/v1/auth/me", null, false);
         assertThat(expired.statusCode()).isEqualTo(401);
         assertThat(rows(owner)).isZero();
     }
@@ -277,7 +278,7 @@ class SessionAuthPostgresTest {
         db.update("UPDATE spring_session SET creation_time = creation_time - ? WHERE session_id = ?",
             Duration.ofDays(7).toMillis(), sessionId(browser));
 
-        var expired = browser.send("GET", "/auth/me", null, false);
+        var expired = browser.send("GET", "/api/v1/auth/me", null, false);
 
         assertThat(expired.statusCode()).isEqualTo(401);
         assertExpired(setCookie(expired, SESSION));
@@ -290,16 +291,20 @@ class SessionAuthPostgresTest {
         String idle = insertSession(now - 1000, now - 1);
         String overage = insertSession(now - Duration.ofDays(7).toMillis() - 1000, now + 60_000);
         String valid = insertSession(now - 1000, now + 60_000);
-        // The scheduled run (every 10 min, in this context too) or another instance may hold the lock for a minute:
-        // the proxy would then skip the call, so the cleanup itself runs on the target, lock held or not.
+        // Another instance may hold the lock: the proxy would then skip the call, so the cleanup itself runs on the
+        // target, lock held or not. ShedLock stores UTC times.
         db.update("""
-            INSERT INTO shedlock (name, lock_until, locked_at, locked_by) VALUES ('web-session-cleanup', now() + interval '1 minute', now(), 'other')
+            INSERT INTO shedlock (name, lock_until, locked_at, locked_by) VALUES ('web-session-cleanup', timezone('utc', now()) + interval '1 minute', timezone('utc', now()), 'other')
             ON CONFLICT (name) DO UPDATE SET lock_until = EXCLUDED.lock_until, locked_at = EXCLUDED.locked_at, locked_by = EXCLUDED.locked_by""");
 
-        AopTestUtils.<WebSessions>getUltimateTargetObject(sessions).cleanUp();
+        try {
+            AopTestUtils.<WebSessions>getUltimateTargetObject(sessions).cleanUp();
 
-        assertThat(db.queryForList("SELECT primary_id FROM spring_session WHERE primary_id IN (?, ?, ?)", String.class, idle, overage, valid))
-            .containsExactly(valid);
+            assertThat(db.queryForList("SELECT primary_id FROM spring_session WHERE primary_id IN (?, ?, ?)", String.class, idle, overage, valid))
+                .containsExactly(valid);
+        } finally {
+            db.update("UPDATE shedlock SET lock_until = timezone('utc', now()) WHERE name = 'web-session-cleanup'");
+        }
     }
 
     @Test
@@ -308,7 +313,7 @@ class SessionAuthPostgresTest {
         Browser browser = loggedIn(owner);
         String id = sessionId(browser);
         Thread.sleep(5);
-        var me = browser.send("GET", "/auth/me", null, false);
+        var me = browser.send("GET", "/api/v1/auth/me", null, false);
         assertThat(me.statusCode()).isEqualTo(200);
         // Authenticated requests keep the session id and the CSRF token: only login and logout rotate them.
         assertThat(me.headers().allValues("Set-Cookie")).isEmpty();
@@ -340,7 +345,7 @@ class SessionAuthPostgresTest {
         try (var restarted = (ServletWebServerApplicationContext) new SpringApplicationBuilder(OriensApiApplication.class)
                 .profiles("prod").run(restartArguments())) {
             int otherPort = restarted.getWebServer().getPort();
-            var me = http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + otherPort + "/auth/me"))
+            var me = http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + otherPort + "/api/v1/auth/me"))
                     .header("Cookie", SESSION + "=" + browser.cookies.get(SESSION)).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
             assertThat(me.statusCode()).isEqualTo(200);
@@ -352,7 +357,7 @@ class SessionAuthPostgresTest {
     private String[] restartArguments() {
         // No JWT_SECRET: the API never reads it (Oriens #196, PR6).
         List<String> arguments = new ArrayList<>(List.of("--" + ATTACHMENTS_PROPERTY, "--server.port=0",
-            "--management.server.port=0", "--spring.task.scheduling.enabled=false"));
+            "--management.server.port=0"));
         for (String name : List.of("spring.datasource.url", "spring.datasource.username", "spring.datasource.password",
                 "file.upload-dir", "file.upload-project-dir", "file.upload-task-dir")) {
             arguments.add("--" + name + "=" + environment.getProperty(name));
@@ -387,8 +392,8 @@ class SessionAuthPostgresTest {
 
     private Browser loggedIn(User user) throws Exception {
         Browser browser = new Browser();
-        browser.send("GET", "/auth/csrf", null, false);
-        assertThat(browser.send("POST", "/auth/login", credentials(user, PASSWORD), true).statusCode()).isEqualTo(200);
+        browser.send("GET", "/api/v1/auth/csrf", null, false);
+        assertThat(browser.send("POST", "/api/v1/auth/login", credentials(user, PASSWORD), true).statusCode()).isEqualTo(200);
         return browser;
     }
 

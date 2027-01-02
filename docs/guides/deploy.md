@@ -40,7 +40,7 @@ registra o comando na tarefa do incidente. Versão nova sempre espera a aprovaç
 
 ## Fluxo
 
-1. Em **Actions → Deploy → Run workflow**, selecione `main` e informe a tag estável publicada.
+1. Atualize o [par da volta automática](#falha-e-rollback). Em **Actions → Deploy → Run workflow**, selecione `main` e informe a tag estável publicada.
    O workflow confere os dois atores (disparo e reexecução), o commit da tag no histórico da `main`
    e os hashes do manifesto atestado por `release-artifacts.yml` no SHA da tag. As notas servem para consulta.
 2. Após os [checks](../../.github/workflows/checks.yml), o Trivy no digest autenticado e a aprovação em `production`, o workflow
@@ -48,8 +48,8 @@ registra o comando na tarefa do incidente. Versão nova sempre espera a aprovaç
 3. O [script](../../scripts/deploy.sh) prepara `.env.next` via SSH com chave de host fixada, confere o SHA-256 da SPA na VPS
    e faz pull anônimo de `ghcr.io/guga2111/oriens-api@sha256:…`. Confere digest, revisão OCI e healthcheck antes da troca.
    O arquivo recebe os [Secrets opcionais do catálogo do Lazer](../../.env.example) configurados no GitHub.
-4. Com `ORIENS_NGINX_APPLY=true`, o instalador aplica o vhost antes da troca da API. Requer `API_PORT=8080`
-   e `WEB_ROOT=/var/www/oriens`. [Instalação e rollback do Nginx](../../ops/nginx/README.md).
+4. Com `ORIENS_NGINX_APPLY=true`, o instalador aplica o vhost antes da troca da API. O vhost do [ADR 023](../decisions/023-remocao-do-caminho-antigo.md)
+   só serve versões que atendem em `/api/v1`: [não publique sobre a v1.8.0](../../ops/nginx/README.md#versão-anterior-sem-apiv1). Requer `API_PORT=8080` e `WEB_ROOT=/var/www/oriens`. [Instalação e rollback do Nginx](../../ops/nginx/README.md).
 5. Os assets idênticos permanecem intactos e as substituições usam troca atômica. O Compose (`up --wait`) aguarda até
    360 s por HTTP 200 em `/actuator/health/readiness`. Com a API pronta, o script promove a configuração e o `index.html`.
    Em falha, restaura a configuração da imagem ativa ou tenta o rollback autorizado para a imagem anterior.
@@ -58,47 +58,47 @@ registra o comando na tarefa do incidente. Versão nova sempre espera a aprovaç
 
 Na janela autorizada, como usuário SSH do deploy na VPS, use `umask 077` e `openssl rand -hex 32` com saída redirecionada
 para o novo arquivo `~/projects/oriens/.attachment-signing-secret` de modo `0600`. Preserve um arquivo já provisionado.
-O script o inclui em `.env.next` antes de validar o Compose. A chave fica na VPS,
-fora dos logs. O deploy não envia mais `JWT_SECRET` e o remove do ambiente remoto. Só as tags da lista fechada do
-script (`v1.0.0`) recebem, quando o Compose as exige, um valor descartável gerado na VPS a cada deploy
-(`umask 077`, `openssl rand -hex 64`, sem impressão). Outra tag que exigir `JWT_SECRET` falha antes do pull. Preserve o arquivo privado no procedimento de recuperação do host.
+O script o inclui em `.env.next` antes de validar o Compose. A chave fica na VPS, fora dos logs. Preserve o arquivo
+privado no procedimento de recuperação do host. O deploy não fornece `JWT_SECRET` e descarta um valor que tenha sobrado no
+`.env` da VPS. Uma tag cujo Compose exija a variável é recusada no runner, antes do primeiro acesso à VPS.
 
 ## Falha e rollback
 
-O script só publica tags (`scripts/deploy.sh publish-tag`). O caminho antigo por
-SHA, com build no runner e `docker save` até a VPS, foi removido (#177, R4). Para
-reverter, dispare o workflow com a tag anterior ensaiada, mantendo API e SPA da
-mesma release. A política de aprovação de cada deploy e a exceção de emergência
-permanecem vigentes.
+O script só publica tags (`scripts/deploy.sh publish-tag`). Para reverter, dispare o workflow com a tag anterior ensaiada,
+mantendo API e SPA da mesma release. A política de aprovação de cada deploy e a exceção de emergência permanecem vigentes.
 
-Na falha de prontidão, o script guarda até 64 KiB em `.deploy-last-readiness.log` no host (modo `0600`), antes da reversão.
+**Alvos de rollback em 26/12/2026:** `v1.9.0`, `v1.10.0` e `v1.11.0`, que têm o mesmo Compose e schema (V29) da `v1.12.0`,
+atendem em `/api/v1` e já rodaram em produção. O ensaio da volta segue pendente (#177). A `v1.0.0` não é mais alvo: o Compose
+dela exige `JWT_SECRET`. Da `v1.1.0` à `v1.8.0`, o script aceita, mas [só há o caminho antigo](../../ops/nginx/README.md#versão-anterior-sem-apiv1): não são alvo.
+
+Na falha de prontidão, o script guarda os últimos 64 KiB do log, um evento JSON por linha (a primeira pode vir cortada), em `.deploy-last-readiness.log` no host (modo `0600`), antes da reversão.
 Consulte a amostra por canal restrito. Se a imagem em execução diverge da `latest`, o script aborta e registra IDs e revisões.
 A configuração ativa, `latest` e a SPA anterior ficam disponíveis. Preserve as imagens necessárias na política de limpeza.
 O vhost já instalado continua no mesmo upstream. Para atualizar o scan depois de uma falha, faça novo despacho na `main`.
 
-Para autorizar rollback automático, configure no ambiente `production` do
-GitHub a variável `ROLLBACK_COMPATIBLE_PAIR` com `SHA_CANDIDATA:SHA_ANTERIOR`
-após provar o par em PostgreSQL isolado com o schema e dados representativos da
-candidata. O script exige que a tag e o rótulo OCI do SHA anterior identifiquem
-a mesma imagem que a `latest` e que ela traga healthcheck. A versão anterior é
-recriada com o Compose e o `.env` anteriores. Confira a prontidão no log do job.
+**Volta automática.** Antes de disparar cada deploy, grave o par no ambiente `production` do GitHub, com os SHAs completos dos
+commits das tags (`git rev-parse 'vX.Y.Z^{commit}'`). Uma variável de mesmo nome no repositório seria ignorada. O comando é
+`gh variable set ROLLBACK_COMPATIBLE_PAIR --env production --body "<nova>:<em produção>"`.
+As duas versões precisam funcionar com o mesmo banco. Confira se há migração entre as tags com
+`git diff --stat <anterior> <nova> -- apps/api/src/main/resources/db`. Sem migração, basta a anterior já ter rodado em produção
+com esse schema. Com migração, prove o par em PostgreSQL isolado com dados representativos. Sem prova, apague a variável.
+Um par malformado interrompe o deploy antes da VPS. Ausente ou de outras versões, só faz diferença se a API nova não ficar pronta
+ou a ativação falhar: o script para a API nova, não sobe a anterior e registra `Rollback automático indisponível ou falhou`.
+A API fica fora do ar até a recuperação manual. Com o par certo, recria a anterior com o Compose e o `.env` dela, se a tag local
+e o rótulo OCI do SHA anterior identificarem a imagem `latest` e ela tiver healthcheck. Confira a prontidão no log do job.
+Republicar a versão ativa dispensa o par.
 
-Em recuperação manual, mantenha as escritas suspensas. Identifique o SHA e o
-ID da imagem exata, os checksums/histórico do Flyway e a configuração da versão.
-Ensaie a volta com um movimento de carteira e seu lançamento já vinculados.
-A V15 mantém o lançamento acessível ao escritor anterior ao PR #51. Esse escritor
-pode editar o valor e a data do lançamento sem atualizar o movimento. Valide que
-a edição direta é recusada e que valores, datas e vínculo coincidem antes de
-reabrir escritas. Inclua metadados e arquivos de anexos no ensaio. [PR #51](https://github.com/Guga2111/Oriens/pull/51)
+Em recuperação manual, mantenha as escritas suspensas. Identifique o SHA e o ID da imagem exata, os checksums/histórico do
+Flyway e a configuração da versão. Ensaie a volta com um movimento de carteira e seu lançamento já vinculados. A V15 mantém o
+lançamento acessível ao escritor anterior ao PR #51. Esse escritor pode editar o valor e a data do lançamento sem atualizar o
+movimento. Valide que a edição direta é recusada e que valores, datas e vínculo coincidem antes de reabrir escritas. Inclua
+metadados e arquivos de anexos no ensaio. [PR #51](https://github.com/Guga2111/Oriens/pull/51)
 
-Com a versão comprovada e a recuperação autorizada, aponte `oriens-api:latest`
-para o SHA aprovado e recrie só `api` com a configuração e o `.env` compatíveis
-em `~/projects/oriens`. Reponha a distribuição correspondente se a extração da
-SPA já tiver começado. Valide API, uploads, rotas e métricas antes de liberar
-tráfego. Com incompatibilidade, mantenha manutenção e corrija para frente.
-Uma restauração do banco e do volume exige decisão explícita sobre as escritas
-posteriores ao backup. [Backup e restore](database-operations.md) ·
-[Operação do MCP](mcp-operations.md).
+Com a versão comprovada e a recuperação autorizada, aponte `oriens-api:latest` para o SHA aprovado e recrie só `api` com a
+configuração e o `.env` compatíveis em `~/projects/oriens`. Reponha a distribuição correspondente se a extração da SPA já
+tiver começado. Valide API, uploads, rotas e métricas antes de liberar tráfego. Com incompatibilidade, mantenha manutenção e
+corrija para frente. Uma restauração do banco e do volume exige decisão explícita sobre as escritas posteriores ao backup.
+[Backup e restore](database-operations.md) · [Operação do MCP](mcp-operations.md).
 
 ## Prova isolada
 
@@ -131,7 +131,7 @@ com os dois antes de depender dele. [Backup e restore do banco](database-operati
 
 Na primeira adoção, inventarie o bind existente durante manutenção e faça o
 backup antes de ajustar permissões. Mantenha o mesmo caminho e os arquivos dos
-três diretórios `profile-pictures`, `projects-pictures` e `task-attachments`.
+diretórios `profile-pictures`, `projects-pictures`, `task-attachments`, `exercise-photos` e `meal-photos`.
 Para um host novo, crie a raiz com `sudo install -d -m 0750 -o 10001 -g 10001 /opt/oriens-uploads`.
 Em um host existente, o operador deve conceder ao UID/GID `10001:10001` acesso
 de leitura aos arquivos e travessia, leitura e escrita nos diretórios, sem
@@ -139,12 +139,12 @@ ampliar o acesso a outros usuários. O pré-teste do deploy rejeita tipos
 inesperados, inclusive links, e falha antes de substituir a API se o bind
 estiver ausente ou inacessível.
 
-O Nginx remove o prefixo `/api` e limita o corpo do upload binário nessa rota a
-20 MiB. O download conserva `Range`. Os logs de acesso preservam o caminho,
+O Nginx limita o corpo do upload binário nessa rota a 20 MiB.
+O download conserva `Range`. Os logs de acesso preservam o caminho,
 sem a query assinada, e a rota de download descarta o error log da requisição.
 
 Para verificar o ambiente, envie e abra uma imagem e um vídeo com uma conta de teste.
 Em seguida, resolva um anexo pelo MCP e confirme o download por HTTPS. O diretório e as
 referências persistem ao recriar a API. Arquivos removidos do documento ou uploads
 pendentes ficam disponíveis para reedição por 24 horas. A rotina de limpeza também
-recolhe arquivos de tarefas excluídas.
+recolhe arquivos de tarefas excluídas. [Fotos de exercício](exercise-catalog.md#operação-das-fotos).

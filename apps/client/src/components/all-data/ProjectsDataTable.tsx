@@ -9,7 +9,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { ProjectCoverThumbnail } from "@/components/projects/ProjectCoverThumbnail";
 import { cn } from "@/lib/utils";
 import type { WorkProject } from "@/types/work";
-import { ExploreList, ExploreResults, ExploreTable, type ExplorePage } from "./ExploreResults";
+import type { ListPage } from "@/components/common/ListPagination";
+import { ExploreList, ExploreResults, ExploreTable } from "./ExploreResults";
 import { ExploreSortHead, ExploreSortMenu, type ExploreSortColumn, type ExploreSorting } from "./ExploreSort";
 
 export type ProjectSortField = "id" | "title" | "description" | "archived" | "favorite";
@@ -34,7 +35,7 @@ export interface ProjectsFilters {
 interface ProjectsDataTableProps {
   projects: WorkProject[];
   isLoading: boolean;
-  pagination: ExplorePage;
+  pagination: ListPage;
   onPageChange: (page: number) => void;
   filters: ProjectsFilters;
   sorting: ExploreSorting<ProjectSortField>;

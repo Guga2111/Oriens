@@ -18,7 +18,7 @@ test("smoke: entra, cria uma tarefa e abre a capa enviada a um projeto", async (
 
   const { userId, headers } = apiSession();
   const title = `Projeto smoke ${Date.now()}`;
-  const created = await request.post(`${API_BASE_URL}/project/user/${userId}`, {
+  const created = await request.post(`${API_BASE_URL}/api/v1/project/user/${userId}`, {
     headers: { ...headers, "Idempotency-Key": randomUUID() },
     data: { title, mode: "SIMPLE" },
   });

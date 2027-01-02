@@ -2,10 +2,10 @@
   "openapi" : "3.1.0",
   "info" : {
     "title" : "Oriens API",
-    "version" : "v0"
+    "version" : "v1"
   },
   "servers" : [ {
-    "url" : "/api"
+    "url" : "/"
   } ],
   "security" : [ {
     "sessionCookie" : [ ]
@@ -13,7 +13,7 @@
   "paths" : {
     "/.well-known/oauth-protected-resource" : {
       "get" : {
-        "operationId" : "McpController_resource",
+        "operationId" : "McpMetadataController_resource",
         "responses" : {
           "200" : {
             "content" : {
@@ -34,15 +34,12 @@
           }
         },
         "security" : [ ],
-        "tags" : [ "mcp-controller" ]
-      },
-      "servers" : [ {
-        "url" : "/"
-      } ]
+        "tags" : [ "mcp-metadata-controller" ]
+      }
     },
     "/.well-known/oauth-protected-resource/mcp" : {
       "get" : {
-        "operationId" : "McpController_resource_mcp",
+        "operationId" : "McpMetadataController_resource_mcp",
         "responses" : {
           "200" : {
             "content" : {
@@ -63,13 +60,10 @@
           }
         },
         "security" : [ ],
-        "tags" : [ "mcp-controller" ]
-      },
-      "servers" : [ {
-        "url" : "/"
-      } ]
+        "tags" : [ "mcp-metadata-controller" ]
+      }
     },
-    "/auth/csrf" : {
+    "/api/v1/auth/csrf" : {
       "get" : {
         "operationId" : "AuthController_csrf",
         "responses" : {
@@ -94,7 +88,7 @@
         "tags" : [ "auth-controller" ]
       }
     },
-    "/auth/login" : {
+    "/api/v1/auth/login" : {
       "post" : {
         "operationId" : "AuthController_login",
         "requestBody" : {
@@ -129,7 +123,7 @@
         "tags" : [ "auth-controller" ]
       }
     },
-    "/auth/logout" : {
+    "/api/v1/auth/logout" : {
       "post" : {
         "operationId" : "AuthController_logout",
         "responses" : {
@@ -147,7 +141,7 @@
         "tags" : [ "auth-controller" ]
       }
     },
-    "/auth/me" : {
+    "/api/v1/auth/me" : {
       "get" : {
         "operationId" : "AuthController_me",
         "responses" : {
@@ -171,7 +165,7 @@
         "tags" : [ "auth-controller" ]
       }
     },
-    "/entertainment/collections" : {
+    "/api/v1/entertainment/collections" : {
       "get" : {
         "operationId" : "EntertainmentCollectionController_list",
         "parameters" : [ {
@@ -254,7 +248,7 @@
         "tags" : [ "entertainment-collection-controller" ]
       }
     },
-    "/entertainment/collections/{collectionId}" : {
+    "/api/v1/entertainment/collections/{collectionId}" : {
       "delete" : {
         "operationId" : "EntertainmentCollectionController_delete",
         "parameters" : [ {
@@ -366,7 +360,7 @@
         "tags" : [ "entertainment-collection-controller" ]
       }
     },
-    "/entertainment/collections/{collectionId}/items" : {
+    "/api/v1/entertainment/collections/{collectionId}/items" : {
       "post" : {
         "operationId" : "EntertainmentCollectionController_addItem",
         "parameters" : [ {
@@ -409,7 +403,7 @@
         "tags" : [ "entertainment-collection-controller" ]
       }
     },
-    "/entertainment/collections/{collectionId}/items/{entryId}" : {
+    "/api/v1/entertainment/collections/{collectionId}/items/{entryId}" : {
       "delete" : {
         "operationId" : "EntertainmentCollectionController_removeItem",
         "parameters" : [ {
@@ -450,7 +444,7 @@
         "tags" : [ "entertainment-collection-controller" ]
       }
     },
-    "/entertainment/collections/{collectionId}/order" : {
+    "/api/v1/entertainment/collections/{collectionId}/order" : {
       "put" : {
         "operationId" : "EntertainmentCollectionController_reorder",
         "parameters" : [ {
@@ -500,7 +494,7 @@
         "tags" : [ "entertainment-collection-controller" ]
       }
     },
-    "/entertainment/discover" : {
+    "/api/v1/entertainment/discover" : {
       "get" : {
         "operationId" : "EntertainmentCatalogController_discover",
         "parameters" : [ {
@@ -632,7 +626,7 @@
         "tags" : [ "entertainment-catalog-controller" ]
       }
     },
-    "/entertainment/discover/sources" : {
+    "/api/v1/entertainment/discover/sources" : {
       "get" : {
         "operationId" : "EntertainmentCatalogController_discoverSources",
         "responses" : {
@@ -659,7 +653,7 @@
         "tags" : [ "entertainment-catalog-controller" ]
       }
     },
-    "/entertainment/history" : {
+    "/api/v1/entertainment/history" : {
       "get" : {
         "operationId" : "EntertainmentHistoryController_list",
         "parameters" : [ {
@@ -736,7 +730,7 @@
         "tags" : [ "entertainment-history-controller" ]
       }
     },
-    "/entertainment/history/{recordId}" : {
+    "/api/v1/entertainment/history/{recordId}" : {
       "delete" : {
         "operationId" : "EntertainmentHistoryController_delete",
         "parameters" : [ {
@@ -817,7 +811,7 @@
         "tags" : [ "entertainment-history-controller" ]
       }
     },
-    "/entertainment/items/resolve" : {
+    "/api/v1/entertainment/items/resolve" : {
       "post" : {
         "operationId" : "EntertainmentCatalogController_resolve",
         "requestBody" : {
@@ -851,7 +845,7 @@
         "tags" : [ "entertainment-catalog-controller" ]
       }
     },
-    "/entertainment/library" : {
+    "/api/v1/entertainment/library" : {
       "get" : {
         "operationId" : "EntertainmentLibraryController_list",
         "parameters" : [ {
@@ -1061,7 +1055,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}" : {
+    "/api/v1/entertainment/library/{entryId}" : {
       "delete" : {
         "operationId" : "EntertainmentLibraryController_delete",
         "parameters" : [ {
@@ -1173,7 +1167,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/cycles" : {
+    "/api/v1/entertainment/library/{entryId}/cycles" : {
       "post" : {
         "operationId" : "EntertainmentLibraryController_startCycle",
         "parameters" : [ {
@@ -1213,7 +1207,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/cycles/{cycleId}" : {
+    "/api/v1/entertainment/library/{entryId}/cycles/{cycleId}" : {
       "delete" : {
         "operationId" : "EntertainmentLibraryController_discardCycle",
         "parameters" : [ {
@@ -1317,7 +1311,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/cycles/{cycleId}/quotes" : {
+    "/api/v1/entertainment/library/{entryId}/cycles/{cycleId}/quotes" : {
       "post" : {
         "operationId" : "EntertainmentQuoteController_create",
         "parameters" : [ {
@@ -1375,7 +1369,7 @@
         "tags" : [ "entertainment-quote-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/episodes" : {
+    "/api/v1/entertainment/library/{entryId}/episodes" : {
       "get" : {
         "operationId" : "EntertainmentLibraryController_episodes",
         "parameters" : [ {
@@ -1449,7 +1443,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/episodes/{season}/{episode}" : {
+    "/api/v1/entertainment/library/{entryId}/episodes/{season}/{episode}" : {
       "delete" : {
         "operationId" : "EntertainmentLibraryController_unmarkEpisode",
         "parameters" : [ {
@@ -1498,7 +1492,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/game-sessions" : {
+    "/api/v1/entertainment/library/{entryId}/game-sessions" : {
       "post" : {
         "operationId" : "EntertainmentLibraryController_addGameSession",
         "parameters" : [ {
@@ -1548,7 +1542,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/quotes" : {
+    "/api/v1/entertainment/library/{entryId}/quotes" : {
       "get" : {
         "operationId" : "EntertainmentQuoteController_list",
         "parameters" : [ {
@@ -1599,7 +1593,7 @@
         "tags" : [ "entertainment-quote-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/quotes/{quoteId}" : {
+    "/api/v1/entertainment/library/{entryId}/quotes/{quoteId}" : {
       "delete" : {
         "operationId" : "EntertainmentQuoteController_delete",
         "parameters" : [ {
@@ -1696,7 +1690,7 @@
         "tags" : [ "entertainment-quote-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/reading-sessions" : {
+    "/api/v1/entertainment/library/{entryId}/reading-sessions" : {
       "post" : {
         "operationId" : "EntertainmentLibraryController_addReadingSession",
         "parameters" : [ {
@@ -1746,7 +1740,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/records/{recordId}" : {
+    "/api/v1/entertainment/library/{entryId}/records/{recordId}" : {
       "delete" : {
         "operationId" : "EntertainmentLibraryController_deleteRecord",
         "parameters" : [ {
@@ -1787,7 +1781,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/related" : {
+    "/api/v1/entertainment/library/{entryId}/related" : {
       "get" : {
         "operationId" : "EntertainmentLibraryController_related",
         "parameters" : [ {
@@ -1820,7 +1814,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/watch" : {
+    "/api/v1/entertainment/library/{entryId}/watch" : {
       "post" : {
         "operationId" : "EntertainmentLibraryController_watch",
         "parameters" : [ {
@@ -1863,7 +1857,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/library/{entryId}/watch-providers" : {
+    "/api/v1/entertainment/library/{entryId}/watch-providers" : {
       "get" : {
         "operationId" : "EntertainmentLibraryController_watchProviders",
         "parameters" : [ {
@@ -1896,7 +1890,7 @@
         "tags" : [ "entertainment-library-controller" ]
       }
     },
-    "/entertainment/pick" : {
+    "/api/v1/entertainment/pick" : {
       "get" : {
         "operationId" : "EntertainmentPickController_pick",
         "parameters" : [ {
@@ -2013,7 +2007,7 @@
         "tags" : [ "entertainment-pick-controller" ]
       }
     },
-    "/entertainment/pick/pool" : {
+    "/api/v1/entertainment/pick/pool" : {
       "get" : {
         "operationId" : "EntertainmentPickController_pool",
         "parameters" : [ {
@@ -2119,7 +2113,7 @@
         "tags" : [ "entertainment-pick-controller" ]
       }
     },
-    "/entertainment/releases" : {
+    "/api/v1/entertainment/releases" : {
       "get" : {
         "operationId" : "EntertainmentCatalogController_releases",
         "parameters" : [ {
@@ -2173,7 +2167,7 @@
         "tags" : [ "entertainment-catalog-controller" ]
       }
     },
-    "/entertainment/search" : {
+    "/api/v1/entertainment/search" : {
       "get" : {
         "operationId" : "EntertainmentCatalogController_search",
         "parameters" : [ {
@@ -2217,7 +2211,7 @@
         "tags" : [ "entertainment-catalog-controller" ]
       }
     },
-    "/entertainment/summary" : {
+    "/api/v1/entertainment/summary" : {
       "get" : {
         "operationId" : "EntertainmentSummaryController_summary",
         "parameters" : [ {
@@ -2251,7 +2245,7 @@
         "tags" : [ "entertainment-summary-controller" ]
       }
     },
-    "/financial/user/{userId}/entries" : {
+    "/api/v1/financial/user/{userId}/entries" : {
       "get" : {
         "operationId" : "FinancialEntryController_getAllEntries",
         "parameters" : [ {
@@ -2397,7 +2391,7 @@
         "tags" : [ "financial-entry-controller" ]
       }
     },
-    "/financial/user/{userId}/entries/count" : {
+    "/api/v1/financial/user/{userId}/entries/count" : {
       "get" : {
         "operationId" : "FinancialEntryController_countEntries",
         "parameters" : [ {
@@ -2431,7 +2425,7 @@
         "tags" : [ "financial-entry-controller" ]
       }
     },
-    "/financial/user/{userId}/entries/recurring" : {
+    "/api/v1/financial/user/{userId}/entries/recurring" : {
       "get" : {
         "operationId" : "FinancialEntryController_getRecurringEntries",
         "parameters" : [ {
@@ -2467,7 +2461,7 @@
         "tags" : [ "financial-entry-controller" ]
       }
     },
-    "/financial/user/{userId}/entries/{id}" : {
+    "/api/v1/financial/user/{userId}/entries/{id}" : {
       "delete" : {
         "operationId" : "FinancialEntryController_deleteEntry",
         "parameters" : [ {
@@ -2617,7 +2611,7 @@
         "tags" : [ "financial-entry-controller" ]
       }
     },
-    "/financial/user/{userId}/investments" : {
+    "/api/v1/financial/user/{userId}/investments" : {
       "get" : {
         "operationId" : "InvestmentController_list",
         "parameters" : [ {
@@ -2716,7 +2710,7 @@
         "tags" : [ "investment-controller" ]
       }
     },
-    "/financial/user/{userId}/investments/movements" : {
+    "/api/v1/financial/user/{userId}/investments/movements" : {
       "get" : {
         "operationId" : "InvestmentController_movements",
         "parameters" : [ {
@@ -2799,7 +2793,7 @@
         "tags" : [ "investment-controller" ]
       }
     },
-    "/financial/user/{userId}/investments/summary" : {
+    "/api/v1/financial/user/{userId}/investments/summary" : {
       "get" : {
         "operationId" : "InvestmentController_summary",
         "parameters" : [ {
@@ -2832,7 +2826,7 @@
         "tags" : [ "investment-controller" ]
       }
     },
-    "/financial/user/{userId}/investments/{id}" : {
+    "/api/v1/financial/user/{userId}/investments/{id}" : {
       "delete" : {
         "operationId" : "InvestmentController_delete",
         "parameters" : [ {
@@ -2982,7 +2976,7 @@
         "tags" : [ "investment-controller" ]
       }
     },
-    "/financial/user/{userId}/investments/{id}/movements" : {
+    "/api/v1/financial/user/{userId}/investments/{id}/movements" : {
       "post" : {
         "operationId" : "InvestmentController_addMovement",
         "parameters" : [ {
@@ -3040,7 +3034,7 @@
         "tags" : [ "investment-controller" ]
       }
     },
-    "/financial/user/{userId}/investments/{id}/movements/{movementId}" : {
+    "/api/v1/financial/user/{userId}/investments/{id}/movements/{movementId}" : {
       "delete" : {
         "operationId" : "InvestmentController_deleteMovement",
         "parameters" : [ {
@@ -3167,7 +3161,7 @@
         "tags" : [ "investment-controller" ]
       }
     },
-    "/financial/user/{userId}/investments/{id}/valuations" : {
+    "/api/v1/financial/user/{userId}/investments/{id}/valuations" : {
       "get" : {
         "operationId" : "InvestmentController_valuations",
         "parameters" : [ {
@@ -3282,7 +3276,7 @@
         "tags" : [ "investment-controller" ]
       }
     },
-    "/financial/user/{userId}/investments/{id}/valuations/{valuationId}" : {
+    "/api/v1/financial/user/{userId}/investments/{id}/valuations/{valuationId}" : {
       "delete" : {
         "operationId" : "InvestmentController_deleteValuation",
         "parameters" : [ {
@@ -3409,7 +3403,7 @@
         "tags" : [ "investment-controller" ]
       }
     },
-    "/financial/user/{userId}/tags" : {
+    "/api/v1/financial/user/{userId}/tags" : {
       "get" : {
         "operationId" : "TagController_getAllTags",
         "parameters" : [ {
@@ -3486,7 +3480,7 @@
         "tags" : [ "tag-controller" ]
       }
     },
-    "/financial/user/{userId}/tags/custom" : {
+    "/api/v1/financial/user/{userId}/tags/custom" : {
       "get" : {
         "operationId" : "TagController_getCustomTags",
         "parameters" : [ {
@@ -3522,7 +3516,7 @@
         "tags" : [ "tag-controller" ]
       }
     },
-    "/financial/user/{userId}/tags/default" : {
+    "/api/v1/financial/user/{userId}/tags/default" : {
       "get" : {
         "operationId" : "TagController_getDefaultTags",
         "parameters" : [ {
@@ -3558,7 +3552,7 @@
         "tags" : [ "tag-controller" ]
       }
     },
-    "/financial/user/{userId}/tags/{id}" : {
+    "/api/v1/financial/user/{userId}/tags/{id}" : {
       "delete" : {
         "operationId" : "TagController_deleteTag",
         "parameters" : [ {
@@ -3680,7 +3674,7 @@
         "tags" : [ "tag-controller" ]
       }
     },
-    "/goals/user/{userId}" : {
+    "/api/v1/goals/user/{userId}" : {
       "post" : {
         "operationId" : "GoalController_create",
         "parameters" : [ {
@@ -3730,7 +3724,7 @@
         "tags" : [ "goal-controller" ]
       }
     },
-    "/goals/user/{userId}/summary" : {
+    "/api/v1/goals/user/{userId}/summary" : {
       "get" : {
         "operationId" : "GoalController_summary",
         "parameters" : [ {
@@ -3789,7 +3783,7 @@
         "tags" : [ "goal-controller" ]
       }
     },
-    "/goals/user/{userId}/tree" : {
+    "/api/v1/goals/user/{userId}/tree" : {
       "get" : {
         "operationId" : "GoalController_tree",
         "parameters" : [ {
@@ -3831,7 +3825,7 @@
         "tags" : [ "goal-controller" ]
       }
     },
-    "/goals/{id}" : {
+    "/api/v1/goals/{id}" : {
       "delete" : {
         "operationId" : "GoalController_delete",
         "parameters" : [ {
@@ -3919,7 +3913,7 @@
         "tags" : [ "goal-controller" ]
       }
     },
-    "/goals/{id}/milestones" : {
+    "/api/v1/goals/{id}/milestones" : {
       "post" : {
         "operationId" : "GoalController_createMilestone",
         "parameters" : [ {
@@ -3969,7 +3963,7 @@
         "tags" : [ "goal-controller" ]
       }
     },
-    "/goals/{id}/milestones/order" : {
+    "/api/v1/goals/{id}/milestones/order" : {
       "put" : {
         "operationId" : "GoalController_orderMilestones",
         "parameters" : [ {
@@ -4022,7 +4016,7 @@
         "tags" : [ "goal-controller" ]
       }
     },
-    "/goals/{id}/milestones/{milestoneId}" : {
+    "/api/v1/goals/{id}/milestones/{milestoneId}" : {
       "delete" : {
         "operationId" : "GoalController_deleteMilestone",
         "parameters" : [ {
@@ -4126,7 +4120,7 @@
         "tags" : [ "goal-controller" ]
       }
     },
-    "/habits/user/{userId}" : {
+    "/api/v1/habits/user/{userId}" : {
       "get" : {
         "operationId" : "HabitController_summary",
         "parameters" : [ {
@@ -4223,7 +4217,7 @@
         "tags" : [ "habit-controller" ]
       }
     },
-    "/habits/user/{userId}/occurrences" : {
+    "/api/v1/habits/user/{userId}/occurrences" : {
       "get" : {
         "operationId" : "HabitController_occurrences",
         "parameters" : [ {
@@ -4275,7 +4269,7 @@
         "tags" : [ "habit-controller" ]
       }
     },
-    "/habits/user/{userId}/{id}" : {
+    "/api/v1/habits/user/{userId}/{id}" : {
       "delete" : {
         "operationId" : "HabitController_delete",
         "parameters" : [ {
@@ -4365,7 +4359,7 @@
         "tags" : [ "habit-controller" ]
       }
     },
-    "/habits/user/{userId}/{id}/archive" : {
+    "/api/v1/habits/user/{userId}/{id}/archive" : {
       "post" : {
         "operationId" : "HabitController_archive",
         "parameters" : [ {
@@ -4416,7 +4410,7 @@
         "tags" : [ "habit-controller" ]
       }
     },
-    "/habits/user/{userId}/{id}/executions/{date}" : {
+    "/api/v1/habits/user/{userId}/{id}/executions/{date}" : {
       "put" : {
         "operationId" : "HabitController_execution",
         "parameters" : [ {
@@ -4475,7 +4469,7 @@
         "tags" : [ "habit-controller" ]
       }
     },
-    "/habits/user/{userId}/{id}/pauses" : {
+    "/api/v1/habits/user/{userId}/{id}/pauses" : {
       "post" : {
         "operationId" : "HabitController_pause",
         "parameters" : [ {
@@ -4526,7 +4520,7 @@
         "tags" : [ "habit-controller" ]
       }
     },
-    "/habits/user/{userId}/{id}/pauses/{startDate}" : {
+    "/api/v1/habits/user/{userId}/{id}/pauses/{startDate}" : {
       "delete" : {
         "operationId" : "HabitController_resumePause",
         "parameters" : [ {
@@ -4582,7 +4576,7 @@
         "tags" : [ "habit-controller" ]
       }
     },
-    "/habits/user/{userId}/{id}/unarchive" : {
+    "/api/v1/habits/user/{userId}/{id}/unarchive" : {
       "post" : {
         "operationId" : "HabitController_unarchive",
         "parameters" : [ {
@@ -4633,7 +4627,2844 @@
         "tags" : [ "habit-controller" ]
       }
     },
-    "/integrations/mcp/authorization-requests/{id}" : {
+    "/api/v1/health/diet/days/{date}" : {
+      "get" : {
+        "operationId" : "HealthDiaryController_day",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthDietDay"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-diary-controller" ]
+      }
+    },
+    "/api/v1/health/diet/days/{date}/meals/{meal}" : {
+      "put" : {
+        "operationId" : "HealthDiaryController_adjust",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "path",
+          "name" : "meal",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "BREAKFAST", "LUNCH", "SNACK", "DINNER", "SUPPER" ]
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthDietMealInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthDietDay"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-diary-controller" ]
+      }
+    },
+    "/api/v1/health/diet/days/{date}/meals/{meal}/items" : {
+      "post" : {
+        "operationId" : "HealthDiaryController_add",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "path",
+          "name" : "meal",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "BREAKFAST", "LUNCH", "SNACK", "DINNER", "SUPPER" ]
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthDietItemInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthDietDay"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-diary-controller" ]
+      }
+    },
+    "/api/v1/health/diet/days/{date}/meals/{meal}/status" : {
+      "put" : {
+        "operationId" : "HealthDiaryController_answer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "path",
+          "name" : "meal",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "BREAKFAST", "LUNCH", "SNACK", "DINNER", "SUPPER" ]
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthMealStatusInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthDietDay"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-diary-controller" ]
+      }
+    },
+    "/api/v1/health/diet/days/{date}/plan" : {
+      "put" : {
+        "operationId" : "HealthDiaryController_choosePlan",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthDayPlanInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthDietDay"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-diary-controller" ]
+      }
+    },
+    "/api/v1/health/diet/days/{date}/water" : {
+      "post" : {
+        "operationId" : "HealthDiaryController_drink",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthWaterInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWaterLog"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-diary-controller" ]
+      }
+    },
+    "/api/v1/health/diet/pending-meals" : {
+      "get" : {
+        "operationId" : "HealthDiaryController_pending",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthPendingMeals"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-diary-controller" ]
+      }
+    },
+    "/api/v1/health/diet/plans" : {
+      "get" : {
+        "operationId" : "HealthMealPlanController_list",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/HealthMealPlan"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-meal-plan-controller" ]
+      },
+      "post" : {
+        "operationId" : "HealthMealPlanController_create",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthMealPlanInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthMealPlan"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-meal-plan-controller" ]
+      }
+    },
+    "/api/v1/health/diet/plans/{planId}" : {
+      "delete" : {
+        "operationId" : "HealthMealPlanController_delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "planId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-meal-plan-controller" ]
+      },
+      "get" : {
+        "operationId" : "HealthMealPlanController_get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "planId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthMealPlan"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-meal-plan-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthMealPlanController_edit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "planId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthMealPlanInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthMealPlan"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-meal-plan-controller" ]
+      }
+    },
+    "/api/v1/health/diet/water/{waterId}" : {
+      "delete" : {
+        "operationId" : "HealthDiaryController_removeWater",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "waterId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-diary-controller" ]
+      }
+    },
+    "/api/v1/health/evolution" : {
+      "get" : {
+        "operationId" : "HealthOverviewController_evolution",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "startDate",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "endDate",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthEvolution"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-overview-controller" ]
+      }
+    },
+    "/api/v1/health/exercises" : {
+      "get" : {
+        "operationId" : "HealthExerciseController_list",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "muscle",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "role",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "PRIMARY", "SECONDARY" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "equipment",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "BARBELL", "DUMBBELL", "MACHINE", "CABLE", "KETTLEBELL", "BAND", "BODYWEIGHT", "OTHER" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseHealthExerciseSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-exercise-controller" ]
+      }
+    },
+    "/api/v1/health/exercises/catalog/{exerciseId}" : {
+      "get" : {
+        "operationId" : "HealthExerciseController_catalogExercise",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "exerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthCatalogExercise"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-exercise-controller" ]
+      }
+    },
+    "/api/v1/health/exercises/catalog/{exerciseId}/note" : {
+      "put" : {
+        "operationId" : "HealthExerciseController_annotate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "exerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthExerciseNoteInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthExerciseNote"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-exercise-controller" ]
+      }
+    },
+    "/api/v1/health/exercises/custom" : {
+      "post" : {
+        "operationId" : "HealthCustomExerciseController_create",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthExerciseInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthCustomExercise"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-custom-exercise-controller" ]
+      }
+    },
+    "/api/v1/health/exercises/custom/photos/content/{photoId}" : {
+      "get" : {
+        "operationId" : "HealthCustomExerciseController_photo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "photoId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "owner",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "expires",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "signature",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "health-custom-exercise-controller" ]
+      }
+    },
+    "/api/v1/health/exercises/custom/{exerciseId}" : {
+      "delete" : {
+        "operationId" : "HealthCustomExerciseController_delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "exerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-custom-exercise-controller" ]
+      },
+      "get" : {
+        "operationId" : "HealthCustomExerciseController_get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "exerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthCustomExercise"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-custom-exercise-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthCustomExerciseController_edit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "exerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthExerciseInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthCustomExercise"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-custom-exercise-controller" ]
+      }
+    },
+    "/api/v1/health/exercises/custom/{exerciseId}/note" : {
+      "put" : {
+        "operationId" : "HealthCustomExerciseController_annotate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "exerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthExerciseNoteInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthExerciseNote"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-custom-exercise-controller" ]
+      }
+    },
+    "/api/v1/health/exercises/custom/{exerciseId}/photos/{position}" : {
+      "delete" : {
+        "operationId" : "HealthCustomExerciseController_removePhoto",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "exerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "position",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "START", "END" ]
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthCustomExercise"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-custom-exercise-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthCustomExerciseController_putPhoto",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "exerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "position",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "START", "END" ]
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthCustomExercise"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-custom-exercise-controller" ]
+      }
+    },
+    "/api/v1/health/foods" : {
+      "get" : {
+        "operationId" : "HealthFoodController_search",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "external",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : true
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthFoodSearch"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-food-controller" ]
+      }
+    },
+    "/api/v1/health/foods/custom" : {
+      "get" : {
+        "operationId" : "HealthFoodController_list",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseHealthCustomFood"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-food-controller" ]
+      },
+      "post" : {
+        "operationId" : "HealthFoodController_create",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthCustomFoodInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthCustomFood"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-food-controller" ]
+      }
+    },
+    "/api/v1/health/foods/custom/{foodId}" : {
+      "delete" : {
+        "operationId" : "HealthFoodController_delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "foodId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-food-controller" ]
+      },
+      "get" : {
+        "operationId" : "HealthFoodController_get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "foodId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthCustomFood"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-food-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthFoodController_edit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "foodId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthCustomFoodInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthCustomFood"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-food-controller" ]
+      }
+    },
+    "/api/v1/health/foods/recent" : {
+      "get" : {
+        "operationId" : "HealthFoodController_recent",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthRecentFoods"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-food-controller" ]
+      }
+    },
+    "/api/v1/health/meals" : {
+      "get" : {
+        "operationId" : "HealthSavedMealController_list",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseHealthSavedMeal"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-saved-meal-controller" ]
+      },
+      "post" : {
+        "operationId" : "HealthSavedMealController_create",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthSavedMealInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthSavedMeal"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-saved-meal-controller" ]
+      }
+    },
+    "/api/v1/health/meals/photos/content/{photoId}" : {
+      "get" : {
+        "operationId" : "HealthSavedMealController_photo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "photoId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "owner",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "expires",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "signature",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "health-saved-meal-controller" ]
+      }
+    },
+    "/api/v1/health/meals/{mealId}" : {
+      "delete" : {
+        "operationId" : "HealthSavedMealController_delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "mealId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-saved-meal-controller" ]
+      },
+      "get" : {
+        "operationId" : "HealthSavedMealController_get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "mealId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthSavedMeal"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-saved-meal-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthSavedMealController_edit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "mealId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthSavedMealInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthSavedMeal"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-saved-meal-controller" ]
+      }
+    },
+    "/api/v1/health/meals/{mealId}/photo" : {
+      "delete" : {
+        "operationId" : "HealthSavedMealController_removePhoto",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "mealId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthSavedMeal"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-saved-meal-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthSavedMealController_putPhoto",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "mealId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthSavedMeal"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-saved-meal-controller" ]
+      }
+    },
+    "/api/v1/health/profile" : {
+      "get" : {
+        "operationId" : "HealthProfileController_get",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-profile-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthProfileController_save",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthProfileInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-profile-controller" ]
+      }
+    },
+    "/api/v1/health/profile/invite-dismissal" : {
+      "put" : {
+        "operationId" : "HealthProfileController_dismissInvite",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-profile-controller" ]
+      }
+    },
+    "/api/v1/health/profile/plan-preview" : {
+      "post" : {
+        "operationId" : "HealthProfileController_preview",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthProfileInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthPlan"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-profile-controller" ]
+      }
+    },
+    "/api/v1/health/summary" : {
+      "get" : {
+        "operationId" : "HealthOverviewController_summary",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-overview-controller" ]
+      }
+    },
+    "/api/v1/health/weights" : {
+      "get" : {
+        "operationId" : "HealthWeightController_list",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "startDate",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "endDate",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWeightHistory"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-weight-controller" ]
+      },
+      "post" : {
+        "operationId" : "HealthWeightController_create",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthWeightInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWeight"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-weight-controller" ]
+      }
+    },
+    "/api/v1/health/weights/preview" : {
+      "post" : {
+        "operationId" : "HealthWeightController_preview",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthWeightInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWeightPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-weight-controller" ]
+      }
+    },
+    "/api/v1/health/weights/{weightId}" : {
+      "delete" : {
+        "operationId" : "HealthWeightController_delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "weightId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-weight-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthWeightController_edit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "weightId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthWeightEdit"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWeight"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-weight-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/recovery" : {
+      "get" : {
+        "operationId" : "HealthSessionController_recovery",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthRecovery"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/routine-templates" : {
+      "get" : {
+        "operationId" : "HealthRoutineController_suggestions",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/HealthRoutineTemplate"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-routine-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/routines" : {
+      "get" : {
+        "operationId" : "HealthRoutineController_list",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/HealthRoutine"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-routine-controller" ]
+      },
+      "post" : {
+        "operationId" : "HealthRoutineController_create",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthRoutineInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthRoutine"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-routine-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/routines/{routineId}" : {
+      "delete" : {
+        "operationId" : "HealthRoutineController_delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "routineId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-routine-controller" ]
+      },
+      "get" : {
+        "operationId" : "HealthRoutineController_get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "routineId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthRoutine"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-routine-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthRoutineController_edit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "routineId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthRoutineInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthRoutine"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-routine-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/routines/{routineId}/activation" : {
+      "put" : {
+        "operationId" : "HealthRoutineController_activate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "routineId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthRoutine"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-routine-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/sessions" : {
+      "get" : {
+        "operationId" : "HealthSessionController_history",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseHealthWorkoutSessionSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      },
+      "post" : {
+        "operationId" : "HealthSessionController_start",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthWorkoutSessionInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWorkoutSession"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/sessions/current" : {
+      "get" : {
+        "operationId" : "HealthSessionController_current",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthCurrentWorkoutSession"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/sessions/{sessionId}" : {
+      "delete" : {
+        "operationId" : "HealthSessionController_delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      },
+      "get" : {
+        "operationId" : "HealthSessionController_get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWorkoutSession"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/sessions/{sessionId}/exercises" : {
+      "post" : {
+        "operationId" : "HealthSessionController_addExercises",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthSessionExercisesInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWorkoutSession"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/sessions/{sessionId}/exercises/{sessionExerciseId}" : {
+      "delete" : {
+        "operationId" : "HealthSessionController_removeExercise",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "sessionExerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWorkoutSession"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthSessionController_swapExercise",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "sessionExerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthSessionExerciseSwap"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWorkoutSession"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/sessions/{sessionId}/exercises/{sessionExerciseId}/sets" : {
+      "post" : {
+        "operationId" : "HealthSessionController_addSet",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "sessionExerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthWorkoutSetInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWorkoutSet"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/sessions/{sessionId}/finish" : {
+      "post" : {
+        "operationId" : "HealthSessionController_finish",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWorkoutSessionEnd"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      }
+    },
+    "/api/v1/health/workouts/sessions/{sessionId}/sets/{setId}" : {
+      "delete" : {
+        "operationId" : "HealthSessionController_removeSet",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "setId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthSessionController_writeSet",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "setId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthWorkoutSetInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWorkoutSet"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
+      }
+    },
+    "/api/v1/integrations/mcp/authorization-requests/{id}" : {
       "get" : {
         "operationId" : "McpController_summary",
         "parameters" : [ {
@@ -4666,7 +7497,7 @@
         "tags" : [ "mcp-controller" ]
       }
     },
-    "/integrations/mcp/authorization-requests/{id}/decision" : {
+    "/api/v1/integrations/mcp/authorization-requests/{id}/decision" : {
       "post" : {
         "operationId" : "McpController_decision",
         "parameters" : [ {
@@ -4712,7 +7543,7 @@
         "tags" : [ "mcp-controller" ]
       }
     },
-    "/integrations/mcp/connections" : {
+    "/api/v1/integrations/mcp/connections" : {
       "get" : {
         "operationId" : "McpController_list",
         "parameters" : [ {
@@ -4755,7 +7586,7 @@
         "tags" : [ "mcp-controller" ]
       }
     },
-    "/integrations/mcp/connections/{id}" : {
+    "/api/v1/integrations/mcp/connections/{id}" : {
       "get" : {
         "operationId" : "McpController_detail",
         "parameters" : [ {
@@ -4829,7 +7660,7 @@
         "tags" : [ "mcp-controller" ]
       }
     },
-    "/integrations/mcp/connections/{id}/events" : {
+    "/api/v1/integrations/mcp/connections/{id}/events" : {
       "get" : {
         "operationId" : "McpController_events",
         "parameters" : [ {
@@ -4903,7 +7734,7 @@
         "tags" : [ "mcp-controller" ]
       }
     },
-    "/integrations/mcp/connections/{id}/revoke" : {
+    "/api/v1/integrations/mcp/connections/{id}/revoke" : {
       "post" : {
         "operationId" : "McpController_revoke",
         "parameters" : [ {
@@ -4946,7 +7777,7 @@
         "tags" : [ "mcp-controller" ]
       }
     },
-    "/integrations/mcp/setup" : {
+    "/api/v1/integrations/mcp/setup" : {
       "get" : {
         "operationId" : "McpController_setup",
         "parameters" : [ {
@@ -4979,7 +7810,7 @@
         "tags" : [ "mcp-controller" ]
       }
     },
-    "/notifications/user/{userId}" : {
+    "/api/v1/notifications/user/{userId}" : {
       "delete" : {
         "operationId" : "NotificationController_clearAll",
         "parameters" : [ {
@@ -4993,47 +7824,6 @@
         } ],
         "responses" : {
           "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/NotificationDeleteCountDTO"
-                }
-              }
-            },
-            "description" : "OK"
-          },
-          "4XX" : {
-            "$ref" : "#/components/responses/Problem"
-          },
-          "5XX" : {
-            "$ref" : "#/components/responses/Problem"
-          }
-        },
-        "tags" : [ "notification-controller" ]
-      },
-      "get" : {
-        "operationId" : "NotificationController_getNotifications",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "userId",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/NotificationView"
-                  }
-                }
-              }
-            },
             "description" : "OK"
           },
           "4XX" : {
@@ -5046,7 +7836,7 @@
         "tags" : [ "notification-controller" ]
       }
     },
-    "/notifications/user/{userId}/last-notifications" : {
+    "/api/v1/notifications/user/{userId}/last-notifications" : {
       "get" : {
         "operationId" : "NotificationController_getLast5Notifications",
         "parameters" : [ {
@@ -5082,7 +7872,7 @@
         "tags" : [ "notification-controller" ]
       }
     },
-    "/notifications/user/{userId}/read-all" : {
+    "/api/v1/notifications/user/{userId}/read-all" : {
       "patch" : {
         "operationId" : "NotificationController_markAllNotificationAsRead",
         "parameters" : [ {
@@ -5115,7 +7905,7 @@
         "tags" : [ "notification-controller" ]
       }
     },
-    "/notifications/{notificationId}/read" : {
+    "/api/v1/notifications/{notificationId}/read" : {
       "post" : {
         "operationId" : "NotificationController_markAsRead",
         "parameters" : [ {
@@ -5141,7 +7931,7 @@
         "tags" : [ "notification-controller" ]
       }
     },
-    "/project/user/{userId}" : {
+    "/api/v1/project/user/{userId}" : {
       "get" : {
         "operationId" : "ProjectController_list",
         "parameters" : [ {
@@ -5288,7 +8078,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/user/{userId}/all" : {
+    "/api/v1/project/user/{userId}/all" : {
       "get" : {
         "operationId" : "ProjectController_list_all",
         "parameters" : [ {
@@ -5387,7 +8177,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/user/{userId}/sidebar" : {
+    "/api/v1/project/user/{userId}/sidebar" : {
       "get" : {
         "operationId" : "ProjectController_sidebar",
         "parameters" : [ {
@@ -5423,7 +8213,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/user/{userId}/summary" : {
+    "/api/v1/project/user/{userId}/summary" : {
       "get" : {
         "operationId" : "ProjectController_summary",
         "parameters" : [ {
@@ -5456,7 +8246,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}" : {
+    "/api/v1/project/{id}" : {
       "delete" : {
         "operationId" : "ProjectController_delete",
         "parameters" : [ {
@@ -5568,7 +8358,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/activity" : {
+    "/api/v1/project/{id}/activity" : {
       "get" : {
         "operationId" : "ProjectController_activity",
         "parameters" : [ {
@@ -5619,7 +8409,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/archive" : {
+    "/api/v1/project/{id}/archive" : {
       "patch" : {
         "operationId" : "ProjectController_archive",
         "parameters" : [ {
@@ -5668,7 +8458,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/board" : {
+    "/api/v1/project/{id}/board" : {
       "get" : {
         "operationId" : "ProjectController_board",
         "parameters" : [ {
@@ -5794,7 +8584,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/board-defaults" : {
+    "/api/v1/project/{id}/board-defaults" : {
       "patch" : {
         "operationId" : "ProjectController_defaults",
         "parameters" : [ {
@@ -5844,7 +8634,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/columns" : {
+    "/api/v1/project/{id}/columns" : {
       "post" : {
         "operationId" : "ProjectController_column",
         "parameters" : [ {
@@ -5894,7 +8684,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/columns/order" : {
+    "/api/v1/project/{id}/columns/order" : {
       "put" : {
         "operationId" : "ProjectController_order",
         "parameters" : [ {
@@ -5944,7 +8734,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/columns/{columnId}" : {
+    "/api/v1/project/{id}/columns/{columnId}" : {
       "patch" : {
         "operationId" : "ProjectController_patchColumn",
         "parameters" : [ {
@@ -6002,7 +8792,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/columns/{columnId}/remove" : {
+    "/api/v1/project/{id}/columns/{columnId}/remove" : {
       "post" : {
         "operationId" : "ProjectController_removeColumn",
         "parameters" : [ {
@@ -6060,7 +8850,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/deletion-preview" : {
+    "/api/v1/project/{id}/deletion-preview" : {
       "get" : {
         "operationId" : "ProjectController_preview",
         "parameters" : [ {
@@ -6093,7 +8883,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/favorite" : {
+    "/api/v1/project/{id}/favorite" : {
       "patch" : {
         "operationId" : "ProjectController_favorite",
         "parameters" : [ {
@@ -6142,7 +8932,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/mode" : {
+    "/api/v1/project/{id}/mode" : {
       "patch" : {
         "operationId" : "ProjectController_mode",
         "parameters" : [ {
@@ -6192,7 +8982,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/objectives" : {
+    "/api/v1/project/{id}/objectives" : {
       "post" : {
         "operationId" : "ProjectController_objective",
         "parameters" : [ {
@@ -6242,7 +9032,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/objectives/{objectiveId}" : {
+    "/api/v1/project/{id}/objectives/{objectiveId}" : {
       "delete" : {
         "operationId" : "ProjectController_deleteObjective",
         "parameters" : [ {
@@ -6354,7 +9144,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/project/{id}/picture" : {
+    "/api/v1/project/{id}/picture" : {
       "put" : {
         "operationId" : "ProjectController_picture",
         "parameters" : [ {
@@ -6410,7 +9200,7 @@
         "tags" : [ "project-controller" ]
       }
     },
-    "/statistics/user/{userId}/activity" : {
+    "/api/v1/statistics/user/{userId}/activity" : {
       "get" : {
         "operationId" : "StatisticsController_activity",
         "parameters" : [ {
@@ -6459,7 +9249,7 @@
         "tags" : [ "statistics-controller" ]
       }
     },
-    "/statistics/user/{userId}/dashboard" : {
+    "/api/v1/statistics/user/{userId}/dashboard" : {
       "get" : {
         "operationId" : "StatisticsController_getStatistics",
         "parameters" : [ {
@@ -6492,7 +9282,7 @@
         "tags" : [ "statistics-controller" ]
       }
     },
-    "/statistics/user/{userId}/finance" : {
+    "/api/v1/statistics/user/{userId}/finance" : {
       "get" : {
         "operationId" : "StatisticsController_finance",
         "parameters" : [ {
@@ -6541,7 +9331,7 @@
         "tags" : [ "statistics-controller" ]
       }
     },
-    "/statistics/user/{userId}/planning" : {
+    "/api/v1/statistics/user/{userId}/planning" : {
       "get" : {
         "operationId" : "StatisticsController_planning",
         "parameters" : [ {
@@ -6590,7 +9380,7 @@
         "tags" : [ "statistics-controller" ]
       }
     },
-    "/statistics/user/{userId}/streak" : {
+    "/api/v1/statistics/user/{userId}/streak" : {
       "get" : {
         "operationId" : "StatisticsController_streak",
         "parameters" : [ {
@@ -6623,7 +9413,7 @@
         "tags" : [ "statistics-controller" ]
       }
     },
-    "/statistics/user/{userId}/tasks" : {
+    "/api/v1/statistics/user/{userId}/tasks" : {
       "get" : {
         "operationId" : "StatisticsController_tasks",
         "parameters" : [ {
@@ -6713,7 +9503,7 @@
         "tags" : [ "statistics-controller" ]
       }
     },
-    "/support/admin/stats" : {
+    "/api/v1/support/admin/stats" : {
       "get" : {
         "operationId" : "SupportController_getDashboardStats",
         "responses" : {
@@ -6737,43 +9527,34 @@
         "tags" : [ "support-controller" ]
       }
     },
-    "/support/admin/tickets" : {
+    "/api/v1/support/admin/tickets" : {
       "get" : {
         "operationId" : "SupportController_getAllTicketsAdmin",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/SupportTicketView"
-                  }
-                }
-              }
-            },
-            "description" : "OK"
-          },
-          "4XX" : {
-            "$ref" : "#/components/responses/Problem"
-          },
-          "5XX" : {
-            "$ref" : "#/components/responses/Problem"
-          }
-        },
-        "tags" : [ "support-controller" ]
-      }
-    },
-    "/support/admin/tickets/status/{status}" : {
-      "get" : {
-        "operationId" : "SupportController_getTicketsByStatusAdmin",
         "parameters" : [ {
-          "in" : "path",
+          "in" : "query",
           "name" : "status",
-          "required" : true,
+          "required" : false,
           "schema" : {
             "type" : "string",
             "enum" : [ "OPEN", "IN_PROGRESS", "CLOSED" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
           }
         } ],
         "responses" : {
@@ -6781,10 +9562,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/SupportTicketView"
-                  }
+                  "$ref" : "#/components/schemas/PageResponseSupportTicketView"
                 }
               }
             },
@@ -6800,7 +9578,7 @@
         "tags" : [ "support-controller" ]
       }
     },
-    "/support/ticket/{ticketId}" : {
+    "/api/v1/support/ticket/{ticketId}" : {
       "get" : {
         "operationId" : "SupportController_getTicketById",
         "parameters" : [ {
@@ -6833,7 +9611,7 @@
         "tags" : [ "support-controller" ]
       }
     },
-    "/support/ticket/{ticketId}/priority" : {
+    "/api/v1/support/ticket/{ticketId}/priority" : {
       "patch" : {
         "operationId" : "SupportController_updateTicketPriority",
         "parameters" : [ {
@@ -6874,7 +9652,7 @@
         "tags" : [ "support-controller" ]
       }
     },
-    "/support/ticket/{ticketId}/status" : {
+    "/api/v1/support/ticket/{ticketId}/status" : {
       "patch" : {
         "operationId" : "SupportController_updateTicketStatus",
         "parameters" : [ {
@@ -6915,34 +9693,7 @@
         "tags" : [ "support-controller" ]
       }
     },
-    "/support/tickets/admin" : {
-      "get" : {
-        "operationId" : "SupportController_getAllTickets",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/SupportTicketView"
-                  }
-                }
-              }
-            },
-            "description" : "OK"
-          },
-          "4XX" : {
-            "$ref" : "#/components/responses/Problem"
-          },
-          "5XX" : {
-            "$ref" : "#/components/responses/Problem"
-          }
-        },
-        "tags" : [ "support-controller" ]
-      }
-    },
-    "/support/user/{userId}/ticket" : {
+    "/api/v1/support/user/{userId}/ticket" : {
       "post" : {
         "operationId" : "SupportController_createSupportTicket",
         "parameters" : [ {
@@ -6985,43 +9736,7 @@
         "tags" : [ "support-controller" ]
       }
     },
-    "/support/user/{userId}/tickets" : {
-      "get" : {
-        "operationId" : "SupportController_getUserTickets",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "userId",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/SupportTicketView"
-                  }
-                }
-              }
-            },
-            "description" : "OK"
-          },
-          "4XX" : {
-            "$ref" : "#/components/responses/Problem"
-          },
-          "5XX" : {
-            "$ref" : "#/components/responses/Problem"
-          }
-        },
-        "tags" : [ "support-controller" ]
-      }
-    },
-    "/support/user/{userId}/tickets/count/open" : {
+    "/api/v1/support/user/{userId}/tickets/count/open" : {
       "get" : {
         "operationId" : "SupportController_countOpenTickets",
         "parameters" : [ {
@@ -7055,51 +9770,7 @@
         "tags" : [ "support-controller" ]
       }
     },
-    "/support/user/{userId}/tickets/status/{status}" : {
-      "get" : {
-        "operationId" : "SupportController_getUserTicketsByStatus",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "userId",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        }, {
-          "in" : "path",
-          "name" : "status",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "enum" : [ "OPEN", "IN_PROGRESS", "CLOSED" ]
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/SupportTicketView"
-                  }
-                }
-              }
-            },
-            "description" : "OK"
-          },
-          "4XX" : {
-            "$ref" : "#/components/responses/Problem"
-          },
-          "5XX" : {
-            "$ref" : "#/components/responses/Problem"
-          }
-        },
-        "tags" : [ "support-controller" ]
-      }
-    },
-    "/task-labels/user/{userId}" : {
+    "/api/v1/task-labels/user/{userId}" : {
       "get" : {
         "operationId" : "TaskLabelController_list",
         "parameters" : [ {
@@ -7183,7 +9854,7 @@
         "tags" : [ "task-label-controller" ]
       }
     },
-    "/task-labels/{id}" : {
+    "/api/v1/task-labels/{id}" : {
       "delete" : {
         "operationId" : "TaskLabelController_delete",
         "parameters" : [ {
@@ -7264,7 +9935,7 @@
         "tags" : [ "task-label-controller" ]
       }
     },
-    "/task/attachments/content/{taskId}/{id}" : {
+    "/api/v1/task/attachments/content/{taskId}/{id}" : {
       "get" : {
         "operationId" : "TaskAttachmentController_download",
         "parameters" : [ {
@@ -7330,7 +10001,7 @@
         "tags" : [ "task-attachment-controller" ]
       }
     },
-    "/task/user/{userId}" : {
+    "/api/v1/task/user/{userId}" : {
       "get" : {
         "operationId" : "TaskController_day",
         "parameters" : [ {
@@ -7419,7 +10090,7 @@
         "tags" : [ "task-controller" ]
       }
     },
-    "/task/user/{userId}/all" : {
+    "/api/v1/task/user/{userId}/all" : {
       "get" : {
         "operationId" : "TaskController_all",
         "parameters" : [ {
@@ -7557,7 +10228,7 @@
         "tags" : [ "task-controller" ]
       }
     },
-    "/task/user/{userId}/planning-count" : {
+    "/api/v1/task/user/{userId}/planning-count" : {
       "get" : {
         "operationId" : "TaskController_planningCount",
         "parameters" : [ {
@@ -7606,7 +10277,7 @@
         "tags" : [ "task-controller" ]
       }
     },
-    "/task/user/{userId}/range" : {
+    "/api/v1/task/user/{userId}/range" : {
       "get" : {
         "operationId" : "TaskController_range",
         "parameters" : [ {
@@ -7655,7 +10326,7 @@
         "tags" : [ "task-controller" ]
       }
     },
-    "/task/user/{userId}/summary/weekly-counts" : {
+    "/api/v1/task/user/{userId}/summary/weekly-counts" : {
       "get" : {
         "operationId" : "TaskController_weekly",
         "parameters" : [ {
@@ -7704,7 +10375,7 @@
         "tags" : [ "task-controller" ]
       }
     },
-    "/task/{id}" : {
+    "/api/v1/task/{id}" : {
       "delete" : {
         "operationId" : "TaskController_delete",
         "parameters" : [ {
@@ -7846,7 +10517,7 @@
         "tags" : [ "task-controller" ]
       }
     },
-    "/task/{taskId}/attachments" : {
+    "/api/v1/task/{taskId}/attachments" : {
       "post" : {
         "operationId" : "TaskAttachmentController_upload",
         "parameters" : [ {
@@ -7886,7 +10557,7 @@
         "tags" : [ "task-attachment-controller" ]
       }
     },
-    "/task/{taskId}/attachments/{id}" : {
+    "/api/v1/task/{taskId}/attachments/{id}" : {
       "get" : {
         "operationId" : "TaskAttachmentController_link",
         "parameters" : [ {
@@ -7927,7 +10598,7 @@
         "tags" : [ "task-attachment-controller" ]
       }
     },
-    "/user" : {
+    "/api/v1/user" : {
       "get" : {
         "operationId" : "UserController_getUserByEmail",
         "parameters" : [ {
@@ -7959,18 +10630,34 @@
         "tags" : [ "user-controller" ]
       }
     },
-    "/user/admin/all-users" : {
+    "/api/v1/user/admin/all-users" : {
       "get" : {
         "operationId" : "UserController_getAllUsers",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/UserView"
-                  }
+                  "$ref" : "#/components/schemas/PageResponseUserView"
                 }
               }
             },
@@ -7986,7 +10673,31 @@
         "tags" : [ "user-controller" ]
       }
     },
-    "/user/admin/{userId}/role/{role}" : {
+    "/api/v1/user/admin/stats" : {
+      "get" : {
+        "operationId" : "UserController_getUserTotals",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserRoleTotals"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "user-controller" ]
+      }
+    },
+    "/api/v1/user/admin/{userId}/role/{role}" : {
       "patch" : {
         "operationId" : "UserController_updateUserRole",
         "parameters" : [ {
@@ -8026,7 +10737,7 @@
         "tags" : [ "user-controller" ]
       }
     },
-    "/user/register" : {
+    "/api/v1/user/register" : {
       "post" : {
         "operationId" : "UserController_saveUser",
         "requestBody" : {
@@ -8054,7 +10765,7 @@
         "tags" : [ "user-controller" ]
       }
     },
-    "/user/{id}" : {
+    "/api/v1/user/{id}" : {
       "delete" : {
         "operationId" : "UserController_deleteUser",
         "parameters" : [ {
@@ -8152,7 +10863,7 @@
         "tags" : [ "user-controller" ]
       }
     },
-    "/user/{id}/avatar" : {
+    "/api/v1/user/{id}/avatar" : {
       "put" : {
         "operationId" : "UserController_uploadProfileAvatar",
         "parameters" : [ {
@@ -8201,7 +10912,7 @@
         "tags" : [ "user-controller" ]
       }
     },
-    "/user/{id}/preferences" : {
+    "/api/v1/user/{id}/preferences" : {
       "get" : {
         "operationId" : "UserController_getUserPreferences",
         "parameters" : [ {
@@ -8275,7 +10986,7 @@
         "tags" : [ "user-controller" ]
       }
     },
-    "/work/home/quick-links" : {
+    "/api/v1/work/home/quick-links" : {
       "get" : {
         "operationId" : "WorkHomeController_links",
         "responses" : {
@@ -8342,7 +11053,7 @@
         "tags" : [ "work-home-controller" ]
       }
     },
-    "/work/home/quick-links/{id}" : {
+    "/api/v1/work/home/quick-links/{id}" : {
       "delete" : {
         "operationId" : "WorkHomeController_delete",
         "parameters" : [ {
@@ -8423,7 +11134,7 @@
         "tags" : [ "work-home-controller" ]
       }
     },
-    "/work/home/recents" : {
+    "/api/v1/work/home/recents" : {
       "get" : {
         "operationId" : "WorkHomeController_recents",
         "responses" : {
@@ -11428,6 +14139,2349 @@
           }
         }
       },
+      "HealthCatalogExercise" : {
+        "type" : "object",
+        "properties" : {
+          "animationUrl" : {
+            "type" : "string"
+          },
+          "attribution" : {
+            "$ref" : "#/components/schemas/HealthExerciseAttribution"
+          },
+          "equipment" : {
+            "type" : "string",
+            "enum" : [ "BARBELL", "DUMBBELL", "MACHINE", "CABLE", "KETTLEBELL", "BAND", "BODYWEIGHT", "OTHER" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "posterUrl" : {
+            "type" : "string"
+          },
+          "primaryMuscle" : {
+            "type" : "string",
+            "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+          },
+          "secondaryMuscles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+            }
+          },
+          "steps" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "tips" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "HealthCurrentWorkoutSession" : {
+        "type" : "object",
+        "properties" : {
+          "session" : {
+            "$ref" : "#/components/schemas/HealthWorkoutSession"
+          }
+        }
+      },
+      "HealthCustomExercise" : {
+        "type" : "object",
+        "properties" : {
+          "endPhoto" : {
+            "$ref" : "#/components/schemas/HealthExercisePhoto"
+          },
+          "equipment" : {
+            "type" : "string",
+            "enum" : [ "BARBELL", "DUMBBELL", "MACHINE", "CABLE", "KETTLEBELL", "BAND", "BODYWEIGHT", "OTHER" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "link" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "primaryMuscle" : {
+            "type" : "string",
+            "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+          },
+          "secondaryMuscles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+            }
+          },
+          "startPhoto" : {
+            "$ref" : "#/components/schemas/HealthExercisePhoto"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthCustomFood" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nutrition" : {
+            "$ref" : "#/components/schemas/HealthNutrition"
+          },
+          "portion" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthCustomFoodInput" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          },
+          "nutrition" : {
+            "$ref" : "#/components/schemas/HealthNutritionInput"
+          },
+          "portion" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          }
+        },
+        "required" : [ "name", "nutrition", "portion" ]
+      },
+      "HealthDailyGoal" : {
+        "type" : "object",
+        "properties" : {
+          "carbsG" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fatG" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fiberG" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kcal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "proteinG" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "startsOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "waterMl" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "HealthDayPlanInput" : {
+        "type" : "object",
+        "properties" : {
+          "planId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthDayProgress" : {
+        "type" : "object",
+        "properties" : {
+          "proteinPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "scorePercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "waterPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "workoutPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "HealthDayWorkout" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "sessionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "IN_PROGRESS", "FINISHED" ]
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/HealthWorkoutTotals"
+          }
+        }
+      },
+      "HealthDietDay" : {
+        "type" : "object",
+        "properties" : {
+          "attributions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthFoodAttribution"
+            }
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "goal" : {
+            "$ref" : "#/components/schemas/HealthDailyGoal"
+          },
+          "intake" : {
+            "$ref" : "#/components/schemas/HealthIntake"
+          },
+          "meals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthDietDayMeal"
+            }
+          },
+          "plan" : {
+            "$ref" : "#/components/schemas/HealthDietDayPlan"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "water" : {
+            "$ref" : "#/components/schemas/HealthWater"
+          }
+        }
+      },
+      "HealthDietDayMeal" : {
+        "type" : "object",
+        "properties" : {
+          "adjusted" : {
+            "type" : "boolean"
+          },
+          "endsAt" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "intake" : {
+            "$ref" : "#/components/schemas/HealthIntake"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthDietItem"
+            }
+          },
+          "meal" : {
+            "type" : "string",
+            "enum" : [ "BREAKFAST", "LUNCH", "SNACK", "DINNER", "SUPPER" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "EATEN", "SKIPPED" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthDietDayPlan" : {
+        "type" : "object",
+        "properties" : {
+          "chosen" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "HealthDietItem" : {
+        "type" : "object",
+        "properties" : {
+          "baseAmount" : {
+            "type" : "number"
+          },
+          "baseNutrition" : {
+            "$ref" : "#/components/schemas/HealthNutrition"
+          },
+          "brand" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PROTEIN", "CARBS", "FAT", "FIBER" ]
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nutrition" : {
+            "$ref" : "#/components/schemas/HealthNutrition"
+          },
+          "originId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "photo" : {
+            "$ref" : "#/components/schemas/HealthMealPhoto"
+          },
+          "portion" : {
+            "type" : "string"
+          },
+          "portionAmount" : {
+            "type" : "number"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CUSTOM", "TACO", "OPEN_FOOD_FACTS", "SAVED_MEAL", "QUICK" ]
+          },
+          "unit" : {
+            "type" : "string",
+            "enum" : [ "G", "ML", "PORTION" ]
+          }
+        }
+      },
+      "HealthDietItemInput" : {
+        "type" : "object",
+        "properties" : {
+          "itemId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          },
+          "nutrition" : {
+            "$ref" : "#/components/schemas/HealthNutritionInput"
+          },
+          "originId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "portion" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number",
+            "exclusiveMinimum" : 0
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CUSTOM", "TACO", "OPEN_FOOD_FACTS", "SAVED_MEAL", "QUICK" ]
+          }
+        }
+      },
+      "HealthDietMealInput" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthDietItemInput"
+            },
+            "maxItems" : 40,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "items" ]
+      },
+      "HealthEvolution" : {
+        "type" : "object",
+        "properties" : {
+          "average" : {
+            "$ref" : "#/components/schemas/HealthIntakeAverage"
+          },
+          "endDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthExerciseProgress"
+            }
+          },
+          "goals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthDailyGoal"
+            }
+          },
+          "muscles" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthMuscleVolume"
+            }
+          },
+          "points" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthEvolutionPoint"
+            }
+          },
+          "records" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthRecordPoint"
+            }
+          },
+          "sessions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSessionPoint"
+            }
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "weight" : {
+            "$ref" : "#/components/schemas/HealthWeightEvolution"
+          }
+        }
+      },
+      "HealthEvolutionPoint" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "goalKcal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "intake" : {
+            "$ref" : "#/components/schemas/HealthIntake"
+          },
+          "trendKg" : {
+            "type" : "number"
+          },
+          "volumeKg" : {
+            "type" : "number"
+          },
+          "waterMl" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthExerciseAttribution" : {
+        "type" : "object",
+        "properties" : {
+          "author" : {
+            "type" : "string"
+          },
+          "changes" : {
+            "type" : "string"
+          },
+          "license" : {
+            "type" : "string"
+          },
+          "licenseUrl" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        }
+      },
+      "HealthExerciseBest" : {
+        "type" : "object",
+        "properties" : {
+          "estimatedOneRepMaxKg" : {
+            "type" : "number"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthExerciseChoice" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CATALOG", "CUSTOM" ]
+          }
+        },
+        "required" : [ "id", "source" ]
+      },
+      "HealthExerciseInput" : {
+        "type" : "object",
+        "properties" : {
+          "equipment" : {
+            "type" : "string",
+            "enum" : [ "BARBELL", "DUMBBELL", "MACHINE", "CABLE", "KETTLEBELL", "BAND", "BODYWEIGHT", "OTHER" ]
+          },
+          "link" : {
+            "type" : "string",
+            "maxLength" : 2048,
+            "minLength" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0,
+            "pattern" : "[^\\x00]*"
+          },
+          "primaryMuscle" : {
+            "type" : "string",
+            "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+          },
+          "secondaryMuscles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+            }
+          }
+        },
+        "required" : [ "equipment", "name", "primaryMuscle" ]
+      },
+      "HealthExerciseLastSession" : {
+        "type" : "object",
+        "properties" : {
+          "sessionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthExerciseLastSet"
+            }
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "HealthExerciseLastSet" : {
+        "type" : "object",
+        "properties" : {
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rir" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "WARMUP", "WORKING", "FAILURE" ]
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthExerciseNote" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthExerciseNoteInput" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0,
+            "pattern" : "[^\\x00]*"
+          }
+        }
+      },
+      "HealthExercisePhoto" : {
+        "type" : "object",
+        "properties" : {
+          "contentType" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        }
+      },
+      "HealthExercisePoint" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "estimatedOneRepMaxKg" : {
+            "type" : "number"
+          },
+          "sessionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSetPoint"
+            }
+          },
+          "volumeKg" : {
+            "type" : "number"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthExerciseProgress" : {
+        "type" : "object",
+        "properties" : {
+          "best" : {
+            "$ref" : "#/components/schemas/HealthExerciseBest"
+          },
+          "exercise" : {
+            "$ref" : "#/components/schemas/HealthExerciseSummary"
+          },
+          "sessions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthExercisePoint"
+            }
+          }
+        }
+      },
+      "HealthExerciseSummary" : {
+        "type" : "object",
+        "properties" : {
+          "equipment" : {
+            "type" : "string",
+            "enum" : [ "BARBELL", "DUMBBELL", "MACHINE", "CABLE", "KETTLEBELL", "BAND", "BODYWEIGHT", "OTHER" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "primaryMuscle" : {
+            "type" : "string",
+            "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+          },
+          "secondaryMuscles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+            }
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CATALOG", "CUSTOM" ]
+          },
+          "thumbnailUrl" : {
+            "type" : "string"
+          }
+        }
+      },
+      "HealthFood" : {
+        "type" : "object",
+        "properties" : {
+          "barcode" : {
+            "type" : "string"
+          },
+          "baseAmount" : {
+            "type" : "number"
+          },
+          "brand" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nutrition" : {
+            "$ref" : "#/components/schemas/HealthNutrition"
+          },
+          "portions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthFoodPortion"
+            }
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CUSTOM", "TACO", "OPEN_FOOD_FACTS" ]
+          },
+          "unit" : {
+            "type" : "string",
+            "enum" : [ "G", "ML", "PORTION" ]
+          }
+        }
+      },
+      "HealthFoodAttribution" : {
+        "type" : "object",
+        "properties" : {
+          "author" : {
+            "type" : "string"
+          },
+          "changes" : {
+            "type" : "string"
+          },
+          "license" : {
+            "type" : "string"
+          },
+          "licenseUrl" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CUSTOM", "TACO", "OPEN_FOOD_FACTS" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        }
+      },
+      "HealthFoodPortion" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "origin" : {
+            "type" : "string",
+            "enum" : [ "ANVISA", "ORIENS", "OPEN_FOOD_FACTS", "OWN" ]
+          }
+        }
+      },
+      "HealthFoodSearch" : {
+        "type" : "object",
+        "properties" : {
+          "attributions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthFoodAttribution"
+            }
+          },
+          "foods" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthFood"
+            }
+          },
+          "meals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSavedMeal"
+            }
+          },
+          "notice" : {
+            "type" : "string"
+          },
+          "partial" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "HealthIntake" : {
+        "type" : "object",
+        "properties" : {
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PROTEIN", "CARBS", "FAT", "FIBER" ]
+            }
+          },
+          "nutrition" : {
+            "$ref" : "#/components/schemas/HealthNutrition"
+          }
+        }
+      },
+      "HealthIntakeAverage" : {
+        "type" : "object",
+        "properties" : {
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "loggedDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PROTEIN", "CARBS", "FAT", "FIBER" ]
+            }
+          },
+          "nutrition" : {
+            "$ref" : "#/components/schemas/HealthNutrition"
+          }
+        }
+      },
+      "HealthMealPhoto" : {
+        "type" : "object",
+        "properties" : {
+          "contentType" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        }
+      },
+      "HealthMealPlan" : {
+        "type" : "object",
+        "properties" : {
+          "attributions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthFoodAttribution"
+            }
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "intake" : {
+            "$ref" : "#/components/schemas/HealthIntake"
+          },
+          "meals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthMealPlanMeal"
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "weekdays" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        }
+      },
+      "HealthMealPlanInput" : {
+        "type" : "object",
+        "properties" : {
+          "meals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthMealPlanMealInput"
+            },
+            "maxItems" : 5,
+            "minItems" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          },
+          "weekdays" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32",
+              "maximum" : 7,
+              "minimum" : 1
+            }
+          }
+        },
+        "required" : [ "meals", "name" ]
+      },
+      "HealthMealPlanMeal" : {
+        "type" : "object",
+        "properties" : {
+          "endsAt" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "intake" : {
+            "$ref" : "#/components/schemas/HealthIntake"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthDietItem"
+            }
+          },
+          "meal" : {
+            "type" : "string",
+            "enum" : [ "BREAKFAST", "LUNCH", "SNACK", "DINNER", "SUPPER" ]
+          }
+        }
+      },
+      "HealthMealPlanMealInput" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthDietItemInput"
+            },
+            "maxItems" : 40,
+            "minItems" : 0
+          },
+          "meal" : {
+            "type" : "string",
+            "enum" : [ "BREAKFAST", "LUNCH", "SNACK", "DINNER", "SUPPER" ]
+          }
+        },
+        "required" : [ "items", "meal" ]
+      },
+      "HealthMealStatusInput" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "EATEN", "SKIPPED" ]
+          }
+        },
+        "required" : [ "status" ]
+      },
+      "HealthMuscleRecovery" : {
+        "type" : "object",
+        "properties" : {
+          "band" : {
+            "type" : "string",
+            "enum" : [ "FATIGUED", "RECOVERING", "READY" ]
+          },
+          "muscle" : {
+            "type" : "string",
+            "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+          },
+          "recoveryPercent" : {
+            "type" : "number"
+          },
+          "session" : {
+            "$ref" : "#/components/schemas/HealthMuscleSessionLoad"
+          }
+        }
+      },
+      "HealthMuscleSessionLoad" : {
+        "type" : "object",
+        "properties" : {
+          "equivalentSets" : {
+            "type" : "number"
+          },
+          "sessionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sessionName" : {
+            "type" : "string"
+          },
+          "trainedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "windowHours" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthMuscleVolume" : {
+        "type" : "object",
+        "properties" : {
+          "equivalentSets" : {
+            "type" : "number"
+          },
+          "muscle" : {
+            "type" : "string",
+            "enum" : [ "CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "CORE" ]
+          },
+          "primarySets" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "HealthNextWorkout" : {
+        "type" : "object",
+        "properties" : {
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "workoutId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthNextWorkoutSummary" : {
+        "type" : "object",
+        "properties" : {
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "exercises" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "routineId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sets" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "workoutId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthNutrition" : {
+        "type" : "object",
+        "properties" : {
+          "carbsG" : {
+            "type" : "number"
+          },
+          "fatG" : {
+            "type" : "number"
+          },
+          "fiberG" : {
+            "type" : "number"
+          },
+          "kcal" : {
+            "type" : "number"
+          },
+          "proteinG" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthNutritionInput" : {
+        "type" : "object",
+        "properties" : {
+          "carbsG" : {
+            "type" : "number",
+            "minimum" : 0
+          },
+          "fatG" : {
+            "type" : "number",
+            "minimum" : 0
+          },
+          "fiberG" : {
+            "type" : "number",
+            "minimum" : 0
+          },
+          "kcal" : {
+            "type" : "number",
+            "minimum" : 0
+          },
+          "proteinG" : {
+            "type" : "number",
+            "minimum" : 0
+          }
+        },
+        "required" : [ "kcal" ]
+      },
+      "HealthPendingMeal" : {
+        "type" : "object",
+        "properties" : {
+          "endsAt" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "intake" : {
+            "$ref" : "#/components/schemas/HealthIntake"
+          },
+          "meal" : {
+            "type" : "string",
+            "enum" : [ "BREAKFAST", "LUNCH", "SNACK", "DINNER", "SUPPER" ]
+          }
+        }
+      },
+      "HealthPendingMeals" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "days" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthPendingMealsDay"
+            }
+          }
+        }
+      },
+      "HealthPendingMealsDay" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "meals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthPendingMeal"
+            }
+          }
+        }
+      },
+      "HealthPhysicalProfile" : {
+        "type" : "object",
+        "properties" : {
+          "activityLevel" : {
+            "type" : "string",
+            "enum" : [ "SEDENTARY", "LIGHT", "MODERATE", "HIGH" ]
+          },
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "goal" : {
+            "type" : "string",
+            "enum" : [ "LOSE", "MAINTAIN", "GAIN" ]
+          },
+          "heightCm" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "manualKcal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sex" : {
+            "type" : "string",
+            "enum" : [ "FEMALE", "MALE" ]
+          },
+          "targetWeightKg" : {
+            "type" : "number"
+          },
+          "weeklyPaceKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthPlan" : {
+        "type" : "object",
+        "properties" : {
+          "calculatedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "carbsG" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "expectedWeeklyChangeKg" : {
+            "type" : "number"
+          },
+          "expenditureKcal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fatG" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fiberG" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kcal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minimumApplied" : {
+            "type" : "boolean"
+          },
+          "proteinG" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "suggestedKcal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "waterMl" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weeksToTarget" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthProfile" : {
+        "type" : "object",
+        "properties" : {
+          "plan" : {
+            "$ref" : "#/components/schemas/HealthPlan"
+          },
+          "profile" : {
+            "$ref" : "#/components/schemas/HealthPhysicalProfile"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NOT_STARTED", "DISMISSED", "COMPLETE" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthProfileInput" : {
+        "type" : "object",
+        "properties" : {
+          "activityLevel" : {
+            "type" : "string",
+            "enum" : [ "SEDENTARY", "LIGHT", "MODERATE", "HIGH" ]
+          },
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "goal" : {
+            "type" : "string",
+            "enum" : [ "LOSE", "MAINTAIN", "GAIN" ]
+          },
+          "heightCm" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 230,
+            "minimum" : 120
+          },
+          "manualKcal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sex" : {
+            "type" : "string",
+            "enum" : [ "FEMALE", "MALE" ]
+          },
+          "targetWeightKg" : {
+            "type" : "number",
+            "maximum" : 250,
+            "minimum" : 30
+          },
+          "weeklyPaceKg" : {
+            "type" : "number",
+            "exclusiveMinimum" : 0,
+            "maximum" : 2.5
+          },
+          "weightKg" : {
+            "type" : "number",
+            "maximum" : 250,
+            "minimum" : 30
+          }
+        },
+        "required" : [ "activityLevel", "birthDate", "goal", "heightCm", "sex" ]
+      },
+      "HealthPulseDay" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "goal" : {
+            "$ref" : "#/components/schemas/HealthDailyGoal"
+          },
+          "intake" : {
+            "$ref" : "#/components/schemas/HealthIntake"
+          },
+          "progress" : {
+            "$ref" : "#/components/schemas/HealthDayProgress"
+          },
+          "trendKg" : {
+            "type" : "number"
+          },
+          "waterMl" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "workouts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthDayWorkout"
+            }
+          }
+        }
+      },
+      "HealthRecentFoods" : {
+        "type" : "object",
+        "properties" : {
+          "attributions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthFoodAttribution"
+            }
+          },
+          "foods" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthFood"
+            }
+          },
+          "meals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSavedMeal"
+            }
+          }
+        }
+      },
+      "HealthRecordPoint" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "record" : {
+            "$ref" : "#/components/schemas/HealthWorkoutRecord"
+          },
+          "sessionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CATALOG", "CUSTOM" ]
+          }
+        }
+      },
+      "HealthRecovery" : {
+        "type" : "object",
+        "properties" : {
+          "calculatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "muscles" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthMuscleRecovery"
+            }
+          }
+        }
+      },
+      "HealthRoutine" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "SEQUENTIAL", "FIXED_DAYS" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "next" : {
+            "$ref" : "#/components/schemas/HealthNextWorkout"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "workouts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthRoutineWorkout"
+            }
+          }
+        }
+      },
+      "HealthRoutineExercise" : {
+        "type" : "object",
+        "properties" : {
+          "exercise" : {
+            "$ref" : "#/components/schemas/HealthExerciseSummary"
+          },
+          "last" : {
+            "$ref" : "#/components/schemas/HealthExerciseLastSession"
+          },
+          "note" : {
+            "$ref" : "#/components/schemas/HealthExerciseNote"
+          },
+          "repsMax" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "repsMin" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sets" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "HealthRoutineExerciseInput" : {
+        "type" : "object",
+        "properties" : {
+          "exercise" : {
+            "$ref" : "#/components/schemas/HealthExerciseChoice"
+          },
+          "repsMax" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1
+          },
+          "repsMin" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1
+          },
+          "sets" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 20,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "exercise", "repsMax", "repsMin", "sets" ]
+      },
+      "HealthRoutineInput" : {
+        "type" : "object",
+        "properties" : {
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "SEQUENTIAL", "FIXED_DAYS" ]
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          },
+          "workouts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthRoutineWorkoutInput"
+            },
+            "maxItems" : 14,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "mode", "name", "workouts" ]
+      },
+      "HealthRoutineTemplate" : {
+        "type" : "object",
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "SEQUENTIAL", "FIXED_DAYS" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "workouts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthRoutineTemplateWorkout"
+            }
+          }
+        }
+      },
+      "HealthRoutineTemplateExercise" : {
+        "type" : "object",
+        "properties" : {
+          "exercise" : {
+            "$ref" : "#/components/schemas/HealthExerciseSummary"
+          },
+          "repsMax" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "repsMin" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sets" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "HealthRoutineTemplateWorkout" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthRoutineTemplateExercise"
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "weekdays" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        }
+      },
+      "HealthRoutineWorkout" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthRoutineExercise"
+            }
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lastStartedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "weekdays" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        }
+      },
+      "HealthRoutineWorkoutInput" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthRoutineExerciseInput"
+            },
+            "maxItems" : 30,
+            "minItems" : 0
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          },
+          "weekdays" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32",
+              "maximum" : 7,
+              "minimum" : 1
+            }
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "HealthSavedMeal" : {
+        "type" : "object",
+        "properties" : {
+          "attributions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthFoodAttribution"
+            }
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSavedMealItem"
+            }
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PROTEIN", "CARBS", "FAT", "FIBER" ]
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nutrition" : {
+            "$ref" : "#/components/schemas/HealthNutrition"
+          },
+          "photo" : {
+            "$ref" : "#/components/schemas/HealthMealPhoto"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthSavedMealInput" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSavedMealItemInput"
+            },
+            "maxItems" : 40,
+            "minItems" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          }
+        },
+        "required" : [ "items", "name" ]
+      },
+      "HealthSavedMealItem" : {
+        "type" : "object",
+        "properties" : {
+          "baseAmount" : {
+            "type" : "number"
+          },
+          "baseNutrition" : {
+            "$ref" : "#/components/schemas/HealthNutrition"
+          },
+          "brand" : {
+            "type" : "string"
+          },
+          "foodId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nutrition" : {
+            "$ref" : "#/components/schemas/HealthNutrition"
+          },
+          "portion" : {
+            "type" : "string"
+          },
+          "portionAmount" : {
+            "type" : "number"
+          },
+          "portions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthFoodPortion"
+            }
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CUSTOM", "TACO", "OPEN_FOOD_FACTS" ]
+          },
+          "unit" : {
+            "type" : "string",
+            "enum" : [ "G", "ML", "PORTION" ]
+          }
+        }
+      },
+      "HealthSavedMealItemInput" : {
+        "type" : "object",
+        "properties" : {
+          "foodId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "portion" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number",
+            "exclusiveMinimum" : 0
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CUSTOM", "TACO", "OPEN_FOOD_FACTS" ]
+          }
+        },
+        "required" : [ "foodId", "quantity", "source" ]
+      },
+      "HealthSessionExercise" : {
+        "type" : "object",
+        "properties" : {
+          "bestBefore" : {
+            "$ref" : "#/components/schemas/HealthExerciseBest"
+          },
+          "exercise" : {
+            "$ref" : "#/components/schemas/HealthExerciseSummary"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "last" : {
+            "$ref" : "#/components/schemas/HealthExerciseLastSession"
+          },
+          "note" : {
+            "$ref" : "#/components/schemas/HealthExerciseNote"
+          },
+          "repsMax" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "repsMin" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthWorkoutSet"
+            }
+          }
+        }
+      },
+      "HealthSessionExerciseSwap" : {
+        "type" : "object",
+        "properties" : {
+          "exercise" : {
+            "$ref" : "#/components/schemas/HealthExerciseChoice"
+          }
+        },
+        "required" : [ "exercise" ]
+      },
+      "HealthSessionExercisesInput" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthExerciseChoice"
+            },
+            "maxItems" : 30,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "exercises" ]
+      },
+      "HealthSessionPoint" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "effectiveSets" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "sessionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "volumeKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthSetPoint" : {
+        "type" : "object",
+        "properties" : {
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthSetRecord" : {
+        "type" : "object",
+        "properties" : {
+          "previousKg" : {
+            "type" : "number"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "FIRST", "WEIGHT", "ESTIMATED_ONE_REP_MAX" ]
+          },
+          "valueKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthSummary" : {
+        "type" : "object",
+        "properties" : {
+          "average" : {
+            "$ref" : "#/components/schemas/HealthIntakeAverage"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "days" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthPulseDay"
+            }
+          },
+          "latestWeight" : {
+            "$ref" : "#/components/schemas/HealthWeight"
+          },
+          "nextWorkout" : {
+            "$ref" : "#/components/schemas/HealthNextWorkoutSummary"
+          },
+          "recovery" : {
+            "$ref" : "#/components/schemas/HealthRecovery"
+          },
+          "weeklyPace" : {
+            "$ref" : "#/components/schemas/HealthWeeklyPace"
+          }
+        }
+      },
+      "HealthWater" : {
+        "type" : "object",
+        "properties" : {
+          "logs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthWaterLog"
+            }
+          },
+          "totalMl" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "HealthWaterInput" : {
+        "type" : "object",
+        "properties" : {
+          "amountMl" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 5000,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "amountMl" ]
+      },
+      "HealthWaterLog" : {
+        "type" : "object",
+        "properties" : {
+          "amountMl" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthWeeklyPace" : {
+        "type" : "object",
+        "properties" : {
+          "changeKg" : {
+            "type" : "number"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "AVAILABLE", "INSUFFICIENT_DATA" ]
+          }
+        }
+      },
+      "HealthWeight" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "trendKg" : {
+            "type" : "number"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "weighedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthWeightEdit" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0,
+            "pattern" : "[^\\x00]*"
+          },
+          "weightKg" : {
+            "type" : "number",
+            "maximum" : 250,
+            "minimum" : 30
+          }
+        },
+        "required" : [ "weightKg" ]
+      },
+      "HealthWeightEvolution" : {
+        "type" : "object",
+        "properties" : {
+          "changeKg" : {
+            "type" : "number"
+          },
+          "latest" : {
+            "$ref" : "#/components/schemas/HealthWeight"
+          },
+          "weeklyPace" : {
+            "$ref" : "#/components/schemas/HealthWeeklyPace"
+          }
+        }
+      },
+      "HealthWeightHistory" : {
+        "type" : "object",
+        "properties" : {
+          "endDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "latest" : {
+            "$ref" : "#/components/schemas/HealthWeight"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "weeklyPace" : {
+            "$ref" : "#/components/schemas/HealthWeeklyPace"
+          },
+          "weights" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthWeight"
+            }
+          }
+        }
+      },
+      "HealthWeightInput" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0,
+            "pattern" : "[^\\x00]*"
+          },
+          "weighedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "weightKg" : {
+            "type" : "number",
+            "maximum" : 250,
+            "minimum" : 30
+          }
+        },
+        "required" : [ "weightKg" ]
+      },
+      "HealthWeightPreview" : {
+        "type" : "object",
+        "properties" : {
+          "previous" : {
+            "$ref" : "#/components/schemas/HealthWeight"
+          },
+          "trendKg" : {
+            "type" : "number"
+          },
+          "weighedOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "HealthWorkoutRecord" : {
+        "type" : "object",
+        "properties" : {
+          "estimatedOneRepMaxKg" : {
+            "type" : "number"
+          },
+          "exerciseName" : {
+            "type" : "string"
+          },
+          "record" : {
+            "$ref" : "#/components/schemas/HealthSetRecord"
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthWorkoutSession" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSessionExercise"
+            }
+          },
+          "finishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "routineId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "IN_PROGRESS", "FINISHED" ]
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/HealthWorkoutTotals"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "workoutId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthWorkoutSessionEnd" : {
+        "type" : "object",
+        "properties" : {
+          "outcome" : {
+            "type" : "string",
+            "enum" : [ "SAVED", "DISCARDED" ]
+          },
+          "session" : {
+            "$ref" : "#/components/schemas/HealthWorkoutSession"
+          }
+        }
+      },
+      "HealthWorkoutSessionInput" : {
+        "type" : "object",
+        "properties" : {
+          "replacesSessionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "workoutId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthWorkoutSessionSummary" : {
+        "type" : "object",
+        "properties" : {
+          "finishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "records" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthWorkoutRecord"
+            }
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/HealthWorkoutTotals"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "HealthWorkoutSet" : {
+        "type" : "object",
+        "properties" : {
+          "done" : {
+            "type" : "boolean"
+          },
+          "estimatedOneRepMaxKg" : {
+            "type" : "number"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "record" : {
+            "$ref" : "#/components/schemas/HealthSetRecord"
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rir" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "WARMUP", "WORKING", "FAILURE" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthWorkoutSetInput" : {
+        "type" : "object",
+        "properties" : {
+          "done" : {
+            "type" : "boolean"
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1
+          },
+          "rir" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 0
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "WARMUP", "WORKING", "FAILURE" ]
+          },
+          "weightKg" : {
+            "type" : "number",
+            "maximum" : 999,
+            "minimum" : 0
+          }
+        },
+        "required" : [ "done", "type" ]
+      },
+      "HealthWorkoutTotals" : {
+        "type" : "object",
+        "properties" : {
+          "doneSets" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "effectiveSets" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalSets" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "volumeKg" : {
+            "type" : "number"
+          }
+        }
+      },
       "ImageSet" : {
         "type" : "object",
         "properties" : {
@@ -12121,43 +17175,12 @@
           }
         }
       },
-      "NotificationDeleteCountDTO" : {
-        "type" : "object",
-        "properties" : {
-          "deletedCount" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        }
-      },
       "NotificationUpdateCountDTO" : {
         "type" : "object",
         "properties" : {
           "updatedCount" : {
             "type" : "integer",
             "format" : "int32"
-          }
-        }
-      },
-      "NotificationView" : {
-        "type" : "object",
-        "properties" : {
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "linkTo" : {
-            "type" : "string"
-          },
-          "message" : {
-            "type" : "string"
-          },
-          "read" : {
-            "type" : "boolean"
           }
         }
       },
@@ -12583,6 +17606,190 @@
           }
         }
       },
+      "PageResponseHealthCustomFood" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthCustomFood"
+            }
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numberOfElements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageable" : {
+            "$ref" : "#/components/schemas/PageableView"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortView"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PageResponseHealthExerciseSummary" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthExerciseSummary"
+            }
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numberOfElements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageable" : {
+            "$ref" : "#/components/schemas/PageableView"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortView"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PageResponseHealthSavedMeal" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSavedMeal"
+            }
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numberOfElements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageable" : {
+            "$ref" : "#/components/schemas/PageableView"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortView"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PageResponseHealthWorkoutSessionSummary" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthWorkoutSessionSummary"
+            }
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numberOfElements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageable" : {
+            "$ref" : "#/components/schemas/PageableView"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortView"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "PageResponseInvestment" : {
         "type" : "object",
         "properties" : {
@@ -12721,6 +17928,52 @@
           }
         }
       },
+      "PageResponseSupportTicketView" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SupportTicketView"
+            }
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numberOfElements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageable" : {
+            "$ref" : "#/components/schemas/PageableView"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortView"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "PageResponseTaskEvidence" : {
         "type" : "object",
         "properties" : {
@@ -12774,6 +18027,52 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/TaskView"
+            }
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numberOfElements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageable" : {
+            "$ref" : "#/components/schemas/PageableView"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortView"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PageResponseUserView" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/UserView"
             }
           },
           "empty" : {
@@ -13523,6 +18822,7 @@
         "properties" : {
           "email" : {
             "type" : "string",
+            "format" : "email",
             "maxLength" : 255,
             "minLength" : 1
           },
@@ -13536,7 +18836,8 @@
             "minLength" : 1
           },
           "phoneNumber" : {
-            "type" : "string"
+            "type" : "string",
+            "pattern" : "\\+[1-9][0-9]{1,14}"
           }
         },
         "required" : [ "email", "name", "password" ]
@@ -14212,6 +19513,23 @@
           }
         }
       },
+      "UserRoleTotals" : {
+        "type" : "object",
+        "properties" : {
+          "admins" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "users" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "UserView" : {
         "type" : "object",
         "properties" : {
@@ -14337,7 +19655,7 @@
     },
     "securitySchemes" : {
       "sessionCookie" : {
-        "description" : "Sessão do login em /auth/login. Mutações também exigem o cabeçalho X-XSRF-TOKEN.",
+        "description" : "Sessão do login em /api/v1/auth/login. Mutações também exigem o cabeçalho X-XSRF-TOKEN.",
         "in" : "cookie",
         "name" : "__Host-ORIENS_SESSION",
         "type" : "apiKey"

@@ -31,7 +31,7 @@ function History({ id }: { id: string }) {
     <h3 id="mcp-history" className="text-base font-semibold">Histórico de uso</h3>
     <p className="text-sm text-muted-foreground">Últimos 90 dias, horário de Recife. Somente metadados; o histórico não recupera conteúdo alterado.</p>
     <Field className="gap-2"><FieldLabel htmlFor={resultId} className="font-normal">Resultado</FieldLabel><Select value={result || ALL_RESULTS} onValueChange={v => { setResult(v === ALL_RESULTS ? '' : v); setPage(0); }}>
-      <SelectTrigger id={resultId} className="h-11"><SelectValue /></SelectTrigger>
+      <SelectTrigger id={resultId} className="min-h-11 max-md:min-h-11"><SelectValue /></SelectTrigger>
       <SelectContent><SelectItem value={ALL_RESULTS}>Todos os resultados</SelectItem>{Object.entries(results).map(([key,label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent>
     </Select></Field>
     {events.isPending ? <Skeleton className="h-24 w-full" aria-label="Carregando histórico" /> : events.isError ? <McpFeedback error={events.error} retry={() => void events.refetch()} /> : <>

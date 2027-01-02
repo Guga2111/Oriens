@@ -1,7 +1,6 @@
 package com.oriens.oriens_api.repository;
 
 import com.oriens.oriens_api.entity.Notification;
-import com.oriens.oriens_api.entity.User;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
@@ -11,8 +10,6 @@ import java.util.List;
 import java.util.Optional;
 
 public interface NotificationRepository extends CrudRepository<Notification, Long> {
-    List<Notification> findByUserOrderByCreatedAtDesc (User user);
-
     List<Notification> findTop5ByUserIdOrderByCreatedAtDesc (Long userId);
 
     Optional<Notification> findByIdAndUserId(Long id, Long userId);

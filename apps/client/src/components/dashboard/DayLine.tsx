@@ -181,27 +181,29 @@ export function DayLine({ tasks, habits = [], date }: DayLineProps) {
           </button>
         );
         return group.length === 1 ? (
-          <span key={minute}>{marker}</span>
+          <span key={minute} role="listitem">{marker}</span>
         ) : (
-          <DropdownMenu key={minute}>
-            <DropdownMenuTrigger asChild>{marker}</DropdownMenuTrigger>
-            <DropdownMenuContent
-              className="max-sm:[&_[role=menuitem]]:min-h-11"
-              onCloseAutoFocus={e => {
-                if (selectedRowId.current !== null) {
-                  e.preventDefault();
-                  focusRow(selectedRowId.current);
-                  selectedRowId.current = null;
-                }
-              }}
-            >
-              {group.map(entry => (
-                <DropdownMenuItem key={entry.key} onSelect={() => { selectedRowId.current = entry.rowId; }}>
-                  {entry.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <span key={minute} role="listitem">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>{marker}</DropdownMenuTrigger>
+              <DropdownMenuContent
+                className="max-sm:[&_[role=menuitem]]:min-h-11"
+                onCloseAutoFocus={e => {
+                  if (selectedRowId.current !== null) {
+                    e.preventDefault();
+                    focusRow(selectedRowId.current);
+                    selectedRowId.current = null;
+                  }
+                }}
+              >
+                {group.map(entry => (
+                  <DropdownMenuItem key={entry.key} onSelect={() => { selectedRowId.current = entry.rowId; }}>
+                    {entry.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </span>
         );
       })}
 

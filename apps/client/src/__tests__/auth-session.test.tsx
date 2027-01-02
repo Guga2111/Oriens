@@ -156,6 +156,28 @@ describe('AuthProvider', () => {
     expect(await screen.findByRole('tab', { name: 'Registrar' })).toBeInTheDocument();
   });
 
+  it.each([
+    ['a mensagem do campo recusado', { status: 400, data: { code: 'INVALID_REQUEST', detail: 'Informe um e-mail válido, como nome@exemplo.com.' } },
+      'Informe um e-mail válido, como nome@exemplo.com.'],
+    ['o aviso geral nas outras falhas', { status: 500, data: { code: 'INTERNAL_ERROR', detail: 'Não foi possível concluir a operação.' } },
+      'Não foi possível criar a conta. O e-mail já pode estar em uso.'],
+  ])('mostra no cadastro %s', async (_, reply, message) => {
+    serve({
+      'GET /auth/csrf': () => ({ status: 200, data: { registrationEnabled: true } }),
+      'GET /auth/me': () => ({ status: 401 }),
+      'POST /user/register': () => reply,
+    });
+    renderAuth(<SignLoginPage />);
+    await userEvent.click(await screen.findByRole('tab', { name: 'Registrar' }));
+    await userEvent.type(screen.getByLabelText('Nome completo'), 'Conta de teste');
+    await userEvent.type(screen.getByLabelText('E-mail'), 'a..b@example.invalid');
+    await userEvent.type(screen.getByLabelText('Senha'), 'synthetic');
+    await userEvent.type(screen.getByLabelText('Confirmar senha'), 'synthetic');
+    await userEvent.click(screen.getByRole('checkbox'));
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  });
+
   it('avisa o limite de tentativas quando a API responde 429', async () => {
     serve({
       'GET /auth/csrf': () => ({ status: 200, data: { registrationEnabled: false } }),
@@ -209,15 +231,5 @@ describe('AuthProvider', () => {
     const logout = sent.find((config) => config.url === '/auth/logout');
     expect(logout?.headers.get('X-XSRF-TOKEN')).toBe('token-csrf');
     expect(screen.getByText('desconectado')).toBeInTheDocument();
-  });
-});
-
-describe('proxy de desenvolvimento', () => {
-  it('reescreve o caminho do cookie de consentimento MCP como o proxy_cookie_path do nginx', async () => {
-    const { apiCookiePath } = await import('../../vite.proxy');
-    const id = 'a72b8bad-2c72-4f35-bfaa-48543de42624';
-    expect(apiCookiePath(`oriens_mcp_browser_${id}=v; Path=/integrations/mcp/authorization-requests/${id}; HttpOnly; SameSite=Lax`))
-      .toBe(`oriens_mcp_browser_${id}=v; Path=/api/integrations/mcp/authorization-requests/${id}; HttpOnly; SameSite=Lax`);
-    expect(apiCookiePath('ORIENS_SESSION=s; Path=/; HttpOnly')).toBe('ORIENS_SESSION=s; Path=/; HttpOnly');
   });
 });

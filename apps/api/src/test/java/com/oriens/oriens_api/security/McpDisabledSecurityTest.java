@@ -25,14 +25,14 @@ class McpDisabledSecurityTest {
  @Autowired MockMvc mvc;
  static final RequestPostProcessor SIGNED_IN=as("synthetic@example.invalid","USER");
  @Test void disabledMcpNeverFallsThroughToTheWebChainAndNeedsNoMcpSecret()throws Exception{
-  mvc.perform(get("/ordinary-proof").with(SIGNED_IN)).andExpect(status().isOk());
-  mvc.perform(get("/ordinary-proof")).andExpect(status().isUnauthorized());
+  mvc.perform(get("/api/v1/ordinary-proof").with(SIGNED_IN)).andExpect(status().isOk());
+  mvc.perform(get("/api/v1/ordinary-proof")).andExpect(status().isUnauthorized());
   // The web session never reaches the protocol chains (SessionAuthPostgresTest), so they are probed without it.
   mvc.perform(get("/mcp")).andExpect(status().isNotFound());
   mvc.perform(get("/oauth2/authorize")).andExpect(status().isNotFound());
   // The management routes answer an API error; the protocol routes keep an empty body.
   mvc.perform(get("/mcp")).andExpect(content().string(""));
-  mvc.perform(get("/integrations/mcp/connections")).andExpect(status().isNotFound())
+  mvc.perform(get("/api/v1/integrations/mcp/connections")).andExpect(status().isNotFound())
     .andExpect(content().contentType("application/problem+json")).andExpect(jsonPath("$.code").value("NOT_FOUND"));
  }
  static ResultMatcher framingDenied(){
@@ -42,22 +42,22 @@ class McpDisabledSecurityTest {
   };
  }
  @Test void restAndDisabledMcpChainsDenyFraming()throws Exception{
-  mvc.perform(post("/auth/login").contentType("application/json").content("{\"email\":\"synthetic@example.invalid\",\"password\":\"wrong\"}"))
+  mvc.perform(post("/api/v1/auth/login").contentType("application/json").content("{\"email\":\"synthetic@example.invalid\",\"password\":\"wrong\"}"))
     .andExpect(status().isForbidden()).andExpect(framingDenied());
-  mvc.perform(get("/ordinary-proof")).andExpect(status().isUnauthorized()).andExpect(framingDenied());
-  mvc.perform(get("/missing-proof").with(SIGNED_IN)).andExpect(status().isNotFound()).andExpect(framingDenied());
+  mvc.perform(get("/api/v1/ordinary-proof")).andExpect(status().isUnauthorized()).andExpect(framingDenied());
+  mvc.perform(get("/api/v1/missing-proof").with(SIGNED_IN)).andExpect(status().isNotFound()).andExpect(framingDenied());
   mvc.perform(get("/mcp")).andExpect(status().isNotFound()).andExpect(framingDenied());
   mvc.perform(get("/oauth2/authorize")).andExpect(status().isNotFound()).andExpect(framingDenied());
  }
  @Test void disabledMcpIsReadableByTheTrustedFrontendWithoutAllowingOtherOrigins()throws Exception{
-  mvc.perform(options("/integrations/mcp/setup").param("client","claude-code")
+  mvc.perform(options("/api/v1/integrations/mcp/setup").param("client","claude-code")
       .header("Origin","http://localhost:5173").header("Access-Control-Request-Method","GET")
       .header("Access-Control-Request-Headers","authorization"))
     .andExpect(status().isOk()).andExpect(header().string("Access-Control-Allow-Origin","http://localhost:5173"))
     .andExpect(header().string("Access-Control-Allow-Headers","authorization"));
-  mvc.perform(get("/integrations/mcp/setup").param("client","claude-code").header("Origin","http://localhost:5173"))
+  mvc.perform(get("/api/v1/integrations/mcp/setup").param("client","claude-code").header("Origin","http://localhost:5173"))
     .andExpect(status().isNotFound()).andExpect(header().string("Access-Control-Allow-Origin","http://localhost:5173"));
-  mvc.perform(options("/integrations/mcp/setup").header("Origin","https://untrusted.example.invalid")
+  mvc.perform(options("/api/v1/integrations/mcp/setup").header("Origin","https://untrusted.example.invalid")
       .header("Access-Control-Request-Method","GET").header("Access-Control-Request-Headers","authorization"))
     .andExpect(status().isForbidden()).andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
  }

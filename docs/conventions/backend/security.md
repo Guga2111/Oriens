@@ -27,7 +27,8 @@ em cada leitura e escrita para prevenir acesso indevido por referência a um ID 
 6. **Recurso de outro usuário responde 404** (`WorkDomainException("NOT_FOUND", …)`), igual a recurso
    inexistente. Retornar 403 revela que o ID existe e permite enumeração.
 7. **Papéis administrativos** usam `@PreAuthorize("hasRole('ADMIN')")` no método *e* não aceitam o papel
-   vindo do corpo da requisição.
+   vindo do corpo da requisição. Rebaixar o único administrador responde `409 LAST_ADMIN`, também com pedidos
+   simultâneos (`UserRepository.lockAdmins`, `LastAdminPostgresTest`).
 8. **MCP** exige o escopo da ferramenta e a prova de posse. A política da conexão
    também delimita o acesso a projetos e tarefas avulsas. [Contrato MCP](mcp.md)
 
@@ -76,7 +77,7 @@ valida a senha com BCrypt, responde 401 genérico e cria a sessão no cookie
 `HttpOnly` `__Host-ORIENS_SESSION`. A sessão vence após 16 horas sem uso ou 7 dias
 desde o login. Ela guarda só `userId`, e-mail e horário do login, e o papel vem do
 banco a cada requisição. Logout, troca de papel e exclusão da conta apagam todas
-as sessões do usuário. A lista de rotas públicas está em
+as sessões do usuário. A lista de rotas públicas, com o prefixo `/api/v1`, está em
 [`SecurityConfig`](../../../apps/api/src/main/java/com/oriens/oriens_api/security/SecurityConfig.java).
 [Login e logout](../../../apps/api/src/main/java/com/oriens/oriens_api/auth/AuthController.java) ·
 [Verificação da senha](../../../apps/api/src/main/java/com/oriens/oriens_api/security/manager/CustomAuthManager.java) ·

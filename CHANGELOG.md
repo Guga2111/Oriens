@@ -1,5 +1,46 @@
 # Changelog
 
+## [1.12.0](https://github.com/Guga2111/Oriens/compare/v1.11.0...v1.12.0) (2026-12-26)
+
+
+### Features
+
+* **nginx:** serve HTTPS over HTTP/2 ([#181](https://github.com/Guga2111/Oriens/issues/181)) ([#233](https://github.com/Guga2111/Oriens/issues/233)) ([4945beb](https://github.com/Guga2111/Oriens/commit/4945beb85f92d34cec9e0c525af5a6c04917fdcf))
+
+## [1.11.0](https://github.com/Guga2111/Oriens/compare/v1.10.0...v1.11.0) (2026-12-26)
+
+
+### Features
+
+* **api:** log JSON in production and name every request ([#181](https://github.com/Guga2111/Oriens/issues/181)) ([#227](https://github.com/Guga2111/Oriens/issues/227)) ([debd8e5](https://github.com/Guga2111/Oriens/commit/debd8e543925f1ec9a5ea6e1db7665f09ad5bc0e))
+* follow the device theme with a System option ([#181](https://github.com/Guga2111/Oriens/issues/181)) ([#231](https://github.com/Guga2111/Oriens/issues/231)) ([bf482ce](https://github.com/Guga2111/Oriens/commit/bf482ce94907e5e947ef677c728eabdd405453d8))
+
+
+### Bug Fixes
+
+* **client:** meet AA contrast, target size and link cues ([#181](https://github.com/Guga2111/Oriens/issues/181)) ([#232](https://github.com/Guga2111/Oriens/issues/232)) ([a719736](https://github.com/Guga2111/Oriens/commit/a719736bec7544909bfa5fc52f336b77cc8e1a9f))
+* **client:** name controls and check accessibility with axe in CI ([#181](https://github.com/Guga2111/Oriens/issues/181)) ([#230](https://github.com/Guga2111/Oriens/issues/230)) ([9daf07e](https://github.com/Guga2111/Oriens/commit/9daf07eb66ba2df2adf1084b05069f9f5a2432a5))
+
+## [1.10.0](https://github.com/Guga2111/Oriens/compare/v1.9.0...v1.10.0) (2026-12-25)
+
+
+### Features
+
+* **api:** answer only at /api/v1 ([#178](https://github.com/Guga2111/Oriens/issues/178)) ([#225](https://github.com/Guga2111/Oriens/issues/225)) ([675ca49](https://github.com/Guga2111/Oriens/commit/675ca49885458104347b7d46b9a58d2a46d031c3))
+
+## [1.9.0](https://github.com/Guga2111/Oriens/compare/v1.8.0...v1.9.0) (2026-12-25)
+
+
+### Features
+
+* **api:** page the admin lists and retire unused ones ([#178](https://github.com/Guga2111/Oriens/issues/178)) ([#224](https://github.com/Guga2111/Oriens/issues/224)) ([1efab35](https://github.com/Guga2111/Oriens/commit/1efab352817873d950e19a5f6cccbd6934bae6ac))
+* **api:** serve the API at /api/v1 ([#178](https://github.com/Guga2111/Oriens/issues/178)) ([#223](https://github.com/Guga2111/Oriens/issues/223)) ([c8ba556](https://github.com/Guga2111/Oriens/commit/c8ba556099d8075d03cd2ffe6fb36fa720acd8e3))
+
+
+### Bug Fixes
+
+* **client:** remove lovable-tagger, which left the dev server blank ([#213](https://github.com/Guga2111/Oriens/issues/213)) ([e8e94a1](https://github.com/Guga2111/Oriens/commit/e8e94a1e92fd28eb810c9c8bc234db7c4b44b3f9))
+
 ## [1.8.0](https://github.com/Guga2111/Oriens/compare/v1.7.0...v1.8.0) (2026-12-24)
 
 

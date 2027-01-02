@@ -20,8 +20,8 @@ describe('contextos do shell', () => {
   });
 
   it.each([
-    ['/tasks/project/9', 'Trabalho'], ['/financial', 'Financeiro'],
-    ['/stats', 'Estatísticas'], ['/support', 'Configurações'], ['/admin/support', 'Configurações'],
+    ['/tasks/project/9', 'Trabalho'], ['/financial', 'Finanças'],
+    ['/stats', 'Métricas'], ['/support', 'Configurações'], ['/admin/support', 'Configurações'],
     ['/entertainment/library', 'Lazer'],
   ])('marca somente o contexto de %s e mantém Configurações no fim', (path, label) => {
     renderWork(<AppContextRail />, path);
@@ -37,7 +37,7 @@ describe('contextos do shell', () => {
     const filled = render(<ChartDonutIcon weight="fill" />).container.querySelector('svg')!.innerHTML;
     renderWork(<AppContextRail />, '/tasks');
     const icon = (name: string) => screen.getByRole('link', { name }).querySelector('svg')!;
-    expect(icon('Estatísticas').innerHTML).toBe(filled);
+    expect(icon('Métricas').innerHTML).toBe(filled);
     expect(icon('Configurações')).toHaveClass('lucide-settings');
     expect(icon('Configurações')).not.toHaveAttribute('weight');
   });

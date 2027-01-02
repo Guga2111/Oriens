@@ -4,6 +4,7 @@ import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import com.oriens.oriens_api.exception.WorkDomainException;
+import com.oriens.oriens_api.security.ApiPrefix;
 import com.oriens.oriens_api.security.FrameProtection;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -29,7 +30,7 @@ import java.util.*;
 
 @Configuration(proxyBeanMethods=false)
 public class McpSecurity {
-    private static final String[] RESERVED={"/mcp","/mcp/**","/oauth2/**","/integrations/mcp/**","/.well-known/oauth-authorization-server","/.well-known/oauth-protected-resource","/.well-known/oauth-protected-resource/**"};
+    private static final String[] RESERVED={"/mcp","/mcp/**","/oauth2/**",ApiPrefix.V1+"/integrations/mcp/**","/.well-known/oauth-authorization-server","/.well-known/oauth-protected-resource","/.well-known/oauth-protected-resource/**"};
     @Bean @Order(0) @ConditionalOnProperty(name="oriens.mcp.enabled",havingValue="false",matchIfMissing=true)
     SecurityFilterChain mcpDisabled(HttpSecurity http,@Qualifier("handlerExceptionResolver") HandlerExceptionResolver problems) throws Exception {
         return http.securityMatcher(RESERVED).cors(Customizer.withDefaults()).csrf(c->c.disable()).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -39,7 +40,7 @@ public class McpSecurity {
             .authorizeHttpRequests(a->a.anyRequest().denyAll()).exceptionHandling(e->e.authenticationEntryPoint((r,s,x)->{
                 s.setStatus(404);
                 // The management routes are REST and answer an API error; the protocol routes keep an empty body.
-                if(r.getRequestURI().startsWith("/integrations/"))problems.resolveException(r,s,null,new WorkDomainException("NOT_FOUND",null,"Recurso não encontrado."));
+                if(r.getRequestURI().startsWith(ApiPrefix.V1+"/"))problems.resolveException(r,s,null,new WorkDomainException("NOT_FOUND",null,"Recurso não encontrado."));
             })).build();
     }
     @Bean @ConditionalOnProperty(name="oriens.mcp.enabled",havingValue="true")
@@ -137,7 +138,7 @@ public class McpSecurity {
                     }catch(com.oriens.oriens_api.exception.WorkDomainException | OAuth2AuthenticationException denied){
                         response.setStatus(401);response.setHeader("WWW-Authenticate","Bearer resource_metadata=\""+props.base()+"/.well-known/oauth-protected-resource/mcp\"");return;
                     }catch(RuntimeException unavailable){
-                        response.setStatus(503);response.setHeader("X-Request-Id",UUID.randomUUID().toString());return;
+                        response.setStatus(503);return;
                     }
                     if(request.getContentLengthLong()>262144){response.sendError(413);return;}
                     byte[] body=request.getInputStream().readNBytes(262145);

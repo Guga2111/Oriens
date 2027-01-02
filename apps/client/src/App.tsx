@@ -1,7 +1,7 @@
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router";
+import { BrowserRouter, Outlet, Routes, Route } from "react-router";
 import SignLoginPage from "./pages/SignLoginPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import { WorkHomePage } from "./pages/WorkHomePage";
@@ -32,7 +32,14 @@ import EntertainmentCollectionPage from "./pages/EntertainmentCollectionPage";
 import EntertainmentItemPage from "./pages/EntertainmentItemPage";
 import EntertainmentSearchPage from "./pages/EntertainmentSearchPage";
 import EntertainmentSummaryPage from "./pages/EntertainmentSummaryPage";
+import HealthSummaryPage from "./pages/HealthSummaryPage";
+import HealthNutritionPage from "./pages/HealthNutritionPage";
+import HealthEvolutionPage from "./pages/HealthEvolutionPage";
+import HealthWorkoutsPage from "./pages/HealthWorkoutsPage";
+import HealthLiveWorkoutPage from "./pages/HealthLiveWorkoutPage";
+import { HealthTour } from "./components/health/HealthTour";
 
+import { HEALTH_ENABLED } from "@/lib/features";
 import { queryClient } from "@/lib/query-client";
 
 const App = () => {
@@ -77,10 +84,20 @@ const App = () => {
                   <Route path="/entertainment/collections" element={<EntertainmentCollectionsPage />} />
                   <Route path="/entertainment/collections/:collectionId" element={<EntertainmentCollectionPage />} />
                   <Route path="/entertainment/history" element={<EntertainmentHistoryPage />} />
+                  {HEALTH_ENABLED && (
+                    <Route element={<HealthTour><Outlet /></HealthTour>}>
+                      <Route path="/health" element={<HealthSummaryPage />} />
+                      <Route path="/health/workouts" element={<HealthWorkoutsPage />} />
+                      <Route path="/health/nutrition" element={<HealthNutritionPage />} />
+                      <Route path="/health/evolution" element={<HealthEvolutionPage />} />
+                    </Route>
+                  )}
                   <Route path="/support" element={<HelpSupportPage />} />
                   <Route path="/admin/support" element={<AdminSupportPage />} />
                   <Route path="/admin/management" element={<AdminManagementPage />} />
                 </Route>
+                {/* O treino ao vivo ocupa a tela inteira, sem o menu do app. */}
+                {HEALTH_ENABLED && <Route path="/health/workouts/live/:sessionId" element={<HealthLiveWorkoutPage />} />}
               </Route>
 
               {/* Catch-All "*" Route */}

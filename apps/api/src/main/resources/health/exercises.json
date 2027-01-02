@@ -1,0 +1,4589 @@
+{
+  "source": {
+    "repository": "https://github.com/laurentwu/open-exercises-dataset",
+    "commit": "02e4fd1a676455a4a7624d8d2d96cb8e2fd59e70"
+  },
+  "exercises": [
+    {
+      "id": "ab-wheel-rollout",
+      "englishName": "Ab Wheel Rollout",
+      "name": "Abdominal com roda",
+      "aliases": [
+        "Roda abdominal",
+        "Rolinho abdominal"
+      ],
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "lats",
+        "obliques",
+        "serratus"
+      ],
+      "equipment": [
+        "ab-wheel"
+      ],
+      "steps": [
+        "Ajoelhe no chão e segure a roda logo abaixo dos ombros, com os braços estendidos.",
+        "Encaixe levemente o quadril, contraia o abdômen e os glúteos e mantenha a coluna neutra.",
+        "Role a roda devagar para a frente, levando quadril e ombros juntos até onde conseguir manter a lombar firme.",
+        "Pressione a roda contra o chão e contraia o abdômen e as costas para voltar à posição inicial."
+      ],
+      "tips": [
+        "Pare antes de a lombar começar a arquear ou ceder.",
+        "Mantenha os braços estendidos durante todo o movimento, sem dobrar os cotovelos na volta."
+      ]
+    },
+    {
+      "id": "assisted-pull-up",
+      "englishName": "Assisted Pull-Up",
+      "name": "Barra fixa assistida na máquina",
+      "aliases": [
+        "Barra no gravitron",
+        "Graviton"
+      ],
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "forearms",
+        "upper-back"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Escolha o contrapeso, segure a barra com pegada pronada mais aberta que os ombros e apoie os joelhos na almofada.",
+        "Comece com os braços estendidos, as escápulas levemente para baixo e o abdômen firme.",
+        "Puxe os cotovelos para baixo e para trás, em direção ao tronco, até o queixo passar da altura das mãos.",
+        "Desça com controle até estender os braços, sem quicar na almofada."
+      ],
+      "tips": [
+        "Não jogue a cabeça para trás para passar das alças.",
+        "Saia da almofada devagar, para o contrapeso voltar com segurança."
+      ]
+    },
+    {
+      "id": "back-extension",
+      "englishName": "Back Extension",
+      "name": "Extensão lombar no banco 45°",
+      "aliases": [
+        "Hiperextensão",
+        "Banco romano"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "lower-back"
+      ],
+      "secondaryMuscles": [
+        "hamstrings"
+      ],
+      "equipment": [
+        "hyperextension-bench"
+      ],
+      "steps": [
+        "Prenda os tornozelos no banco e ajuste a almofada logo abaixo da dobra do quadril.",
+        "Cruze os braços no peito ou apoie os dedos atrás das orelhas, com a coluna neutra.",
+        "Dobre o quadril e desça o tronco em direção ao chão, com as costas retas.",
+        "Contraia os glúteos e a lombar para subir até o tronco ficar alinhado com as pernas."
+      ],
+      "tips": [
+        "Pare quando o corpo formar uma linha reta, sem passar do ponto e arquear a lombar.",
+        "Deixe a almofada um pouco abaixo dos ossos do quadril, para ele dobrar livremente."
+      ]
+    },
+    {
+      "id": "band-lateral-raise",
+      "englishName": "Band Lateral Raise",
+      "name": "Elevação lateral com elástico",
+      "aliases": [
+        "Elevação lateral com faixa"
+      ],
+      "primaryMuscles": [
+        "side-delts"
+      ],
+      "secondaryMuscles": [
+        "front-delts",
+        "traps"
+      ],
+      "equipment": [
+        "resistance-band"
+      ],
+      "steps": [
+        "Pise no meio do elástico com os pés na largura do quadril e segure as pontas ao lado do corpo.",
+        "Firme o abdômen, mantenha os cotovelos levemente dobrados e os ombros longe das orelhas.",
+        "Eleve os braços para os lados até a altura dos ombros, com as palmas para baixo.",
+        "Desça devagar, resistindo à tração do elástico até o fim."
+      ],
+      "tips": [
+        "Conduza o movimento pelos cotovelos e pare perto da altura dos ombros.",
+        "Não encolha os ombros nem incline o tronco para trás para subir os braços."
+      ]
+    },
+    {
+      "id": "band-lateral-walk",
+      "englishName": "Band Lateral Walk",
+      "name": "Caminhada lateral com elástico",
+      "aliases": [
+        "Passada lateral com miniband"
+      ],
+      "primaryMuscles": [
+        "abductors"
+      ],
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": [
+        "resistance-band"
+      ],
+      "steps": [
+        "Coloque o elástico nos tornozelos ou logo acima dos joelhos e fique em um agachamento curto, com os pés na largura do quadril.",
+        "Mantenha o peito aberto, o abdômen firme e os pés apontados para a frente.",
+        "Dê um passo para o lado e aproxime o outro pé só até onde o elástico continuar esticado.",
+        "Siga na mesma direção e depois volte a mesma distância, começando com o outro pé."
+      ],
+      "tips": [
+        "Mantenha espaço entre os pés para o elástico nunca afrouxar.",
+        "Evite balançar o tronco de um lado para o outro a cada passo."
+      ]
+    },
+    {
+      "id": "band-pull-apart",
+      "englishName": "Band Pull-Apart",
+      "name": "Abertura com elástico para ombro posterior",
+      "aliases": [
+        "Pull apart",
+        "Crucifixo inverso com elástico"
+      ],
+      "primaryMuscles": [
+        "rear-delts"
+      ],
+      "secondaryMuscles": [
+        "traps"
+      ],
+      "equipment": [
+        "resistance-band"
+      ],
+      "steps": [
+        "Segure o elástico à frente do peito, com os braços estendidos e as mãos na largura dos ombros.",
+        "Afaste as mãos até abrir os braços para os lados e o elástico chegar perto do peito.",
+        "Volte as mãos à frente com controle, sem deixar o elástico puxar de uma vez."
+      ],
+      "tips": [
+        "Mantenha os ombros longe das orelhas durante todo o movimento.",
+        "Mantenha as costelas baixas, para a lombar não arquear quando os braços abrem."
+      ]
+    },
+    {
+      "id": "band-row",
+      "englishName": "Band Row",
+      "name": "Remada com elástico",
+      "aliases": [
+        "Remada em pé com faixa"
+      ],
+      "primaryMuscles": [
+        "lats",
+        "upper-back"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "rear-delts"
+      ],
+      "equipment": [
+        "resistance-band"
+      ],
+      "steps": [
+        "Prenda o elástico na altura da parte baixa do peito, fique de frente para ele com uma ponta em cada mão e recue até esticar.",
+        "Deixe os pés na largura do quadril, os joelhos soltos, o peito aberto e o abdômen firme.",
+        "Puxe os cotovelos para trás, rente ao tronco, até as mãos chegarem às costelas, aproximando as escápulas.",
+        "Estenda os braços devagar, sem deixar os ombros caírem para a frente."
+      ],
+      "tips": [
+        "Mantenha o tronco ereto e parado quando a tensão aumentar no fim da puxada.",
+        "Mantenha os ombros longe das orelhas durante toda a remada."
+      ]
+    },
+    {
+      "id": "band-seated-chest-press",
+      "englishName": "Band Seated Chest Press",
+      "name": "Supino sentado com elástico",
+      "aliases": [
+        "Empurrada de peito com faixa"
+      ],
+      "primaryMuscles": [
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "front-delts",
+        "triceps"
+      ],
+      "equipment": [
+        "resistance-band"
+      ],
+      "steps": [
+        "Sente-se em uma cadeira ou no chão, passe o elástico pela parte alta das costas e segure as pontas ao lado do peito.",
+        "Leve as escápulas para trás e para baixo, com os cotovelos a cerca de 45° do tronco.",
+        "Empurre as mãos para a frente até estender os braços na altura do peito.",
+        "Dobre os cotovelos devagar e volte as mãos ao lado do peito, mantendo a tensão."
+      ],
+      "tips": [
+        "Apoie o elástico sobre as escápulas, bem abaixo do pescoço.",
+        "Mantenha o tronco ereto e não projete os ombros para a frente no fim do movimento."
+      ]
+    },
+    {
+      "id": "band-triceps-pushdown",
+      "englishName": "Band Triceps Pushdown",
+      "name": "Tríceps na polia com elástico",
+      "aliases": [
+        "Tríceps pulley com faixa"
+      ],
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "resistance-band"
+      ],
+      "steps": [
+        "Prenda o elástico em um ponto alto, fique de frente para ele e segure os dois lados na altura do peito.",
+        "Cole os cotovelos ao corpo, com as escápulas para trás e para baixo.",
+        "Empurre o elástico para baixo até estender os braços ao lado das coxas.",
+        "Contraia o tríceps por um instante e deixe os antebraços subirem devagar até a altura do peito."
+      ],
+      "tips": [
+        "Mantenha os cotovelos junto às costelas o tempo todo, sem deixá-los avançar.",
+        "Fique ereto, com o abdômen firme, sem se inclinar para empurrar o elástico."
+      ]
+    },
+    {
+      "id": "barbell-back-squat",
+      "englishName": "Barbell Back Squat",
+      "name": "Agachamento livre com barra",
+      "aliases": [
+        "Agachamento livre",
+        "Agachamento costas"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "adductors",
+        "lower-back"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "steps": [
+        "Apoie a barra no trapézio, recue com os pés na largura dos ombros e vire levemente as pontas para fora.",
+        "Inspire fundo, firme o abdômen e mantenha o peito aberto.",
+        "Dobre quadril e joelhos juntos e desça até onde os pés continuarem apoiados e o tronco firme.",
+        "Empurre o chão com o meio do pé e os calcanhares para subir, com a barra equilibrada sobre os pés."
+      ],
+      "tips": [
+        "Leve os joelhos na direção das pontas dos pés, sem deixá-los cair para dentro.",
+        "Mantenha os calcanhares no chão e a coluna neutra do início ao fim."
+      ]
+    },
+    {
+      "id": "barbell-bench-press",
+      "englishName": "Barbell Bench Press",
+      "name": "Supino reto com barra",
+      "aliases": [
+        "Supino reto"
+      ],
+      "primaryMuscles": [
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "front-delts",
+        "triceps"
+      ],
+      "equipment": [
+        "barbell",
+        "bench"
+      ],
+      "steps": [
+        "Deite no banco com os pés firmes no chão e segure a barra um pouco além da largura dos ombros.",
+        "Apoie as escápulas no banco, firme o tronco e tire a barra do suporte, sobre os ombros.",
+        "Desça a barra até a parte média ou baixa do peito, com os cotovelos a cerca de 45° do tronco.",
+        "Empurre a barra para cima e um pouco para trás, até estender os braços sobre os ombros."
+      ],
+      "tips": [
+        "Mantenha as costas e os glúteos no banco e os punhos alinhados com os cotovelos.",
+        "Toque o peito com controle, sem quicar a barra."
+      ]
+    },
+    {
+      "id": "barbell-bent-over-row",
+      "englishName": "Barbell Bent-Over Row",
+      "name": "Remada curvada com barra",
+      "aliases": [
+        "Remada curvada"
+      ],
+      "primaryMuscles": [
+        "lats",
+        "upper-back"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "lower-back",
+        "rear-delts"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "steps": [
+        "Fique com os pés na largura do quadril, segure a barra com pegada pronada um pouco além dos ombros e incline o tronco a partir do quadril.",
+        "Firme o abdômen e mantenha as costas retas, com a barra pendurada abaixo dos ombros.",
+        "Puxe a barra em direção às costelas, levando os cotovelos para trás e aproximando as escápulas.",
+        "Desça a barra devagar até estender os braços, sem mudar a inclinação do tronco."
+      ],
+      "tips": [
+        "Mantenha a barra perto do corpo e não levante o tronco de uma vez para ganhar impulso.",
+        "Olhe para o chão um pouco à frente, com o pescoço alinhado."
+      ]
+    },
+    {
+      "id": "barbell-close-grip-bench-press",
+      "englishName": "Barbell Close-Grip Bench Press",
+      "name": "Supino fechado com barra",
+      "aliases": [
+        "Supino pegada fechada"
+      ],
+      "primaryMuscles": [
+        "chest",
+        "triceps"
+      ],
+      "secondaryMuscles": [
+        "front-delts"
+      ],
+      "equipment": [
+        "barbell",
+        "bench"
+      ],
+      "steps": [
+        "Deite no banco com os pés firmes e segure a barra na largura dos ombros.",
+        "Apoie as escápulas no banco, firme o tronco e tire a barra do suporte, sobre os ombros.",
+        "Desça a barra devagar até a parte baixa do peito, com os cotovelos próximos às costelas.",
+        "Empurre a barra para cima até estender os cotovelos."
+      ],
+      "tips": [
+        "Escolha uma pegada em que os punhos fiquem alinhados com os antebraços.",
+        "Não feche tanto a pegada a ponto de torcer os punhos ou abrir os cotovelos."
+      ]
+    },
+    {
+      "id": "barbell-curl",
+      "englishName": "Barbell Curl",
+      "name": "Rosca direta com barra",
+      "aliases": [
+        "Rosca direta"
+      ],
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "steps": [
+        "Fique em pé, com os pés na largura do quadril, e segure a barra à frente das coxas com as palmas para a frente.",
+        "Cole os cotovelos às costelas e firme o abdômen.",
+        "Suba a barra em direção aos ombros dobrando apenas os cotovelos.",
+        "Contraia o bíceps por um instante e desça devagar até estender os braços."
+      ],
+      "tips": [
+        "Mantenha o quadril e o tronco parados, sem balançar para subir a carga.",
+        "Mantenha os punhos retos, sem dobrá-los no topo."
+      ]
+    },
+    {
+      "id": "barbell-deadlift",
+      "englishName": "Barbell Deadlift",
+      "name": "Levantamento terra com barra",
+      "aliases": [
+        "Levantamento terra",
+        "Terra convencional"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "hamstrings"
+      ],
+      "secondaryMuscles": [
+        "forearms",
+        "lower-back",
+        "quads",
+        "traps"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "steps": [
+        "Fique com os pés na largura do quadril e a barra sobre o meio dos pés, e dobre quadril e joelhos para segurá-la por fora das canelas.",
+        "Erga um pouco o peito, ative as costas para tirar a folga da barra e firme o abdômen.",
+        "Empurre o chão com os pés, estendendo quadril e joelhos juntos até ficar em pé.",
+        "Leve o quadril para trás e, quando a barra passar dos joelhos, dobre-os para apoiá-la no chão."
+      ],
+      "tips": [
+        "Mantenha a barra rente às canelas e às coxas do chão até o topo.",
+        "Termine ereto, contraindo os glúteos, sem inclinar o corpo para trás."
+      ]
+    },
+    {
+      "id": "barbell-decline-bench-press",
+      "englishName": "Barbell Decline Bench Press",
+      "name": "Supino declinado com barra",
+      "aliases": [
+        "Supino declinado"
+      ],
+      "primaryMuscles": [
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "front-delts",
+        "triceps"
+      ],
+      "equipment": [
+        "adjustable-bench",
+        "barbell"
+      ],
+      "steps": [
+        "Ajuste uma inclinação moderada, prenda as pernas e segure a barra um pouco além da largura dos ombros.",
+        "Apoie os ombros no banco, firme o abdômen e tire a barra do suporte, sobre os ombros.",
+        "Desça a barra até a parte baixa do peito, com os cotovelos a cerca de 45° do tronco.",
+        "Empurre a barra para cima até estender os braços, com ela equilibrada sobre os ombros."
+      ],
+      "tips": [
+        "Mantenha as escápulas apoiadas no banco em todas as repetições.",
+        "Toque a parte baixa do peito com controle, sem quicar a barra."
+      ]
+    },
+    {
+      "id": "barbell-front-squat",
+      "englishName": "Barbell Front Squat",
+      "name": "Agachamento frontal com barra",
+      "aliases": [
+        "Agachamento frontal"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "adductors",
+        "upper-back"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "steps": [
+        "Apoie a barra na frente dos ombros, com pegada de arremesso ou braços cruzados, recue com os pés na largura dos ombros e erga os cotovelos.",
+        "Firme o abdômen e mantenha o peito aberto.",
+        "Dobre joelhos e quadril e desça até onde conseguir manter os cotovelos altos e os pés apoiados.",
+        "Empurre o chão com o meio do pé e os calcanhares para subir, sem baixar os cotovelos."
+      ],
+      "tips": [
+        "Aponte os cotovelos para a frente e para cima, para as costas não arredondarem.",
+        "Mantenha os calcanhares no chão durante todo o agachamento."
+      ]
+    },
+    {
+      "id": "barbell-good-morning",
+      "englishName": "Barbell Good Morning",
+      "name": "Bom-dia com barra",
+      "aliases": [
+        "Good morning"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "hamstrings"
+      ],
+      "secondaryMuscles": [
+        "lower-back"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "steps": [
+        "Apoie a barra na parte alta das costas, com os pés na largura dos ombros e os joelhos levemente soltos.",
+        "Firme o abdômen e segure a barra contra as costas com pegada simétrica.",
+        "Leve o quadril para trás e incline o tronco até sentir alongar a parte de trás das coxas.",
+        "Empurre o quadril para a frente e contraia os glúteos para voltar a ficar ereto."
+      ],
+      "tips": [
+        "Mantenha a barra equilibrada sobre o meio dos pés.",
+        "Pare de descer antes de a lombar começar a arredondar."
+      ]
+    },
+    {
+      "id": "barbell-hip-thrust",
+      "englishName": "Barbell Hip Thrust",
+      "name": "Elevação pélvica com barra",
+      "aliases": [
+        "Hip thrust com barra"
+      ],
+      "primaryMuscles": [
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "hamstrings"
+      ],
+      "equipment": [
+        "barbell",
+        "bench"
+      ],
+      "steps": [
+        "Sente-se no chão com a parte alta das costas apoiada no banco, os pés na largura do quadril e a barra sobre a dobra do quadril.",
+        "Segure a barra com as duas mãos, aproxime um pouco o queixo do peito e firme o abdômen.",
+        "Empurre o chão com os calcanhares e suba o quadril até tronco e coxas ficarem na horizontal, com as canelas na vertical.",
+        "Contraia os glúteos no topo e desça o quadril com controle."
+      ],
+      "tips": [
+        "Mantenha as costelas baixas, para subir com os glúteos e não com a lombar.",
+        "Use uma toalha dobrada sob a barra se ela incomodar o quadril."
+      ]
+    },
+    {
+      "id": "barbell-incline-bench-press",
+      "englishName": "Barbell Incline Bench Press",
+      "name": "Supino inclinado com barra",
+      "aliases": [
+        "Supino inclinado"
+      ],
+      "primaryMuscles": [
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "front-delts",
+        "triceps"
+      ],
+      "equipment": [
+        "adjustable-bench",
+        "barbell"
+      ],
+      "steps": [
+        "Ajuste o banco em inclinação moderada, deite com os pés firmes e segure a barra um pouco além dos ombros.",
+        "Apoie as escápulas no banco, firme o tronco e leve a barra para cima dos ombros.",
+        "Desça a barra até a parte alta do peito, com os punhos alinhados aos cotovelos.",
+        "Empurre a barra para cima, sobre os ombros, até estender os braços."
+      ],
+      "tips": [
+        "Mantenha o quadril e as costas no banco, sem arquear demais.",
+        "Deixe os cotovelos a cerca de 45° do tronco, sem abri-los totalmente."
+      ]
+    },
+    {
+      "id": "barbell-lying-triceps-extension",
+      "englishName": "Barbell Lying Triceps Extension",
+      "name": "Tríceps testa com barra",
+      "aliases": [
+        "Tríceps testa"
+      ],
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "barbell",
+        "bench"
+      ],
+      "steps": [
+        "Deite no banco com os pés firmes e segure a barra sobre os ombros, com pegada pronada na largura deles.",
+        "Deixe os braços na vertical ou levemente para trás e as escápulas apoiadas no banco.",
+        "Dobre os cotovelos devagar e desça a barra até perto da testa ou logo acima dela.",
+        "Contraia o tríceps para estender os cotovelos, sem mover a parte de cima dos braços."
+      ],
+      "tips": [
+        "Mantenha os cotovelos apontados para cima e controle a descida perto da cabeça.",
+        "Mantenha os punhos alinhados com os antebraços."
+      ]
+    },
+    {
+      "id": "barbell-overhead-press",
+      "englishName": "Barbell Overhead Press",
+      "name": "Desenvolvimento militar com barra",
+      "aliases": [
+        "Desenvolvimento em pé",
+        "Press militar"
+      ],
+      "primaryMuscles": [
+        "front-delts",
+        "side-delts"
+      ],
+      "secondaryMuscles": [
+        "traps",
+        "triceps"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "steps": [
+        "Fique em pé com os pés na largura dos ombros, a barra apoiada na frente deles e os antebraços na vertical.",
+        "Contraia os glúteos, firme o abdômen e recue um pouco o queixo para liberar o caminho da barra.",
+        "Empurre a barra acima da cabeça até estender os cotovelos, com ela alinhada ao meio dos pés.",
+        "Desça a barra com controle, passando à frente do rosto, até os ombros."
+      ],
+      "tips": [
+        "Mantenha os joelhos estendidos e os glúteos firmes, sem usar impulso das pernas.",
+        "Mantenha as costelas baixas, sem inclinar o tronco para trás."
+      ]
+    },
+    {
+      "id": "barbell-push-press",
+      "englishName": "Barbell Push Press",
+      "name": "Desenvolvimento com impulso de pernas",
+      "aliases": [
+        "Push press com barra"
+      ],
+      "primaryMuscles": [
+        "front-delts",
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "glutes",
+        "traps",
+        "triceps"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "steps": [
+        "Fique em pé com os pés na largura do quadril e a barra apoiada na frente dos ombros, com os cotovelos um pouco à frente.",
+        "Firme o abdômen, mantenha o tronco na vertical e dobre rápido os joelhos, só alguns centímetros.",
+        "Estenda as pernas com força e aproveite o impulso para empurrar a barra acima da cabeça até estender os braços.",
+        "Estabilize a barra no alto e desça com controle até os ombros."
+      ],
+      "tips": [
+        "Mantenha o tronco ereto e os calcanhares no chão na flexão dos joelhos.",
+        "Espere as pernas empurrarem antes de terminar o movimento com os braços."
+      ]
+    },
+    {
+      "id": "barbell-reverse-grip-bent-over-row",
+      "englishName": "Barbell Reverse-Grip Bent-Over Row",
+      "name": "Remada curvada supinada com barra",
+      "aliases": [
+        "Remada curvada pegada supinada"
+      ],
+      "primaryMuscles": [
+        "lats",
+        "upper-back"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "lower-back",
+        "rear-delts"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "steps": [
+        "Fique com os pés na largura do quadril, segure a barra com as palmas para a frente, na largura dos ombros, e incline o tronco a partir do quadril.",
+        "Firme o abdômen e mantenha as costas retas, com a barra pendurada abaixo dos ombros.",
+        "Puxe a barra em direção à parte baixa do abdômen, com os cotovelos rentes às costelas.",
+        "Desça a barra devagar até estender os braços, sem levantar o tronco."
+      ],
+      "tips": [
+        "Mantenha os punhos retos e não puxe só com o bíceps.",
+        "Mantenha a inclinação do tronco, sem usar impulso do quadril."
+      ]
+    },
+    {
+      "id": "barbell-romanian-deadlift",
+      "englishName": "Barbell Romanian Deadlift",
+      "name": "Levantamento terra romeno com barra",
+      "aliases": [
+        "Terra romeno",
+        "RDL"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "hamstrings"
+      ],
+      "secondaryMuscles": [
+        "forearms",
+        "lower-back"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "steps": [
+        "Fique em pé, com os pés na largura do quadril, a barra junto às coxas e os joelhos levemente dobrados.",
+        "Firme o tronco e mantenha a barra encostada nas coxas, com os braços estendidos.",
+        "Leve o quadril para trás e desça a barra rente às pernas até sentir alongar a parte de trás das coxas.",
+        "Empurre o quadril para a frente e contraia os glúteos para ficar em pé."
+      ],
+      "tips": [
+        "Mantenha a mesma flexão leve dos joelhos, sem transformar o movimento em agachamento.",
+        "Pare de descer quando o quadril parar de recuar, para a lombar não arredondar."
+      ]
+    },
+    {
+      "id": "barbell-shrug",
+      "englishName": "Barbell Shrug",
+      "name": "Encolhimento com barra",
+      "aliases": [
+        "Encolhimento de ombros com barra"
+      ],
+      "primaryMuscles": [
+        "traps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "steps": [
+        "Fique em pé com a barra à frente das coxas e os braços estendidos.",
+        "Eleve os ombros em direção às orelhas, mantendo o pescoço alongado.",
+        "Desça os ombros devagar até a posição inicial."
+      ],
+      "tips": [
+        "Mova os ombros só para cima e para baixo, sem girá-los.",
+        "Mantenha os cotovelos estendidos e faça uma pausa curta no topo."
+      ]
+    },
+    {
+      "id": "barbell-stiff-leg-deadlift",
+      "englishName": "Barbell Stiff-Leg Deadlift",
+      "name": "Stiff com barra",
+      "aliases": [
+        "Levantamento terra com pernas estendidas"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "hamstrings"
+      ],
+      "secondaryMuscles": [
+        "forearms",
+        "lower-back"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "steps": [
+        "Fique em pé, com os pés na largura do quadril, a barra junto às coxas e os joelhos quase estendidos, sem travar.",
+        "Leve as escápulas para trás, ative as costas e firme o abdômen.",
+        "Incline-se a partir do quadril e desça a barra rente às pernas até sentir alongar bem a parte de trás das coxas.",
+        "Contraia glúteos e posteriores para levar o quadril à frente e ficar em pé."
+      ],
+      "tips": [
+        "Mantenha os joelhos na mesma posição e pare antes de a lombar arredondar.",
+        "Mantenha a barra perto das canelas, sem deixá-la se afastar das pernas."
+      ]
+    },
+    {
+      "id": "barbell-sumo-deadlift",
+      "englishName": "Barbell Sumo Deadlift",
+      "name": "Levantamento terra sumô com barra",
+      "aliases": [
+        "Terra sumô"
+      ],
+      "primaryMuscles": [
+        "adductors",
+        "glutes",
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "forearms",
+        "hamstrings",
+        "lower-back",
+        "traps"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "steps": [
+        "Afaste bem os pés, vire as pontas cerca de 45° para fora e segure a barra por dentro dos joelhos.",
+        "Erga o peito, ative as costas para tirar a folga da barra e leve os joelhos na direção dos pés.",
+        "Empurre o chão com os dois pés, estendendo quadril e joelhos até ficar em pé.",
+        "Leve o quadril para trás e dobre os joelhos para descer a barra com controle até o chão."
+      ],
+      "tips": [
+        "Mantenha os joelhos abertos, na direção das pontas dos pés, durante toda a subida.",
+        "Mantenha a barra rente às canelas e termine ereto, sem inclinar para trás."
+      ]
+    },
+    {
+      "id": "barbell-t-bar-row",
+      "englishName": "Barbell T-Bar Row",
+      "name": "Remada cavalinho com barra",
+      "aliases": [
+        "Remada cavalinho",
+        "Remada T"
+      ],
+      "primaryMuscles": [
+        "lats",
+        "upper-back"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "forearms",
+        "lower-back",
+        "rear-delts"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "steps": [
+        "Fique com uma perna de cada lado da barra presa no chão, incline o tronco a partir do quadril e segure-a logo abaixo das anilhas.",
+        "Firme o abdômen e mantenha o tronco parado, com o pescoço alinhado às costas.",
+        "Puxe a barra em direção à parte baixa do peito, levando os cotovelos para trás e aproximando as escápulas.",
+        "Desça devagar até estender os braços, sem mudar a inclinação do tronco."
+      ],
+      "tips": [
+        "Mantenha o quadril e as costas firmes, sem subir o tronco para puxar mais carga.",
+        "Mantenha os cotovelos próximos ao corpo e não arredonde as costas na descida."
+      ]
+    },
+    {
+      "id": "barbell-upright-row",
+      "englishName": "Barbell Upright Row",
+      "name": "Remada alta com barra",
+      "aliases": [
+        "Remada alta"
+      ],
+      "primaryMuscles": [
+        "side-delts",
+        "traps"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "front-delts"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "steps": [
+        "Fique em pé, com os pés na largura do quadril, e segure a barra à frente das coxas com pegada pronada na largura dos ombros.",
+        "Firme o abdômen e mantenha o peito aberto.",
+        "Puxe a barra para cima, rente ao tronco, conduzindo com os cotovelos até perto da altura dos ombros.",
+        "Desça a barra com controle até as coxas."
+      ],
+      "tips": [
+        "Pare quando os cotovelos chegarem à altura dos ombros, ou um pouco antes, para poupar a articulação.",
+        "Mantenha os punhos retos e não incline o tronco para trás para ganhar impulso."
+      ]
+    },
+    {
+      "id": "belt-squat",
+      "englishName": "Belt Squat",
+      "name": "Agachamento com cinto na máquina",
+      "aliases": [
+        "Belt squat"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "adductors",
+        "hamstrings"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Prenda o cinto baixo no quadril, conecte-o à máquina e apoie os pés na largura dos ombros nas plataformas.",
+        "Fique em pé para soltar a trava, firme o abdômen e segure o apoio só para se equilibrar.",
+        "Dobre quadril e joelhos e desça até as coxas ficarem pelo menos paralelas ao chão.",
+        "Empurre com os dois pés para subir e contraia glúteos e quadríceps no topo."
+      ],
+      "tips": [
+        "Use o apoio só para equilíbrio, sem puxar o corpo com os braços.",
+        "Mantenha o tronco ereto e os joelhos na direção das pontas dos pés."
+      ]
+    },
+    {
+      "id": "bench-dip",
+      "englishName": "Bench Dip",
+      "name": "Tríceps no banco",
+      "aliases": [
+        "Mergulho no banco",
+        "Tríceps banco"
+      ],
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "secondaryMuscles": [
+        "chest",
+        "front-delts"
+      ],
+      "equipment": [
+        "bench"
+      ],
+      "steps": [
+        "Sente-se na borda de um banco firme, com as mãos ao lado do quadril e os pés à frente.",
+        "Tire o quadril do banco, mantenha os ombros baixos e firme o abdômen.",
+        "Dobre os cotovelos para trás e desça o quadril até os braços ficarem quase paralelos ao chão.",
+        "Empurre o banco com as palmas para estender os braços, sem encolher os ombros."
+      ],
+      "tips": [
+        "Mantenha as costas perto do banco e pare antes de os ombros rolarem para a frente.",
+        "Aproxime os pés para facilitar ou estenda as pernas para dificultar."
+      ]
+    },
+    {
+      "id": "bicycle-crunch",
+      "englishName": "Bicycle Crunch",
+      "name": "Abdominal bicicleta",
+      "aliases": [
+        "Bicicleta no solo"
+      ],
+      "primaryMuscles": [
+        "abs",
+        "obliques"
+      ],
+      "secondaryMuscles": [
+        "hip-flexors"
+      ],
+      "equipment": [],
+      "steps": [
+        "Deite de costas com os joelhos sobre o quadril, as canelas paralelas ao chão e os dedos atrás das orelhas.",
+        "Firme o abdômen e tire as escápulas do chão.",
+        "Gire um ombro em direção ao joelho oposto enquanto estende a outra perna perto do chão.",
+        "Passe pelo centro e troque de lado, alternando em um ritmo controlado."
+      ],
+      "tips": [
+        "Gire a partir das costelas e use as mãos só para apoiar a cabeça, sem puxar o pescoço.",
+        "Mova-se com controle, sem acelerar as pernas."
+      ]
+    },
+    {
+      "id": "bird-dog",
+      "englishName": "Bird Dog",
+      "name": "Perdigueiro",
+      "aliases": [
+        "Extensão alternada de braço e perna"
+      ],
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": [],
+      "steps": [
+        "Fique em quatro apoios, com os punhos abaixo dos ombros, os joelhos abaixo do quadril e a coluna neutra.",
+        "Contraia levemente o abdômen para firmar a lombar e o quadril.",
+        "Estenda um braço à frente e a perna oposta para trás, até alinhá-los com o tronco.",
+        "Faça uma pausa curta, volte à posição inicial e alterne os lados a cada repetição."
+      ],
+      "tips": [
+        "Mantenha os dois lados do quadril voltados para o chão, sem girar.",
+        "Suba a perna só até a altura do quadril, para a lombar não arquear."
+      ]
+    },
+    {
+      "id": "bodyweight-squat",
+      "englishName": "Bodyweight Squat",
+      "name": "Agachamento sem carga",
+      "aliases": [
+        "Agachamento com peso corporal"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "adductors"
+      ],
+      "equipment": [],
+      "steps": [
+        "Fique em pé com os pés na largura dos ombros, as pontas levemente para fora e os braços à frente para se equilibrar.",
+        "Firme o abdômen e mantenha o peito aberto.",
+        "Dobre quadril e joelhos juntos e desça até onde os calcanhares continuarem no chão e o tronco firme.",
+        "Empurre o chão com o meio do pé e os calcanhares para voltar a ficar em pé."
+      ],
+      "tips": [
+        "Mantenha os calcanhares apoiados e os joelhos na direção das pontas dos pés.",
+        "Mantenha a coluna neutra, sem arredondar a lombar embaixo."
+      ]
+    },
+    {
+      "id": "bodyweight-standing-calf-raise",
+      "englishName": "Bodyweight Standing Calf Raise",
+      "name": "Panturrilha em pé sem carga",
+      "aliases": [
+        "Elevação de panturrilha em pé"
+      ],
+      "primaryMuscles": [
+        "calves"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [],
+      "steps": [
+        "Fique em pé, com os pés paralelos, e toque uma parede só para se equilibrar.",
+        "Empurre o chão com a parte da frente dos pés e suba os calcanhares.",
+        "Desça os calcanhares por igual até o chão."
+      ],
+      "tips": [
+        "Distribua a força na parte da frente dos dois pés, sem virar os tornozelos para fora.",
+        "Faça uma pausa curta no topo e evite quicar no chão."
+      ]
+    },
+    {
+      "id": "bulgarian-split-squat",
+      "englishName": "Bulgarian Split Squat",
+      "name": "Agachamento búlgaro",
+      "aliases": [
+        "Agachamento búlgaro sem carga"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "adductors",
+        "hamstrings"
+      ],
+      "equipment": [
+        "bench"
+      ],
+      "steps": [
+        "Fique à frente de um banco, com um pé apoiado no chão e o peito do outro pé sobre o banco.",
+        "Dobre o joelho e o quadril da perna da frente, levando o joelho de trás em direção ao chão.",
+        "Empurre o chão com o pé da frente para subir.",
+        "Troque de lado e repita."
+      ],
+      "tips": [
+        "Deixe o pé da frente longe o bastante para o calcanhar continuar apoiado.",
+        "Mantenha o joelho da frente na direção da ponta do pé e o tronco ereto."
+      ]
+    },
+    {
+      "id": "cable-bayesian-curl",
+      "englishName": "Cable Bayesian Curl",
+      "name": "Rosca bayesiana na polia",
+      "aliases": [
+        "Rosca no cabo de costas para a polia"
+      ],
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Prenda um puxador na polia baixa, fique de costas para a máquina e avance até o braço ficar estendido, um pouco atrás do tronco.",
+        "Deixe um pé à frente, firme o abdômen e vire a palma para a frente, com o cotovelo um pouco atrás do quadril.",
+        "Suba o puxador dobrando o cotovelo até o antebraço chegar perto do ombro.",
+        "Desça devagar até estender o braço atrás do tronco e troque de lado ao terminar."
+      ],
+      "tips": [
+        "Mantenha o braço um pouco atrás das costelas, sem levar o cotovelo à frente.",
+        "Fique ereto e não gire o ombro para subir mais carga."
+      ]
+    },
+    {
+      "id": "cable-curl",
+      "englishName": "Cable Curl",
+      "name": "Rosca direta na polia baixa",
+      "aliases": [
+        "Rosca no cabo"
+      ],
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Fique de frente para a polia baixa e segure a barra à frente das coxas, com as palmas para cima.",
+        "Dobre os cotovelos e leve a barra em direção aos ombros.",
+        "Estenda os cotovelos devagar até a barra voltar à altura das coxas."
+      ],
+      "tips": [
+        "Mantenha os braços junto às costelas.",
+        "Não incline nem balance o tronco para subir a barra."
+      ]
+    },
+    {
+      "id": "cable-face-pull",
+      "englishName": "Cable Face Pull",
+      "name": "Face pull na polia",
+      "aliases": [
+        "Puxada para o rosto com corda"
+      ],
+      "primaryMuscles": [
+        "rear-delts",
+        "rotator-cuff",
+        "upper-back"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "traps"
+      ],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Prenda a corda na polia perto da altura dos olhos e segure uma ponta em cada mão, com os polegares para trás.",
+        "Recue com os pés firmes até o cabo esticar e os braços ficarem estendidos à frente.",
+        "Puxe a corda em direção ao rosto, abrindo os cotovelos e girando as mãos até o lado das orelhas.",
+        "Faça uma pausa com as escápulas aproximadas e estenda os braços com controle."
+      ],
+      "tips": [
+        "Mantenha a cabeça parada e os punhos alinhados com os antebraços.",
+        "Separe as pontas da corda ao lado do rosto, com as costelas sobre o quadril."
+      ]
+    },
+    {
+      "id": "cable-front-raise",
+      "englishName": "Cable Front Raise",
+      "name": "Elevação frontal na polia",
+      "aliases": [
+        "Elevação frontal no cabo"
+      ],
+      "primaryMuscles": [
+        "front-delts"
+      ],
+      "secondaryMuscles": [
+        "chest"
+      ],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Fique de frente para a polia baixa e segure a barra à frente das coxas com pegada pronada.",
+        "Eleve a barra à frente até perto da altura dos ombros, com os cotovelos levemente dobrados.",
+        "Desça a barra pelo mesmo caminho."
+      ],
+      "tips": [
+        "Mantenha o tronco ereto enquanto a barra sobe.",
+        "Não encolha os ombros nem use impulso do quadril para começar."
+      ]
+    },
+    {
+      "id": "cable-glute-kickback",
+      "englishName": "Cable Glute Kickback",
+      "name": "Glúteo na polia",
+      "aliases": [
+        "Coice na polia",
+        "Extensão de quadril no cabo"
+      ],
+      "primaryMuscles": [
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "hamstrings"
+      ],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Prenda a tornozeleira da polia baixa em um tornozelo e fique de frente para a máquina, levemente inclinado.",
+        "Leve a perna para trás a partir do quadril, com o joelho levemente dobrado.",
+        "Volte o pé para baixo do quadril sem deixar as placas baterem.",
+        "Troque de lado e repita."
+      ],
+      "tips": [
+        "Mantenha os dois lados do quadril voltados para a máquina.",
+        "Não arqueie a lombar para subir mais a perna."
+      ]
+    },
+    {
+      "id": "cable-hammer-curl",
+      "englishName": "Cable Hammer Curl",
+      "name": "Rosca martelo na polia com corda",
+      "aliases": [
+        "Rosca martelo no cabo"
+      ],
+      "primaryMuscles": [
+        "biceps",
+        "forearms"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Fique de frente para a polia baixa e segure uma ponta da corda em cada mão, com os polegares para cima.",
+        "Dobre os cotovelos e leve as pontas da corda em direção aos ombros.",
+        "Desça as mãos até quase estender os braços."
+      ],
+      "tips": [
+        "Mantenha as palmas voltadas uma para a outra.",
+        "Mantenha os cotovelos junto ao corpo, sem inclinar o tronco para trás."
+      ]
+    },
+    {
+      "id": "cable-high-to-low-woodchop",
+      "englishName": "Cable High-to-Low Woodchop",
+      "name": "Rotação de tronco na polia alta",
+      "aliases": [
+        "Lenhador na polia",
+        "Woodchop"
+      ],
+      "primaryMuscles": [
+        "obliques"
+      ],
+      "secondaryMuscles": [
+        "abs"
+      ],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Fique de lado para a polia alta, com as duas mãos no puxador perto do ombro mais próximo da máquina.",
+        "Gire o peito e o quadril e leve o puxador na diagonal até o quadril do lado oposto.",
+        "Desfaça o giro e guie as mãos de volta para cima.",
+        "Troque de lado e repita."
+      ],
+      "tips": [
+        "Deixe o calcanhar de trás girar junto com o quadril.",
+        "Mantenha os braços alongados, para o giro vir do abdômen e não dos ombros."
+      ]
+    },
+    {
+      "id": "cable-kneeling-crunch",
+      "englishName": "Cable Kneeling Crunch",
+      "name": "Abdominal ajoelhado na polia",
+      "aliases": [
+        "Abdominal na polia com corda"
+      ],
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "obliques"
+      ],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Prenda a corda na polia alta e ajoelhe de frente para a máquina, a uma curta distância.",
+        "Segure as pontas da corda ao lado da cabeça e incline um pouco o quadril para esticar o cabo.",
+        "Expire e leve as costelas em direção ao quadril, arredondando as costas.",
+        "Faça uma pausa curta na contração e volte devagar à posição inicial."
+      ],
+      "tips": [
+        "Mantenha o quadril parado sobre os joelhos, para o movimento vir do abdômen.",
+        "Mantenha as mãos ao lado da cabeça, sem puxar com os braços."
+      ]
+    },
+    {
+      "id": "cable-lateral-raise",
+      "englishName": "Cable Lateral Raise",
+      "name": "Elevação lateral na polia",
+      "aliases": [
+        "Elevação lateral no cabo cruzado"
+      ],
+      "primaryMuscles": [
+        "side-delts"
+      ],
+      "secondaryMuscles": [
+        "front-delts",
+        "traps"
+      ],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Fique entre duas polias baixas e segure o puxador do lado oposto em cada mão, com os cabos cruzados à frente.",
+        "Deixe as mãos perto da coxa oposta, com os cotovelos levemente dobrados.",
+        "Abra os braços para os lados e um pouco à frente até a altura dos ombros.",
+        "Desça as mãos pelo mesmo caminho."
+      ],
+      "tips": [
+        "Mantenha os cotovelos levemente dobrados enquanto os braços sobem.",
+        "Não balance o tronco nem passe as mãos da altura dos ombros."
+      ]
+    },
+    {
+      "id": "cable-low-to-high-fly",
+      "englishName": "Cable Low-to-High Fly",
+      "name": "Crucifixo na polia baixa",
+      "aliases": [
+        "Crossover de baixo para cima"
+      ],
+      "primaryMuscles": [
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "front-delts"
+      ],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Fique no centro, um pouco à frente de duas polias baixas, com um pé à frente e um puxador em cada mão.",
+        "Firme o abdômen e deixe os braços baixos e abertos, com as palmas para a frente e os cotovelos levemente dobrados.",
+        "Leve os puxadores para a frente e para cima, em arco, até as mãos se encontrarem diante da parte alta do peito.",
+        "Contraia o peito por um instante e abra os braços com controle até embaixo."
+      ],
+      "tips": [
+        "Mantenha a mesma flexão leve dos cotovelos durante todo o arco.",
+        "Mantenha o tronco parado, sem se inclinar para puxar a carga."
+      ]
+    },
+    {
+      "id": "cable-overhead-triceps-extension",
+      "englishName": "Cable Overhead Triceps Extension",
+      "name": "Tríceps francês na polia com corda",
+      "aliases": [
+        "Tríceps acima da cabeça no cabo"
+      ],
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Prenda a corda na polia alta e fique de costas para a máquina, com um pé à frente.",
+        "Segure uma ponta em cada mão atrás da cabeça, com o tronco levemente inclinado e os cotovelos para cima.",
+        "Estenda os cotovelos e leve a corda para a frente e para cima até esticar os braços.",
+        "Dobre os cotovelos com controle e volte as mãos para trás da cabeça."
+      ],
+      "tips": [
+        "Mantenha as costelas baixas, para não arquear a lombar.",
+        "Mantenha os braços perto da cabeça, sem abrir os cotovelos."
+      ]
+    },
+    {
+      "id": "cable-pallof-press",
+      "englishName": "Cable Pallof Press",
+      "name": "Pallof press na polia",
+      "aliases": [
+        "Antirrotação na polia"
+      ],
+      "primaryMuscles": [
+        "abs",
+        "obliques"
+      ],
+      "secondaryMuscles": [
+        "front-delts"
+      ],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Fique de lado para a polia na altura do peito e segure o puxador contra ele com as duas mãos.",
+        "Estenda os braços à frente, com o peito voltado para a frente.",
+        "Volte as mãos ao peito.",
+        "Troque de lado e repita."
+      ],
+      "tips": [
+        "Mantenha quadril e ombros alinhados, resistindo à tração para o lado.",
+        "Faça uma pausa com os braços estendidos e expire para firmar o abdômen."
+      ]
+    },
+    {
+      "id": "cable-pull-through",
+      "englishName": "Cable Pull-Through",
+      "name": "Extensão de quadril na polia com corda",
+      "aliases": [
+        "Pull through"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "hamstrings"
+      ],
+      "secondaryMuscles": [
+        "lower-back"
+      ],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Prenda a corda na polia baixa, fique de costas para a máquina com o cabo entre as pernas e segure as pontas.",
+        "Dê alguns passos à frente, com os pés na largura dos ombros, até o cabo esticar.",
+        "Leve o quadril para trás, com os joelhos soltos e as costas retas, enquanto as mãos passam entre as coxas.",
+        "Empurre o quadril para a frente e contraia os glúteos para ficar em pé, com os braços estendidos."
+      ],
+      "tips": [
+        "Mantenha os joelhos soltos e termine com as costelas sobre o quadril.",
+        "Deixe os braços relaxados e estendidos, sem puxar a corda com os ombros."
+      ]
+    },
+    {
+      "id": "cable-rope-triceps-pushdown",
+      "englishName": "Cable Rope Triceps Pushdown",
+      "name": "Tríceps na polia com corda",
+      "aliases": [
+        "Tríceps corda"
+      ],
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Fique de frente para a polia alta e segure uma ponta da corda em cada mão, com os cotovelos dobrados junto às costelas.",
+        "Estenda os cotovelos e separe as pontas ao lado das coxas.",
+        "Suba as mãos com controle."
+      ],
+      "tips": [
+        "Mantenha os braços parados enquanto as pontas da corda se separam.",
+        "Mantenha o tronco ereto, sem deixar os ombros rolarem para a frente embaixo."
+      ]
+    },
+    {
+      "id": "cable-seated-row",
+      "englishName": "Cable Seated Row",
+      "name": "Remada baixa na polia",
+      "aliases": [
+        "Remada sentada no cabo"
+      ],
+      "primaryMuscles": [
+        "lats",
+        "upper-back"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "rear-delts"
+      ],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Sente-se na remada baixa com os joelhos levemente dobrados e os pés nos apoios.",
+        "Alcance o puxador com as duas mãos, com a coluna ereta e os ombros firmes.",
+        "Puxe em direção às costelas, levando os cotovelos para trás, rentes ao tronco.",
+        "Aproxime as escápulas por um instante e estenda os braços com controle."
+      ],
+      "tips": [
+        "Mantenha as costas eretas enquanto as escápulas vão e voltam.",
+        "Não balance o tronco para trás nem encolha os ombros."
+      ]
+    },
+    {
+      "id": "cable-standing-chest-fly",
+      "englishName": "Cable Standing Chest Fly",
+      "name": "Crucifixo em pé na polia",
+      "aliases": [
+        "Crossover",
+        "Cross over"
+      ],
+      "primaryMuscles": [
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "front-delts"
+      ],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Fique no centro, à frente de duas polias na altura do peito, com um pé à frente e um puxador em cada mão.",
+        "Firme o abdômen, incline-se levemente e abra os braços, com os cotovelos um pouco dobrados.",
+        "Leve os puxadores para a frente em arco até as mãos se encontrarem diante do peito.",
+        "Contraia o peito por um instante e abra os braços com controle até alinhar os cotovelos com o tronco."
+      ],
+      "tips": [
+        "Mantenha os cotovelos levemente dobrados durante todo o movimento.",
+        "Mantenha os ombros para baixo e para trás, sem se inclinar mais para fechar as mãos."
+      ]
+    },
+    {
+      "id": "cable-standing-shoulder-external-rotation",
+      "englishName": "Cable Standing Shoulder External Rotation",
+      "name": "Rotação externa de ombro na polia",
+      "aliases": [
+        "Manguito rotador na polia"
+      ],
+      "primaryMuscles": [
+        "rotator-cuff"
+      ],
+      "secondaryMuscles": [
+        "rear-delts"
+      ],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Fique de lado para a polia na altura do cotovelo e segure o puxador com a mão mais distante, com o cotovelo dobrado junto às costelas.",
+        "Gire o antebraço para fora até o limite confortável do ombro.",
+        "Volte a mão com controle, passando à frente do abdômen.",
+        "Troque de lado e repita."
+      ],
+      "tips": [
+        "Mantenha o cotovelo colado ao corpo e o peito voltado para a frente.",
+        "Gire só até onde conseguir manter o braço junto ao tronco."
+      ]
+    },
+    {
+      "id": "cable-straight-arm-pulldown",
+      "englishName": "Cable Straight-Arm Pulldown",
+      "name": "Pulldown com braços estendidos",
+      "aliases": [
+        "Pullover na polia alta"
+      ],
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "chest",
+        "triceps"
+      ],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Fique de frente para a polia alta, com os pés na largura do quadril, e segure a barra com pegada pronada acima dos ombros.",
+        "Recue um pouco e incline levemente o quadril até o cabo esticar, com o tronco firme.",
+        "Leve a barra em arco até as coxas, com os cotovelos levemente dobrados.",
+        "Contraia as costas por um instante e suba a barra com controle."
+      ],
+      "tips": [
+        "Mantenha as costelas baixas quando os braços subirem.",
+        "Mantenha o ângulo dos cotovelos, para o trabalho ficar nas costas e não no tríceps."
+      ]
+    },
+    {
+      "id": "cable-triceps-pushdown",
+      "englishName": "Cable Triceps Pushdown",
+      "name": "Tríceps na polia com barra",
+      "aliases": [
+        "Tríceps pulley"
+      ],
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Fique de frente para a polia alta e segure a barra com pegada pronada, com os cotovelos dobrados junto às costelas.",
+        "Estenda os cotovelos e leve a barra até a frente das coxas.",
+        "Deixe a barra subir até os antebraços ficarem quase na horizontal."
+      ],
+      "tips": [
+        "Mantenha os ombros relaxados e os cotovelos junto à cintura.",
+        "Não se incline sobre a barra nem abra os cotovelos ao empurrar."
+      ]
+    },
+    {
+      "id": "captains-chair-leg-raise",
+      "englishName": "Captain's Chair Leg Raise",
+      "name": "Elevação de pernas na paralela",
+      "aliases": [
+        "Abdominal na cadeira romana"
+      ],
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "dip-station"
+      ],
+      "steps": [
+        "Apoie os antebraços nas almofadas, segure as alças e encoste as costas no apoio.",
+        "Deixe as pernas penduradas, com os pés juntos e o abdômen firme.",
+        "Contraia o abdômen e suba as pernas juntas em direção à altura do quadril, com os joelhos quase estendidos.",
+        "Desça as pernas devagar até pararem embaixo, sem balançar."
+      ],
+      "tips": [
+        "Empurre as almofadas para manter os ombros longe das orelhas.",
+        "Suba só até onde conseguir manter o tronco parado e controlar a descida."
+      ]
+    },
+    {
+      "id": "chest-dip",
+      "englishName": "Chest Dip",
+      "name": "Paralelas para peito",
+      "aliases": [
+        "Mergulho nas paralelas",
+        "Dips"
+      ],
+      "primaryMuscles": [
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "front-delts",
+        "triceps"
+      ],
+      "equipment": [
+        "dip-station"
+      ],
+      "steps": [
+        "Segure as barras paralelas e suba até sustentar o corpo com os braços estendidos e os ombros baixos.",
+        "Incline um pouco o tronco à frente e dobre os joelhos para trás.",
+        "Dobre os cotovelos e desça o peito entre as barras até sentir um alongamento confortável.",
+        "Empurre as barras para estender os braços, mantendo a leve inclinação."
+      ],
+      "tips": [
+        "Não deixe os ombros rolarem para a frente nem encolherem embaixo.",
+        "Desça só até onde os ombros permitirem sem dor."
+      ]
+    },
+    {
+      "id": "chin-up",
+      "englishName": "Chin-Up",
+      "name": "Barra fixa supinada",
+      "aliases": [
+        "Barra pegada supinada",
+        "Chin-up"
+      ],
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "forearms",
+        "upper-back"
+      ],
+      "equipment": [
+        "pull-up-bar"
+      ],
+      "steps": [
+        "Segure a barra com as palmas voltadas para você, na largura dos ombros, e fique pendurado com os braços estendidos.",
+        "Leve as escápulas para baixo e firme o abdômen, com as pernas estendidas ou os tornozelos cruzados.",
+        "Puxe os cotovelos em direção às costelas até o queixo passar da barra.",
+        "Desça com controle até estender os braços."
+      ],
+      "tips": [
+        "Mantenha o pescoço alongado perto da barra, sem esticar o queixo.",
+        "Não balance as pernas para começar a subida."
+      ]
+    },
+    {
+      "id": "clamshell",
+      "englishName": "Clamshell",
+      "name": "Ostra",
+      "aliases": [
+        "Abdução de quadril deitado de lado",
+        "Clamshell"
+      ],
+      "primaryMuscles": [
+        "abductors"
+      ],
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": [],
+      "steps": [
+        "Deite de lado com o quadril alinhado, os joelhos dobrados à frente e os calcanhares na linha da coluna.",
+        "Mantenha os calcanhares juntos e gire o quadril para subir o joelho de cima.",
+        "Faça uma pausa curta no topo e desça o joelho com controle.",
+        "Vire para o outro lado e repita."
+      ],
+      "tips": [
+        "Pare de subir antes de o quadril rolar para trás.",
+        "Contraia levemente o abdômen, para o movimento ficar na lateral do quadril."
+      ]
+    },
+    {
+      "id": "crunch",
+      "englishName": "Crunch",
+      "name": "Abdominal supra",
+      "aliases": [
+        "Abdominal curto",
+        "Crunch"
+      ],
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "obliques"
+      ],
+      "equipment": [],
+      "steps": [
+        "Deite de costas com os joelhos dobrados, os pés no chão e os braços cruzados no peito.",
+        "Expire e leve as costelas em direção ao quadril até as escápulas saírem do chão.",
+        "Desça os ombros devagar até o chão."
+      ],
+      "tips": [
+        "Mantenha um espaço entre o queixo e o peito.",
+        "Suba com o abdômen, sem puxar o pescoço nem dar tranco."
+      ]
+    },
+    {
+      "id": "dead-bug",
+      "englishName": "Dead Bug",
+      "name": "Inseto morto",
+      "aliases": [
+        "Dead bug"
+      ],
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "hip-flexors",
+        "obliques"
+      ],
+      "equipment": [],
+      "steps": [
+        "Deite de costas com os braços para o teto e o quadril e os joelhos dobrados em 90°.",
+        "Expire devagar e pressione a lombar contra o chão para firmar o abdômen.",
+        "Leve um braço para trás enquanto estende a perna oposta em direção ao chão, devagar.",
+        "Volte ao centro com controle e alterne os lados."
+      ],
+      "tips": [
+        "Diminua o alcance se a lombar começar a sair do chão.",
+        "Mova-se devagar e mantenha o outro braço e o outro joelho parados sobre o tronco."
+      ]
+    },
+    {
+      "id": "diamond-push-up",
+      "englishName": "Diamond Push-Up",
+      "name": "Flexão diamante",
+      "aliases": [
+        "Flexão fechada para tríceps"
+      ],
+      "primaryMuscles": [
+        "chest",
+        "triceps"
+      ],
+      "secondaryMuscles": [
+        "front-delts"
+      ],
+      "equipment": [],
+      "steps": [
+        "Fique em prancha alta com as mãos abaixo do peito, formando um losango com os polegares e indicadores.",
+        "Firme o abdômen e contraia os glúteos para manter o corpo em linha reta.",
+        "Dobre os cotovelos rente às costelas e desça o peito em direção às mãos.",
+        "Empurre o chão com as palmas até estender os braços."
+      ],
+      "tips": [
+        "Mova ombros e quadril juntos, sem deixar a lombar ceder.",
+        "Afaste um pouco as mãos se a posição incomodar os punhos."
+      ]
+    },
+    {
+      "id": "donkey-kick",
+      "englishName": "Donkey Kick",
+      "name": "Coice em quatro apoios",
+      "aliases": [
+        "Glúteo quatro apoios"
+      ],
+      "primaryMuscles": [
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "hamstrings"
+      ],
+      "equipment": [],
+      "steps": [
+        "Fique em quatro apoios, com os punhos abaixo dos ombros, os joelhos abaixo do quadril e a coluna neutra.",
+        "Firme o abdômen e leve um calcanhar para cima, com o joelho dobrado.",
+        "Contraia o glúteo quando a coxa alinhar com o tronco e desça o joelho.",
+        "Termine as repetições de um lado e troque de perna."
+      ],
+      "tips": [
+        "Mantenha o quadril nivelado enquanto a coxa sobe, sem girar.",
+        "Não arqueie a lombar para levar o pé mais alto."
+      ]
+    },
+    {
+      "id": "dumbbell-alternating-curl",
+      "englishName": "Dumbbell Alternating Curl",
+      "name": "Rosca alternada com halteres",
+      "aliases": [
+        "Rosca alternada"
+      ],
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "equipment": [
+        "dumbbell"
+      ],
+      "steps": [
+        "Fique em pé com um halter ao lado de cada coxa e as palmas voltadas para dentro.",
+        "Suba um halter em direção ao ombro, girando a palma para cima.",
+        "Desça pelo mesmo caminho e alterne os braços."
+      ],
+      "tips": [
+        "Mantenha os cotovelos perto das costelas.",
+        "Não balance o quadril nem incline o tronco para trás."
+      ]
+    },
+    {
+      "id": "dumbbell-arnold-press",
+      "englishName": "Dumbbell Arnold Press",
+      "name": "Desenvolvimento Arnold com halteres",
+      "aliases": [
+        "Arnold press"
+      ],
+      "primaryMuscles": [
+        "front-delts",
+        "side-delts"
+      ],
+      "secondaryMuscles": [
+        "traps",
+        "triceps"
+      ],
+      "equipment": [
+        "bench",
+        "dumbbell"
+      ],
+      "steps": [
+        "Sente-se no banco com os pés apoiados e segure um halter à frente de cada ombro, com as palmas para você.",
+        "Firme o abdômen, com os cotovelos à frente das costelas e os punhos neutros.",
+        "Gire as palmas para a frente e abra os cotovelos enquanto empurra os halteres acima da cabeça.",
+        "Desça com controle, girando as palmas de volta para o rosto na altura dos ombros."
+      ],
+      "tips": [
+        "Deixe os cotovelos acompanharem o giro, sem forçá-los para trás do tronco.",
+        "Mantenha as costelas baixas, sem arquear a lombar ao empurrar."
+      ]
+    },
+    {
+      "id": "dumbbell-bench-press",
+      "englishName": "Dumbbell Bench Press",
+      "name": "Supino reto com halteres",
+      "aliases": [
+        "Supino com halter"
+      ],
+      "primaryMuscles": [
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "front-delts",
+        "triceps"
+      ],
+      "equipment": [
+        "bench",
+        "dumbbell"
+      ],
+      "steps": [
+        "Sente-se no banco com os halteres nas coxas, deite e apoie bem os pés no chão.",
+        "Leve as escápulas para trás e segure os halteres sobre os ombros, com as palmas para a frente.",
+        "Dobre os cotovelos, um pouco afastados das costelas, e desça os halteres até o lado do peito.",
+        "Empurre os halteres de volta para cima dos ombros até estender os braços."
+      ],
+      "tips": [
+        "Mantenha cada punho alinhado com o cotovelo.",
+        "Mantenha as costas e o quadril no banco ao inverter o movimento."
+      ]
+    },
+    {
+      "id": "dumbbell-bulgarian-split-squat",
+      "englishName": "Dumbbell Bulgarian Split Squat",
+      "name": "Agachamento búlgaro com halteres",
+      "aliases": [
+        "Búlgaro com halter"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "adductors",
+        "hamstrings"
+      ],
+      "equipment": [
+        "bench",
+        "dumbbell"
+      ],
+      "steps": [
+        "Segure os halteres ao lado do corpo e apoie o peito do pé de trás no banco.",
+        "Firme o abdômen e dobre o joelho da frente até a coxa ficar quase paralela ao chão.",
+        "Empurre o chão com o pé da frente para estender a perna e subir.",
+        "Termine as repetições de uma perna e troque de lado."
+      ],
+      "tips": [
+        "Deixe os pés afastados na lateral o bastante para se equilibrar.",
+        "Leve o joelho da frente na direção da ponta do pé e não empurre com a perna de trás."
+      ]
+    },
+    {
+      "id": "dumbbell-concentration-curl",
+      "englishName": "Dumbbell Concentration Curl",
+      "name": "Rosca concentrada com halter",
+      "aliases": [
+        "Rosca concentrada"
+      ],
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "equipment": [
+        "bench",
+        "dumbbell"
+      ],
+      "steps": [
+        "Sente-se na borda do banco com os pés afastados e segure um halter com a palma para cima.",
+        "Incline-se um pouco e apoie a parte de trás do braço na parte interna da coxa.",
+        "Dobre o cotovelo para levar o halter em direção ao ombro e desça com controle até quase estender.",
+        "Termine as repetições de um braço e troque de lado."
+      ],
+      "tips": [
+        "Mantenha o braço apoiado na coxa, para só o antebraço se mover.",
+        "Não balance o ombro nem gire o tronco para subir o halter."
+      ]
+    },
+    {
+      "id": "dumbbell-curl",
+      "englishName": "Dumbbell Curl",
+      "name": "Rosca direta com halteres",
+      "aliases": [
+        "Rosca bíceps com halter"
+      ],
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "equipment": [
+        "dumbbell"
+      ],
+      "steps": [
+        "Fique em pé, com os pés na largura do quadril e um halter em cada mão, com as palmas para a frente.",
+        "Dobre os cotovelos e leve os halteres em direção à frente dos ombros.",
+        "Estenda os cotovelos devagar até as mãos voltarem às coxas."
+      ],
+      "tips": [
+        "Mantenha os braços junto às costelas.",
+        "Não balance o quadril nem encolha os ombros para subir os halteres."
+      ]
+    },
+    {
+      "id": "dumbbell-fly",
+      "englishName": "Dumbbell Fly",
+      "name": "Crucifixo reto com halteres",
+      "aliases": [
+        "Crucifixo"
+      ],
+      "primaryMuscles": [
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "front-delts"
+      ],
+      "equipment": [
+        "bench",
+        "dumbbell"
+      ],
+      "steps": [
+        "Deite no banco com os pés firmes e as escápulas apoiadas para trás.",
+        "Segure os halteres sobre o peito, com as palmas voltadas uma para a outra e os cotovelos levemente dobrados.",
+        "Abra os braços em arco até ficarem quase na altura do tronco.",
+        "Feche os braços sobre o peito pelo mesmo arco."
+      ],
+      "tips": [
+        "Mantenha a mesma flexão dos cotovelos durante todo o movimento.",
+        "Pare antes de os ombros rolarem para a frente ou doerem."
+      ]
+    },
+    {
+      "id": "dumbbell-forward-lunge",
+      "englishName": "Dumbbell Forward Lunge",
+      "name": "Afundo à frente com halteres",
+      "aliases": [
+        "Avanço com halteres"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "adductors",
+        "hamstrings"
+      ],
+      "equipment": [
+        "dumbbell"
+      ],
+      "steps": [
+        "Fique em pé, com os pés na largura do quadril e um halter de cada lado.",
+        "Dê um passo à frente e apoie o pé inteiro no chão.",
+        "Dobre os joelhos e desça o quadril até o joelho de trás chegar perto do chão.",
+        "Empurre o chão com o pé da frente para voltar e alterne as pernas."
+      ],
+      "tips": [
+        "Mantenha os pés afastados na lateral para não perder o equilíbrio.",
+        "Mantenha o tronco ereto e o joelho da frente na direção da ponta do pé."
+      ]
+    },
+    {
+      "id": "dumbbell-front-raise",
+      "englishName": "Dumbbell Front Raise",
+      "name": "Elevação frontal com halteres",
+      "aliases": [
+        "Elevação frontal"
+      ],
+      "primaryMuscles": [
+        "front-delts"
+      ],
+      "secondaryMuscles": [
+        "chest"
+      ],
+      "equipment": [
+        "dumbbell"
+      ],
+      "steps": [
+        "Fique em pé com um halter à frente de cada coxa e as palmas voltadas para o corpo.",
+        "Eleve os halteres à frente até as mãos chegarem à altura dos ombros.",
+        "Desça os halteres devagar até as coxas."
+      ],
+      "tips": [
+        "Mantenha os cotovelos levemente dobrados e o tronco parado.",
+        "Não balance o quadril nem passe da altura dos ombros."
+      ]
+    },
+    {
+      "id": "dumbbell-goblet-squat",
+      "englishName": "Dumbbell Goblet Squat",
+      "name": "Agachamento goblet com halter",
+      "aliases": [
+        "Agachamento taça"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "adductors"
+      ],
+      "equipment": [
+        "dumbbell"
+      ],
+      "steps": [
+        "Fique com os pés um pouco mais afastados que os ombros e as pontas levemente para fora.",
+        "Segure um halter na vertical contra o peito, apoiando a ponta de cima com as duas palmas.",
+        "Firme o abdômen e dobre quadril e joelhos, descendo até onde os calcanhares continuarem no chão.",
+        "Empurre o chão com os pés inteiros para subir, com o peito aberto."
+      ],
+      "tips": [
+        "Mantenha o halter perto do peito e os joelhos na direção das pontas dos pés.",
+        "Mantenha os calcanhares apoiados e os cotovelos apontados para baixo."
+      ]
+    },
+    {
+      "id": "dumbbell-hammer-curl",
+      "englishName": "Dumbbell Hammer Curl",
+      "name": "Rosca martelo com halteres",
+      "aliases": [
+        "Rosca martelo"
+      ],
+      "primaryMuscles": [
+        "biceps",
+        "forearms"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "dumbbell"
+      ],
+      "steps": [
+        "Fique em pé com os halteres ao lado das coxas e os polegares para a frente.",
+        "Suba os halteres em direção aos ombros, com as palmas voltadas uma para a outra.",
+        "Desça os halteres até estender os cotovelos."
+      ],
+      "tips": [
+        "Mantenha os punhos alinhados com os antebraços.",
+        "Mantenha os cotovelos junto às costelas, sem balançar o tronco."
+      ]
+    },
+    {
+      "id": "dumbbell-hip-thrust",
+      "englishName": "Dumbbell Hip Thrust",
+      "name": "Elevação pélvica com halter",
+      "aliases": [
+        "Hip thrust com halter"
+      ],
+      "primaryMuscles": [
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "hamstrings"
+      ],
+      "equipment": [
+        "bench",
+        "dumbbell"
+      ],
+      "steps": [
+        "Sente-se no chão com a parte alta das costas apoiada em um banco firme, os joelhos dobrados e os pés no chão.",
+        "Coloque um halter sobre a dobra do quadril e segure as duas pontas.",
+        "Empurre o chão com os calcanhares e suba o quadril até tronco e coxas ficarem alinhados.",
+        "Contraia os glúteos no topo e desça o quadril com controle."
+      ],
+      "tips": [
+        "Termine com as costelas baixas e o queixo levemente recolhido, sem arquear a lombar.",
+        "Posicione os pés para as canelas ficarem quase na vertical no topo."
+      ]
+    },
+    {
+      "id": "dumbbell-incline-bench-press",
+      "englishName": "Dumbbell Incline Bench Press",
+      "name": "Supino inclinado com halteres",
+      "aliases": [
+        "Supino inclinado com halter"
+      ],
+      "primaryMuscles": [
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "front-delts",
+        "triceps"
+      ],
+      "equipment": [
+        "adjustable-bench",
+        "dumbbell"
+      ],
+      "steps": [
+        "Ajuste o banco em inclinação moderada, deite e apoie os pés no chão.",
+        "Segure um halter de cada lado da parte alta do peito, com as palmas para a frente e os antebraços na vertical.",
+        "Empurre os halteres para cima até estender os braços sobre os ombros.",
+        "Desça os halteres devagar até o lado do peito."
+      ],
+      "tips": [
+        "Mantenha os punhos alinhados com os cotovelos.",
+        "Mantenha as escápulas no banco, sem projetar os ombros para a frente."
+      ]
+    },
+    {
+      "id": "dumbbell-incline-curl",
+      "englishName": "Dumbbell Incline Curl",
+      "name": "Rosca inclinada com halteres",
+      "aliases": [
+        "Rosca no banco inclinado"
+      ],
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "equipment": [
+        "adjustable-bench",
+        "dumbbell"
+      ],
+      "steps": [
+        "Ajuste o banco em inclinação moderada, sente-se apoiado e deixe os pés no chão.",
+        "Segure um halter em cada mão, com as palmas para a frente e os braços pendurados atrás do tronco.",
+        "Dobre os cotovelos e leve os halteres em direção aos ombros, sem avançar os braços.",
+        "Desça devagar até estender os braços."
+      ],
+      "tips": [
+        "Mantenha os ombros apoiados no encosto.",
+        "Não leve os cotovelos à frente nem balance os halteres embaixo."
+      ]
+    },
+    {
+      "id": "dumbbell-incline-fly",
+      "englishName": "Dumbbell Incline Fly",
+      "name": "Crucifixo inclinado com halteres",
+      "aliases": [
+        "Crucifixo inclinado"
+      ],
+      "primaryMuscles": [
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "front-delts"
+      ],
+      "equipment": [
+        "adjustable-bench",
+        "dumbbell"
+      ],
+      "steps": [
+        "Ajuste o banco em inclinação moderada e deite com os pés no chão.",
+        "Segure os halteres sobre a parte alta do peito, com as palmas voltadas uma para a outra e os cotovelos levemente dobrados.",
+        "Abra os braços em arco até sentir um alongamento confortável no peito.",
+        "Feche os braços sobre a parte alta do peito pelo mesmo arco."
+      ],
+      "tips": [
+        "Mantenha as escápulas no banco enquanto os braços abrem.",
+        "Mantenha a flexão dos cotovelos, para o movimento não virar um supino."
+      ]
+    },
+    {
+      "id": "dumbbell-incline-row",
+      "englishName": "Dumbbell Incline Row",
+      "name": "Remada com halteres apoiada no banco inclinado",
+      "aliases": [
+        "Remada com apoio de peito"
+      ],
+      "primaryMuscles": [
+        "lats",
+        "upper-back"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "rear-delts"
+      ],
+      "equipment": [
+        "adjustable-bench",
+        "dumbbell"
+      ],
+      "steps": [
+        "Ajuste o banco em inclinação moderada e deite de bruços, com os pés firmes no chão.",
+        "Segure um halter em cada mão, com as palmas voltadas uma para a outra e os braços pendurados.",
+        "Puxe os cotovelos em direção ao quadril até os halteres chegarem ao lado das costelas.",
+        "Aproxime as escápulas por um instante e desça os halteres com controle."
+      ],
+      "tips": [
+        "Mantenha o queixo levemente recolhido e o pescoço alinhado.",
+        "Mantenha o peito no banco, sem levantar o tronco."
+      ]
+    },
+    {
+      "id": "dumbbell-lateral-raise",
+      "englishName": "Dumbbell Lateral Raise",
+      "name": "Elevação lateral com halteres",
+      "aliases": [
+        "Elevação lateral"
+      ],
+      "primaryMuscles": [
+        "side-delts"
+      ],
+      "secondaryMuscles": [
+        "front-delts",
+        "traps"
+      ],
+      "equipment": [
+        "dumbbell"
+      ],
+      "steps": [
+        "Fique em pé com um halter ao lado de cada coxa e os cotovelos levemente dobrados.",
+        "Eleve os halteres para os lados e um pouco à frente até os braços ficarem quase na horizontal.",
+        "Desça pelo mesmo caminho."
+      ],
+      "tips": [
+        "Mantenha as mãos na altura dos cotovelos.",
+        "Não balance o quadril nem encolha os ombros."
+      ]
+    },
+    {
+      "id": "dumbbell-lying-triceps-extension",
+      "englishName": "Dumbbell Lying Triceps Extension",
+      "name": "Tríceps testa com halteres",
+      "aliases": [
+        "Tríceps deitado com halter"
+      ],
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "bench",
+        "dumbbell"
+      ],
+      "steps": [
+        "Deite no banco com os pés firmes e segure um halter sobre cada ombro, com as palmas voltadas para dentro.",
+        "Leve as escápulas para trás e aponte os braços para o teto.",
+        "Dobre os cotovelos com controle e desça os halteres até o lado da cabeça.",
+        "Estenda os cotovelos e volte os halteres para cima dos ombros."
+      ],
+      "tips": [
+        "Mantenha os braços paralelos, sem abrir os cotovelos.",
+        "Mova com suavidade, com os punhos neutros e os ombros no banco."
+      ]
+    },
+    {
+      "id": "dumbbell-overhead-triceps-extension",
+      "englishName": "Dumbbell Overhead Triceps Extension",
+      "name": "Tríceps francês com halter",
+      "aliases": [
+        "Tríceps francês"
+      ],
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "dumbbell"
+      ],
+      "steps": [
+        "Fique em pé com os pés na largura dos ombros e segure uma ponta do halter com as duas palmas.",
+        "Leve o halter acima da cabeça, com o abdômen firme e os cotovelos para a frente.",
+        "Dobre os cotovelos com controle e desça o halter atrás da cabeça.",
+        "Estenda os cotovelos e suba o halter de volta."
+      ],
+      "tips": [
+        "Segure bem o halter e mantenha os braços perto das orelhas.",
+        "Mantenha as costelas baixas, sem arquear a lombar."
+      ]
+    },
+    {
+      "id": "dumbbell-pullover",
+      "englishName": "Dumbbell Pullover",
+      "name": "Pullover com halter",
+      "aliases": [
+        "Pullover"
+      ],
+      "primaryMuscles": [
+        "chest",
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "serratus",
+        "triceps"
+      ],
+      "equipment": [
+        "bench",
+        "dumbbell"
+      ],
+      "steps": [
+        "Deite no banco com os pés firmes e a parte alta das costas bem apoiada.",
+        "Segure uma ponta do halter com as duas palmas e deixe-o acima do peito.",
+        "Com os cotovelos levemente dobrados, leve o halter em arco para trás da cabeça.",
+        "Puxe o halter pelo mesmo arco até voltar para cima do peito."
+      ],
+      "tips": [
+        "Pare antes de a lombar arquear e sair do banco.",
+        "Mantenha o ângulo dos cotovelos, para o movimento não virar uma extensão de tríceps."
+      ]
+    },
+    {
+      "id": "dumbbell-reverse-fly",
+      "englishName": "Dumbbell Reverse Fly",
+      "name": "Crucifixo inverso com halteres",
+      "aliases": [
+        "Voador inverso com halteres"
+      ],
+      "primaryMuscles": [
+        "rear-delts"
+      ],
+      "secondaryMuscles": [
+        "traps",
+        "upper-back"
+      ],
+      "equipment": [
+        "dumbbell"
+      ],
+      "steps": [
+        "Fique em pé, com os pés na largura do quadril e as palmas voltadas uma para a outra.",
+        "Solte os joelhos e incline o tronco com as costas retas até os braços ficarem pendurados abaixo do peito.",
+        "Abra os braços para os lados, com os cotovelos levemente dobrados, até alinhá-los com as costas.",
+        "Contraia a parte alta das costas por um instante e desça os halteres pelo mesmo arco."
+      ],
+      "tips": [
+        "Mantenha o pescoço alinhado com a coluna e a inclinação do tronco constante.",
+        "Mantenha o ângulo dos cotovelos, para os halteres abrirem em arco em vez de irem às costelas."
+      ]
+    },
+    {
+      "id": "dumbbell-romanian-deadlift",
+      "englishName": "Dumbbell Romanian Deadlift",
+      "name": "Levantamento terra romeno com halteres",
+      "aliases": [
+        "Terra romeno com halter"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "hamstrings"
+      ],
+      "secondaryMuscles": [
+        "forearms",
+        "lower-back"
+      ],
+      "equipment": [
+        "dumbbell"
+      ],
+      "steps": [
+        "Fique em pé, com os pés na largura do quadril, os joelhos levemente dobrados e os halteres à frente das coxas.",
+        "Firme o abdômen, leve os ombros para trás e empurre o quadril para trás, com a coluna reta.",
+        "Desça os halteres rente às pernas até sentir a parte de trás das coxas alongar, com as costas neutras.",
+        "Empurre o quadril para a frente e contraia os glúteos para ficar em pé."
+      ],
+      "tips": [
+        "Mantenha a flexão leve dos joelhos, sem agachar.",
+        "Mantenha os halteres perto das canelas e pare antes de a lombar arredondar."
+      ]
+    },
+    {
+      "id": "dumbbell-seated-shoulder-press",
+      "englishName": "Dumbbell Seated Shoulder Press",
+      "name": "Desenvolvimento sentado com halteres",
+      "aliases": [
+        "Desenvolvimento com halteres no banco"
+      ],
+      "primaryMuscles": [
+        "front-delts",
+        "side-delts"
+      ],
+      "secondaryMuscles": [
+        "traps",
+        "triceps"
+      ],
+      "equipment": [
+        "bench",
+        "dumbbell"
+      ],
+      "steps": [
+        "Sente-se no banco com os pés apoiados e o abdômen firme.",
+        "Segure um halter ao lado de cada ombro, com as palmas para a frente e os antebraços na vertical.",
+        "Empurre os halteres acima da cabeça até estender os braços, sem batê-los.",
+        "Desça devagar até a altura dos ombros."
+      ],
+      "tips": [
+        "Mantenha os cotovelos um pouco à frente do tronco embaixo.",
+        "Mantenha as costelas baixas, sem arquear a lombar."
+      ]
+    },
+    {
+      "id": "dumbbell-shoulder-press",
+      "englishName": "Dumbbell Shoulder Press",
+      "name": "Desenvolvimento em pé com halteres",
+      "aliases": [
+        "Desenvolvimento com halteres"
+      ],
+      "primaryMuscles": [
+        "front-delts",
+        "side-delts"
+      ],
+      "secondaryMuscles": [
+        "traps",
+        "triceps"
+      ],
+      "equipment": [
+        "dumbbell"
+      ],
+      "steps": [
+        "Fique em pé, com os pés na largura dos ombros e um halter ao lado de cada ombro, com as palmas para a frente.",
+        "Firme o abdômen e os glúteos, com os antebraços na vertical sob os halteres.",
+        "Estenda os braços e leve os halteres acima da cabeça, com os braços ao lado das orelhas.",
+        "Desça os halteres com controle até a altura dos ombros."
+      ],
+      "tips": [
+        "Mantenha os joelhos parados e as costelas sobre o quadril.",
+        "Não arqueie a lombar nem deixe os punhos dobrarem para trás."
+      ]
+    },
+    {
+      "id": "dumbbell-shrug",
+      "englishName": "Dumbbell Shrug",
+      "name": "Encolhimento com halteres",
+      "aliases": [
+        "Encolhimento de ombros com halteres"
+      ],
+      "primaryMuscles": [
+        "traps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "equipment": [
+        "dumbbell"
+      ],
+      "steps": [
+        "Fique em pé com um halter em cada mão, ao lado das coxas.",
+        "Eleve os ombros em direção às orelhas, com os braços soltos e estendidos.",
+        "Desça os ombros por completo, sem girá-los."
+      ],
+      "tips": [
+        "Mantenha a cabeça parada enquanto os halteres sobem.",
+        "Mantenha os cotovelos estendidos e suba em linha reta."
+      ]
+    },
+    {
+      "id": "dumbbell-side-bend",
+      "englishName": "Dumbbell Side Bend",
+      "name": "Flexão lateral com halter",
+      "aliases": [
+        "Oblíquo com halter"
+      ],
+      "primaryMuscles": [
+        "obliques"
+      ],
+      "secondaryMuscles": [
+        "forearms",
+        "lower-back"
+      ],
+      "equipment": [
+        "dumbbell"
+      ],
+      "steps": [
+        "Fique em pé, com os pés na largura do quadril e um halter em uma das mãos, ao lado da coxa.",
+        "Incline o tronco para o lado do halter, deixando-o deslizar pela lateral da coxa.",
+        "Contraia o oblíquo do lado oposto para voltar o tronco ao centro.",
+        "Termine as repetições de um lado e troque de mão."
+      ],
+      "tips": [
+        "Mantenha o peito voltado para a frente e o quadril nivelado.",
+        "Mova-se só para o lado, sem inclinar à frente, girar ou balançar."
+      ]
+    },
+    {
+      "id": "dumbbell-single-arm-row",
+      "englishName": "Dumbbell Single-Arm Row",
+      "name": "Remada unilateral com halter",
+      "aliases": [
+        "Remada serrote",
+        "Serrote"
+      ],
+      "primaryMuscles": [
+        "lats",
+        "upper-back"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "forearms",
+        "lower-back",
+        "rear-delts"
+      ],
+      "equipment": [
+        "dumbbell"
+      ],
+      "steps": [
+        "Deixe um pé à frente, incline o tronco a partir do quadril e apoie o antebraço na coxa da frente.",
+        "Segure o halter com a outra mão e deixe o braço pendurado abaixo do ombro, com a palma para dentro.",
+        "Puxe o halter em direção ao quadril, com o cotovelo rente às costelas, contraindo as costas.",
+        "Desça até estender o braço e troque de lado ao terminar."
+      ],
+      "tips": [
+        "Mantenha ombros e quadril voltados para o chão, sem girar o tronco.",
+        "Puxe em direção ao quadril, e não direto para o peito."
+      ]
+    },
+    {
+      "id": "dumbbell-standing-calf-raise",
+      "englishName": "Dumbbell Standing Calf Raise",
+      "name": "Panturrilha em pé com halteres",
+      "aliases": [
+        "Elevação de panturrilha com halteres"
+      ],
+      "primaryMuscles": [
+        "calves"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "dumbbell"
+      ],
+      "steps": [
+        "Fique em pé, com os pés na largura do quadril e um halter em cada mão, com as palmas para dentro.",
+        "Mantenha os joelhos soltos e empurre o chão com a parte da frente dos pés para subir os calcanhares.",
+        "Faça uma pausa curta no topo, contraindo as panturrilhas.",
+        "Desça os calcanhares devagar até o chão antes da próxima repetição."
+      ],
+      "tips": [
+        "Distribua a força entre o dedão e o dedinho, sem virar os tornozelos para fora.",
+        "Não quique embaixo nem dobre os joelhos para ajudar."
+      ]
+    },
+    {
+      "id": "dumbbell-step-up",
+      "englishName": "Dumbbell Step-Up",
+      "name": "Subida no caixote com halteres",
+      "aliases": [
+        "Step-up com halteres"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "adductors",
+        "hamstrings"
+      ],
+      "equipment": [
+        "box",
+        "dumbbell"
+      ],
+      "steps": [
+        "Fique de frente para um caixote firme, com um halter em cada mão e o peito aberto.",
+        "Apoie o pé inteiro da perna de trabalho sobre o caixote.",
+        "Empurre com o calcanhar e o meio do pé até estender quadril e joelho.",
+        "Desça o outro pé devagar até o chão e troque de perna ao terminar o lado."
+      ],
+      "tips": [
+        "Empurre com o pé que está no caixote e use pouco a perna de trás.",
+        "Mantenha o joelho da frente na direção da ponta do pé, sem deixá-lo cair para dentro."
+      ]
+    },
+    {
+      "id": "dumbbell-triceps-kickback",
+      "englishName": "Dumbbell Triceps Kickback",
+      "name": "Tríceps coice com halteres",
+      "aliases": [
+        "Tríceps coice"
+      ],
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "dumbbell"
+      ],
+      "steps": [
+        "Fique em pé, com os pés na largura do quadril e um halter em cada mão, dobre levemente os joelhos e incline o tronco com as costas retas.",
+        "Suba os cotovelos até os braços ficarem paralelos ao chão, dobrados em cerca de 90°.",
+        "Sem mover os braços, estenda os cotovelos para trás e contraia o tríceps.",
+        "Dobre os cotovelos com controle até a posição inicial."
+      ],
+      "tips": [
+        "Mantenha os braços altos, junto às costelas, sem balançar os cotovelos.",
+        "Escolha uma carga que permita parar um instante com os braços estendidos."
+      ]
+    },
+    {
+      "id": "dumbbell-walking-lunge",
+      "englishName": "Dumbbell Walking Lunge",
+      "name": "Passada com halteres",
+      "aliases": [
+        "Afundo caminhando",
+        "Avanço caminhando"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "adductors",
+        "hamstrings"
+      ],
+      "equipment": [
+        "dumbbell"
+      ],
+      "steps": [
+        "Fique em pé com um halter em cada mão, os ombros para trás e o abdômen firme.",
+        "Dê um passo à frente e dobre os joelhos, levando o de trás em direção ao chão, com o pé da frente apoiado.",
+        "Empurre o chão com o pé da frente para subir e leve a perna de trás direto para o próximo passo.",
+        "Continue alternando as pernas, com o tronco ereto e ritmo constante."
+      ],
+      "tips": [
+        "Mantenha os pés afastados na largura do quadril a cada passo.",
+        "Mantenha o joelho da frente na direção da ponta do pé, sem curvar o tronco."
+      ]
+    },
+    {
+      "id": "ez-bar-curl",
+      "englishName": "EZ Bar Curl",
+      "name": "Rosca direta com barra W",
+      "aliases": [
+        "Rosca com barra W"
+      ],
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "equipment": [
+        "ez-bar"
+      ],
+      "steps": [
+        "Fique em pé, com os pés na largura dos ombros, e segure a barra W à frente das coxas com pegada supinada confortável.",
+        "Cole os cotovelos ao corpo, firme o abdômen e mantenha o peito aberto.",
+        "Suba a barra em direção aos ombros dobrando os cotovelos, sem avançar os braços.",
+        "Contraia o bíceps por um instante no topo e desça com controle."
+      ],
+      "tips": [
+        "Controle a descida, sem deixar a barra cair.",
+        "Mantenha o tronco parado, sem usar impulso do quadril."
+      ]
+    },
+    {
+      "id": "ez-bar-preacher-curl",
+      "englishName": "EZ Bar Preacher Curl",
+      "name": "Rosca Scott com barra W",
+      "aliases": [
+        "Rosca Scott"
+      ],
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "equipment": [
+        "ez-bar",
+        "preacher-bench"
+      ],
+      "steps": [
+        "Sente-se no banco Scott com os braços apoiados na almofada e segure a barra W com pegada supinada.",
+        "Comece com os braços estendidos sobre a almofada, sem travar os cotovelos.",
+        "Suba a barra em direção aos ombros, com os braços pressionados na almofada.",
+        "Desça a barra devagar até embaixo, com controle total."
+      ],
+      "tips": [
+        "Não tire os cotovelos da almofada nem se incline para trás.",
+        "Não quique embaixo, para proteger os tendões do bíceps."
+      ]
+    },
+    {
+      "id": "ez-bar-reverse-curl",
+      "englishName": "EZ Bar Reverse Curl",
+      "name": "Rosca inversa com barra W",
+      "aliases": [
+        "Rosca pronada",
+        "Rosca inversa"
+      ],
+      "primaryMuscles": [
+        "biceps",
+        "forearms"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "ez-bar"
+      ],
+      "steps": [
+        "Fique em pé, com os pés na largura dos ombros, e segure a barra W à frente das coxas com as palmas para baixo.",
+        "Mantenha os cotovelos junto ao corpo e firme o abdômen.",
+        "Suba a barra em direção aos ombros, com as palmas para baixo e os punhos neutros.",
+        "Desça a barra devagar até estender os braços."
+      ],
+      "tips": [
+        "Mantenha os punhos retos, mesmo quando os antebraços cansarem.",
+        "Não balance os ombros nem o tronco para subir a carga."
+      ]
+    },
+    {
+      "id": "glute-bridge",
+      "englishName": "Glute Bridge",
+      "name": "Ponte de glúteos",
+      "aliases": [
+        "Elevação pélvica no solo"
+      ],
+      "primaryMuscles": [
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "hamstrings"
+      ],
+      "equipment": [],
+      "steps": [
+        "Deite de costas com os joelhos dobrados, os pés na largura do quadril e os braços ao lado do corpo.",
+        "Firme o abdômen e empurre o chão com os calcanhares até alinhar ombros, quadril e joelhos.",
+        "Faça uma pausa curta no topo, contraindo os glúteos.",
+        "Desça o quadril devagar até o chão."
+      ],
+      "tips": [
+        "Mantenha as costelas baixas, sem arquear a lombar no topo.",
+        "Mantenha os joelhos apontados para a frente, sem cair para dentro nem abrir."
+      ]
+    },
+    {
+      "id": "hack-squat",
+      "englishName": "Hack Squat",
+      "name": "Agachamento hack na máquina",
+      "aliases": [
+        "Hack machine",
+        "Hack squat"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "adductors"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Encoste as costas na almofada, posicione os ombros sob os apoios e coloque os dois pés na plataforma.",
+        "Firme o tronco e estenda as pernas o suficiente para soltar as travas.",
+        "Dobre quadril e joelhos até onde conseguir controlar, com os calcanhares e as costas apoiados.",
+        "Empurre a plataforma com os pés inteiros para subir."
+      ],
+      "tips": [
+        "Mantenha os calcanhares na plataforma e a lombar na almofada durante a descida.",
+        "Não trave os joelhos com força no topo."
+      ]
+    },
+    {
+      "id": "hanging-knee-raise",
+      "englishName": "Hanging Knee Raise",
+      "name": "Elevação de joelhos na barra",
+      "aliases": [
+        "Abdominal infra na barra"
+      ],
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "hip-flexors"
+      ],
+      "equipment": [
+        "pull-up-bar"
+      ],
+      "steps": [
+        "Segure a barra fixa com pegada pronada na largura dos ombros e fique pendurado, com os braços estendidos e as pernas juntas.",
+        "Firme o abdômen e suba os joelhos dobrados em direção ao peito.",
+        "No topo, enrole levemente o quadril para cima para contrair o abdômen.",
+        "Desça as pernas devagar, sem balançar."
+      ],
+      "tips": [
+        "Pare o balanço embaixo antes da próxima repetição.",
+        "Enrole o quadril no topo, em vez de só subir os joelhos."
+      ]
+    },
+    {
+      "id": "hanging-leg-raise",
+      "englishName": "Hanging Leg Raise",
+      "name": "Elevação de pernas na barra",
+      "aliases": [
+        "Abdominal na barra com pernas estendidas"
+      ],
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "hip-flexors"
+      ],
+      "equipment": [
+        "pull-up-bar"
+      ],
+      "steps": [
+        "Segure a barra fixa com pegada pronada na largura dos ombros, com os braços e as pernas estendidos.",
+        "Ative levemente as costas para estabilizar o tronco e firme o abdômen.",
+        "Suba as pernas juntas em direção à horizontal, enrolando o quadril até onde conseguir sem balançar.",
+        "Desça as pernas devagar, com controle total."
+      ],
+      "tips": [
+        "Não jogue o tronco para trás para subir as pernas.",
+        "Faça uma pausa curta embaixo se o corpo começar a balançar."
+      ]
+    },
+    {
+      "id": "incline-push-up",
+      "englishName": "Incline Push-Up",
+      "name": "Flexão inclinada no banco",
+      "aliases": [
+        "Flexão com as mãos elevadas"
+      ],
+      "primaryMuscles": [
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "front-delts",
+        "triceps"
+      ],
+      "equipment": [
+        "bench"
+      ],
+      "steps": [
+        "Apoie as mãos na borda de um banco firme, um pouco além da largura dos ombros, e recue até formar uma prancha.",
+        "Firme o abdômen e contraia os glúteos, com o quadril alinhado aos ombros.",
+        "Dobre os cotovelos a cerca de 45° do tronco e desça o peito em direção à borda do banco.",
+        "Empurre com as palmas até estender os braços."
+      ],
+      "tips": [
+        "Leve o peito, e não o rosto, em direção ao banco.",
+        "Mantenha o corpo firme da cabeça aos calcanhares, sem arquear a lombar."
+      ]
+    },
+    {
+      "id": "inverted-row",
+      "englishName": "Inverted Row",
+      "name": "Remada invertida na barra",
+      "aliases": [
+        "Remada australiana",
+        "Barra australiana"
+      ],
+      "primaryMuscles": [
+        "lats",
+        "upper-back"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "rear-delts"
+      ],
+      "equipment": [
+        "pull-up-bar"
+      ],
+      "steps": [
+        "Deite sob uma barra na altura da cintura e segure-a com pegada pronada, um pouco além dos ombros.",
+        "Estenda as pernas, apoie os calcanhares e suba o quadril até o corpo ficar em linha reta.",
+        "Puxe os cotovelos para trás das costelas até o peito chegar perto da barra.",
+        "Faça uma pausa curta no topo e desça devagar até estender os braços."
+      ],
+      "tips": [
+        "Mantenha o quadril alinhado com o tronco, sem deixá-lo cair.",
+        "Puxe com as costas e mantenha o pescoço neutro."
+      ]
+    },
+    {
+      "id": "kettlebell-goblet-squat",
+      "englishName": "Kettlebell Goblet Squat",
+      "name": "Agachamento goblet com kettlebell",
+      "aliases": [
+        "Agachamento taça com kettlebell"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "adductors",
+        "upper-back"
+      ],
+      "equipment": [
+        "kettlebell"
+      ],
+      "steps": [
+        "Fique com os pés um pouco mais afastados que o quadril e segure o kettlebell pelas laterais da alça, contra o peito.",
+        "Aponte os cotovelos para as costelas, firme o abdômen e desça o quadril entre os joelhos, com o peito aberto.",
+        "Desça até onde os pés continuarem apoiados e as costas firmes.",
+        "Empurre o chão com os pés inteiros para voltar a ficar em pé."
+      ],
+      "tips": [
+        "Mantenha os calcanhares no chão e o peito voltado para a frente.",
+        "Mantenha o kettlebell junto ao peito, sem deixá-lo se afastar."
+      ]
+    },
+    {
+      "id": "kettlebell-single-arm-overhead-press",
+      "englishName": "Kettlebell Single-Arm Overhead Press",
+      "name": "Desenvolvimento unilateral com kettlebell",
+      "aliases": [
+        "Press unilateral com kettlebell"
+      ],
+      "primaryMuscles": [
+        "front-delts",
+        "side-delts"
+      ],
+      "secondaryMuscles": [
+        "traps",
+        "triceps"
+      ],
+      "equipment": [
+        "kettlebell"
+      ],
+      "steps": [
+        "Fique em pé, com os pés na largura dos ombros e um kettlebell apoiado à frente do ombro, com o antebraço na vertical e o punho reto.",
+        "Contraia os glúteos, firme o abdômen e feche a mão livre ao lado do corpo para se estabilizar.",
+        "Empurre o kettlebell acima da cabeça até estender o cotovelo, com o punho sobre o ombro.",
+        "Desça com controle até a frente do ombro e troque de braço ao terminar o lado."
+      ],
+      "tips": [
+        "Mantenha o tronco ereto, sem se inclinar para o lado oposto.",
+        "Mantenha o punho neutro, com a carga sobre o antebraço."
+      ]
+    },
+    {
+      "id": "kettlebell-single-arm-row",
+      "englishName": "Kettlebell Single-Arm Row",
+      "name": "Remada unilateral com kettlebell",
+      "aliases": [
+        "Serrote com kettlebell"
+      ],
+      "primaryMuscles": [
+        "lats",
+        "upper-back"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "lower-back",
+        "rear-delts"
+      ],
+      "equipment": [
+        "kettlebell"
+      ],
+      "steps": [
+        "Deixe à frente o pé oposto ao kettlebell e incline o tronco a partir do quadril.",
+        "Apoie o antebraço livre na coxa da frente e deixe o kettlebell pendurado abaixo do outro ombro.",
+        "Puxe o kettlebell em direção ao quadril, com o cotovelo rente às costelas, contraindo as costas.",
+        "Desça até estender o braço e troque de lado ao terminar."
+      ],
+      "tips": [
+        "Mantenha os ombros voltados para o chão, sem girar o tronco.",
+        "Mantenha a coluna neutra e puxe em direção ao quadril, e não ao ombro."
+      ]
+    },
+    {
+      "id": "kettlebell-swing",
+      "englishName": "Kettlebell Swing",
+      "name": "Balanço com kettlebell",
+      "aliases": [
+        "Kettlebell swing"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "hamstrings"
+      ],
+      "secondaryMuscles": [
+        "forearms",
+        "lower-back"
+      ],
+      "equipment": [
+        "kettlebell"
+      ],
+      "steps": [
+        "Fique logo atrás do kettlebell, com os pés mais afastados que o quadril, e incline-se para segurar a alça com as duas mãos.",
+        "Leve o kettlebell para trás, entre as coxas, com as costas firmes.",
+        "Estenda o quadril com força e contraia glúteos e abdômen para projetar o kettlebell até perto da altura do peito, com os braços estendidos.",
+        "Deixe o kettlebell descer e dobre o quadril quando ele chegar às coxas.",
+        "Para terminar, apoie o kettlebell no chão à frente depois do último balanço."
+      ],
+      "tips": [
+        "Dobre o quadril em vez de agachar, com as canelas quase na vertical.",
+        "Termine ereto no topo, sem inclinar o corpo para trás."
+      ]
+    },
+    {
+      "id": "kneeling-push-up",
+      "englishName": "Kneeling Push-Up",
+      "name": "Flexão com joelhos apoiados",
+      "aliases": [
+        "Flexão de joelhos"
+      ],
+      "primaryMuscles": [
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "front-delts",
+        "triceps"
+      ],
+      "equipment": [],
+      "steps": [
+        "Ajoelhe com as mãos um pouco além da largura dos ombros e leve os ombros para cima dos punhos.",
+        "Firme o abdômen e alinhe cabeça, quadril e joelhos.",
+        "Dobre os cotovelos a cerca de 45° das costelas e desça o peito em direção ao chão.",
+        "Empurre o chão com as palmas até estender os braços."
+      ],
+      "tips": [
+        "Mantenha o quadril alinhado com ombros e joelhos, sem deixar a lombar ceder.",
+        "Desça o peito entre as mãos, com o pescoço neutro."
+      ]
+    },
+    {
+      "id": "lat-pulldown",
+      "englishName": "Lat Pulldown",
+      "name": "Puxada frontal na polia",
+      "aliases": [
+        "Puxada alta",
+        "Pulley frente"
+      ],
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "forearms",
+        "upper-back"
+      ],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Ajuste o apoio das coxas, segure a barra com pegada pronada um pouco além dos ombros e sente-se com as pernas presas.",
+        "Fique ereto, com leve inclinação para trás e os braços estendidos acima da cabeça.",
+        "Puxe a barra até a parte alta do peito, levando os cotovelos para baixo e contraindo as costas.",
+        "Suba a barra devagar até estender os braços e sentir as costas alongarem."
+      ],
+      "tips": [
+        "Não se incline muito para trás nem puxe a carga com tranco.",
+        "Mantenha o peito aberto e leve os cotovelos para os lados do corpo."
+      ]
+    },
+    {
+      "id": "leg-extension",
+      "englishName": "Leg Extension",
+      "name": "Cadeira extensora",
+      "aliases": [
+        "Extensora",
+        "Extensão de joelhos"
+      ],
+      "primaryMuscles": [
+        "quads"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Sente-se com as costas no encosto, os joelhos alinhados ao eixo da máquina e o rolo logo acima dos tornozelos.",
+        "Segure as alças laterais para manter o quadril no assento.",
+        "Estenda os joelhos até as pernas ficarem quase retas e contraia o quadríceps no topo.",
+        "Desça o rolo devagar, sem deixar as placas baterem."
+      ],
+      "tips": [
+        "Não chute o rolo com impulso; suba e desça com tensão constante.",
+        "Mantenha os glúteos no assento quando as pernas estenderem."
+      ]
+    },
+    {
+      "id": "leg-press",
+      "englishName": "Leg Press",
+      "name": "Leg press 45°",
+      "aliases": [
+        "Leg press",
+        "Pressão de pernas"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "adductors",
+        "hamstrings"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Sente-se com as costas no encosto e apoie os pés no meio da plataforma, na largura dos ombros.",
+        "Empurre um pouco a plataforma para soltar as travas, sem travar os joelhos.",
+        "Dobre quadril e joelhos para descer a plataforma, parando antes de o quadril sair do encosto.",
+        "Empurre com os dois pés para estender as pernas e encaixe as travas antes de sair."
+      ],
+      "tips": [
+        "Nunca trave os joelhos com força no topo.",
+        "Pare a descida antes de o quadril enrolar, para proteger a lombar."
+      ]
+    },
+    {
+      "id": "leg-press-calf-raise",
+      "englishName": "Leg Press Calf Raise",
+      "name": "Panturrilha no leg press",
+      "aliases": [
+        "Elevação de panturrilha no leg press"
+      ],
+      "primaryMuscles": [
+        "calves"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Ajuste as travas de segurança e sente-se com o quadril apoiado, a parte da frente dos pés na plataforma e os calcanhares livres.",
+        "Sustente a plataforma com as pernas quase estendidas e os joelhos levemente dobrados.",
+        "Desça os calcanhares até sentir um alongamento confortável, sem perder o apoio dos pés.",
+        "Empurre com a parte da frente dos pés para subir os calcanhares, desça com controle e trave a plataforma ao terminar."
+      ],
+      "tips": [
+        "Mantenha os joelhos parados e levemente dobrados, para o quadríceps não ajudar.",
+        "Mantenha os pés bem firmes na borda, para não escorregarem."
+      ]
+    },
+    {
+      "id": "lying-leg-curl",
+      "englishName": "Lying Leg Curl",
+      "name": "Mesa flexora",
+      "aliases": [
+        "Flexora deitada",
+        "Flexão de joelhos deitado"
+      ],
+      "primaryMuscles": [
+        "hamstrings"
+      ],
+      "secondaryMuscles": [
+        "calves"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Deite de bruços com os joelhos alinhados ao eixo da máquina e o rolo logo acima dos calcanhares.",
+        "Segure as alças e mantenha o quadril na almofada.",
+        "Dobre os joelhos e leve o rolo em direção aos glúteos, contraindo a parte de trás das coxas.",
+        "Desça devagar até quase estender as pernas, sem deixar as placas caírem."
+      ],
+      "tips": [
+        "Mantenha o quadril na almofada, sem levantar os glúteos.",
+        "Use toda a amplitude com controle, sem dar impulso."
+      ]
+    },
+    {
+      "id": "lying-leg-raise",
+      "englishName": "Lying Leg Raise",
+      "name": "Elevação de pernas deitado",
+      "aliases": [
+        "Abdominal infra",
+        "Infra no solo"
+      ],
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "hip-flexors"
+      ],
+      "equipment": [],
+      "steps": [
+        "Deite de costas com as pernas juntas e as palmas ao lado do quadril.",
+        "Firme o abdômen e pressione a lombar contra o chão.",
+        "Suba as pernas estendidas até apontarem quase para o teto.",
+        "Desça devagar e pare antes de a lombar sair do chão."
+      ],
+      "tips": [
+        "Mantenha a lombar no chão durante a descida; dobre um pouco os joelhos se ela arquear.",
+        "Controle a descida, sem deixar as pernas caírem."
+      ]
+    },
+    {
+      "id": "machine-back-extension",
+      "englishName": "Machine Back Extension",
+      "name": "Extensão lombar na máquina",
+      "aliases": [
+        "Lombar na máquina",
+        "Banco extensor lombar"
+      ],
+      "primaryMuscles": [
+        "lower-back"
+      ],
+      "secondaryMuscles": [
+        "glutes",
+        "hamstrings"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Sente-se com os pés firmes, as coxas presas e a almofada na parte alta das costas.",
+        "Segure as alças ou cruze os braços e fique na posição inicial, com o tronco inclinado à frente.",
+        "Empurre a almofada com as costas para estender o tronco e pare na posição neutra.",
+        "Volte devagar, sem deixar as placas baterem."
+      ],
+      "tips": [
+        "Mantenha um ritmo constante, sem passar do ponto e arquear a lombar.",
+        "Ajuste o rolo no meio ou no alto das costas, nunca no pescoço."
+      ]
+    },
+    {
+      "id": "machine-biceps-curl",
+      "englishName": "Machine Biceps Curl",
+      "name": "Rosca bíceps na máquina",
+      "aliases": [
+        "Bíceps máquina"
+      ],
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Ajuste o assento para os cotovelos ficarem alinhados ao eixo da máquina e apoie os braços na almofada.",
+        "Segure as alças com pegada supinada e fique ereto, com os ombros relaxados.",
+        "Suba as alças em direção aos ombros, contraindo o bíceps.",
+        "Desça devagar até quase estender os braços, sem apoiar as placas entre as repetições."
+      ],
+      "tips": [
+        "Mantenha os braços na almofada, sem se inclinar para trás.",
+        "Mantenha os punhos alinhados com os antebraços."
+      ]
+    },
+    {
+      "id": "machine-chest-press",
+      "englishName": "Machine Chest Press",
+      "name": "Supino na máquina",
+      "aliases": [
+        "Chest press",
+        "Supino máquina sentado"
+      ],
+      "primaryMuscles": [
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "front-delts",
+        "triceps"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Ajuste o assento até as alças ficarem na altura do meio do peito e sente-se com os pés no chão.",
+        "Apoie as costas e segure as alças com os punhos retos e os cotovelos um pouco abaixo dos ombros.",
+        "Empurre as alças para a frente até estender os braços, sem travar os cotovelos.",
+        "Volte devagar até sentir um alongamento confortável no peito."
+      ],
+      "tips": [
+        "Mantenha as escápulas no encosto, sem projetar os ombros no fim do movimento.",
+        "Mantenha os punhos alinhados com as mãos."
+      ]
+    },
+    {
+      "id": "machine-crunch",
+      "englishName": "Machine Crunch",
+      "name": "Abdominal na máquina",
+      "aliases": [
+        "Abdominal máquina"
+      ],
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "obliques"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Sente-se na máquina e encaixe os pés sob os apoios, se houver.",
+        "Segure as alças ou apoie o peito na almofada, conforme a máquina.",
+        "Expire e contraia o abdômen, levando as costelas em direção ao quadril.",
+        "Faça uma pausa curta embaixo, contraindo o abdômen.",
+        "Volte devagar à posição inicial, sem deixar as placas baterem."
+      ],
+      "tips": [
+        "Flexione a coluna, sem puxar com os braços nem dobrar só o quadril.",
+        "Mova-se com controle, sem dar tranco com o peso do corpo."
+      ]
+    },
+    {
+      "id": "machine-glute-kickback",
+      "englishName": "Machine Glute Kickback",
+      "name": "Glúteo na máquina",
+      "aliases": [
+        "Coice na máquina"
+      ],
+      "primaryMuscles": [
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "hamstrings"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Fique de frente para a máquina e apoie o pé na plataforma, ou a parte de trás da perna no rolo.",
+        "Estabilize o tronco nos apoios e mantenha o joelho da perna de base levemente dobrado.",
+        "Leve a perna para trás e um pouco para cima, contraindo o glúteo, até estender o quadril.",
+        "Volte devagar e troque de perna ao terminar o lado."
+      ],
+      "tips": [
+        "Não arqueie a lombar para ir mais longe; pare quando o glúteo estiver contraído.",
+        "Empurre com o calcanhar e o meio do pé, sem balançar."
+      ]
+    },
+    {
+      "id": "machine-high-row",
+      "englishName": "Machine High Row",
+      "name": "Remada alta na máquina",
+      "aliases": [
+        "Remada articulada alta"
+      ],
+      "primaryMuscles": [
+        "lats",
+        "upper-back"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "rear-delts",
+        "traps"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Ajuste o assento para alcançar as alças, acima e à sua frente, com os pés apoiados.",
+        "Segure as alças e deixe os braços estenderem, com o peito na almofada.",
+        "Puxe as alças para baixo e para trás, em direção às costelas, aproximando as escápulas.",
+        "Estenda os braços devagar, até as costas alongarem."
+      ],
+      "tips": [
+        "Mantenha o peito na almofada, sem se inclinar para trás.",
+        "Conduza com os cotovelos e mantenha os ombros longe das orelhas."
+      ]
+    },
+    {
+      "id": "machine-hip-abduction",
+      "englishName": "Machine Hip Abduction",
+      "name": "Cadeira abdutora",
+      "aliases": [
+        "Abdutora"
+      ],
+      "primaryMuscles": [
+        "abductors"
+      ],
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Sente-se com as costas no encosto, os pés nos apoios e as almofadas por fora das coxas, logo acima dos joelhos.",
+        "Segure as alças laterais para estabilizar o quadril.",
+        "Empurre os joelhos para fora, contraindo os glúteos, até uma abertura confortável.",
+        "Volte devagar, sem deixar as placas baterem."
+      ],
+      "tips": [
+        "Mantenha os pés nos apoios enquanto abre os joelhos.",
+        "Mantenha o tronco parado, sem balançar a cada repetição."
+      ]
+    },
+    {
+      "id": "machine-hip-adduction",
+      "englishName": "Machine Hip Adduction",
+      "name": "Cadeira adutora",
+      "aliases": [
+        "Adutora"
+      ],
+      "primaryMuscles": [
+        "adductors"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Ajuste uma abertura inicial confortável e sente-se com as costas no encosto.",
+        "Apoie a parte interna das coxas nas almofadas, acima dos joelhos, e segure as alças para firmar o quadril.",
+        "Aproxime as almofadas, contraindo a parte interna das coxas, até quase se encontrarem.",
+        "Deixe as almofadas abrirem devagar até a posição inicial."
+      ],
+      "tips": [
+        "Comece com um alongamento confortável, sem forçar a abertura.",
+        "Não junte as pernas com tranco; use um ritmo lento e controlado."
+      ]
+    },
+    {
+      "id": "machine-hip-thrust",
+      "englishName": "Machine Hip Thrust",
+      "name": "Elevação pélvica na máquina",
+      "aliases": [
+        "Hip thrust na máquina"
+      ],
+      "primaryMuscles": [
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "hamstrings"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Apoie a parte alta das costas no encosto, coloque os pés na plataforma e prenda a almofada sobre a dobra do quadril.",
+        "Firme o abdômen e empurre com os pés para subir o quadril contra a almofada.",
+        "Pare quando o quadril estiver estendido e o tronco alinhado com as coxas.",
+        "Desça o quadril com controle e apoie a máquina no descanso antes de soltar a almofada."
+      ],
+      "tips": [
+        "Posicione os pés para as canelas ficarem quase na vertical no topo.",
+        "Mantenha as costelas baixas ao terminar a subida."
+      ]
+    },
+    {
+      "id": "machine-incline-chest-press",
+      "englishName": "Machine Incline Chest Press",
+      "name": "Supino inclinado na máquina",
+      "aliases": [
+        "Supino inclinado articulado"
+      ],
+      "primaryMuscles": [
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "front-delts",
+        "triceps"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Ajuste o assento para as alças ficarem na altura da parte alta do peito e apoie os pés no chão.",
+        "Apoie as costas e segure as alças com os punhos retos e os cotovelos um pouco abaixo dos ombros.",
+        "Empurre as alças para a frente e para cima até estender os braços, sem travar os cotovelos.",
+        "Volte devagar até alongar a parte alta do peito com controle."
+      ],
+      "tips": [
+        "Mantenha as escápulas no encosto, para o peito conduzir o movimento.",
+        "Não tire os glúteos do assento nem arqueie a lombar."
+      ]
+    },
+    {
+      "id": "machine-lateral-raise",
+      "englishName": "Machine Lateral Raise",
+      "name": "Elevação lateral na máquina",
+      "aliases": [
+        "Ombro lateral na máquina"
+      ],
+      "primaryMuscles": [
+        "side-delts"
+      ],
+      "secondaryMuscles": [
+        "front-delts",
+        "traps"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Ajuste o assento para os ombros ficarem alinhados aos eixos e apoie a parte de fora dos braços nas almofadas.",
+        "Segure as alças com leveza e fique ereto no encosto.",
+        "Eleve os braços para os lados até os cotovelos chegarem perto da altura dos ombros.",
+        "Desça devagar, sem deixar as placas baterem."
+      ],
+      "tips": [
+        "Empurre com a lateral dos cotovelos, sem puxar com as mãos.",
+        "Não encolha os ombros enquanto os braços sobem."
+      ]
+    },
+    {
+      "id": "machine-preacher-curl",
+      "englishName": "Machine Preacher Curl",
+      "name": "Rosca Scott na máquina",
+      "aliases": [
+        "Scott máquina"
+      ],
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "secondaryMuscles": [
+        "forearms"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Ajuste o assento para os cotovelos ficarem alinhados ao eixo e os braços apoiados na almofada inclinada.",
+        "Segure as alças com as palmas para cima e estenda os braços sem forçar os cotovelos.",
+        "Suba as alças em direção aos ombros, contraindo o bíceps.",
+        "Desça devagar até alongar o bíceps, sem apoiar as placas."
+      ],
+      "tips": [
+        "Mantenha os cotovelos na almofada, sem se inclinar para trás.",
+        "Mantenha os punhos retos no topo."
+      ]
+    },
+    {
+      "id": "machine-seated-row",
+      "englishName": "Machine Seated Row",
+      "name": "Remada sentada na máquina",
+      "aliases": [
+        "Remada máquina"
+      ],
+      "primaryMuscles": [
+        "lats",
+        "upper-back"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "rear-delts"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Sente-se com o peito na almofada, os pés apoiados e as mãos nas alças.",
+        "Comece com os braços estendidos à frente e os ombros relaxados, em um alongamento leve.",
+        "Puxe as alças em direção ao tronco, levando os cotovelos para trás e aproximando as escápulas.",
+        "Volte devagar até estender os braços antes da próxima repetição."
+      ],
+      "tips": [
+        "Mantenha o peito na almofada, sem usar impulso do corpo.",
+        "Não encolha os ombros enquanto puxa."
+      ]
+    },
+    {
+      "id": "machine-shoulder-press",
+      "englishName": "Machine Shoulder Press",
+      "name": "Desenvolvimento na máquina",
+      "aliases": [
+        "Ombro máquina"
+      ],
+      "primaryMuscles": [
+        "front-delts",
+        "side-delts"
+      ],
+      "secondaryMuscles": [
+        "traps",
+        "triceps"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Ajuste o assento para as alças ficarem perto da altura dos ombros e apoie os dois pés.",
+        "Apoie as costas e segure as alças com os punhos sobre os cotovelos.",
+        "Empurre as alças acima da cabeça até estender os braços, sem travar os cotovelos.",
+        "Desça devagar até a altura dos ombros, sem deixar as placas encostarem."
+      ],
+      "tips": [
+        "Mantenha a lombar e a cabeça no encosto, sem arquear.",
+        "Deixe as escápulas girarem naturalmente enquanto as alças sobem."
+      ]
+    },
+    {
+      "id": "machine-standing-calf-raise",
+      "englishName": "Machine Standing Calf Raise",
+      "name": "Panturrilha em pé na máquina",
+      "aliases": [
+        "Gêmeos em pé na máquina"
+      ],
+      "primaryMuscles": [
+        "calves"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Posicione os ombros sob as almofadas e a parte da frente dos pés na plataforma, com os calcanhares livres.",
+        "Fique em pé, com os joelhos levemente soltos, o abdômen firme e as mãos nas alças.",
+        "Desça os calcanhares até sentir uma tensão confortável nas panturrilhas.",
+        "Empurre com a parte da frente dos pés para subir os calcanhares e desça com controle."
+      ],
+      "tips": [
+        "Mantenha os joelhos parados, sem impulsionar a carga com as pernas.",
+        "Faça uma pausa embaixo para tirar o impulso de cada repetição."
+      ]
+    },
+    {
+      "id": "machine-t-bar-row",
+      "englishName": "Machine T-Bar Row",
+      "name": "Remada cavalinho na máquina",
+      "aliases": [
+        "Remada T com apoio de peito"
+      ],
+      "primaryMuscles": [
+        "lats",
+        "upper-back"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "rear-delts"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Deite com o peito na almofada, os pés nas plataformas e segure as alças abertas ou neutras.",
+        "Tire a alavanca do descanso e deixe os braços pendurados, com um leve alongamento nas costas.",
+        "Puxe as alças em direção ao peito, levando os cotovelos para trás e aproximando as escápulas.",
+        "Estenda os braços com controle e devolva a alavanca ao descanso ao terminar."
+      ],
+      "tips": [
+        "Mantenha o peito na almofada, sem se levantar para puxar mais carga.",
+        "Mantenha o pescoço neutro e não encolha os ombros."
+      ]
+    },
+    {
+      "id": "machine-triceps-dip",
+      "englishName": "Machine Triceps Dip",
+      "name": "Mergulho para tríceps na máquina",
+      "aliases": [
+        "Tríceps paralela na máquina"
+      ],
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "secondaryMuscles": [
+        "chest",
+        "front-delts"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Sente-se ereto no encosto, com os pés apoiados, e segure as alças ao lado do tronco.",
+        "Firme o abdômen, com os cotovelos junto ao corpo e os ombros baixos.",
+        "Empurre as alças para baixo até estender os braços e contraia o tríceps.",
+        "Deixe as alças subirem devagar, sem encolher os ombros."
+      ],
+      "tips": [
+        "Mantenha os punhos alinhados com os antebraços.",
+        "Fique ereto no encosto, para manter o foco no tríceps."
+      ]
+    },
+    {
+      "id": "machine-triceps-extension",
+      "englishName": "Machine Triceps Extension",
+      "name": "Extensão de tríceps na máquina",
+      "aliases": [
+        "Tríceps máquina"
+      ],
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Ajuste o assento para os cotovelos ficarem alinhados aos eixos e apoie os braços na almofada.",
+        "Fique ereto, firme o tronco e segure as alças com os punhos retos.",
+        "Estenda os cotovelos, levando as alças para a frente e para baixo, e contraia o tríceps.",
+        "Dobre os cotovelos devagar até a posição inicial, sem deixar as placas baterem."
+      ],
+      "tips": [
+        "Mantenha os braços na almofada, sem inclinar o tronco para empurrar.",
+        "Pare um pouco antes de travar os cotovelos."
+      ]
+    },
+    {
+      "id": "neutral-grip-lat-pulldown",
+      "englishName": "Neutral-Grip Lat Pulldown",
+      "name": "Puxada na polia com pegada neutra",
+      "aliases": [
+        "Puxada triângulo",
+        "Puxada neutra"
+      ],
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "forearms",
+        "upper-back"
+      ],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Prenda o puxador de pegada neutra na polia alta e ajuste o apoio das coxas.",
+        "Segure com as palmas voltadas uma para a outra e fique ereto, com os braços acima da cabeça e leve inclinação para trás.",
+        "Puxe até a parte alta do peito, levando os cotovelos para baixo, ao lado das costelas.",
+        "Suba devagar até estender os braços, sem deixar as placas baterem."
+      ],
+      "tips": [
+        "Leve o peito em direção ao puxador e as escápulas para baixo.",
+        "Não balance o tronco para trás para puxar mais carga."
+      ]
+    },
+    {
+      "id": "neutral-grip-pull-up",
+      "englishName": "Neutral-Grip Pull-Up",
+      "name": "Barra fixa com pegada neutra",
+      "aliases": [
+        "Barra pegada neutra"
+      ],
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "forearms",
+        "upper-back"
+      ],
+      "equipment": [
+        "pull-up-bar"
+      ],
+      "steps": [
+        "Segure as alças paralelas na largura dos ombros, com as palmas voltadas uma para a outra, e fique pendurado com os braços estendidos.",
+        "Firme o abdômen, leve as escápulas para baixo e mantenha as pernas paradas.",
+        "Puxe os cotovelos para os lados do corpo até o queixo passar das alças.",
+        "Desça com controle até estender os braços."
+      ],
+      "tips": [
+        "Não chute com as pernas nem estique o pescoço para passar das alças.",
+        "Faça uma pausa curta embaixo, para começar cada repetição parado."
+      ]
+    },
+    {
+      "id": "nordic-hamstring-curl",
+      "englishName": "Nordic Hamstring Curl",
+      "name": "Flexão nórdica",
+      "aliases": [
+        "Nórdico",
+        "Nordic curl"
+      ],
+      "primaryMuscles": [
+        "hamstrings"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [],
+      "steps": [
+        "Ajoelhe com os joelhos na largura do quadril e peça a alguém para segurar seus tornozelos no chão.",
+        "Firme o abdômen e os glúteos, com tronco e coxas em linha reta.",
+        "Desça o corpo à frente o mais devagar possível, freando com a parte de trás das coxas e sem dobrar o quadril.",
+        "Leve as mãos ao chão e dobre os cotovelos para amortecer.",
+        "Empurre de leve com as mãos e volte puxando com a parte de trás das coxas."
+      ],
+      "tips": [
+        "Mantenha o quadril estendido, sem dobrar a cintura na descida.",
+        "Priorize a descida lenta, mesmo que precise de ajuda das mãos para voltar."
+      ]
+    },
+    {
+      "id": "pec-deck-fly",
+      "englishName": "Pec Deck Fly",
+      "name": "Voador na máquina",
+      "aliases": [
+        "Peck deck",
+        "Crucifixo na máquina"
+      ],
+      "primaryMuscles": [
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "front-delts"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Ajuste o assento para os braços ficarem perto da altura dos ombros e sente-se no encosto com os pés no chão.",
+        "Apoie os antebraços nas almofadas ou segure as alças com os cotovelos levemente dobrados, conforme a máquina.",
+        "Contraia o peito e feche os braços em arco até as alças quase se encontrarem à frente.",
+        "Volte devagar até um alongamento confortável, sem deixar as placas baterem."
+      ],
+      "tips": [
+        "Mantenha as escápulas no encosto, sem projetar os ombros na contração.",
+        "Não ajuste as alças tão para trás a ponto de forçar a frente dos ombros."
+      ]
+    },
+    {
+      "id": "pike-push-up",
+      "englishName": "Pike Push-Up",
+      "name": "Flexão pike",
+      "aliases": [
+        "Flexão para ombro"
+      ],
+      "primaryMuscles": [
+        "front-delts",
+        "side-delts"
+      ],
+      "secondaryMuscles": [
+        "traps",
+        "triceps"
+      ],
+      "equipment": [],
+      "steps": [
+        "Apoie as mãos na largura dos ombros e suba o quadril, formando um V invertido, com os joelhos levemente dobrados se precisar.",
+        "Leve o peso para as mãos e mantenha o quadril alto.",
+        "Dobre os cotovelos e desça o topo da cabeça em direção a um ponto à frente das mãos.",
+        "Empurre o chão com as palmas até estender os braços."
+      ],
+      "tips": [
+        "Leve a cabeça à frente das mãos, formando um triângulo, e não direto entre elas.",
+        "Mantenha o abdômen firme e não abra totalmente os cotovelos."
+      ]
+    },
+    {
+      "id": "plank",
+      "englishName": "Plank",
+      "name": "Prancha",
+      "aliases": [
+        "Prancha abdominal",
+        "Prancha frontal"
+      ],
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "glutes",
+        "obliques",
+        "serratus"
+      ],
+      "equipment": [],
+      "steps": [
+        "Deite de bruços, apoie os antebraços no chão com os cotovelos abaixo dos ombros e apoie as pontas dos pés.",
+        "Suba o corpo e forme uma linha reta da cabeça aos calcanhares.",
+        "Contraia o abdômen e os glúteos e puxe de leve os cotovelos em direção aos pés, sem movê-los.",
+        "Sustente pelo tempo definido, respirando normalmente, e apoie os joelhos para terminar."
+      ],
+      "tips": [
+        "Mantenha o quadril na altura dos ombros, sem deixar a lombar ceder nem subir o quadril.",
+        "Olhe para o chão entre os antebraços, com o pescoço alinhado."
+      ]
+    },
+    {
+      "id": "plate-front-raise",
+      "englishName": "Plate Front Raise",
+      "name": "Elevação frontal com anilha",
+      "aliases": [
+        "Frontal com anilha"
+      ],
+      "primaryMuscles": [
+        "front-delts"
+      ],
+      "secondaryMuscles": [
+        "chest"
+      ],
+      "equipment": [
+        "weight-plate"
+      ],
+      "steps": [
+        "Fique em pé, com os pés na largura dos ombros, e segure os lados da anilha à frente das coxas.",
+        "Firme o abdômen, leve os ombros para trás e mantenha os cotovelos levemente dobrados.",
+        "Eleve a anilha à frente até os braços chegarem perto da altura dos ombros.",
+        "Desça devagar até as coxas, sem balançar."
+      ],
+      "tips": [
+        "Não incline o tronco para trás nem encolha os ombros.",
+        "Controle a descida, para manter a tensão na frente dos ombros."
+      ]
+    },
+    {
+      "id": "pull-up",
+      "englishName": "Pull-Up",
+      "name": "Barra fixa pronada",
+      "aliases": [
+        "Barra fixa",
+        "Pull-up"
+      ],
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "forearms",
+        "upper-back"
+      ],
+      "equipment": [
+        "pull-up-bar"
+      ],
+      "steps": [
+        "Segure a barra um pouco além da largura dos ombros, com as palmas para a frente, e fique pendurado com os braços estendidos.",
+        "Leve as escápulas levemente para baixo e firme o abdômen, com as pernas paradas.",
+        "Puxe os cotovelos para baixo e para trás até o queixo passar da barra.",
+        "Desça devagar até estender os braços."
+      ],
+      "tips": [
+        "Não chute com as pernas nem balance o tronco para passar o queixo da barra.",
+        "Use a amplitude completa, dos braços estendidos ao queixo acima da barra."
+      ]
+    },
+    {
+      "id": "push-up",
+      "englishName": "Push-Up",
+      "name": "Flexão de braços",
+      "aliases": [
+        "Flexão",
+        "Apoio de frente"
+      ],
+      "primaryMuscles": [
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "front-delts",
+        "triceps"
+      ],
+      "equipment": [],
+      "steps": [
+        "Fique em prancha alta, com as mãos um pouco além da largura dos ombros e o corpo em linha reta.",
+        "Contraia o abdômen e os glúteos para manter o tronco firme.",
+        "Dobre os cotovelos a cerca de 45° das costelas e desça o peito até perto do chão.",
+        "Empurre o chão com as palmas até estender os braços."
+      ],
+      "tips": [
+        "Mantenha o quadril na altura dos ombros, sem deixar a lombar ceder nem subir o quadril.",
+        "Olhe para o chão um pouco à frente das mãos, com o pescoço neutro."
+      ]
+    },
+    {
+      "id": "reverse-crunch",
+      "englishName": "Reverse Crunch",
+      "name": "Abdominal reverso",
+      "aliases": [
+        "Abdominal infra no solo"
+      ],
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "hip-flexors"
+      ],
+      "equipment": [],
+      "steps": [
+        "Deite de costas, com os braços ao lado do corpo, os joelhos sobre o quadril e as canelas paralelas ao chão.",
+        "Firme o abdômen e expire enquanto leva os joelhos ao peito, tirando o quadril do chão.",
+        "Faça uma pausa curta no topo, com o abdômen contraído.",
+        "Desça o quadril devagar, sem deixar os pés caírem até o chão."
+      ],
+      "tips": [
+        "Não jogue as pernas com impulso; tire o quadril do chão com o abdômen.",
+        "Mantenha a cabeça e os ombros relaxados no chão."
+      ]
+    },
+    {
+      "id": "reverse-grip-lat-pulldown",
+      "englishName": "Reverse-Grip Lat Pulldown",
+      "name": "Puxada supinada na polia",
+      "aliases": [
+        "Puxada pegada invertida"
+      ],
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "forearms",
+        "upper-back"
+      ],
+      "equipment": [
+        "cable-machine"
+      ],
+      "steps": [
+        "Segure a barra com as palmas para você, na largura dos ombros, e sente-se com as coxas presas sob o apoio.",
+        "Fique ereto, com leve inclinação para trás e os braços estendidos acima da cabeça.",
+        "Puxe a barra até a parte alta do peito, com os cotovelos à frente do corpo.",
+        "Estenda os braços devagar antes da próxima repetição."
+      ],
+      "tips": [
+        "Leve os cotovelos para baixo, em direção ao quadril, sem puxar só com o bíceps.",
+        "Mantenha o tronco firme, sem balançar para trás."
+      ]
+    },
+    {
+      "id": "reverse-lunge",
+      "englishName": "Reverse Lunge",
+      "name": "Afundo para trás",
+      "aliases": [
+        "Recuo",
+        "Avanço reverso"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "adductors",
+        "hamstrings"
+      ],
+      "equipment": [],
+      "steps": [
+        "Fique em pé, com os pés na largura do quadril e as mãos na cintura ou à frente do peito.",
+        "Dê um passo para trás e dobre os joelhos até o de trás chegar perto do chão.",
+        "Empurre com o calcanhar e o meio do pé da frente para voltar à posição inicial.",
+        "Repita com a outra perna, alternando os lados."
+      ],
+      "tips": [
+        "Mantenha o pé da frente apoiado e o joelho na direção da ponta do pé.",
+        "Recue mantendo a largura do quadril, e não em linha com o pé da frente."
+      ]
+    },
+    {
+      "id": "reverse-pec-deck-fly",
+      "englishName": "Reverse Pec Deck Fly",
+      "name": "Crucifixo inverso na máquina",
+      "aliases": [
+        "Voador inverso",
+        "Peck deck invertido"
+      ],
+      "primaryMuscles": [
+        "rear-delts"
+      ],
+      "secondaryMuscles": [
+        "traps",
+        "upper-back"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Ajuste a máquina para o crucifixo inverso e sente-se de frente para a almofada, com o peito apoiado e as alças na altura dos ombros.",
+        "Segure as alças com pegada neutra ou pronada e os cotovelos levemente dobrados.",
+        "Abra os braços para trás em arco até alinhá-los com o tronco, contraindo a parte de trás dos ombros.",
+        "Volte devagar, sem deixar as placas encostarem."
+      ],
+      "tips": [
+        "Mantenha os ombros longe das orelhas, sem encolhê-los.",
+        "Pare quando os braços alinharem com as costas, sem apertar demais as escápulas."
+      ]
+    },
+    {
+      "id": "russian-twist",
+      "englishName": "Russian Twist",
+      "name": "Rotação russa",
+      "aliases": [
+        "Russian twist",
+        "Abdominal russo"
+      ],
+      "primaryMuscles": [
+        "obliques"
+      ],
+      "secondaryMuscles": [
+        "abs"
+      ],
+      "equipment": [],
+      "steps": [
+        "Sente-se com os joelhos dobrados, os calcanhares no chão e as mãos juntas à frente do peito.",
+        "Incline-se para trás a partir do quadril até sentir o abdômen, com as costas alongadas.",
+        "Gire as costelas e os ombros para um lado, levando as mãos em direção ao chão, ao lado do quadril.",
+        "Passe pelo centro e gire para o outro lado, alternando a cada repetição."
+      ],
+      "tips": [
+        "Gire o peito e os ombros junto com as mãos, sem mover só os braços.",
+        "Mantenha os pés parados enquanto gira."
+      ]
+    },
+    {
+      "id": "seated-calf-raise",
+      "englishName": "Seated Calf Raise",
+      "name": "Panturrilha sentado na máquina",
+      "aliases": [
+        "Banco sóleo",
+        "Gêmeos sentado"
+      ],
+      "primaryMuscles": [
+        "calves"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Sente-se com a parte da frente dos pés na plataforma e os calcanhares livres e prenda as almofadas logo acima dos joelhos.",
+        "Suba um pouco os calcanhares e solte a trava de segurança.",
+        "Desça os calcanhares até sentir um alongamento confortável nas panturrilhas.",
+        "Suba os calcanhares com controle e encaixe a trava antes de tirar as pernas."
+      ],
+      "tips": [
+        "Faça uma pausa curta embaixo em cada repetição, sem quicar.",
+        "Distribua a força nos dois pés, sem virar os tornozelos para fora."
+      ]
+    },
+    {
+      "id": "seated-leg-curl",
+      "englishName": "Seated Leg Curl",
+      "name": "Cadeira flexora",
+      "aliases": [
+        "Flexora sentada",
+        "Flexão de joelhos sentado"
+      ],
+      "primaryMuscles": [
+        "hamstrings"
+      ],
+      "secondaryMuscles": [
+        "calves"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "steps": [
+        "Ajuste o assento para os joelhos ficarem alinhados ao eixo e as costas apoiadas no encosto.",
+        "Posicione o rolo logo acima dos calcanhares, prenda a almofada das coxas e segure as alças.",
+        "Dobre os joelhos e leve o rolo para baixo e para trás, contraindo a parte de trás das coxas.",
+        "Volte devagar até quase estender as pernas, sem deixar as placas baterem."
+      ],
+      "tips": [
+        "Mantenha a almofada firme nas coxas, para o quadril não subir.",
+        "Faça uma pausa curta na contração e resista na volta."
+      ]
+    },
+    {
+      "id": "side-plank",
+      "englishName": "Side Plank",
+      "name": "Prancha lateral",
+      "aliases": [
+        "Prancha lateral no antebraço"
+      ],
+      "primaryMuscles": [
+        "obliques"
+      ],
+      "secondaryMuscles": [
+        "abductors",
+        "abs"
+      ],
+      "equipment": [],
+      "steps": [
+        "Deite de lado, com o cotovelo abaixo do ombro, o antebraço para a frente e os pés empilhados ou um à frente do outro.",
+        "Pressione o antebraço e a lateral do pé no chão e suba o quadril até alinhá-lo com ombros e tornozelos.",
+        "Apoie a mão de cima no quadril ou estenda o braço para o teto, com o peito aberto.",
+        "Sustente pelo tempo definido, desça com controle e troque de lado."
+      ],
+      "tips": [
+        "Não deixe o quadril cair nem girar para a frente.",
+        "Empurre o chão com o antebraço, para manter o ombro firme."
+      ]
+    },
+    {
+      "id": "single-leg-calf-raise",
+      "englishName": "Single-Leg Calf Raise",
+      "name": "Panturrilha unilateral sem carga",
+      "aliases": [
+        "Panturrilha em um pé só"
+      ],
+      "primaryMuscles": [
+        "calves"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [],
+      "steps": [
+        "Fique ao lado de uma parede ou cadeira, toque-a só para se equilibrar e tire um pé do chão.",
+        "Mantenha o joelho de apoio quase estendido e o abdômen firme.",
+        "Empurre com a parte da frente do pé e suba o calcanhar o máximo possível, contraindo a panturrilha.",
+        "Desça o calcanhar devagar até o chão e troque de perna ao terminar o lado."
+      ],
+      "tips": [
+        "Distribua a força na parte da frente do pé, sem rolar para o dedinho.",
+        "Não quique embaixo; faça uma pausa curta entre as repetições."
+      ]
+    },
+    {
+      "id": "single-leg-glute-bridge",
+      "englishName": "Single-Leg Glute Bridge",
+      "name": "Ponte de glúteos unilateral",
+      "aliases": [
+        "Elevação pélvica unilateral"
+      ],
+      "primaryMuscles": [
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "hamstrings"
+      ],
+      "equipment": [],
+      "steps": [
+        "Deite de costas com um joelho dobrado e o pé apoiado perto do quadril.",
+        "Estenda a outra perna na linha da coxa dobrada, apoie os braços ao lado do corpo e firme o abdômen.",
+        "Empurre o chão com o calcanhar e suba o quadril até alinhar tronco e coxa.",
+        "Desça o quadril devagar e troque de perna ao terminar o lado."
+      ],
+      "tips": [
+        "Mantenha o quadril nivelado, sem deixá-lo cair para o lado da perna estendida.",
+        "Pare quando o glúteo estiver contraído, sem arquear a lombar."
+      ]
+    },
+    {
+      "id": "sit-up",
+      "englishName": "Sit-Up",
+      "name": "Abdominal completo",
+      "aliases": [
+        "Sit-up"
+      ],
+      "primaryMuscles": [
+        "abs"
+      ],
+      "secondaryMuscles": [
+        "hip-flexors"
+      ],
+      "equipment": [],
+      "steps": [
+        "Deite de costas com os joelhos dobrados, os pés no chão e os braços cruzados no peito.",
+        "Contraia o abdômen e suba a cabeça, os ombros e o tronco até ficar quase sentado.",
+        "Mantenha os pés no chão, sem dar tranco para subir.",
+        "Desenrole a coluna devagar até o chão antes da próxima repetição."
+      ],
+      "tips": [
+        "Mantenha o queixo um pouco afastado do peito.",
+        "Controle a descida até o fim, sem se soltar no chão."
+      ]
+    },
+    {
+      "id": "smith-machine-bench-press",
+      "englishName": "Smith Machine Bench Press",
+      "name": "Supino reto no Smith",
+      "aliases": [
+        "Supino na barra guiada"
+      ],
+      "primaryMuscles": [
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "front-delts",
+        "triceps"
+      ],
+      "equipment": [
+        "bench",
+        "smith-machine"
+      ],
+      "steps": [
+        "Posicione o banco para a barra descer sobre o meio do peito e deite com os pés firmes.",
+        "Apoie as escápulas no banco, segure a barra um pouco além dos ombros e solte as travas.",
+        "Desça a barra até o meio do peito, com os cotovelos a cerca de 45° do tronco.",
+        "Empurre a barra pelos trilhos até estender os braços e encaixe as travas ao terminar."
+      ],
+      "tips": [
+        "Ajuste os limitadores de segurança antes de deitar sob a barra.",
+        "Mantenha os punhos retos e os glúteos no banco."
+      ]
+    },
+    {
+      "id": "smith-machine-bent-over-row",
+      "englishName": "Smith Machine Bent-Over Row",
+      "name": "Remada curvada no Smith",
+      "aliases": [
+        "Remada na barra guiada"
+      ],
+      "primaryMuscles": [
+        "lats",
+        "upper-back"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "lower-back",
+        "rear-delts"
+      ],
+      "equipment": [
+        "smith-machine"
+      ],
+      "steps": [
+        "Fique de frente para a barra do Smith e segure-a com pegada pronada, um pouco além dos ombros.",
+        "Solte as travas e incline o tronco, com os joelhos levemente dobrados, até a barra ficar abaixo dos ombros.",
+        "Puxe a barra em direção às costelas, levando os cotovelos para trás e aproximando as escápulas.",
+        "Desça devagar até estender os braços, mantendo a inclinação do tronco."
+      ],
+      "tips": [
+        "Ajuste os pés para a frente ou para trás até a barra subir sem raspar nas coxas.",
+        "Mantenha a lombar reta, sem levantar o tronco ao remar."
+      ]
+    },
+    {
+      "id": "smith-machine-incline-bench-press",
+      "englishName": "Smith Machine Incline Bench Press",
+      "name": "Supino inclinado no Smith",
+      "aliases": [
+        "Supino inclinado na barra guiada"
+      ],
+      "primaryMuscles": [
+        "chest"
+      ],
+      "secondaryMuscles": [
+        "front-delts",
+        "triceps"
+      ],
+      "equipment": [
+        "adjustable-bench",
+        "smith-machine"
+      ],
+      "steps": [
+        "Incline o banco e posicione-o para a barra descer sobre a parte alta do peito.",
+        "Deite com os pés firmes e segure a barra um pouco além da largura dos ombros.",
+        "Apoie as escápulas no banco antes de soltar as travas.",
+        "Desça a barra até a parte alta do peito, com os cotovelos a cerca de 45° do tronco.",
+        "Empurre a barra pelos trilhos até estender os braços."
+      ],
+      "tips": [
+        "Mantenha o quadril e as costas no banco, sem arquear.",
+        "Mantenha os punhos retos, sobre os antebraços."
+      ]
+    },
+    {
+      "id": "smith-machine-seated-shoulder-press",
+      "englishName": "Smith Machine Seated Shoulder Press",
+      "name": "Desenvolvimento sentado no Smith",
+      "aliases": [
+        "Desenvolvimento na barra guiada"
+      ],
+      "primaryMuscles": [
+        "front-delts",
+        "side-delts"
+      ],
+      "secondaryMuscles": [
+        "traps",
+        "triceps"
+      ],
+      "equipment": [
+        "bench",
+        "smith-machine"
+      ],
+      "steps": [
+        "Posicione o banco para a barra passar à frente do rosto e sente-se ereto, com os pés no chão.",
+        "Segure a barra um pouco além dos ombros, firme o tronco e solte as travas.",
+        "Desça a barra até a altura do queixo ou da parte alta do peito, com os cotovelos um pouco à frente.",
+        "Empurre a barra acima da cabeça até estender os braços, sem travar os cotovelos."
+      ],
+      "tips": [
+        "Ajuste o banco para a barra não encostar no nariz nem obrigar você a se inclinar para trás.",
+        "Mantenha os punhos sobre os cotovelos."
+      ]
+    },
+    {
+      "id": "smith-machine-squat",
+      "englishName": "Smith Machine Squat",
+      "name": "Agachamento no Smith",
+      "aliases": [
+        "Agachamento na barra guiada"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "adductors"
+      ],
+      "equipment": [
+        "smith-machine"
+      ],
+      "steps": [
+        "Apoie a barra na parte alta das costas, segure-a com pegada simétrica e deixe os pés na largura dos ombros, um pouco à frente dos trilhos.",
+        "Solte as travas, firme o tronco e dobre quadril e joelhos juntos.",
+        "Desça até onde os pés continuarem apoiados e o quadril estável.",
+        "Empurre o chão com o meio do pé e os calcanhares para voltar a ficar em pé."
+      ],
+      "tips": [
+        "Deixe os pés um pouco à frente da barra, para o tronco ficar equilibrado.",
+        "Mantenha os joelhos na direção das pontas dos pés."
+      ]
+    },
+    {
+      "id": "smith-machine-standing-calf-raise",
+      "englishName": "Smith Machine Standing Calf Raise",
+      "name": "Panturrilha em pé no Smith",
+      "aliases": [
+        "Panturrilha na barra guiada"
+      ],
+      "primaryMuscles": [
+        "calves"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "smith-machine"
+      ],
+      "steps": [
+        "Apoie a barra na parte alta das costas e deixe os pés na largura do quadril.",
+        "Solte as travas e firme o corpo, com os joelhos levemente soltos.",
+        "Empurre com a parte da frente dos pés e suba os calcanhares o máximo possível, contraindo as panturrilhas.",
+        "Desça os calcanhares devagar até o chão antes da próxima repetição."
+      ],
+      "tips": [
+        "Mantenha os joelhos parados, sem impulsionar a barra com as coxas.",
+        "Faça uma pausa curta no topo de cada repetição."
+      ]
+    },
+    {
+      "id": "stability-ball-hamstring-curl",
+      "englishName": "Stability Ball Hamstring Curl",
+      "name": "Flexão de joelhos na bola suíça",
+      "aliases": [
+        "Flexora na bola"
+      ],
+      "primaryMuscles": [
+        "hamstrings"
+      ],
+      "secondaryMuscles": [
+        "calves",
+        "glutes"
+      ],
+      "equipment": [
+        "stability-ball"
+      ],
+      "steps": [
+        "Deite de costas com os calcanhares e a parte baixa das panturrilhas sobre a bola e os braços no chão.",
+        "Pressione os calcanhares na bola e suba o quadril até alinhar ombros e tornozelos.",
+        "Com o quadril alto, dobre os joelhos e traga a bola em direção aos glúteos.",
+        "Estenda as pernas devagar para afastar a bola e desça o quadril ao terminar."
+      ],
+      "tips": [
+        "Suba um pouco mais o quadril enquanto a bola se aproxima, para ele não cair.",
+        "Pressione as palmas e a parte alta das costas no chão para se estabilizar."
+      ]
+    },
+    {
+      "id": "superman",
+      "englishName": "Superman",
+      "name": "Super-homem",
+      "aliases": [
+        "Extensão lombar no solo",
+        "Superman"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "lower-back"
+      ],
+      "secondaryMuscles": [
+        "hamstrings",
+        "upper-back"
+      ],
+      "equipment": [],
+      "steps": [
+        "Deite de bruços com os braços estendidos à frente e as pernas estendidas para trás.",
+        "Olhe para o chão, com o pescoço neutro, e contraia levemente o abdômen.",
+        "Tire do chão o peito, os braços e as pernas ao mesmo tempo, contraindo glúteos e lombar.",
+        "Faça uma pausa curta no topo e desça devagar."
+      ],
+      "tips": [
+        "Suba com controle, sem dar tranco nem forçar a lombar.",
+        "Mantenha o olhar no chão, sem jogar o pescoço para trás."
+      ]
+    },
+    {
+      "id": "tibialis-raise",
+      "englishName": "Tibialis Raise",
+      "name": "Elevação de tibial na parede",
+      "aliases": [
+        "Tibial anterior",
+        "Tibial na parede"
+      ],
+      "primaryMuscles": [
+        "shins"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [],
+      "steps": [
+        "Encoste as costas na parede e leve os pés um pouco à frente, na largura do quadril.",
+        "Passe o peso para os calcanhares, com os braços relaxados ao lado do corpo.",
+        "Puxe as pontas dos pés em direção às canelas o máximo possível, contraindo a frente das canelas.",
+        "Desça as pontas devagar, parando pouco antes de tocar o chão."
+      ],
+      "tips": [
+        "Afaste os pés da parede para dificultar ou aproxime-os para facilitar.",
+        "Mantenha os joelhos parados, para o movimento sair dos tornozelos."
+      ]
+    },
+    {
+      "id": "trap-bar-deadlift",
+      "englishName": "Trap Bar Deadlift",
+      "name": "Levantamento terra com barra hexagonal",
+      "aliases": [
+        "Terra com barra hexagonal",
+        "Trap bar"
+      ],
+      "primaryMuscles": [
+        "glutes",
+        "hamstrings",
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "forearms",
+        "lower-back",
+        "traps"
+      ],
+      "equipment": [
+        "trap-bar"
+      ],
+      "steps": [
+        "Fique no centro da barra hexagonal, com os pés na largura do quadril.",
+        "Dobre quadril e joelhos para segurar o meio das alças, com os braços estendidos.",
+        "Ative as costas, erga um pouco o peito e firme o abdômen para tirar a folga da barra.",
+        "Empurre o chão com o meio do pé e os calcanhares, estendendo quadril e joelhos juntos até ficar em pé.",
+        "Leve o quadril para trás e dobre os joelhos para descer a barra com controle."
+      ],
+      "tips": [
+        "Segure bem no centro das alças, para a barra não inclinar.",
+        "Termine ereto, contraindo os glúteos, sem inclinar para trás."
+      ]
+    },
+    {
+      "id": "triceps-dip",
+      "englishName": "Triceps Dip",
+      "name": "Paralelas para tríceps",
+      "aliases": [
+        "Mergulho para tríceps",
+        "Tríceps paralela"
+      ],
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "secondaryMuscles": [
+        "chest",
+        "front-delts"
+      ],
+      "equipment": [
+        "dip-station"
+      ],
+      "steps": [
+        "Segure as barras paralelas com as palmas para dentro e sustente o corpo com os braços estendidos e o tronco ereto.",
+        "Mantenha os ombros longe das orelhas e o abdômen firme.",
+        "Dobre os cotovelos para trás, rente às costelas, e desça até os braços ficarem quase paralelos ao chão.",
+        "Empurre as barras para baixo até estender os cotovelos."
+      ],
+      "tips": [
+        "Fique ereto, com os cotovelos fechados, para manter o foco no tríceps.",
+        "Pare antes de os ombros rolarem para a frente ou incomodarem."
+      ]
+    },
+    {
+      "id": "wall-sit",
+      "englishName": "Wall Sit",
+      "name": "Agachamento isométrico na parede",
+      "aliases": [
+        "Cadeirinha na parede",
+        "Wall sit"
+      ],
+      "primaryMuscles": [
+        "quads"
+      ],
+      "secondaryMuscles": [
+        "adductors",
+        "glutes"
+      ],
+      "equipment": [],
+      "steps": [
+        "Encoste as costas na parede e leve os pés à frente, na largura do quadril.",
+        "Deslize até as coxas ficarem quase na horizontal, com os joelhos sobre os tornozelos e os pés apoiados.",
+        "Firme levemente o abdômen e deixe os braços ao lado do corpo ou cruzados no peito, sem apoiá-los nas coxas.",
+        "Sustente pelo tempo definido, respirando normalmente, e suba devagar pela parede."
+      ],
+      "tips": [
+        "Distribua o peso entre os calcanhares e o meio dos pés.",
+        "Não apoie as mãos nos joelhos, para não tirar carga do quadríceps."
+      ]
+    }
+  ]
+}

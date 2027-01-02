@@ -2,9 +2,11 @@ package com.oriens.oriens_api.service;
 
 import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.entity.dto.UserPreferencesDTO;
+import com.oriens.oriens_api.entity.dto.UserRoleTotals;
 import com.oriens.oriens_api.entity.enums.UserRole;
 
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface UserService {
 
@@ -16,7 +18,8 @@ public interface UserService {
 
     UserPreferencesDTO updateUserPreferences (Long id, UserPreferencesDTO userPreferencesDTO);
 
-    List<User> getUsers ();
+    Page<User> getUsers (Pageable pageable);
+    UserRoleTotals getRoleTotals ();
     User saveUser (User user);
 
     User updateUser (Long id ); //add the info i wanna update

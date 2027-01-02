@@ -54,7 +54,7 @@ public class AccountDeletion {
         "delete from notifications where user_id = ?",
         "delete from support_tickets where user_id = ?",
         "delete from creation_receipts where user_id = ?",
-        // Cascades to the home page, entertainment and MCP tables.
+        // Cascades to the home page, entertainment, Health and MCP tables.
         "delete from users where id = ?");
 
     private final JdbcTemplate db;

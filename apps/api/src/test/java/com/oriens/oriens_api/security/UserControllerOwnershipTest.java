@@ -43,7 +43,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @PostgresTest
 @SpringBootTest(properties = {
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
-    "spring.task.scheduling.enabled=false",
     "file.upload-dir=${java.io.tmpdir}/oriens-ownership-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-ownership-project"
 })
@@ -68,7 +67,7 @@ class UserControllerOwnershipTest {
 
     @Test
     void otherUserGetsNotFoundOnEveryOwnedRouteAndOwnerDataStaysIntact() throws Exception {
-        String base = "/user/" + owner.getId();
+        String base = "/api/v1/user/" + owner.getId();
         List<org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder<?>> attempts = List.of(
             get(base),
             patch(base).contentType(MediaType.APPLICATION_JSON).content("{\"phoneNumber\":\"+5511988887777\"}"),
@@ -93,14 +92,14 @@ class UserControllerOwnershipTest {
 
     @Test
     void nonExistentUserIdRespondsLikeAnotherUsersId() throws Exception {
-        mvc.perform(as(get("/user/" + (stranger.getId() + 10_000)), strangerToken))
+        mvc.perform(as(get("/api/v1/user/" + (stranger.getId() + 10_000)), strangerToken))
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
 
     @Test
     void ownerStillManagesOwnAccount() throws Exception {
-        String base = "/user/" + owner.getId();
+        String base = "/api/v1/user/" + owner.getId();
         mvc.perform(as(get(base), ownerToken))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.email").value(owner.getEmail()))
@@ -114,6 +113,15 @@ class UserControllerOwnershipTest {
         mvc.perform(as(patch(base + "/preferences").contentType(MediaType.APPLICATION_JSON).content("{\"theme\":\"dark\"}"), ownerToken))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.theme").value("dark"));
+        mvc.perform(as(patch(base + "/preferences").contentType(MediaType.APPLICATION_JSON).content("{\"theme\":\"system\"}"), ownerToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.theme").value("system"));
+        mvc.perform(as(get(base + "/preferences"), ownerToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.theme").value("system"));
+        mvc.perform(as(get(base), ownerToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.userPreferences.theme").value("system"));
 
         when(profileFiles.storeFile(any(), eq(owner.getId()))).thenReturn(owner.getId() + "_avatar.png");
         mvc.perform(as(multipart(HttpMethod.PUT, base + "/avatar").file(avatar()), ownerToken))
@@ -122,7 +130,7 @@ class UserControllerOwnershipTest {
 
         User updated = users.findById(owner.getId()).orElseThrow();
         assertThat(updated.getPhoneNumber()).isEqualTo("+5511988887777");
-        assertThat(updated.getUserPreferences().getTheme()).isEqualTo("dark");
+        assertThat(updated.getUserPreferences().getTheme()).isEqualTo("system");
         assertThat(updated.getProfileImageUrl()).endsWith(owner.getId() + "_avatar.png");
 
         mvc.perform(as(delete(base), ownerToken)).andExpect(status().isNoContent());
@@ -131,7 +139,7 @@ class UserControllerOwnershipTest {
 
     @Test
     void ownerPhoneValidationStillAnswersBadRequest() throws Exception {
-        String base = "/user/" + owner.getId();
+        String base = "/api/v1/user/" + owner.getId();
         mvc.perform(as(patch(base).contentType(MediaType.APPLICATION_JSON).content("{\"phoneNumber\":\"81999990000\"}"), ownerToken))
             .andExpect(status().isBadRequest());
         mvc.perform(as(patch(base).contentType(MediaType.APPLICATION_JSON).content("{}"), ownerToken))
@@ -141,30 +149,30 @@ class UserControllerOwnershipTest {
 
     @Test
     void emailLookupOnlyResolvesTheCallersOwnAccount() throws Exception {
-        mvc.perform(as(get("/user").param("email", owner.getEmail().toUpperCase()), ownerToken))
+        mvc.perform(as(get("/api/v1/user").param("email", owner.getEmail().toUpperCase()), ownerToken))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(owner.getId()));
-        mvc.perform(as(get("/user").param("email", owner.getEmail()), strangerToken))
+        mvc.perform(as(get("/api/v1/user").param("email", owner.getEmail()), strangerToken))
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.code").value("NOT_FOUND"));
-        mvc.perform(as(get("/user").param("email", "nobody-" + UUID.randomUUID() + "@example.invalid"), strangerToken))
+        mvc.perform(as(get("/api/v1/user").param("email", "nobody-" + UUID.randomUUID() + "@example.invalid"), strangerToken))
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
 
     @Test
     void unauthenticatedRequestsAreRejected() throws Exception {
-        String base = "/user/" + owner.getId();
+        String base = "/api/v1/user/" + owner.getId();
         mvc.perform(get(base)).andExpect(status().isUnauthorized());
         mvc.perform(delete(base).with(SignedIn.csrf())).andExpect(status().isUnauthorized());
-        mvc.perform(get("/user").param("email", owner.getEmail())).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/user").param("email", owner.getEmail())).andExpect(status().isUnauthorized());
         assertThat(users.findById(owner.getId())).isPresent();
     }
 
     @Test
     void registrationStaysPublicAndIgnoresRoleInBody() throws Exception {
         String email = "new-" + UUID.randomUUID() + "@example.invalid";
-        mvc.perform(post("/user/register").with(SignedIn.csrf()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/v1/user/register").with(SignedIn.csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Nova\",\"email\":\"" + email + "\",\"password\":\"synthetic\",\"role\":\"ADMIN\",\"id\":" + owner.getId() + "}"))
             .andExpect(status().isCreated());
         User created = users.findByEmail(email).orElseThrow();
@@ -175,29 +183,32 @@ class UserControllerOwnershipTest {
 
     @Test
     void adminRoutesRequireAdminRole() throws Exception {
-        mvc.perform(as(get("/user/admin/all-users"), strangerToken))
+        mvc.perform(as(get("/api/v1/user/admin/all-users"), strangerToken))
             .andExpect(status().isForbidden())
             .andExpect(jsonPath("$.code").value("FORBIDDEN"));
-        mvc.perform(as(patch("/user/admin/" + stranger.getId() + "/role/ADMIN"), strangerToken))
+        mvc.perform(as(get("/api/v1/user/admin/stats"), strangerToken))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        mvc.perform(as(patch("/api/v1/user/admin/" + stranger.getId() + "/role/ADMIN"), strangerToken))
             .andExpect(status().isForbidden());
         assertThat(users.findById(stranger.getId()).orElseThrow().getRole()).isEqualTo(UserRole.USER);
 
         RequestPostProcessor adminToken = jwt(user(UserRole.ADMIN, null));
-        mvc.perform(as(get("/user/admin/all-users"), adminToken)).andExpect(status().isOk());
+        mvc.perform(as(get("/api/v1/user/admin/all-users"), adminToken)).andExpect(status().isOk());
     }
 
     /** Task #179: user responses used to embed every task of the user (and of every user in the admin list). */
     @Test
     void userResponsesCarryTheAccountFieldsWithoutTasks() throws Exception {
         List<String> fields = List.of("id", "name", "email", "profileImageUrl", "phoneNumber", "userPreferences", "createdAt", "role");
-        String base = "/user/" + owner.getId();
+        String base = "/api/v1/user/" + owner.getId();
         RequestPostProcessor adminToken = jwt(user(UserRole.ADMIN, null));
         List<JsonNode> bodies = List.of(
             read(as(get(base), ownerToken)),
-            read(as(get("/user").param("email", owner.getEmail()), ownerToken)),
+            read(as(get("/api/v1/user").param("email", owner.getEmail()), ownerToken)),
             read(as(patch(base).contentType(MediaType.APPLICATION_JSON).content("{\"phoneNumber\":null}"), ownerToken)),
-            read(as(patch("/user/admin/" + stranger.getId() + "/role/USER"), adminToken)),
-            read(as(get("/user/admin/all-users"), adminToken)).get(0));
+            read(as(patch("/api/v1/user/admin/" + stranger.getId() + "/role/USER"), adminToken)),
+            read(as(get("/api/v1/user/admin/all-users"), adminToken)).get("content").get(0));
         for (JsonNode body : bodies) {
             assertThat(names(body)).containsExactlyElementsOf(fields);
             assertThat(names(body.get("userPreferences"))).containsExactly("notifications", "sound", "theme", "taskView");
@@ -222,12 +233,38 @@ class UserControllerOwnershipTest {
                 {"{\"name\":\" \",\"email\":\"a@example.invalid\",\"password\":\"synthetic\"}", "name"},
                 {"{\"name\":\"Nova\",\"password\":\"synthetic\"}", "email"},
                 {"{\"name\":\"Nova\",\"email\":\"a@example.invalid\"}", "password"}}) {
-            mvc.perform(post("/user/register").with(SignedIn.csrf()).contentType(MediaType.APPLICATION_JSON).content(attempt[0]))
+            mvc.perform(post("/api/v1/user/register").with(SignedIn.csrf()).contentType(MediaType.APPLICATION_JSON).content(attempt[0]))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
                 .andExpect(jsonPath("$.errors[0].field").value(attempt[1]));
         }
         assertThat(users.findByEmail("a@example.invalid")).isEmpty();
+    }
+
+    /** Task #341: the phone follows the rule of PATCH /user/{id}, and stays optional. */
+    @Test
+    void registrationRefusesAnInvalidEmailOrPhoneWithoutCreatingTheUser() throws Exception {
+        long before = users.count();
+        String valid = "b-" + UUID.randomUUID() + "@example.invalid";
+        for (String[] attempt : new String[][] {
+                {"sem-arroba", null, "email"}, {"a@", null, "email"}, {"a..b@example.invalid", null, "email"},
+                {valid, "81999990000", "phoneNumber"}, {valid, "+0581999990000", "phoneNumber"},
+                {valid, "+5581999990000123", "phoneNumber"}, {valid, "+55 81 99999-0000", "phoneNumber"}, {valid, "", "phoneNumber"}}) {
+            register(attempt[0], attempt[1])
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
+                .andExpect(jsonPath("$.errors[0].field").value(attempt[2]));
+        }
+        assertThat(users.count()).isEqualTo(before);
+
+        register(valid, "+5581999990000").andExpect(status().isCreated());
+        assertThat(users.findByEmail(valid).orElseThrow().getPhoneNumber()).isEqualTo("+5581999990000");
+        register("c-" + valid, null).andExpect(status().isCreated());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions register(String email, String phoneNumber) throws Exception {
+        var body = mapper.createObjectNode().put("name", "Nova").put("email", email).put("password", "synthetic").put("phoneNumber", phoneNumber);
+        return mvc.perform(post("/api/v1/user/register").with(SignedIn.csrf()).contentType(MediaType.APPLICATION_JSON).content(body.toString()));
     }
 
     private JsonNode read(org.springframework.test.web.servlet.RequestBuilder request) throws Exception {

@@ -1,6 +1,8 @@
 package com.oriens.oriens_api.work;
 
 import com.oriens.oriens_api.entity.User;
+import com.oriens.oriens_api.health.application.ExercisePhotoFiles;
+import com.oriens.oriens_api.health.application.MealPhotoFiles;
 import com.oriens.oriens_api.repository.UserRepository;
 import com.oriens.oriens_api.service.FileStorageProjectService;
 import com.oriens.oriens_api.service.FileStorageService;
@@ -25,6 +27,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
@@ -46,7 +49,8 @@ import static org.mockito.Mockito.reset;
 class AccountDeletionPostgresTest {
     /** Tables without account data. A new table goes here, or into populate() and, unless it cascades, AccountDeletion. */
     static final Set<String> NOT_OWNED = Set.of("flyway_schema_history", "shedlock", "statistics_coverage", "mcp_rate_windows",
-        "picture_deletions", "media_item", "media_external_ref", "anime_season_slice", "anime_series_movie");
+        "picture_deletions", "media_item", "media_external_ref", "anime_season_slice", "anime_series_movie",
+        "health_exercise_catalog", "health_exercise_photo", "health_food_catalog", "health_food_open_food_facts", "health_meal_photo");
     static final String PASSWORD = "synthetic-password";
     @TempDir static Path disk;
 
@@ -55,6 +59,8 @@ class AccountDeletionPostgresTest {
         properties.add("file.upload-dir", () -> disk.resolve("profile").toString());
         properties.add("file.upload-project-dir", () -> disk.resolve("project").toString());
         properties.add("file.upload-task-dir", () -> disk.resolve("tasks").toString());
+        properties.add("file.upload-exercise-dir", () -> disk.resolve("exercises").toString());
+        properties.add("file.upload-meal-dir", () -> disk.resolve("meals").toString());
     }
 
     @LocalServerPort int port;
@@ -63,6 +69,8 @@ class AccountDeletionPostgresTest {
     @Autowired TransactionTemplate tx;
     @Autowired TaskAttachmentService attachments;
     @Autowired PictureDeletions pictures;
+    @Autowired ExercisePhotoFiles exercisePhotos;
+    @Autowired MealPhotoFiles mealPhotos;
     @MockitoSpyBean FileStorageService profileFiles;
     @MockitoSpyBean FileStorageProjectService projectFiles;
     private final HttpClient http = HttpClient.newHttpClient();
@@ -104,7 +112,7 @@ class AccountDeletionPostgresTest {
         assertThat(deleted.statusCode()).isEqualTo(204);
         assertThat(deleted.headers().allValues("Set-Cookie")).anyMatch(cookie -> cookie.contains("SESSION=;") && cookie.contains("Max-Age=0"));
         assertThat(contents()).isEqualTo(before);
-        for (HttpLogin device : List.of(phone, laptop)) assertThat(send("GET", "/auth/me", device, null).statusCode()).isEqualTo(401);
+        for (HttpLogin device : List.of(phone, laptop)) assertThat(send("GET", "/api/v1/auth/me", device, null).statusCode()).isEqualTo(401);
     }
 
     @Test
@@ -140,7 +148,7 @@ class AccountDeletionPostgresTest {
         assertThat(withoutSessions(contents())).isEqualTo(withoutSessions(before));
         assertThat(pendingOf(id)).isZero();
         assertThat(disk.resolve("profile").resolve(id + "_a.png")).exists();
-        assertThat(send("GET", "/auth/me", login, null).statusCode()).isEqualTo(200);
+        assertThat(send("GET", "/api/v1/auth/me", login, null).statusCode()).isEqualTo(200);
     }
 
     @Test
@@ -185,6 +193,64 @@ class AccountDeletionPostgresTest {
         assertThat(pendingOf(id)).isZero();
     }
 
+    /** Over a real server, as only it parses a multipart PUT. The cleanup spares the photos of the other accounts. */
+    @Test
+    void thePhotosOfTheCustomExercisesLeaveTheDiskInTheCleanup() throws Exception {
+        long id = register(), other = register();
+        HttpLogin login = signIn(id);
+        List<Path> gone = List.of(exercisePhoto(login, "START"), exercisePhoto(login, "END"));
+        Path kept = exercisePhoto(signIn(other), "START");
+        db.update("update health_exercise_photo set created_at = created_at - interval '11 minutes'");
+
+        assertThat(delete(id, login).statusCode()).isEqualTo(204);
+        assertThat(gone).as("the record outlives the account").allMatch(Files::exists);
+        exercisePhotos.cleanup();
+
+        assertThat(gone).noneMatch(Files::exists);
+        assertThat(kept).exists();
+        assertThat(db.queryForList("select cast(id as text) from health_exercise_photo", String.class)).containsExactly(kept.getFileName().toString());
+    }
+
+    @Test
+    void thePhotosOfTheSavedMealsLeaveTheDiskInTheCleanup() throws Exception {
+        long id = register(), other = register();
+        HttpLogin login = signIn(id);
+        Path gone = mealPhoto(login), kept = mealPhoto(signIn(other));
+        db.update("update health_meal_photo set created_at = created_at - interval '11 minutes'");
+
+        assertThat(delete(id, login).statusCode()).isEqualTo(204);
+        assertThat(gone).as("the record outlives the account").exists();
+        mealPhotos.cleanup();
+
+        assertThat(gone).doesNotExist();
+        assertThat(kept).exists();
+        assertThat(db.queryForList("select cast(id as text) from health_meal_photo", String.class)).containsExactly(kept.getFileName().toString());
+    }
+
+    private Path mealPhoto(HttpLogin login) throws Exception {
+        long rice = db.queryForObject("select id from health_food_catalog where source_id = 3", Long.class);
+        var created = send("POST", "/api/v1/health/meals", login, "{\"name\":\"M\",\"items\":[{\"source\":\"TACO\",\"foodId\":" + rice + ",\"quantity\":100}]}");
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        return disk.resolve("meals").resolve(photo(login, "/api/v1/health/meals/" + created.body().replaceFirst("(?s).*?\"id\":(\\d+).*", "$1") + "/photo"));
+    }
+
+    private Path exercisePhoto(HttpLogin login, String position) throws Exception {
+        var created = send("POST", "/api/v1/health/exercises/custom", login, "{\"name\":\"E\",\"primaryMuscle\":\"CHEST\",\"equipment\":\"BARBELL\"}");
+        assertThat(created.statusCode()).isEqualTo(201);
+        String path = "/api/v1/health/exercises/custom/" + created.body().replaceFirst("(?s).*?\"id\":(\\d+).*", "$1") + "/photos/" + position;
+        return disk.resolve("exercises").resolve(photo(login, path));
+    }
+
+    /** Sends a photo and answers its id, which is the name of its file. */
+    private String photo(HttpLogin login, String path) throws Exception {
+        String part = "--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n\u00ff\u00d8\u00ff\r\n--b--\r\n";
+        var stored = http.send(login.apply(HttpRequest.newBuilder(URI.create(base() + path))).header("If-Match", "\"0\"")
+            .header("Content-Type", "multipart/form-data; boundary=b")
+            .PUT(HttpRequest.BodyPublishers.ofString(part, StandardCharsets.ISO_8859_1)).build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(stored.statusCode()).as(stored.body()).isEqualTo(200);
+        return stored.body().replaceFirst("(?s).*photos/content/([0-9a-f-]{36}).*", "$1");
+    }
+
     /** project_objectives has no foreign key to users, so the deletion must wait for the insert and then see it. */
     @Test
     void deletionWaitsForAChildBeingCreated() throws Exception {
@@ -208,14 +274,30 @@ class AccountDeletionPostgresTest {
         for (int round = 0; round < 8; round++) {
             long id = register();
             HttpLogin login = signIn(id);
-            var creations = List.of("/project/user/" + id, "/task/user/" + id, "/project/user/" + id).stream()
-                .map(path -> CompletableFuture.supplyAsync(() -> send("POST", path, login, "{\"title\":\"Corrida\"" + (path.startsWith("/project") ? ",\"mode\":\"DEVELOPMENT\"}" : "}")))).toList();
+            var creations = List.of("/api/v1/project/user/" + id, "/api/v1/task/user/" + id, "/api/v1/project/user/" + id).stream()
+                .map(path -> CompletableFuture.supplyAsync(() -> send("POST", path, login, "{\"title\":\"Corrida\"" + (path.startsWith("/api/v1/project") ? ",\"mode\":\"DEVELOPMENT\"}" : "}")))).toList();
+            var weighing = CompletableFuture.supplyAsync(() -> send("POST", "/api/v1/health/weights", login, "{\"weightKg\":80}"));
+            var exercise = CompletableFuture.supplyAsync(() -> send("POST", "/api/v1/health/exercises/custom", login,
+                "{\"name\":\"E\",\"primaryMuscle\":\"CHEST\",\"equipment\":\"BARBELL\"}"));
+            var session = CompletableFuture.supplyAsync(() -> send("POST", "/api/v1/health/workouts/sessions", login, "{}"));
+            var food = CompletableFuture.supplyAsync(() -> send("POST", "/api/v1/health/foods/custom", login,
+                "{\"name\":\"A\",\"portion\":\"1\",\"nutrition\":{\"kcal\":1}}"));
+            var plan = CompletableFuture.supplyAsync(() -> send("POST", "/api/v1/health/diet/plans", login, "{\"name\":\"C\",\"weekdays\":[1],\"meals\":[]}"));
+            var meal = CompletableFuture.supplyAsync(() -> send("POST", "/api/v1/health/diet/days/2026-12-01/meals/LUNCH/items", login,
+                "{\"source\":\"QUICK\",\"nutrition\":{\"kcal\":1}}"));
+            var water = CompletableFuture.supplyAsync(() -> send("POST", "/api/v1/health/diet/days/2026-12-01/water", login, "{\"amountMl\":250}"));
             var deletion = CompletableFuture.supplyAsync(() -> delete(id, login));
 
             assertThat(deletion.get(20, TimeUnit.SECONDS).statusCode()).isEqualTo(204);
+            for (var diet : List.of(plan, meal, water)) assertThat(diet.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
+            assertThat(food.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
+            assertThat(session.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
+            assertThat(weighing.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
+            assertThat(exercise.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
             for (var creation : creations) assertThat(creation.get(20, TimeUnit.SECONDS).statusCode()).isIn(201, 401, 404, 409);
             assertThat(users.findById(id)).isEmpty();
-            for (String table : List.of("project", "tasks", "creation_receipts"))
+            for (String table : List.of("project", "tasks", "health_weight_log", "health_custom_exercise", "health_workout_session", "health_food_custom",
+                "health_meal_plan", "health_meal_day", "health_nutrition_entry", "health_water_log", "creation_receipts"))
                 assertThat(db.queryForObject("select count(*) from " + table + " where user_id = ?", Long.class, id)).isZero();
         }
     }
@@ -284,6 +366,32 @@ class AccountDeletionPostgresTest {
         db.update("insert into cycle_quote(user_id,cycle_id,text,quoted_on,created_at) values(?,?,'Q',current_date,now())", u, y);
         long s = id("insert into collection(user_id,name,created_at,updated_at) values(?,'C',now(),now()) returning id", u);
         db.update("insert into collection_item(user_id,collection_id,entry_id,position,created_at) values(?,?,?,0,now())", u, s, e);
+
+        db.update("insert into health_profile(user_id,invite_seen_at,version) values(?,now(),1)", u);
+        db.update("insert into health_weight_log(user_id,weighed_on,weight_kg,note,created_at) values(?,current_date,80.5,'N',now())", u);
+        long x = id("insert into health_custom_exercise(user_id,name,primary_muscle,secondary_muscles,equipment,note,start_photo_id,start_photo_type,search_text,created_at) "
+            + "values(?,'E','CHEST','[\"TRICEPS\"]','BARBELL','N',gen_random_uuid(),'image/png','e',now()) returning id", u);
+        long r = id("insert into health_workout_routine(user_id,name,mode,active,created_at) values(?,'R','SEQUENTIAL',true,now()) returning id", u);
+        long w = id("insert into health_routine_workout(user_id,routine_id,position,name,weekdays) values(?,?,0,'W','[]') returning id", u, r);
+        db.update("insert into health_routine_exercise(user_id,workout_id,position,custom_exercise_id,sets,reps_min,reps_max) values(?,?,0,?,3,8,10)", u, w, x);
+        long n = id("insert into health_workout_session(user_id,routine_workout_id,name,status,started_at) values(?,?,'W','IN_PROGRESS',now()) returning id", u, w);
+        long q = id("insert into health_session_exercise(user_id,session_id,position,custom_exercise_id,name,primary_muscle,secondary_muscles,equipment) "
+            + "values(?,?,0,?,'E','CHEST','[]','BARBELL') returning id", u, n, x);
+        db.update("insert into health_workout_set(user_id,session_exercise_id,position,type,weight_kg,reps,completed_at) values(?,?,0,'WORKING',80,8,now())", u, q);
+        db.update("insert into health_exercise_note(user_id,catalog_exercise_id,note,version) values(?,(select min(id) from health_exercise_catalog),'N',1)", u);
+        long f = id("insert into health_food_custom(user_id,name,portion,kcal,search_text,created_at,version) values(?,'A','1',1,'a',now(),0) returning id", u);
+        long v = id("insert into health_saved_meal(user_id,name,photo_id,photo_type,search_text,created_at,version) "
+            + "values(?,'M',gen_random_uuid(),'image/png','m',now(),0) returning id", u);
+        db.update("insert into health_saved_meal_item(user_id,meal_id,position,custom_food_id,quantity,portion_name,portion_amount) values(?,?,0,?,1,'1',1)", u, v, f);
+        db.update("insert into health_daily_goal(user_id,starts_on,kcal,protein_g,carbs_g,fat_g,fiber_g,water_ml) values(?,current_date,2000,150,200,60,28,2500)", u);
+        db.update("insert into health_water_log(user_id,day,amount_ml,created_at) values(?,current_date,250,now())", u);
+        long menu = id("insert into health_meal_plan(user_id,name,weekdays,valid_from,created_at) values(?,'C','[1]',current_date,now()) returning id", u);
+        db.update("insert into health_meal_plan(user_id,revision_of,name,weekdays,valid_from,valid_until,created_at) values(?,?,'C','[2]',current_date-9,current_date-1,now())", u, menu);
+        db.update("insert into health_meal_plan_item(user_id,plan_id,meal,position,source,custom_food_id,name,unit,quantity,kcal,base_kcal,missing,credits) "
+            + "values(?,?,'LUNCH',0,'CUSTOM',?,'A','PORTION',1,1,1,'[]','[]')", u, menu, f);
+        long lunch = id("insert into health_meal_day(user_id,day,meal,status,adjusted,detached,plan_chosen,plan_id,version) values(?,current_date,'LUNCH','EATEN',true,true,true,?,1) returning id", u, menu);
+        db.update("insert into health_nutrition_entry(user_id,meal_day_id,position,source,saved_meal_id,name,unit,quantity,kcal,base_kcal,missing,credits) "
+            + "values(?,?,0,'SAVED_MEAL',?,'M','PORTION',1,1,1,'[]','[]')", u, lunch, v);
     }
 
     /** What every table with account data holds, read from the catalog: a new table shows up here by itself. */
@@ -320,7 +428,7 @@ class AccountDeletionPostgresTest {
     private long register() throws Exception {
         db.update("delete from mcp_rate_windows");
         String email = UUID.randomUUID() + "@example.invalid";
-        var created = send("POST", "/user/register", HttpLogin.anonymous(http, base()),
+        var created = send("POST", "/api/v1/user/register", HttpLogin.anonymous(http, base()),
             "{\"name\":\"Pessoa\",\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}");
         assertThat(created.statusCode()).isEqualTo(201);
         return users.findByEmail(email).orElseThrow().getId();
@@ -331,7 +439,7 @@ class AccountDeletionPostgresTest {
     }
 
     private HttpResponse<String> delete(long id, HttpLogin login) {
-        return send("DELETE", "/user/" + id, login, null);
+        return send("DELETE", "/api/v1/user/" + id, login, null);
     }
 
     private HttpResponse<String> send(String method, String path, HttpLogin login, String json) {

@@ -1,9 +1,9 @@
 package com.oriens.oriens_api.controller;
 
+import com.oriens.oriens_api.configuration.RequestId;
 import com.oriens.oriens_api.exception.ApiProblem;
 import com.oriens.oriens_api.exception.BusinessException;
 import com.oriens.oriens_api.exception.EntryNotFoundException;
-import com.oriens.oriens_api.exception.ProjectNotFoundException;
 import com.oriens.oriens_api.exception.TagNotFoundException;
 import com.oriens.oriens_api.exception.TaskNotFoundException;
 import com.oriens.oriens_api.exception.UserNotFoundException;
@@ -39,8 +39,6 @@ import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import tools.jackson.databind.ObjectMapper;
 
-import java.util.UUID;
-
 /**
  * The only place that turns a failure into an API error (ADR 017). It covers every controller, requests that match no
  * controller, and the 401 and 403 of the web security chain, which SecurityConfig hands over.
@@ -61,7 +59,8 @@ public class WorkExceptionHandler {
             case "UNAUTHENTICATED" -> HttpStatus.UNAUTHORIZED;
             case "FORBIDDEN" -> HttpStatus.FORBIDDEN;
             case "NOT_FOUND" -> HttpStatus.NOT_FOUND;
-            case "VERSION_CONFLICT", "IDEMPOTENCY_CONFLICT", "CYCLE_IN_PROGRESS", "REAUTHORIZATION_REQUIRED" -> HttpStatus.CONFLICT;
+            case "VERSION_CONFLICT", "IDEMPOTENCY_CONFLICT", "CYCLE_IN_PROGRESS", "SESSION_IN_PROGRESS", "REAUTHORIZATION_REQUIRED",
+                "LAST_ADMIN" -> HttpStatus.CONFLICT;
             case "CLIENT_UPGRADE_REQUIRED", "RESOURCE_GONE" -> HttpStatus.GONE;
             case "PAYLOAD_TOO_LARGE" -> HttpStatus.CONTENT_TOO_LARGE;
             case "PRECONDITION_REQUIRED" -> HttpStatus.PRECONDITION_REQUIRED;
@@ -97,7 +96,7 @@ public class WorkExceptionHandler {
     }
 
     @ExceptionHandler({EntryNotFoundException.class, TagNotFoundException.class, UserNotFoundException.class,
-        TaskNotFoundException.class, ProjectNotFoundException.class})
+        TaskNotFoundException.class})
     public ResponseEntity<byte[]> missing(RuntimeException e) {
         return problem(HttpStatus.NOT_FOUND, "NOT_FOUND", "Recurso não encontrado.", null, e);
     }
@@ -152,11 +151,11 @@ public class WorkExceptionHandler {
 
     private ResponseEntity<byte[]> problem(HttpStatus status, HttpHeaders headers, String code, String detail,
             String field, Exception cause) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestId.current();
         if (status.is5xxServerError()) log.error("API request failed traceId={} code={}", traceId, code, withoutMessages(cause, 0));
         // The explicit type skips content negotiation, so an error reaches a client that asked only for an image. Bytes carry
         // a Content-Length: a chunked body is cut short when Tomcat closes the connection of a refused large upload.
-        return ResponseEntity.status(status).headers(headers).header("X-Request-Id", traceId)
+        return ResponseEntity.status(status).headers(headers)
             .contentType(MediaType.APPLICATION_PROBLEM_JSON)
             .body(json.writeValueAsBytes(ApiProblem.of(status, code, detail, field, traceId)));
     }

@@ -25,20 +25,23 @@ comandos executados e resultado. Post-mortem sem culpados em até cinco dias út
 | Uploads | `/opt/oriens-uploads` (bind do contêiner) | [Deploy](guides/deploy.md#anexos-privados-de-tarefas) |
 | Métricas e alertas | Stack compartilhada (repositório FutspringV2, `ops/observability`) | Pasta **Oriens** no Grafana |
 
-O CI testa as migrações em PostgreSQL 15 (`test-postgres`), e produção usa 17.6.
-Alinhar o CI a 17 é uma mudança pequena, a fazer em tarefa própria; só a ida para
-a 18 (D7) fica na fase 3.
+O CI (`test-api`, `test-postgres`), o E2E e o banco local usam PostgreSQL 17.6, como
+produção. A ida para a 18 (D7) fica na fase 3.
 
 ## Diagnóstico
 
 1. Leia o alerta: *Oriens API fora*, *Oriens erros 5xx*, *Disco* ou a falta de
    heartbeat avisada pelo Healthchecks.io (VPS, Docker, rede ou Grafana fora).
 2. Confirme por fora: `curl -sI https://oriens.luisgosampaio.com/` (200 da SPA) e
-   `curl -s -o /dev/null -w '%{http_code}' https://oriens.luisgosampaio.com/api/habits/user/1`
+   `curl -s -o /dev/null -w '%{http_code}' https://oriens.luisgosampaio.com/api/v1/habits/user/1`
    (401: o filtro da sessão recusa a chamada sem cookie antes do controller,
    então o 401 prova que Nginx e API respondem).
 3. Na VPS: `docker ps --filter name=oriens-api`, `docker logs --tail 200 oriens-api`
-   e `df -h / /opt`. No Grafana: painel `oriens-api` e Loki `{container="oriens-api"}`.
+   e `df -h / /opt`. No Grafana: painel `oriens-api` e, no Loki, um evento JSON por linha ([ADR 024](decisions/024-logs-json-e-id-por-requisicao.md)):
+   - por nível: `{container="oriens-api"} | json | log_level="ERROR"` (ou `WARN`);
+   - por requisição: `{container="oriens-api"} |= "ID" | json | traceId="ID"`, com o `traceId` do erro ou o
+     `X-Request-Id` de qualquer resposta. Não crie label com o identificador: a cardinalidade é ilimitada.
+     Sem resultado, a resposta pode ter vindo do Nginx ou a requisição não gerou log.
 4. Banco: status do projeto no painel do Supabase. **Confira se está pausado**: o
    plano Free pausa após 7 dias sem atividade, e o uso não pode passar de 500 MB.
    A API não fica pronta sem banco, porque a prontidão exige Flyway e Hibernate validados.
@@ -52,7 +55,7 @@ resultado. Qualquer correção ou versão nova espera a aprovação do CEO no
 environment `production`.
 
 Reversão: siga [Falha e rollback](guides/deploy.md#falha-e-rollback). Use a tag anterior ensaiada para restaurar a API e a SPA. O deploy não aceita mais SHA; uma versão sem tag só volta pela recuperação manual de emergência. Com migração incompatível, mantenha a manutenção e corrija para frente.
-A API não lê mais `JWT_SECRET` desde o PR6 da tarefa #196, e o deploy não o recebe do GitHub. O Compose da `v1.0.0` ainda o exige: para essa tag, que está na lista fechada do `deploy.sh`, o script gera na VPS um valor descartável a cada deploy. Outra tag que exigir a variável falha. Só a volta para uma versão anterior ao PR5, como a `8319295`, pede novo login (ADR 018). A remoção do tratamento está na tarefa #208 e acontece quando a `v1.0.0` deixar de ser alvo de rollback.
+Alvos: `v1.9.0`, `v1.10.0` e `v1.11.0` ([critério](guides/deploy.md#falha-e-rollback)). A `v1.0.0` não é mais alvo: o Compose dela exige `JWT_SECRET`, e o `deploy.sh` recusa qualquer tag assim antes de acessar a VPS (#208). Só a volta para uma versão anterior ao PR5 da #196, como a `8319295`, pede novo login (ADR 018).
 
 ## Limpeza de imagens da VPS
 
@@ -74,12 +77,9 @@ A VPS remove imagens sem uso todo dia às 00:11 UTC (`/etc/cron.d/docker-image-p
 | Uploads | Dump diário próprio do `tar` de `/opt/oriens-uploads`, cifrado, desde 2026-11-30 (RPO de 24 h); o snapshot semanal segue como cópia externa. | `ops/backup/README.md`, journal da VPS |
 | Agendamento na VPS (cron/systemd) | `oriens-backup.timer` instalado (`03:30 America/Recife`), **desligado** até o aceite do CEO; os jobs rodam manualmente. | `systemctl status oriens-backup.timer` |
 
-**Risco aceito pelo CEO (2026-11-30):** o backup diário fica só na VPS, sem cópia externa
-própria. Os uploads estão na VPS: se ela ou o disco se perderem, voltam do snapshot semanal da
-Hostinger (RPO de até 7 dias). O banco fica no Supabase: perder a VPS leva só os dumps, não os
-dados; o RPO de até 7 dias do banco só vale se o Supabase também perder os dados.
-Os dumps guardam finanças pessoais, cifrados com `age`. O snapshot também copia os
-dumps e estende a retenção, o que consta do inventário de dados (Iorweth).
+**Risco aceito pelo CEO (2026-11-30):** o backup diário fica só na VPS, sem cópia externa própria. Os uploads estão na VPS: se ela ou o disco se perderem, voltam do snapshot semanal da Hostinger (RPO de até 7 dias).
+O banco fica no Supabase: perder a VPS leva só os dumps, não os dados; o RPO de até 7 dias do banco só vale se o Supabase também perder os dados.
+Os dumps guardam finanças pessoais, cifrados com `age`. O snapshot também copia os dumps e estende a retenção, o que consta do inventário de dados (Iorweth).
 
 ## RPO e RTO (proposta para aprovação do CEO)
 

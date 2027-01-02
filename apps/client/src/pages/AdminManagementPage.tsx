@@ -1,6 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { ListLoading, ListPagination } from "@/components/common/ListPagination";
 import { PageHeader } from "@/components/common/PageHeader";
+import { WorkFeedback } from "@/components/common/WorkFeedback";
 import {
   Card,
   CardContent,
@@ -44,63 +46,26 @@ import {
 } from "@/components/ui/empty";
 import { KpiStrip, type KpiStripItem } from "@/components/statistics/KpiStrip";
 import { Users } from "lucide-react";
-import { toast } from "sonner";
-import apiClient from "@/services/api";
+import { useAdminUsers, useUserRoleChange, useUserTotals } from "@/hooks/useAdmin";
 import { USER_ROLE } from "@/lib/labels";
-
-interface User {
-  id: number;
-  name: string;
-  email: string;
-  role: "USER" | "ADMIN";
-  createdAt: string;
-}
+import type { AdminUser } from "@/types/admin";
 
 export default function AdminManagementPage() {
-  const [users, setUsers] = useState<User[]>([]);
   const isMobile = useMediaQuery("(max-width: 767px)");
-  const [isLoading, setIsLoading] = useState(true);
-  const [selectedRole, setSelectedRole] = useState<string>("");
+  const { list, setPage } = useAdminUsers();
+  const totals = useUserTotals();
+  const roleChange = useUserRoleChange();
+  const users = list.data?.content ?? [];
+  const [selectedRole, setSelectedRole] = useState<AdminUser["role"] | "">("");
   const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
 
-  useEffect(() => {
-    fetchAllUsers();
-  }, []);
-
-  const fetchAllUsers = async () => {
-    setIsLoading(true);
-    try {
-      const response = await apiClient.get("/user/admin/all-users");
-      setUsers(response.data);
-    } catch (error) {
-      console.error("Erro ao carregar usuários:", error);
-      toast.error("Erro ao carregar lista de usuários");
-    } finally {
-      setIsLoading(false);
-    }
+  const closeDialog = () => {
+    setSelectedRole("");
+    setSelectedUserId(null);
   };
 
-  const handleUpdateRole = async (userId: number, newRole: string) => {
-    try {
-      const response = await apiClient.patch(
-        `/user/admin/${userId}/role/${newRole}`
-      );
-      setUsers(
-        users.map((user) =>
-          user.id === userId ? { ...user, role: response.data.role } : user
-        )
-      );
-      toast.success("Permissão atualizada");
-      setSelectedRole("");
-      setSelectedUserId(null);
-    } catch (error) {
-      console.error("Erro ao atualizar role:", error);
-      toast.error("Erro ao atualizar permissão do usuário");
-    }
-  };
-
-  const renderRoleAction = (user: User) => (
-<Dialog open={selectedUserId === user.id} onOpenChange={(open) => { if (!open) { setSelectedUserId(null); setSelectedRole(""); } }}>
+  const renderRoleAction = (user: AdminUser) => (
+<Dialog open={selectedUserId === user.id} onOpenChange={(open) => { if (!open) closeDialog(); }}>
                               <DialogTrigger asChild>
                                 <Button
                                   size="sm"
@@ -127,7 +92,7 @@ export default function AdminManagementPage() {
                                     </Label>
                                     <Select
                                       value={selectedRole}
-                                      onValueChange={setSelectedRole}
+                                      onValueChange={(role) => setSelectedRole(role as AdminUser["role"])}
                                     >
                                       <SelectTrigger id="user-role">
                                         <SelectValue placeholder="Selecione uma permissão" />
@@ -146,19 +111,17 @@ export default function AdminManagementPage() {
                                   <div className="flex justify-end gap-2">
                                     <Button
                                       variant="outline"
-                                      onClick={() => {
-                                        setSelectedRole("");
-                                        setSelectedUserId(null);
-                                      }}
+                                      onClick={closeDialog}
                                     >
                                       Cancelar
                                     </Button>
                                     <Button
+                                      disabled={roleChange.isPending}
                                       onClick={() => {
                                         if (selectedUserId && selectedRole) {
-                                          handleUpdateRole(
-                                            selectedUserId,
-                                            selectedRole
+                                          roleChange.mutate(
+                                            { id: selectedUserId, role: selectedRole },
+                                            { onSuccess: closeDialog }
                                           );
                                         }
                                       }}
@@ -171,25 +134,22 @@ export default function AdminManagementPage() {
                             </Dialog>
   );
 
-  const adminCount = users.filter((u) => u.role === "ADMIN").length;
-  const userCount = users.filter((u) => u.role === "USER").length;
-
   const kpis: KpiStripItem[] = [
     {
       label: "Total de usuários",
-      value: String(users.length),
+      value: String(totals.data?.total ?? 0),
       goodDirection: "up",
       description: "Contas registradas",
     },
     {
       label: "Usuários",
-      value: String(userCount),
+      value: String(totals.data?.users ?? 0),
       goodDirection: "up",
       description: "Com acesso padrão",
     },
     {
       label: "Administradores",
-      value: String(adminCount),
+      value: String(totals.data?.admins ?? 0),
       goodDirection: "up",
       description: "Com acesso completo",
     },
@@ -205,7 +165,16 @@ export default function AdminManagementPage() {
 
         <Separator />
 
-        <KpiStrip items={kpis} isLoading={isLoading && users.length === 0} />
+        {totals.isError && (
+          <WorkFeedback
+            error={totals.error}
+            message="Não foi possível atualizar os totais."
+            retry={() => void totals.refetch()}
+          />
+        )}
+        {(totals.data || totals.isPending) && (
+          <KpiStrip items={kpis} isLoading={totals.isPending} />
+        )}
 
         <Card>
           <CardHeader>
@@ -214,14 +183,16 @@ export default function AdminManagementPage() {
               Selecione um usuário para alterar suas permissões
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <div
-                className="py-8 text-center text-muted-foreground"
-                aria-busy="true"
-              >
-                Carregando usuários...
-              </div>
+          <CardContent className="flex flex-col gap-3" aria-busy={list.isPlaceholderData}>
+            {list.isError && (
+              <WorkFeedback
+                error={list.error}
+                message="Não foi possível atualizar os usuários."
+                retry={() => void list.refetch()}
+              />
+            )}
+            {list.isPending ? (
+              <ListLoading label="Carregando usuários…" />
             ) : users.length > 0 ? isMobile ? (
               <ul aria-label="Lista de usuários" className="divide-y rounded-lg border">
                 {users.map((user) => (
@@ -262,11 +233,11 @@ export default function AdminManagementPage() {
                           <Badge
                             variant={
                               USER_ROLE[
-                                user.role as keyof typeof USER_ROLE
+                                user.role
                               ].badge
                             }
                           >
-                            {USER_ROLE[user.role as keyof typeof USER_ROLE].label}
+                            {USER_ROLE[user.role].label}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right text-sm tabular-nums text-muted-foreground">
@@ -282,7 +253,7 @@ export default function AdminManagementPage() {
                   </TableBody>
                 </Table>
               </div>
-            ) : (
+            ) : !list.isError && (
               <Empty className="border-0 p-0">
                 <EmptyHeader>
                   <EmptyTitle className="text-base">
@@ -293,6 +264,13 @@ export default function AdminManagementPage() {
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>
+            )}
+            {list.data && list.data.totalElements > 0 && (
+              <ListPagination
+                resources="usuários"
+                pagination={{ ...list.data, page: list.data.number }}
+                onPageChange={setPage}
+              />
             )}
           </CardContent>
         </Card>

@@ -2,8 +2,10 @@ package com.oriens.oriens_api.controller;
 
 import com.oriens.oriens_api.auth.WebSessions;
 import com.oriens.oriens_api.entity.User;
+import com.oriens.oriens_api.entity.dto.PageResponse;
 import com.oriens.oriens_api.entity.dto.UserCommands;
 import com.oriens.oriens_api.entity.dto.UserPreferencesDTO;
+import com.oriens.oriens_api.entity.dto.UserRoleTotals;
 import com.oriens.oriens_api.entity.dto.UserView;
 import com.oriens.oriens_api.entity.enums.UserRole;
 import com.oriens.oriens_api.exception.WorkDomainException;
@@ -15,6 +17,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,7 +26,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.List;
 
 @RestController
 @RequestMapping("/user")
@@ -64,8 +66,8 @@ public class UserController {
             throw new WorkDomainException("INVALID_REQUEST", "phoneNumber", "Informe o telefone.");
         }
         String value = body.getPhoneNumber();
-        if (value != null && !value.matches("\\+[1-9][0-9]{1,14}")) {
-            throw new WorkDomainException("INVALID_REQUEST", "phoneNumber", "Informe o telefone com código do país, como +5581999999999.");
+        if (value != null && !value.matches(UserCommands.PHONE_NUMBER)) {
+            throw new WorkDomainException("INVALID_REQUEST", "phoneNumber", UserCommands.PHONE_NUMBER_MESSAGE);
         }
         return ResponseEntity.ok(UserView.of(userService.updatePhoneNumber(ownerId, value)));
     }
@@ -129,9 +131,16 @@ public class UserController {
     // Admin endpoints
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/admin/all-users")
-    public ResponseEntity<List<UserView>> getAllUsers () {
-        List<UserView> users = userService.getUsers().stream().map(UserView::of).toList();
-        return new ResponseEntity<>(users, HttpStatus.OK);
+    public PageResponse<UserView> getAllUsers (
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.of(userService.getUsers(WorkPagination.fixed(page, size, 100, Sort.by("id"))).map(UserView::of));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/admin/stats")
+    public UserRoleTotals getUserTotals () {
+        return userService.getRoleTotals();
     }
 
     @PreAuthorize("hasRole('ADMIN')")

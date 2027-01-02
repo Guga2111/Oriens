@@ -2,6 +2,7 @@ package com.oriens.oriens_api.mcp;
 
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.core.JacksonException;
+import com.oriens.oriens_api.configuration.RequestId;
 import com.oriens.oriens_api.exception.WorkDomainException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
@@ -117,7 +118,7 @@ public class McpStore {
         if(!c.scopes.equals(nextScopes))fields.add("scopes");
         if(!c.allowedProjectIds.equals(nextIds))fields.add("allowedProjectIds");
         if(nextStandalone!=c.allowStandaloneTasks)fields.add("allowStandaloneTasks");
-        audit(owner,id,changed?"permissions_reduced":"renamed","SUCCESS",UUID.randomUUID(),fields,null,null); return find(id,false);
+        audit(owner,id,changed?"permissions_reduced":"renamed","SUCCESS",UUID.fromString(RequestId.current()),fields,null,null); return find(id,false);
     }
     @Transactional(timeout=10)
     public Connection revoke(long owner, UUID id, Long expected) {
@@ -176,7 +177,7 @@ public class McpStore {
         audit(owner,id,action,result);
     }
     public void audit(long owner, UUID connection, String action, String result) {
-        audit(owner,connection,action,result,UUID.randomUUID(),List.of(),null,null);
+        audit(owner,connection,action,result,UUID.fromString(RequestId.current()),List.of(),null,null);
     }
     public void audit(long owner, UUID connection, String action, String result, UUID requestId,List<String> fieldNames,Integer count,Long durationMs) {
         audit(owner,connection,action,result,requestId,fieldNames,count,durationMs,List.of());

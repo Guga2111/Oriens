@@ -1,5 +1,5 @@
 import { ScrollArea } from "@/components/ui/scroll-area";
-import type { ReactNode } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import {
   Dialog,
   DialogContent,
@@ -29,6 +29,8 @@ interface ResponsiveDialogProps {
   footer?: ReactNode;
   /** Largura máxima do diálogo no desktop. */
   className?: string;
+  /** Foco e fechamento: `onOpenAutoFocus`, `onCloseAutoFocus` e `onInteractOutside` do Radix. */
+  contentProps?: Pick<ComponentPropsWithoutRef<typeof DialogContent>, "onOpenAutoFocus" | "onCloseAutoFocus" | "onInteractOutside">;
 }
 
 /**
@@ -43,13 +45,14 @@ export function ResponsiveDialog({
   children,
   footer,
   className,
+  contentProps,
 }: ResponsiveDialogProps) {
   const isDrawer = useMediaQuery("(max-width: 639px)");
 
   if (isDrawer) {
     return (
       <Drawer open={open} onOpenChange={onOpenChange} autoFocus>
-        <DrawerContent className={cn("max-h-dialog outline-none", className)}>
+        <DrawerContent className={cn("max-h-dialog outline-none", className)} {...contentProps}>
           <DrawerHeader className="shrink-0 text-left">
             <DrawerTitle>{title}</DrawerTitle>
             {description && (
@@ -71,6 +74,7 @@ export function ResponsiveDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn("flex max-h-dialog flex-col overflow-hidden", className)}
+        {...contentProps}
       >
         <DialogHeader className="shrink-0">
           <DialogTitle>{title}</DialogTitle>

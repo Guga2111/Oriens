@@ -20,7 +20,7 @@ class PasswordRecoveryRemovedTest {
     /** Answers 200 if security ever lets anonymous requests reach these paths again. */
     @RestController
     static class Probe {
-        @PostMapping({"/api/auth/forgot-password", "/api/auth/reset-password"})
+        @PostMapping({"/auth/forgot-password", "/auth/reset-password"})
         String reachable() {
             return "reachable";
         }
@@ -30,7 +30,7 @@ class PasswordRecoveryRemovedTest {
 
     @Test
     void formerRecoveryRoutesRequireAuthentication() throws Exception {
-        for (String path : new String[]{"/api/auth/forgot-password", "/api/auth/reset-password"}) {
+        for (String path : new String[]{"/api/v1/auth/forgot-password", "/api/v1/auth/reset-password"}) {
             mvc.perform(post(path).with(csrf()).contentType("application/json").content("{}"))
                     .andExpect(status().isUnauthorized());
         }

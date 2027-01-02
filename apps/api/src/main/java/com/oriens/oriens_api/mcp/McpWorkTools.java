@@ -4,6 +4,7 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.*;
+import com.oriens.oriens_api.configuration.RequestId;
 import com.oriens.oriens_api.entity.*;
 import com.oriens.oriens_api.entity.dto.work.*;
 import com.oriens.oriens_api.entity.dto.work.WorkCommands.*;
@@ -48,7 +49,7 @@ public class McpWorkTools {
         return store.withPolicy(d,p->{var names=new TreeSet<String>();for(var t:McpWorkCatalog.ALL)if(p.scopes().contains(t.scope()))names.add(t.tool().name());return Set.copyOf(names);});
     }
     public McpSchema.CallToolResult call(McpWorkCatalog.Definition definition,McpStore.Delegated d,Map<String,Object> arguments) {
-        UUID requestId=UUID.randomUUID();long started=System.nanoTime();String name=definition.tool().name();
+        UUID requestId=UUID.fromString(RequestId.current());long started=System.nanoTime();String name=definition.tool().name();
         try {
             JsonNode input=json.valueToTree(arguments==null?Map.of():arguments);
             validate(definition,input);

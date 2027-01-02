@@ -1,4 +1,7 @@
-export type Theme = "light" | "dark";
+/** What the user chose; "system" follows the device. */
+export type Theme = "light" | "dark" | "system";
+/** What the screen shows. */
+export type ResolvedTheme = "light" | "dark";
 /** How a task opens: side panel, modal or full screen. */
 export type TaskView = "peek" | "modal" | "full";
 

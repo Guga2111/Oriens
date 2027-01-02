@@ -3,12 +3,9 @@ package com.oriens.oriens_api.service;
 import com.oriens.oriens_api.entity.Notification;
 import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.entity.dto.NotificationDTO;
-import com.oriens.oriens_api.entity.dto.NotificationDeleteCountDTO;
 import com.oriens.oriens_api.entity.dto.NotificationUpdateCountDTO;
-import com.oriens.oriens_api.exception.UserNotFoundException;
 import com.oriens.oriens_api.exception.WorkDomainException;
 import com.oriens.oriens_api.repository.NotificationRepository;
-import com.oriens.oriens_api.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -32,9 +29,6 @@ class NotificationServiceImplTest {
 
     @Mock
     private NotificationRepository notificationRepository;
-
-    @Mock
-    private UserRepository userRepository;
 
     @InjectMocks
     private NotificationServiceImpl notificationService;
@@ -84,42 +78,6 @@ class NotificationServiceImplTest {
         });
 
         verify(notificationRepository, never()).save(any(Notification.class));
-    }
-
-    // =================================================================
-    // Tests for getNotificationsByUser()
-    // =================================================================
-
-    @Test
-    void whenGetNotificationsByUser_withValidUserId_thenShouldReturnNotificationList() {
-        // Arrange
-        Long userId = 1L;
-        User mockUser = new User();
-        mockUser.setId(userId);
-
-        List<Notification> mockNotifications = Arrays.asList(new Notification("Msg 1", mockUser), new Notification("Msg 2", mockUser));
-
-        when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
-        when(notificationRepository.findByUserOrderByCreatedAtDesc(mockUser)).thenReturn(mockNotifications);
-
-        // Act
-        List<Notification> result = notificationService.getNotificationsByUser(userId);
-
-        // Assert
-        assertThat(result).isNotNull().hasSize(2);
-        assertThat(result.get(0).getMessage()).isEqualTo("Msg 1");
-    }
-
-    @Test
-    void whenGetNotificationsByUser_withInvalidUserId_thenShouldThrowUserNotFoundException() {
-        // Arrange
-        Long invalidUserId = 99L;
-        when(userRepository.findById(invalidUserId)).thenReturn(Optional.empty());
-
-        // Act & Assert
-        assertThrows(UserNotFoundException.class, () -> {
-            notificationService.getNotificationsByUser(invalidUserId);
-        });
     }
 
     // =================================================================
@@ -230,18 +188,15 @@ class NotificationServiceImplTest {
     // =================================================================
 
     @Test
-    void whenClearAll_thenShouldReturnCorrectDeleteCountDTO() {
+    void whenClearAll_thenShouldDeleteOnlyByThatUser() {
         // Arrange
         Long userId = 1L;
-        int deletedCount = 10;
-        when(notificationRepository.deleteByUserId(userId)).thenReturn(deletedCount);
 
         // Act
-        NotificationDeleteCountDTO result = notificationService.clearAll(userId);
+        notificationService.clearAll(userId);
 
         // Assert
-        assertThat(result).isNotNull();
-        assertThat(result.getDeletedCount()).isEqualTo(deletedCount);
-        verify(notificationRepository, times(1)).deleteByUserId(userId);
+        verify(notificationRepository).deleteByUserId(userId);
+        verifyNoMoreInteractions(notificationRepository);
     }
 }

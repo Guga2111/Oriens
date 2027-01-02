@@ -24,6 +24,7 @@ import java.time.LocalDate;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import static com.oriens.oriens_api.security.ApiPrefix.V1;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -36,7 +37,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  */
 @SpringBootTest(properties = {
     "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
-    "spring.jpa.hibernate.ddl-auto=validate", "spring.task.scheduling.enabled=false",
+    "spring.jpa.hibernate.ddl-auto=validate",
     "file.upload-dir=${java.io.tmpdir}/oriens-oiv-profile", "file.upload-project-dir=${java.io.tmpdir}/oriens-oiv-project",
     "file.upload-task-dir=${java.io.tmpdir}/oriens-oiv-task"
 })
@@ -52,11 +53,11 @@ class OpenInViewPostgresTest {
      */
     private static final Map<String, Integer> EXPECTED_NOT_OK = Map.of(
         "/.well-known/oauth-protected-resource", 404, "/.well-known/oauth-protected-resource/mcp", 404,
-        "/integrations/mcp/connections", 404, "/integrations/mcp/setup", 404, "/entertainment/search", 503,
-        "/entertainment/discover", 400);
+        V1 + "/integrations/mcp/connections", 404, V1 + "/integrations/mcp/setup", 404, V1 + "/entertainment/search", 503,
+        V1 + "/entertainment/discover", 400);
     /** Protocol routes the web session never reaches (SessionAuthPostgresTest); the test principal would. */
     private static final Set<String> WITHOUT_SESSION = Set.of("/.well-known/oauth-protected-resource",
-        "/.well-known/oauth-protected-resource/mcp", "/integrations/mcp/connections", "/integrations/mcp/setup");
+        "/.well-known/oauth-protected-resource/mcp", V1 + "/integrations/mcp/connections", V1 + "/integrations/mcp/setup");
 
     @Autowired MockMvc mvc;
     @Autowired JsonMapper json;
@@ -77,25 +78,25 @@ class OpenInViewPostgresTest {
         String user = owner.getId().toString();
         String today = LocalDate.now(ProductClockConfiguration.ZONE).toString();
 
-        JsonNode project = send(post("/project/user/" + user), "{\"title\":\"Site\",\"mode\":\"DEVELOPMENT\"}", token);
-        JsonNode label = send(post("/task-labels/user/" + user), "{\"name\":\"Site\",\"color\":\"BLUE\"}", token);
-        JsonNode task = send(post("/task/user/" + user), "{\"title\":\"Formulário\",\"plannedDate\":\"" + today + "\",\"dueDate\":\""
+        JsonNode project = send(post("/api/v1/project/user/" + user), "{\"title\":\"Site\",\"mode\":\"DEVELOPMENT\"}", token);
+        JsonNode label = send(post("/api/v1/task-labels/user/" + user), "{\"name\":\"Site\",\"color\":\"BLUE\"}", token);
+        JsonNode task = send(post("/api/v1/task/user/" + user), "{\"title\":\"Formulário\",\"plannedDate\":\"" + today + "\",\"dueDate\":\""
             + today + "\",\"projectId\":" + project.path("id") + ",\"projectVersion\":" + project.path("version")
             + ",\"labelIds\":[" + label.path("id") + "]}", token).path("task");
         assertThat(task.path("labels")).as("the task carries a non-empty lazy label collection").isNotEmpty();
-        JsonNode habit = send(post("/habits/user/" + user), "{\"name\":\"Ler\",\"weekdays\":[" + LocalDate.parse(today).getDayOfWeek().getValue()
+        JsonNode habit = send(post("/api/v1/habits/user/" + user), "{\"name\":\"Ler\",\"weekdays\":[" + LocalDate.parse(today).getDayOfWeek().getValue()
             + "],\"startDate\":\"" + today + "\"}", token);
-        var execution = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/habits/user/" + user + "/" + habit.path("id")
+        var execution = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/habits/user/" + user + "/" + habit.path("id")
             + "/executions/" + today).with(token).contentType("application/json")
             .content("{\"version\":" + habit.path("version") + ",\"completed\":true}")).andReturn().getResponse();
         assertThat(execution.getStatus()).as(execution.getContentAsString()).isEqualTo(200);
-        send(post("/task/user/" + user), "{\"title\":\"Avulsa\",\"dueDate\":\"" + today + "\"}", token);
-        JsonNode tag = send(post("/financial/user/" + user + "/tags"), "{\"name\":\"Mercado\",\"color\":\"#112233\"}", token);
-        JsonNode entry = send(post("/financial/user/" + user + "/entries"), "{\"amount\":12.5,\"tagId\":" + tag.path("id")
+        send(post("/api/v1/task/user/" + user), "{\"title\":\"Avulsa\",\"dueDate\":\"" + today + "\"}", token);
+        JsonNode tag = send(post("/api/v1/financial/user/" + user + "/tags"), "{\"name\":\"Mercado\",\"color\":\"#112233\"}", token);
+        JsonNode entry = send(post("/api/v1/financial/user/" + user + "/entries"), "{\"amount\":12.5,\"tagId\":" + tag.path("id")
             + ",\"entryDate\":\"" + today + "\",\"isRecurring\":false,\"description\":\"Café\"}", token);
-        JsonNode investment = send(post("/financial/user/" + user + "/investments"),
+        JsonNode investment = send(post("/api/v1/financial/user/" + user + "/investments"),
             "{\"name\":\"FII\",\"assetClass\":\"REAL_ESTATE_FUNDS\",\"initialValue\":1.00,\"valuedOn\":\"" + today + "\"}", token);
-        JsonNode ticket = send(post("/support/user/" + user + "/ticket"), "{\"subject\":\"Ajuda\",\"message\":\"Texto\"}", token);
+        JsonNode ticket = send(post("/api/v1/support/user/" + user + "/ticket"), "{\"subject\":\"Ajuda\",\"message\":\"Texto\"}", token);
         notifications.save(new Notification("Tarefa vence hoje", owner));
 
         Map<String, String> ids = Map.of("project", project.path("id").asString(), "task", task.path("id").asString(),
@@ -121,7 +122,7 @@ class OpenInViewPostgresTest {
                     default -> today;
                 });
             }
-            if (path.equals("/entertainment/releases")) request.param("view", "MY_LIST");
+            if (path.equals(V1 + "/entertainment/releases")) request.param("view", "MY_LIST");
             var response = mvc.perform(request).andReturn().getResponse();
             called.add(path + " " + response.getStatus());
             if (response.getStatus() >= 300) notOk.put(route.getKey(), response.getStatus());
@@ -143,9 +144,9 @@ class OpenInViewPostgresTest {
                 case "userId" -> user;
                 case "ticketId" -> ids.get("ticket");
                 case "status" -> "OPEN";
-                case "id" -> template.startsWith("/user/") ? user
-                    : template.startsWith("/project/") ? ids.get("project")
-                    : template.startsWith("/task/") ? ids.get("task")
+                case "id" -> template.startsWith(V1 + "/user/") ? user
+                    : template.startsWith(V1 + "/project/") ? ids.get("project")
+                    : template.startsWith(V1 + "/task/") ? ids.get("task")
                     : template.contains("/tags/") ? ids.get("tag")
                     : template.contains("/entries/") ? ids.get("entry")
                     : template.contains("/investments/") ? ids.get("investment") : null;

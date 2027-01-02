@@ -17,7 +17,7 @@ Use os nomes de classe na UI e consulte o CSS para os valores e aliases.
 | Ação secundária | `bg-secondary text-secondary-foreground` | `210 5% 92%` / `foreground` | `200 4% 14%` / `foreground` |
 | Apoio e metadados | `bg-muted text-muted-foreground` | `210 5% 92%` / `206 5% 30%` | `200 4% 14%` / `206 5% 70%` |
 | Realce interativo | `bg-accent text-accent-foreground` | `210 5% 92%` / `foreground` | `200 4% 14%` / `foreground` |
-| Ação destrutiva | `bg-destructive text-destructive-foreground` | `negative` / `0 0% 100%` | `negative` / `0 0% 98%` |
+| Ação destrutiva | `bg-destructive text-destructive-foreground` | `negative` / `0 0% 100%` | `negative` / `primary-foreground` |
 | Divisor e campo | `border-border` / `border-input` | `210 3% 89%` / `204 5% 80%` | `210 4% 18%` / `204 3% 28%` |
 | Foco | `ring-ring` | `primary` | `primary` |
 
@@ -31,8 +31,8 @@ herdam os tokens correspondentes.
 
 Confira o par de cores no estado em que aparece. Por exemplo, o texto sobre
 o fundo primário tem contraste de 5,11:1 no claro e 7,15:1 no escuro. O par
-`destructive-foreground` sobre `destructive` tem 2,49:1 no escuro e fica
-abaixo do contraste AA para texto. Confira os [critérios de acessibilidade](tests.md)
+`destructive-foreground` sobre `destructive` tem 6,59:1 no claro e 7,36:1 no
+escuro; no hover do selo, o pior caso, 4,67:1 e 5,18:1. Confira os [critérios de acessibilidade](tests.md)
 ao escolher uma composição.
 
 ## Cores de domínio
@@ -44,7 +44,7 @@ ao escolher uma composição.
 | Agora | `text-now` | Indicador de tempo atual |
 | Prioridade de tarefa | `text-priority-urgent`, `text-priority-high`, `text-priority-medium`, `text-priority-low` | Ícones de prioridade com nome acessível |
 | Estado de tarefa | `text-state-started`, `text-state-completed`, `text-state-cancelled` | Ícones de estado com nome acessível |
-| Etiquetas de tarefa | `bg-label-<cor>`, `text-label-<cor>-foreground`, `bg-label-<cor>-dot` | Paleta fechada `red`, `orange`, `yellow`, `green`, `blue`, `gray` |
+| Etiquetas de tarefa | `bg-label-<cor>`, `text-label-<cor>-foreground`, `bg-label-<cor>-dot` | Paleta fechada `red`, `orange`, `yellow`, `green`, `blue`, `gray`. A Saúde usa também `pink`, com `blue`, na escolha de sexo |
 | Séries de gráficos | `--chart-1` a `--chart-5` | Cores temáticas para `ChartConfig`; `--chart-1` é um alias de `--primary` |
 | Descrição rica | `--description-ink-*`, `--description-highlight-*`, `--description-diagram-surface` | Variáveis do CSS do editor para texto, marcação e fundo dos diagramas |
 
@@ -57,7 +57,8 @@ ao escolher uma composição.
 
 Cada cor de etiqueta tem fundo, texto e ponto próprios no claro e no escuro.
 Use `TaskLabelBadge` para aproveitar o mapeamento entre a cor de domínio e a
-variante do shadcn. O nome da etiqueta acompanha a cor. Veja
+variante do shadcn. `pink` não é cor de etiqueta de tarefa e não tem variante de `Badge`. O texto
+dele tem 7,6:1 sobre o fundo, no claro e no escuro. O nome da etiqueta acompanha a cor. Veja
 [`task-labels.ts`](../../../apps/client/src/lib/task-labels.ts) e
 [`TaskLabels.tsx`](../../../apps/client/src/components/tasks/TaskLabels.tsx).
 

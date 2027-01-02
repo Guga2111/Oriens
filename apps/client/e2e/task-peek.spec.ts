@@ -9,7 +9,7 @@ const API_BASE_URL = process.env.E2E_API_BASE_URL ?? "http://localhost:8080";
 async function createTodayTask(title: string) {
   const { userId, headers } = apiSession();
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Recife" }).format(new Date());
-  const created = await fetch(`${API_BASE_URL}/task/user/${userId}`, {
+  const created = await fetch(`${API_BASE_URL}/api/v1/task/user/${userId}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...headers, "Idempotency-Key": randomUUID() },
     body: JSON.stringify({ title, plannedDate: today, priority: "MEDIUM" }),

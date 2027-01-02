@@ -9,13 +9,16 @@ IDOR), porque muda contrato com o front.
 
 | Onde | Problema | Risco |
 |---|---|---|
-| `UserServiceImpl.updateUserRole` | Não impede remover o último admin. O papel já vem do banco a cada requisição e a troca encerra as sessões (ADR 018) | Médio |
-| `NotificationController.clearAll` | Responde 204 com corpo (`deletedCount`) | Baixo |
-| `SupportTicketServiceImpl` | `getTicketsByStatus` e `getDashboardStats` carregam todos os chamados para filtrar ou calcular contagens em Java | Médio |
-| `ProjectServiceImpl` | Implementação legada sem consumidores na API. Contém consultas `findById` sem filtro por dono | Médio |
-| `UserCommands.Register` | `phoneNumber` sem a validação E.164 que o PATCH exige; sem `@Email` nem senha mínima (anterior à #179) | Baixo |
+| `AccountDeletion` | O único administrador pode excluir a própria conta e deixar o sistema sem administrador. A troca de papel já recusa esse caso (`409 LAST_ADMIN`, tarefa #341) | Médio |
+| `UserServiceImpl`, escritas de perfil | `User` não tem `@Version`, e telefone, preferências e avatar regravam a linha inteira. Uma troca de papel concluída entre a leitura e a gravação é desfeita, o que pode devolver ou retirar o papel de administrador | Médio |
+| `SupportTicketServiceImpl` | `getDashboardStats` carrega todos os chamados para calcular contagens em Java | Médio |
+| `UserCommands.Register` | Sem senha mínima. É regra de autenticação e depende de decisão do dono | Baixo |
 | `apps/api/dependency-check-suppressions.xml` | Quatro CVEs reais (CVE-2026-71290, CVE-2026-64607, CVE-2026-54399, CVE-2026-54428) em `httpclient5` 5.5.1, `httpcore5` 5.3.6 e `httpcore5-h2` 5.3.6 (seis entradas), embutidos no `docker-java-transport-zerodep` 3.7.1 que o Testcontainers usa só em teste, aceitos por decisão de Security ([#115](https://github.com/Guga2111/Oriens/pull/115#issuecomment-7333464436)) até 2027-01-31. Dono: Geralt; revisão em 2027-01-15. Remover quando o docker-java ou o Testcontainers trouxer `httpclient5` ≥ 5.6.4 e `httpcore5` corrigido | Baixo (só teste, socket local) |
-| CI `test-api` e `postgres-tests.sh` | A lista das classes `McpP2/P3/P4PostgresTest` fica em dois lugares (exclusão em `checks.yml:45`, inclusão no script), e os comentários de `checks.yml:44` e `:47-48` ainda falam de H2 e `docker run`. Corrigir na próxima mudança de workflow, que depende do CEO | Baixo |
+| CI `test-api` e `postgres-tests.sh` | A lista das classes `McpP2/P3/P4PostgresTest` fica em dois lugares (exclusão em `checks.yml:45`, inclusão no script). Corrigir na próxima mudança de workflow, que depende do CEO | Baixo |
+
+**Resolvido em 2027-01-01** (tarefa #341): rebaixar o único administrador responde `409 LAST_ADMIN`, também com dois
+pedidos simultâneos (`LastAdminPostgresTest`); o cadastro valida o e-mail e usa a regra E.164 do `PATCH /user/{id}`; e
+`ProjectServiceImpl` e `ProjectService` saíram, com os DTOs, exceções e consultas que só eles usavam.
 
 **Resolvido em 2026-12-24** (tarefa #178, G2): `GlobalExceptionHandler` e `ErrorResponse` saíram, e todo erro
 responde Problem Details por `WorkExceptionHandler` ([ADR 017](../decisions/017-erros-em-problem-details.md)),
@@ -45,6 +48,10 @@ gravados antes da correção deixam de ser servidos. `System.out.println` removi
 
 **Resolvido em 2026-11-25** (branch `fix/mcp-p3-product-date`): entre 00h e 03h UTC, quatro testes de finanças do `McpP3PostgresTest` falhavam no CI. Os testes calculavam hoje com `LocalDate.now()`, no fuso da JVM (UTC nos runners), enquanto o domínio usa o fuso do produto. Agora usam `LocalDate.now(ProductClockConfiguration.ZONE)`. Em teste que compara datas com o domínio, use o fuso do produto, nunca o da JVM.
 
+**Resolvido em 2026-12-26** (tarefa #213): os testes desligavam os jobs com uma propriedade que não existe no
+Spring Boot, e os `@Scheduled` rodavam nos contextos de teste. `SchedulingConfiguration` liga os jobs por padrão, e
+os testes os desligam em um lugar só ([jobs agendados nos testes](backend/tests.md#jobs-agendados)).
+
 ## Cliente
 
 Levantamento de 2026-11-16 (fora de `components/ui/`). Não copie estes padrões; ao tocar no arquivo por
@@ -63,8 +70,6 @@ outro motivo, não amplie o problema.
 | `docs/contracts/openapi.json` | Records homônimos colapsam num schema só (`Summary`, `Patch`, `Input`); não use esses nomes como alias no cliente |
 | `src/__tests__/task-labels.test.tsx`, `project-detail-a9-dialogs.test.tsx` | Instáveis sob carga (timeout de 5 s) |
 | Provas de navegador opcionais (`P5_BROWSER_PROOF`, `LABEL_BROWSER_PROOF`, `MCP_P3_BROWSER_PROOF`) | Desatualizadas pela UI: a tarefa abre no painel de detalhes, sem `#task-planned`, e o Financeiro lista lançamentos fora do resumo. Entram pela sessão em cookie (#196, PR5); `task-labels` e `statistics` ainda fixam o Brave do macOS |
-| `scripts/tests/prove_nginx.py` (modo Docker) | O login da prova ainda usa o `/api/authenticate` removido (#196, PR5 e PR6) e o cadastro, desligado por padrão; precisa entrar pela sessão em cookie. O modo `--local-nginx` não depende disso |
-| `spring.task.scheduling.enabled=false` nos testes | Não é propriedade do Spring Boot e não desliga nada: os `@Scheduled` rodam nos contextos de teste. Um teste que chama job com `@SchedulerLock` pelo proxy pode ser pulado pela trava; chame o alvo (`AopTestUtils`) como em `SessionAuthPostgresTest` |
 
 **Resolvido em 2026-11-16** (branch `fix/security-and-ui-conventions`): regras de [ESLint](frontend/design-tokens.md#cores-só-tokens-semânticos); migração de
 todos os `<button>`, `<input>`, `<select>`, `<label>` e `<table>` crus para shadcn (restam só as duas exceções

@@ -1,11 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { login } from "./helpers";
 
-const DESTINATIONS = [
+const DESTINATIONS: { context: string; rail?: string; name: string; path: string }[] = [
   { context: 'Trabalho', name: 'Projetos', path: '/projects' },
   { context: 'Trabalho', name: 'Explorar', path: '/all-data' },
-  { context: 'Financeiro', name: 'Visão geral', path: '/financial' },
-  { context: 'Estatísticas', name: 'Visão geral', path: '/stats' },
+  { context: 'Financeiro', rail: 'Finanças', name: 'Visão geral', path: '/financial' },
+  { context: 'Estatísticas', rail: 'Métricas', name: 'Visão geral', path: '/stats' },
   { context: 'Configurações', name: 'Configurações', path: '/config' },
   { context: 'Configurações', name: 'Ajuda & Suporte', path: '/support' },
   { context: 'Trabalho', name: 'Hoje', path: '/tasks' },
@@ -20,7 +20,7 @@ async function openNavigation(page: Page, mobile: boolean) {
 async function navigate(page: Page, mobile: boolean, item: typeof DESTINATIONS[number]) {
   await openNavigation(page, mobile);
   const rail = page.getByRole('navigation', { name: 'Contextos' });
-  const context = rail.getByRole('link', { name: item.context, exact: true });
+  const context = rail.getByRole('link', { name: item.rail ?? item.context, exact: true });
   if (await context.getAttribute('aria-current') !== 'page') {
     await context.click();
     if (mobile) {
@@ -28,7 +28,7 @@ async function navigate(page: Page, mobile: boolean, item: typeof DESTINATIONS[n
       await openNavigation(page, mobile);
     }
   }
-  await expect(rail.locator('[aria-current=page]')).toHaveAccessibleName(item.context);
+  await expect(rail.locator('[aria-current=page]')).toHaveAccessibleName(item.rail ?? item.context);
   const sameRoute = new URL(page.url()).pathname === item.path;
   await page.getByRole('navigation', { name: `Menu de ${item.context}` })
     .getByRole('link', { name: item.name, exact: true }).click();

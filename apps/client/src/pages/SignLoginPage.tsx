@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import { OriensLogo } from "@/components/common/OriensLogo";
 import { Link, useLocation, useNavigate } from "react-router";
+import { apiError } from '@/lib/api-error';
 import { mcpResume } from '@/lib/mcp';
 import { useAuth } from "@/context/AuthContext";
 import { authService, loginErrorMessage } from "@/features/auth/authService";
@@ -108,6 +109,7 @@ const SignLoginPage = () => {
                       variant="ghost"
                       size="icon"
                       className="absolute top-1/2 right-2 -translate-y-1/2 h-7 w-7"
+                      aria-label={isLoginPasswordVisible ? "Ocultar senha" : "Mostrar senha"}
                       onClick={() => setLoginPasswordVisible(!isLoginPasswordVisible)}
                     >
                       {isLoginPasswordVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -179,8 +181,11 @@ function RegisterForm() {
 
     try {
       await authService.register(registerName, registerEmail, registerPassword);
-    } catch {
-      setRegisterError("Não foi possível criar a conta. O e-mail já pode estar em uso.");
+    } catch (error) {
+      const { code, message } = apiError(error);
+      setRegisterError(code === 'INVALID_REQUEST' && message
+        ? message
+        : "Não foi possível criar a conta. O e-mail já pode estar em uso.");
       setIsLoading(false);
       return;
     }
@@ -242,6 +247,7 @@ function RegisterForm() {
           variant="ghost"
           size="icon"
           className="absolute top-1/2 right-2 -translate-y-1/2 h-7 w-7"
+          aria-label={isRegisterPasswordVisible ? "Ocultar senha" : "Mostrar senha"}
           onClick={() => setRegisterPasswordVisible(!isRegisterPasswordVisible)}
         >
           {isRegisterPasswordVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -266,6 +272,7 @@ function RegisterForm() {
           variant="ghost"
           size="icon"
           className="absolute top-1/2 right-2 -translate-y-1/2 h-7 w-7"
+          aria-label={isConfirmPasswordVisible ? "Ocultar confirmação da senha" : "Mostrar confirmação da senha"}
           onClick={() => setConfirmPasswordVisible(!isConfirmPasswordVisible)}
         >
           {isConfirmPasswordVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -280,7 +287,7 @@ function RegisterForm() {
         />
         <Label htmlFor="terms" className="text-xs text-muted-foreground">
           Eu li e concordo com os{" "}
-          <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+          <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">
             Termos de Serviço
           </Link>
           .

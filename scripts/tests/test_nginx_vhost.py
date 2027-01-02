@@ -28,12 +28,15 @@ def parse_https_locations():
                 "proxy_pass": False,
                 "headers": [],
                 "limit_req": [],
+                "rules": [],
             }
             stack.append(name)
         elif stmt.endswith("{"):
             stack.append(stack[-1] if stack else None)
         elif stack and stack[-1]:
             entry = locations[stack[-1]]
+            if not stmt.startswith(("proxy_pass ", "proxy_set_header ", "rewrite ")):
+                entry["rules"].append(stmt)
             if stmt.startswith("proxy_pass "):
                 entry["proxy_pass"] = True
             elif stmt.startswith("proxy_set_header "):
@@ -54,6 +57,12 @@ def effective_headers(locations, name):
 
 
 class NginxVhostSecurityTest(unittest.TestCase):
+    def test_https_listens_with_http2_in_the_nginx_1_24_syntax(self):
+        # Oriens #181: production runs 1.24, which refuses the `http2 on;` directive of 1.25.1.
+        vhost = re.sub(r"#[^\n]*", "", (ROOT / "ops/nginx/oriens.conf").read_text(encoding="utf-8"))
+        self.assertEqual(re.findall(r"^\s*listen ([^;]+);", vhost, re.M), ["443 ssl http2", "80"])
+        self.assertNotRegex(vhost, r"(?m)^\s*http2\s")
+
     def test_every_proxy_pass_sets_forwarded_proto_and_clears_spoofable_headers(self):
         locations = parse_https_locations()
         proxied = [name for name, info in locations.items() if info["proxy_pass"]]
@@ -87,12 +96,25 @@ class NginxVhostSecurityTest(unittest.TestCase):
         self.assertIn("limit_req_status 429;", vhost)
         locations = parse_https_locations()
         for route, zone in (
-            ("location = /api/auth/login", "zone=oriens_auth"),
-            ("location = /api/user/register", "zone=oriens_register"),
+            ("location = /api/v1/auth/login", "zone=oriens_auth"),
+            ("location = /api/v1/user/register", "zone=oriens_register"),
         ):
             self.assertIn(route, locations)
             self.assertTrue(locations[route]["proxy_pass"], route)
             self.assertTrue(any(zone in directive for directive in locations[route]["limit_req"]), route)
+
+    def test_only_api_v1_and_the_pictures_reach_the_api_under_api(self):
+        # ADR 023: any other path under /api answers 404 in Nginx, so no access, limit or log rule can be skipped there.
+        locations = parse_https_locations()
+        self.assertEqual(locations["location /api/"]["rules"], ["proxy_http_version 1.1;", "return 404;"])
+        self.assertFalse(locations["location /api/"]["proxy_pass"])
+        proxied = {name for name, info in locations.items() if "/api" in name and info["proxy_pass"]}
+        pictures = {"location /api/profile-pictures/", "location /api/projects-pictures/"}
+        self.assertLessEqual(pictures, proxied)
+        for name in proxied - pictures:
+            self.assertRegex(name, r"^location (= |~ \^)?/api/v1/")
+        self.assertEqual(len(proxied), 11)
+        self.assertNotIn("proxy_cookie_path", (ROOT / "ops/nginx/oriens.conf").read_text(encoding="utf-8"))
 
     def test_picture_urls_stored_without_the_api_prefix_redirect_to_the_api(self):
         # Oriens #185: rows saved before the fix point at /projects-pictures/, which the SPA fallback answered.
@@ -102,7 +124,7 @@ class NginxVhostSecurityTest(unittest.TestCase):
     def test_picture_uploads_accept_the_size_the_api_accepts(self):
         # Nginx refuses bodies over 1 MB unless the location says otherwise; the API takes 2 MB images.
         vhost = (ROOT / "ops/nginx/oriens.conf").read_text(encoding="utf-8")
-        route = "location ~ ^/api/(project/[0-9]+/picture|user/[0-9]+/avatar)$ {"
+        route = "location ~ ^/api/v1/(project/[0-9]+/picture|user/[0-9]+/avatar|health/exercises/custom/[0-9]+/photos/(START|END)|health/meals/[0-9]+/photo)$ {"
         self.assertIn(route, vhost)
         self.assertIn("client_max_body_size 3m;", vhost.split(route)[1].split("}")[0])
 
@@ -116,6 +138,14 @@ class NginxVhostSecurityTest(unittest.TestCase):
             # Oriens #196 PR5: the cookie session is the only login, so the flag is gone.
             self.assertNotIn("ORIENS_AUTH_SESSION_ENABLED", text, rel)
             self.assertNotIn("oriens_app", text, rel)
+
+    def test_dev_compose_publishes_on_loopback_and_runs_the_e2e_postgres(self):
+        # Oriens #181: the development password is public, so no port may listen beyond this machine.
+        dev, e2e = ((ROOT / f"ops/compose/docker-compose.{name}.yml").read_text(encoding="utf-8") for name in ("dev", "e2e"))
+        ports = re.findall(r'^ +- "([\d.:]+)"', dev, re.M)
+        self.assertEqual(ports, ["127.0.0.1:8080:8080", "127.0.0.1:5432:5432"])
+        image = r"image: (postgres:\S+)"
+        self.assertEqual(re.findall(image, dev), re.findall(image, e2e))
 
 
 if __name__ == "__main__":

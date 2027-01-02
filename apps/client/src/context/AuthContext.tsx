@@ -1,7 +1,10 @@
 import { createContext, useState, useEffect, useContext, useCallback, ReactNode } from 'react';
 import { toast } from 'sonner';
 import { clearUndoHistory } from '@/components/ui/sonner';
+import { clearDietWriter } from '@/lib/diet-writer';
+import { clearLiveSessions } from '@/lib/live-session';
 import { queryClient } from '@/lib/query-client';
+import { applyTheme } from '@/lib/theme';
 import { authService, currentUser, loadCsrf, watchSessionExpiry, type AuthUser } from '@/features/auth/authService';
 import { nextSessionGeneration } from '@/features/auth/session';
 
@@ -43,6 +46,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const enter = useCallback((next: AuthUser | null) => {
     queryClient.clear();
     clearUndoHistory();
+    clearLiveSessions();
+    clearDietWriter();
     setUser(next);
     setProfileImageUrl(next?.profileImageUrl ?? null);
     setSessionGeneration(nextSessionGeneration());
@@ -81,8 +86,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     enter(null);
     localStorage.removeItem('oriens-user-preferences');
     localStorage.setItem('oriens-theme', 'light');
-    document.documentElement.classList.remove('dark');
-    document.documentElement.classList.add('light');
+    applyTheme('light');
     window.location.href = '/auth';
   }, [enter]);
 

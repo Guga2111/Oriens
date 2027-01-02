@@ -8,7 +8,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["McpController_resource"];
+        get: operations["McpMetadataController_resource"];
         put?: never;
         post?: never;
         delete?: never;
@@ -24,7 +24,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["McpController_resource_mcp"];
+        get: operations["McpMetadataController_resource_mcp"];
         put?: never;
         post?: never;
         delete?: never;
@@ -33,7 +33,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/csrf": {
+    "/api/v1/auth/csrf": {
         parameters: {
             query?: never;
             header?: never;
@@ -49,7 +49,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/login": {
+    "/api/v1/auth/login": {
         parameters: {
             query?: never;
             header?: never;
@@ -65,7 +65,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/logout": {
+    "/api/v1/auth/logout": {
         parameters: {
             query?: never;
             header?: never;
@@ -81,7 +81,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/me": {
+    "/api/v1/auth/me": {
         parameters: {
             query?: never;
             header?: never;
@@ -97,7 +97,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/collections": {
+    "/api/v1/entertainment/collections": {
         parameters: {
             query?: never;
             header?: never;
@@ -113,7 +113,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/collections/{collectionId}": {
+    "/api/v1/entertainment/collections/{collectionId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -129,7 +129,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/collections/{collectionId}/items": {
+    "/api/v1/entertainment/collections/{collectionId}/items": {
         parameters: {
             query?: never;
             header?: never;
@@ -145,7 +145,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/collections/{collectionId}/items/{entryId}": {
+    "/api/v1/entertainment/collections/{collectionId}/items/{entryId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -161,7 +161,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/collections/{collectionId}/order": {
+    "/api/v1/entertainment/collections/{collectionId}/order": {
         parameters: {
             query?: never;
             header?: never;
@@ -177,7 +177,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/discover": {
+    "/api/v1/entertainment/discover": {
         parameters: {
             query?: never;
             header?: never;
@@ -193,7 +193,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/discover/sources": {
+    "/api/v1/entertainment/discover/sources": {
         parameters: {
             query?: never;
             header?: never;
@@ -209,7 +209,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/history": {
+    "/api/v1/entertainment/history": {
         parameters: {
             query?: never;
             header?: never;
@@ -225,7 +225,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/history/{recordId}": {
+    "/api/v1/entertainment/history/{recordId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -241,7 +241,7 @@ export interface paths {
         patch: operations["EntertainmentHistoryController_redate"];
         trace?: never;
     };
-    "/entertainment/items/resolve": {
+    "/api/v1/entertainment/items/resolve": {
         parameters: {
             query?: never;
             header?: never;
@@ -257,7 +257,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/library": {
+    "/api/v1/entertainment/library": {
         parameters: {
             query?: never;
             header?: never;
@@ -273,7 +273,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/library/{entryId}": {
+    "/api/v1/entertainment/library/{entryId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -289,7 +289,7 @@ export interface paths {
         patch: operations["EntertainmentLibraryController_patch"];
         trace?: never;
     };
-    "/entertainment/library/{entryId}/cycles": {
+    "/api/v1/entertainment/library/{entryId}/cycles": {
         parameters: {
             query?: never;
             header?: never;
@@ -305,7 +305,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/library/{entryId}/cycles/{cycleId}": {
+    "/api/v1/entertainment/library/{entryId}/cycles/{cycleId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -321,7 +321,7 @@ export interface paths {
         patch: operations["EntertainmentLibraryController_patchCycle"];
         trace?: never;
     };
-    "/entertainment/library/{entryId}/cycles/{cycleId}/quotes": {
+    "/api/v1/entertainment/library/{entryId}/cycles/{cycleId}/quotes": {
         parameters: {
             query?: never;
             header?: never;
@@ -337,7 +337,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/library/{entryId}/episodes": {
+    "/api/v1/entertainment/library/{entryId}/episodes": {
         parameters: {
             query?: never;
             header?: never;
@@ -353,7 +353,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/library/{entryId}/episodes/{season}/{episode}": {
+    "/api/v1/entertainment/library/{entryId}/episodes/{season}/{episode}": {
         parameters: {
             query?: never;
             header?: never;
@@ -369,7 +369,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/library/{entryId}/game-sessions": {
+    "/api/v1/entertainment/library/{entryId}/game-sessions": {
         parameters: {
             query?: never;
             header?: never;
@@ -385,7 +385,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/library/{entryId}/quotes": {
+    "/api/v1/entertainment/library/{entryId}/quotes": {
         parameters: {
             query?: never;
             header?: never;
@@ -401,7 +401,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/library/{entryId}/quotes/{quoteId}": {
+    "/api/v1/entertainment/library/{entryId}/quotes/{quoteId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -417,7 +417,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/library/{entryId}/reading-sessions": {
+    "/api/v1/entertainment/library/{entryId}/reading-sessions": {
         parameters: {
             query?: never;
             header?: never;
@@ -433,7 +433,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/library/{entryId}/records/{recordId}": {
+    "/api/v1/entertainment/library/{entryId}/records/{recordId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -449,7 +449,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/library/{entryId}/related": {
+    "/api/v1/entertainment/library/{entryId}/related": {
         parameters: {
             query?: never;
             header?: never;
@@ -465,7 +465,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/library/{entryId}/watch": {
+    "/api/v1/entertainment/library/{entryId}/watch": {
         parameters: {
             query?: never;
             header?: never;
@@ -481,7 +481,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/library/{entryId}/watch-providers": {
+    "/api/v1/entertainment/library/{entryId}/watch-providers": {
         parameters: {
             query?: never;
             header?: never;
@@ -497,7 +497,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/pick": {
+    "/api/v1/entertainment/pick": {
         parameters: {
             query?: never;
             header?: never;
@@ -513,7 +513,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/pick/pool": {
+    "/api/v1/entertainment/pick/pool": {
         parameters: {
             query?: never;
             header?: never;
@@ -529,7 +529,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/releases": {
+    "/api/v1/entertainment/releases": {
         parameters: {
             query?: never;
             header?: never;
@@ -545,7 +545,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/search": {
+    "/api/v1/entertainment/search": {
         parameters: {
             query?: never;
             header?: never;
@@ -561,7 +561,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/entertainment/summary": {
+    "/api/v1/entertainment/summary": {
         parameters: {
             query?: never;
             header?: never;
@@ -577,7 +577,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/financial/user/{userId}/entries": {
+    "/api/v1/financial/user/{userId}/entries": {
         parameters: {
             query?: never;
             header?: never;
@@ -593,7 +593,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/financial/user/{userId}/entries/count": {
+    "/api/v1/financial/user/{userId}/entries/count": {
         parameters: {
             query?: never;
             header?: never;
@@ -609,7 +609,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/financial/user/{userId}/entries/recurring": {
+    "/api/v1/financial/user/{userId}/entries/recurring": {
         parameters: {
             query?: never;
             header?: never;
@@ -625,7 +625,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/financial/user/{userId}/entries/{id}": {
+    "/api/v1/financial/user/{userId}/entries/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -641,7 +641,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/financial/user/{userId}/investments": {
+    "/api/v1/financial/user/{userId}/investments": {
         parameters: {
             query?: never;
             header?: never;
@@ -657,7 +657,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/financial/user/{userId}/investments/movements": {
+    "/api/v1/financial/user/{userId}/investments/movements": {
         parameters: {
             query?: never;
             header?: never;
@@ -673,7 +673,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/financial/user/{userId}/investments/summary": {
+    "/api/v1/financial/user/{userId}/investments/summary": {
         parameters: {
             query?: never;
             header?: never;
@@ -689,7 +689,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/financial/user/{userId}/investments/{id}": {
+    "/api/v1/financial/user/{userId}/investments/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -705,7 +705,7 @@ export interface paths {
         patch: operations["InvestmentController_patch"];
         trace?: never;
     };
-    "/financial/user/{userId}/investments/{id}/movements": {
+    "/api/v1/financial/user/{userId}/investments/{id}/movements": {
         parameters: {
             query?: never;
             header?: never;
@@ -721,7 +721,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/financial/user/{userId}/investments/{id}/movements/{movementId}": {
+    "/api/v1/financial/user/{userId}/investments/{id}/movements/{movementId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -737,7 +737,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/financial/user/{userId}/investments/{id}/valuations": {
+    "/api/v1/financial/user/{userId}/investments/{id}/valuations": {
         parameters: {
             query?: never;
             header?: never;
@@ -753,7 +753,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/financial/user/{userId}/investments/{id}/valuations/{valuationId}": {
+    "/api/v1/financial/user/{userId}/investments/{id}/valuations/{valuationId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -769,7 +769,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/financial/user/{userId}/tags": {
+    "/api/v1/financial/user/{userId}/tags": {
         parameters: {
             query?: never;
             header?: never;
@@ -785,7 +785,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/financial/user/{userId}/tags/custom": {
+    "/api/v1/financial/user/{userId}/tags/custom": {
         parameters: {
             query?: never;
             header?: never;
@@ -801,7 +801,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/financial/user/{userId}/tags/default": {
+    "/api/v1/financial/user/{userId}/tags/default": {
         parameters: {
             query?: never;
             header?: never;
@@ -817,7 +817,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/financial/user/{userId}/tags/{id}": {
+    "/api/v1/financial/user/{userId}/tags/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -833,7 +833,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/goals/user/{userId}": {
+    "/api/v1/goals/user/{userId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -849,7 +849,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/goals/user/{userId}/summary": {
+    "/api/v1/goals/user/{userId}/summary": {
         parameters: {
             query?: never;
             header?: never;
@@ -865,7 +865,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/goals/user/{userId}/tree": {
+    "/api/v1/goals/user/{userId}/tree": {
         parameters: {
             query?: never;
             header?: never;
@@ -881,7 +881,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/goals/{id}": {
+    "/api/v1/goals/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -897,7 +897,7 @@ export interface paths {
         patch: operations["GoalController_patch"];
         trace?: never;
     };
-    "/goals/{id}/milestones": {
+    "/api/v1/goals/{id}/milestones": {
         parameters: {
             query?: never;
             header?: never;
@@ -913,7 +913,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/goals/{id}/milestones/order": {
+    "/api/v1/goals/{id}/milestones/order": {
         parameters: {
             query?: never;
             header?: never;
@@ -929,7 +929,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/goals/{id}/milestones/{milestoneId}": {
+    "/api/v1/goals/{id}/milestones/{milestoneId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -945,7 +945,7 @@ export interface paths {
         patch: operations["GoalController_patchMilestone"];
         trace?: never;
     };
-    "/habits/user/{userId}": {
+    "/api/v1/habits/user/{userId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -961,7 +961,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/habits/user/{userId}/occurrences": {
+    "/api/v1/habits/user/{userId}/occurrences": {
         parameters: {
             query?: never;
             header?: never;
@@ -977,7 +977,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/habits/user/{userId}/{id}": {
+    "/api/v1/habits/user/{userId}/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -993,7 +993,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/habits/user/{userId}/{id}/archive": {
+    "/api/v1/habits/user/{userId}/{id}/archive": {
         parameters: {
             query?: never;
             header?: never;
@@ -1009,7 +1009,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/habits/user/{userId}/{id}/executions/{date}": {
+    "/api/v1/habits/user/{userId}/{id}/executions/{date}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1025,7 +1025,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/habits/user/{userId}/{id}/pauses": {
+    "/api/v1/habits/user/{userId}/{id}/pauses": {
         parameters: {
             query?: never;
             header?: never;
@@ -1041,7 +1041,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/habits/user/{userId}/{id}/pauses/{startDate}": {
+    "/api/v1/habits/user/{userId}/{id}/pauses/{startDate}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1057,7 +1057,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/habits/user/{userId}/{id}/unarchive": {
+    "/api/v1/habits/user/{userId}/{id}/unarchive": {
         parameters: {
             query?: never;
             header?: never;
@@ -1073,7 +1073,759 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/integrations/mcp/authorization-requests/{id}": {
+    "/api/v1/health/diet/days/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthDiaryController_day"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/diet/days/{date}/meals/{meal}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["HealthDiaryController_adjust"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/diet/days/{date}/meals/{meal}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["HealthDiaryController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/diet/days/{date}/meals/{meal}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["HealthDiaryController_answer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/diet/days/{date}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["HealthDiaryController_choosePlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/diet/days/{date}/water": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["HealthDiaryController_drink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/diet/pending-meals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthDiaryController_pending"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/diet/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthMealPlanController_list"];
+        put?: never;
+        post: operations["HealthMealPlanController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/diet/plans/{planId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthMealPlanController_get"];
+        put: operations["HealthMealPlanController_edit"];
+        post?: never;
+        delete: operations["HealthMealPlanController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/diet/water/{waterId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["HealthDiaryController_removeWater"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/evolution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthOverviewController_evolution"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthExerciseController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/exercises/catalog/{exerciseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthExerciseController_catalogExercise"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/exercises/catalog/{exerciseId}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["HealthExerciseController_annotate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/exercises/custom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["HealthCustomExerciseController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/exercises/custom/photos/content/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthCustomExerciseController_photo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/exercises/custom/{exerciseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthCustomExerciseController_get"];
+        put: operations["HealthCustomExerciseController_edit"];
+        post?: never;
+        delete: operations["HealthCustomExerciseController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/exercises/custom/{exerciseId}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["HealthCustomExerciseController_annotate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/exercises/custom/{exerciseId}/photos/{position}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["HealthCustomExerciseController_putPhoto"];
+        post?: never;
+        delete: operations["HealthCustomExerciseController_removePhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/foods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthFoodController_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/foods/custom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthFoodController_list"];
+        put?: never;
+        post: operations["HealthFoodController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/foods/custom/{foodId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthFoodController_get"];
+        put: operations["HealthFoodController_edit"];
+        post?: never;
+        delete: operations["HealthFoodController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/foods/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthFoodController_recent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/meals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthSavedMealController_list"];
+        put?: never;
+        post: operations["HealthSavedMealController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/meals/photos/content/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthSavedMealController_photo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/meals/{mealId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthSavedMealController_get"];
+        put: operations["HealthSavedMealController_edit"];
+        post?: never;
+        delete: operations["HealthSavedMealController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/meals/{mealId}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["HealthSavedMealController_putPhoto"];
+        post?: never;
+        delete: operations["HealthSavedMealController_removePhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthProfileController_get"];
+        put: operations["HealthProfileController_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/profile/invite-dismissal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["HealthProfileController_dismissInvite"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/profile/plan-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["HealthProfileController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthOverviewController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/weights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthWeightController_list"];
+        put?: never;
+        post: operations["HealthWeightController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/weights/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["HealthWeightController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/weights/{weightId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["HealthWeightController_edit"];
+        post?: never;
+        delete: operations["HealthWeightController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/workouts/recovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthSessionController_recovery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/workouts/routine-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthRoutineController_suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/workouts/routines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthRoutineController_list"];
+        put?: never;
+        post: operations["HealthRoutineController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/workouts/routines/{routineId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthRoutineController_get"];
+        put: operations["HealthRoutineController_edit"];
+        post?: never;
+        delete: operations["HealthRoutineController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/workouts/routines/{routineId}/activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["HealthRoutineController_activate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/workouts/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthSessionController_history"];
+        put?: never;
+        post: operations["HealthSessionController_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/workouts/sessions/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthSessionController_current"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/workouts/sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthSessionController_get"];
+        put?: never;
+        post?: never;
+        delete: operations["HealthSessionController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/workouts/sessions/{sessionId}/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["HealthSessionController_addExercises"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/workouts/sessions/{sessionId}/exercises/{sessionExerciseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["HealthSessionController_swapExercise"];
+        post?: never;
+        delete: operations["HealthSessionController_removeExercise"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/workouts/sessions/{sessionId}/exercises/{sessionExerciseId}/sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["HealthSessionController_addSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/workouts/sessions/{sessionId}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["HealthSessionController_finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/workouts/sessions/{sessionId}/sets/{setId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["HealthSessionController_writeSet"];
+        post?: never;
+        delete: operations["HealthSessionController_removeSet"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/mcp/authorization-requests/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1089,7 +1841,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/integrations/mcp/authorization-requests/{id}/decision": {
+    "/api/v1/integrations/mcp/authorization-requests/{id}/decision": {
         parameters: {
             query?: never;
             header?: never;
@@ -1105,7 +1857,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/integrations/mcp/connections": {
+    "/api/v1/integrations/mcp/connections": {
         parameters: {
             query?: never;
             header?: never;
@@ -1121,7 +1873,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/integrations/mcp/connections/{id}": {
+    "/api/v1/integrations/mcp/connections/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1137,7 +1889,7 @@ export interface paths {
         patch: operations["McpController_patch"];
         trace?: never;
     };
-    "/integrations/mcp/connections/{id}/events": {
+    "/api/v1/integrations/mcp/connections/{id}/events": {
         parameters: {
             query?: never;
             header?: never;
@@ -1153,7 +1905,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/integrations/mcp/connections/{id}/revoke": {
+    "/api/v1/integrations/mcp/connections/{id}/revoke": {
         parameters: {
             query?: never;
             header?: never;
@@ -1169,7 +1921,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/integrations/mcp/setup": {
+    "/api/v1/integrations/mcp/setup": {
         parameters: {
             query?: never;
             header?: never;
@@ -1185,14 +1937,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/notifications/user/{userId}": {
+    "/api/v1/notifications/user/{userId}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["NotificationController_getNotifications"];
+        get?: never;
         put?: never;
         post?: never;
         delete: operations["NotificationController_clearAll"];
@@ -1201,7 +1953,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/notifications/user/{userId}/last-notifications": {
+    "/api/v1/notifications/user/{userId}/last-notifications": {
         parameters: {
             query?: never;
             header?: never;
@@ -1217,7 +1969,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/notifications/user/{userId}/read-all": {
+    "/api/v1/notifications/user/{userId}/read-all": {
         parameters: {
             query?: never;
             header?: never;
@@ -1233,7 +1985,7 @@ export interface paths {
         patch: operations["NotificationController_markAllNotificationAsRead"];
         trace?: never;
     };
-    "/notifications/{notificationId}/read": {
+    "/api/v1/notifications/{notificationId}/read": {
         parameters: {
             query?: never;
             header?: never;
@@ -1249,7 +2001,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/project/user/{userId}": {
+    "/api/v1/project/user/{userId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1265,7 +2017,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/project/user/{userId}/all": {
+    "/api/v1/project/user/{userId}/all": {
         parameters: {
             query?: never;
             header?: never;
@@ -1281,7 +2033,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/project/user/{userId}/sidebar": {
+    "/api/v1/project/user/{userId}/sidebar": {
         parameters: {
             query?: never;
             header?: never;
@@ -1297,7 +2049,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/project/user/{userId}/summary": {
+    "/api/v1/project/user/{userId}/summary": {
         parameters: {
             query?: never;
             header?: never;
@@ -1313,7 +2065,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/project/{id}": {
+    "/api/v1/project/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1329,7 +2081,7 @@ export interface paths {
         patch: operations["ProjectController_patch"];
         trace?: never;
     };
-    "/project/{id}/activity": {
+    "/api/v1/project/{id}/activity": {
         parameters: {
             query?: never;
             header?: never;
@@ -1345,7 +2097,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/project/{id}/archive": {
+    "/api/v1/project/{id}/archive": {
         parameters: {
             query?: never;
             header?: never;
@@ -1361,7 +2113,7 @@ export interface paths {
         patch: operations["ProjectController_archive"];
         trace?: never;
     };
-    "/project/{id}/board": {
+    "/api/v1/project/{id}/board": {
         parameters: {
             query?: never;
             header?: never;
@@ -1377,7 +2129,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/project/{id}/board-defaults": {
+    "/api/v1/project/{id}/board-defaults": {
         parameters: {
             query?: never;
             header?: never;
@@ -1393,7 +2145,7 @@ export interface paths {
         patch: operations["ProjectController_defaults"];
         trace?: never;
     };
-    "/project/{id}/columns": {
+    "/api/v1/project/{id}/columns": {
         parameters: {
             query?: never;
             header?: never;
@@ -1409,7 +2161,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/project/{id}/columns/order": {
+    "/api/v1/project/{id}/columns/order": {
         parameters: {
             query?: never;
             header?: never;
@@ -1425,7 +2177,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/project/{id}/columns/{columnId}": {
+    "/api/v1/project/{id}/columns/{columnId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1441,7 +2193,7 @@ export interface paths {
         patch: operations["ProjectController_patchColumn"];
         trace?: never;
     };
-    "/project/{id}/columns/{columnId}/remove": {
+    "/api/v1/project/{id}/columns/{columnId}/remove": {
         parameters: {
             query?: never;
             header?: never;
@@ -1457,7 +2209,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/project/{id}/deletion-preview": {
+    "/api/v1/project/{id}/deletion-preview": {
         parameters: {
             query?: never;
             header?: never;
@@ -1473,7 +2225,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/project/{id}/favorite": {
+    "/api/v1/project/{id}/favorite": {
         parameters: {
             query?: never;
             header?: never;
@@ -1489,7 +2241,7 @@ export interface paths {
         patch: operations["ProjectController_favorite"];
         trace?: never;
     };
-    "/project/{id}/mode": {
+    "/api/v1/project/{id}/mode": {
         parameters: {
             query?: never;
             header?: never;
@@ -1505,7 +2257,7 @@ export interface paths {
         patch: operations["ProjectController_mode"];
         trace?: never;
     };
-    "/project/{id}/objectives": {
+    "/api/v1/project/{id}/objectives": {
         parameters: {
             query?: never;
             header?: never;
@@ -1521,7 +2273,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/project/{id}/objectives/{objectiveId}": {
+    "/api/v1/project/{id}/objectives/{objectiveId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1537,7 +2289,7 @@ export interface paths {
         patch: operations["ProjectController_patchObjective"];
         trace?: never;
     };
-    "/project/{id}/picture": {
+    "/api/v1/project/{id}/picture": {
         parameters: {
             query?: never;
             header?: never;
@@ -1553,7 +2305,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/statistics/user/{userId}/activity": {
+    "/api/v1/statistics/user/{userId}/activity": {
         parameters: {
             query?: never;
             header?: never;
@@ -1569,7 +2321,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/statistics/user/{userId}/dashboard": {
+    "/api/v1/statistics/user/{userId}/dashboard": {
         parameters: {
             query?: never;
             header?: never;
@@ -1585,7 +2337,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/statistics/user/{userId}/finance": {
+    "/api/v1/statistics/user/{userId}/finance": {
         parameters: {
             query?: never;
             header?: never;
@@ -1601,7 +2353,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/statistics/user/{userId}/planning": {
+    "/api/v1/statistics/user/{userId}/planning": {
         parameters: {
             query?: never;
             header?: never;
@@ -1617,7 +2369,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/statistics/user/{userId}/streak": {
+    "/api/v1/statistics/user/{userId}/streak": {
         parameters: {
             query?: never;
             header?: never;
@@ -1633,7 +2385,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/statistics/user/{userId}/tasks": {
+    "/api/v1/statistics/user/{userId}/tasks": {
         parameters: {
             query?: never;
             header?: never;
@@ -1649,7 +2401,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/support/admin/stats": {
+    "/api/v1/support/admin/stats": {
         parameters: {
             query?: never;
             header?: never;
@@ -1665,7 +2417,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/support/admin/tickets": {
+    "/api/v1/support/admin/tickets": {
         parameters: {
             query?: never;
             header?: never;
@@ -1681,23 +2433,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/support/admin/tickets/status/{status}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["SupportController_getTicketsByStatusAdmin"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/support/ticket/{ticketId}": {
+    "/api/v1/support/ticket/{ticketId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1713,7 +2449,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/support/ticket/{ticketId}/priority": {
+    "/api/v1/support/ticket/{ticketId}/priority": {
         parameters: {
             query?: never;
             header?: never;
@@ -1729,7 +2465,7 @@ export interface paths {
         patch: operations["SupportController_updateTicketPriority"];
         trace?: never;
     };
-    "/support/ticket/{ticketId}/status": {
+    "/api/v1/support/ticket/{ticketId}/status": {
         parameters: {
             query?: never;
             header?: never;
@@ -1745,23 +2481,7 @@ export interface paths {
         patch: operations["SupportController_updateTicketStatus"];
         trace?: never;
     };
-    "/support/tickets/admin": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["SupportController_getAllTickets"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/support/user/{userId}/ticket": {
+    "/api/v1/support/user/{userId}/ticket": {
         parameters: {
             query?: never;
             header?: never;
@@ -1777,23 +2497,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/support/user/{userId}/tickets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["SupportController_getUserTickets"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/support/user/{userId}/tickets/count/open": {
+    "/api/v1/support/user/{userId}/tickets/count/open": {
         parameters: {
             query?: never;
             header?: never;
@@ -1809,23 +2513,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/support/user/{userId}/tickets/status/{status}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["SupportController_getUserTicketsByStatus"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/task-labels/user/{userId}": {
+    "/api/v1/task-labels/user/{userId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1841,7 +2529,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/task-labels/{id}": {
+    "/api/v1/task-labels/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1857,7 +2545,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/task/attachments/content/{taskId}/{id}": {
+    "/api/v1/task/attachments/content/{taskId}/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1873,7 +2561,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/task/user/{userId}": {
+    "/api/v1/task/user/{userId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1889,7 +2577,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/task/user/{userId}/all": {
+    "/api/v1/task/user/{userId}/all": {
         parameters: {
             query?: never;
             header?: never;
@@ -1905,7 +2593,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/task/user/{userId}/planning-count": {
+    "/api/v1/task/user/{userId}/planning-count": {
         parameters: {
             query?: never;
             header?: never;
@@ -1921,7 +2609,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/task/user/{userId}/range": {
+    "/api/v1/task/user/{userId}/range": {
         parameters: {
             query?: never;
             header?: never;
@@ -1937,7 +2625,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/task/user/{userId}/summary/weekly-counts": {
+    "/api/v1/task/user/{userId}/summary/weekly-counts": {
         parameters: {
             query?: never;
             header?: never;
@@ -1953,7 +2641,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/task/{id}": {
+    "/api/v1/task/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1969,7 +2657,7 @@ export interface paths {
         patch: operations["TaskController_patch"];
         trace?: never;
     };
-    "/task/{taskId}/attachments": {
+    "/api/v1/task/{taskId}/attachments": {
         parameters: {
             query?: never;
             header?: never;
@@ -1985,7 +2673,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/task/{taskId}/attachments/{id}": {
+    "/api/v1/task/{taskId}/attachments/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2001,7 +2689,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/user": {
+    "/api/v1/user": {
         parameters: {
             query?: never;
             header?: never;
@@ -2017,7 +2705,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/user/admin/all-users": {
+    "/api/v1/user/admin/all-users": {
         parameters: {
             query?: never;
             header?: never;
@@ -2033,7 +2721,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/user/admin/{userId}/role/{role}": {
+    "/api/v1/user/admin/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["UserController_getUserTotals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/admin/{userId}/role/{role}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2049,7 +2753,7 @@ export interface paths {
         patch: operations["UserController_updateUserRole"];
         trace?: never;
     };
-    "/user/register": {
+    "/api/v1/user/register": {
         parameters: {
             query?: never;
             header?: never;
@@ -2065,7 +2769,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/user/{id}": {
+    "/api/v1/user/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2081,7 +2785,7 @@ export interface paths {
         patch: operations["UserController_updatePhoneNumber"];
         trace?: never;
     };
-    "/user/{id}/avatar": {
+    "/api/v1/user/{id}/avatar": {
         parameters: {
             query?: never;
             header?: never;
@@ -2097,7 +2801,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/user/{id}/preferences": {
+    "/api/v1/user/{id}/preferences": {
         parameters: {
             query?: never;
             header?: never;
@@ -2113,7 +2817,7 @@ export interface paths {
         patch: operations["UserController_updateUserPreferences"];
         trace?: never;
     };
-    "/work/home/quick-links": {
+    "/api/v1/work/home/quick-links": {
         parameters: {
             query?: never;
             header?: never;
@@ -2129,7 +2833,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/work/home/quick-links/{id}": {
+    "/api/v1/work/home/quick-links/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2145,7 +2849,7 @@ export interface paths {
         patch: operations["WorkHomeController_update"];
         trace?: never;
     };
-    "/work/home/recents": {
+    "/api/v1/work/home/recents": {
         parameters: {
             query?: never;
             header?: never;
@@ -3322,6 +4026,847 @@ export interface components {
             /** Format: int64 */
             previousExpected?: number;
         };
+        HealthCatalogExercise: {
+            animationUrl?: string;
+            attribution?: components["schemas"]["HealthExerciseAttribution"];
+            /** @enum {string} */
+            equipment?: "BARBELL" | "DUMBBELL" | "MACHINE" | "CABLE" | "KETTLEBELL" | "BAND" | "BODYWEIGHT" | "OTHER";
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            posterUrl?: string;
+            /** @enum {string} */
+            primaryMuscle?: "CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "CORE";
+            secondaryMuscles?: ("CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "CORE")[];
+            steps?: string[];
+            tips?: string[];
+        };
+        HealthCurrentWorkoutSession: {
+            session?: components["schemas"]["HealthWorkoutSession"];
+        };
+        HealthCustomExercise: {
+            endPhoto?: components["schemas"]["HealthExercisePhoto"];
+            /** @enum {string} */
+            equipment?: "BARBELL" | "DUMBBELL" | "MACHINE" | "CABLE" | "KETTLEBELL" | "BAND" | "BODYWEIGHT" | "OTHER";
+            /** Format: int64 */
+            id?: number;
+            link?: string;
+            name?: string;
+            note?: string;
+            /** @enum {string} */
+            primaryMuscle?: "CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "CORE";
+            secondaryMuscles?: ("CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "CORE")[];
+            startPhoto?: components["schemas"]["HealthExercisePhoto"];
+            /** Format: int64 */
+            version?: number;
+        };
+        HealthCustomFood: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            nutrition?: components["schemas"]["HealthNutrition"];
+            portion?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        HealthCustomFoodInput: {
+            name: string;
+            nutrition: components["schemas"]["HealthNutritionInput"];
+            portion: string;
+        };
+        HealthDailyGoal: {
+            /** Format: int32 */
+            carbsG?: number;
+            /** Format: int32 */
+            fatG?: number;
+            /** Format: int32 */
+            fiberG?: number;
+            /** Format: int32 */
+            kcal?: number;
+            /** Format: int32 */
+            proteinG?: number;
+            /** Format: date */
+            startsOn?: string;
+            /** Format: int32 */
+            waterMl?: number;
+        };
+        HealthDayPlanInput: {
+            /** Format: int64 */
+            planId?: number;
+        };
+        HealthDayProgress: {
+            /** Format: int32 */
+            proteinPercent?: number;
+            /** Format: int32 */
+            scorePercent?: number;
+            /** Format: int32 */
+            waterPercent?: number;
+            /** Format: int32 */
+            workoutPercent?: number;
+        };
+        HealthDayWorkout: {
+            name?: string;
+            /** Format: int64 */
+            sessionId?: number;
+            /** @enum {string} */
+            status?: "IN_PROGRESS" | "FINISHED";
+            totals?: components["schemas"]["HealthWorkoutTotals"];
+        };
+        HealthDietDay: {
+            attributions?: components["schemas"]["HealthFoodAttribution"][];
+            /** Format: date */
+            date?: string;
+            goal?: components["schemas"]["HealthDailyGoal"];
+            intake?: components["schemas"]["HealthIntake"];
+            meals?: components["schemas"]["HealthDietDayMeal"][];
+            plan?: components["schemas"]["HealthDietDayPlan"];
+            /** Format: int64 */
+            version?: number;
+            water?: components["schemas"]["HealthWater"];
+        };
+        HealthDietDayMeal: {
+            adjusted?: boolean;
+            /** Format: time-local */
+            endsAt?: string;
+            intake?: components["schemas"]["HealthIntake"];
+            items?: components["schemas"]["HealthDietItem"][];
+            /** @enum {string} */
+            meal?: "BREAKFAST" | "LUNCH" | "SNACK" | "DINNER" | "SUPPER";
+            /** @enum {string} */
+            status?: "PENDING" | "EATEN" | "SKIPPED";
+            /** Format: int64 */
+            version?: number;
+        };
+        HealthDietDayPlan: {
+            chosen?: boolean;
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+        };
+        HealthDietItem: {
+            baseAmount?: number;
+            baseNutrition?: components["schemas"]["HealthNutrition"];
+            brand?: string;
+            /** Format: int64 */
+            id?: number;
+            missing?: ("PROTEIN" | "CARBS" | "FAT" | "FIBER")[];
+            name?: string;
+            nutrition?: components["schemas"]["HealthNutrition"];
+            /** Format: int64 */
+            originId?: number;
+            photo?: components["schemas"]["HealthMealPhoto"];
+            portion?: string;
+            portionAmount?: number;
+            quantity?: number;
+            /** @enum {string} */
+            source?: "CUSTOM" | "TACO" | "OPEN_FOOD_FACTS" | "SAVED_MEAL" | "QUICK";
+            /** @enum {string} */
+            unit?: "G" | "ML" | "PORTION";
+        };
+        HealthDietItemInput: {
+            /** Format: int64 */
+            itemId?: number;
+            name?: string;
+            nutrition?: components["schemas"]["HealthNutritionInput"];
+            /** Format: int64 */
+            originId?: number;
+            portion?: string;
+            quantity?: number;
+            /** @enum {string} */
+            source?: "CUSTOM" | "TACO" | "OPEN_FOOD_FACTS" | "SAVED_MEAL" | "QUICK";
+        };
+        HealthDietMealInput: {
+            items: components["schemas"]["HealthDietItemInput"][];
+        };
+        HealthEvolution: {
+            average?: components["schemas"]["HealthIntakeAverage"];
+            /** Format: date */
+            endDate?: string;
+            exercises?: components["schemas"]["HealthExerciseProgress"][];
+            goals?: components["schemas"]["HealthDailyGoal"][];
+            muscles?: components["schemas"]["HealthMuscleVolume"][];
+            points?: components["schemas"]["HealthEvolutionPoint"][];
+            records?: components["schemas"]["HealthRecordPoint"][];
+            sessions?: components["schemas"]["HealthSessionPoint"][];
+            /** Format: date */
+            startDate?: string;
+            weight?: components["schemas"]["HealthWeightEvolution"];
+        };
+        HealthEvolutionPoint: {
+            /** Format: date */
+            date?: string;
+            /** Format: int32 */
+            goalKcal?: number;
+            intake?: components["schemas"]["HealthIntake"];
+            trendKg?: number;
+            volumeKg?: number;
+            /** Format: int32 */
+            waterMl?: number;
+            weightKg?: number;
+        };
+        HealthExerciseAttribution: {
+            author?: string;
+            changes?: string;
+            license?: string;
+            licenseUrl?: string;
+            title?: string;
+            url?: string;
+        };
+        HealthExerciseBest: {
+            estimatedOneRepMaxKg?: number;
+            weightKg?: number;
+        };
+        HealthExerciseChoice: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            source: "CATALOG" | "CUSTOM";
+        };
+        HealthExerciseInput: {
+            /** @enum {string} */
+            equipment: "BARBELL" | "DUMBBELL" | "MACHINE" | "CABLE" | "KETTLEBELL" | "BAND" | "BODYWEIGHT" | "OTHER";
+            link?: string;
+            name: string;
+            note?: string;
+            /** @enum {string} */
+            primaryMuscle: "CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "CORE";
+            secondaryMuscles?: ("CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "CORE")[];
+        };
+        HealthExerciseLastSession: {
+            /** Format: int64 */
+            sessionId?: number;
+            sets?: components["schemas"]["HealthExerciseLastSet"][];
+            /** Format: date-time */
+            startedAt?: string;
+        };
+        HealthExerciseLastSet: {
+            /** Format: int32 */
+            reps?: number;
+            /** Format: int32 */
+            rir?: number;
+            /** @enum {string} */
+            type?: "WARMUP" | "WORKING" | "FAILURE";
+            weightKg?: number;
+        };
+        HealthExerciseNote: {
+            text?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        HealthExerciseNoteInput: {
+            note?: string;
+        };
+        HealthExercisePhoto: {
+            contentType?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            url?: string;
+        };
+        HealthExercisePoint: {
+            /** Format: date */
+            date?: string;
+            estimatedOneRepMaxKg?: number;
+            /** Format: int64 */
+            sessionId?: number;
+            sets?: components["schemas"]["HealthSetPoint"][];
+            volumeKg?: number;
+            weightKg?: number;
+        };
+        HealthExerciseProgress: {
+            best?: components["schemas"]["HealthExerciseBest"];
+            exercise?: components["schemas"]["HealthExerciseSummary"];
+            sessions?: components["schemas"]["HealthExercisePoint"][];
+        };
+        HealthExerciseSummary: {
+            /** @enum {string} */
+            equipment?: "BARBELL" | "DUMBBELL" | "MACHINE" | "CABLE" | "KETTLEBELL" | "BAND" | "BODYWEIGHT" | "OTHER";
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            /** @enum {string} */
+            primaryMuscle?: "CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "CORE";
+            secondaryMuscles?: ("CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "CORE")[];
+            /** @enum {string} */
+            source?: "CATALOG" | "CUSTOM";
+            thumbnailUrl?: string;
+        };
+        HealthFood: {
+            barcode?: string;
+            baseAmount?: number;
+            brand?: string;
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            nutrition?: components["schemas"]["HealthNutrition"];
+            portions?: components["schemas"]["HealthFoodPortion"][];
+            /** @enum {string} */
+            source?: "CUSTOM" | "TACO" | "OPEN_FOOD_FACTS";
+            /** @enum {string} */
+            unit?: "G" | "ML" | "PORTION";
+        };
+        HealthFoodAttribution: {
+            author?: string;
+            changes?: string;
+            license?: string;
+            licenseUrl?: string;
+            /** @enum {string} */
+            source?: "CUSTOM" | "TACO" | "OPEN_FOOD_FACTS";
+            title?: string;
+            url?: string;
+        };
+        HealthFoodPortion: {
+            amount?: number;
+            name?: string;
+            /** @enum {string} */
+            origin?: "ANVISA" | "ORIENS" | "OPEN_FOOD_FACTS" | "OWN";
+        };
+        HealthFoodSearch: {
+            attributions?: components["schemas"]["HealthFoodAttribution"][];
+            foods?: components["schemas"]["HealthFood"][];
+            meals?: components["schemas"]["HealthSavedMeal"][];
+            notice?: string;
+            partial?: boolean;
+        };
+        HealthIntake: {
+            missing?: ("PROTEIN" | "CARBS" | "FAT" | "FIBER")[];
+            nutrition?: components["schemas"]["HealthNutrition"];
+        };
+        HealthIntakeAverage: {
+            /** Format: int32 */
+            days?: number;
+            /** Format: int32 */
+            loggedDays?: number;
+            missing?: ("PROTEIN" | "CARBS" | "FAT" | "FIBER")[];
+            nutrition?: components["schemas"]["HealthNutrition"];
+        };
+        HealthMealPhoto: {
+            contentType?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            url?: string;
+        };
+        HealthMealPlan: {
+            attributions?: components["schemas"]["HealthFoodAttribution"][];
+            /** Format: int64 */
+            id?: number;
+            intake?: components["schemas"]["HealthIntake"];
+            meals?: components["schemas"]["HealthMealPlanMeal"][];
+            name?: string;
+            /** Format: int64 */
+            version?: number;
+            weekdays?: number[];
+        };
+        HealthMealPlanInput: {
+            meals: components["schemas"]["HealthMealPlanMealInput"][];
+            name: string;
+            weekdays?: number[];
+        };
+        HealthMealPlanMeal: {
+            /** Format: time-local */
+            endsAt?: string;
+            intake?: components["schemas"]["HealthIntake"];
+            items?: components["schemas"]["HealthDietItem"][];
+            /** @enum {string} */
+            meal?: "BREAKFAST" | "LUNCH" | "SNACK" | "DINNER" | "SUPPER";
+        };
+        HealthMealPlanMealInput: {
+            items: components["schemas"]["HealthDietItemInput"][];
+            /** @enum {string} */
+            meal: "BREAKFAST" | "LUNCH" | "SNACK" | "DINNER" | "SUPPER";
+        };
+        HealthMealStatusInput: {
+            /** @enum {string} */
+            status: "PENDING" | "EATEN" | "SKIPPED";
+        };
+        HealthMuscleRecovery: {
+            /** @enum {string} */
+            band?: "FATIGUED" | "RECOVERING" | "READY";
+            /** @enum {string} */
+            muscle?: "CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "CORE";
+            recoveryPercent?: number;
+            session?: components["schemas"]["HealthMuscleSessionLoad"];
+        };
+        HealthMuscleSessionLoad: {
+            equivalentSets?: number;
+            /** Format: int64 */
+            sessionId?: number;
+            sessionName?: string;
+            /** Format: date-time */
+            trainedAt?: string;
+            windowHours?: number;
+        };
+        HealthMuscleVolume: {
+            equivalentSets?: number;
+            /** @enum {string} */
+            muscle?: "CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "CORE";
+            /** Format: int32 */
+            primarySets?: number;
+        };
+        HealthNextWorkout: {
+            /** Format: date */
+            day?: string;
+            /** Format: int64 */
+            workoutId?: number;
+        };
+        HealthNextWorkoutSummary: {
+            /** Format: date */
+            day?: string;
+            /** Format: int32 */
+            exercises?: number;
+            name?: string;
+            /** Format: int64 */
+            routineId?: number;
+            /** Format: int32 */
+            sets?: number;
+            /** Format: int64 */
+            workoutId?: number;
+        };
+        HealthNutrition: {
+            carbsG?: number;
+            fatG?: number;
+            fiberG?: number;
+            kcal?: number;
+            proteinG?: number;
+        };
+        HealthNutritionInput: {
+            carbsG?: number;
+            fatG?: number;
+            fiberG?: number;
+            kcal: number;
+            proteinG?: number;
+        };
+        HealthPendingMeal: {
+            /** Format: time-local */
+            endsAt?: string;
+            intake?: components["schemas"]["HealthIntake"];
+            /** @enum {string} */
+            meal?: "BREAKFAST" | "LUNCH" | "SNACK" | "DINNER" | "SUPPER";
+        };
+        HealthPendingMeals: {
+            /** Format: int32 */
+            count?: number;
+            days?: components["schemas"]["HealthPendingMealsDay"][];
+        };
+        HealthPendingMealsDay: {
+            /** Format: date */
+            date?: string;
+            meals?: components["schemas"]["HealthPendingMeal"][];
+        };
+        HealthPhysicalProfile: {
+            /** @enum {string} */
+            activityLevel?: "SEDENTARY" | "LIGHT" | "MODERATE" | "HIGH";
+            /** Format: date */
+            birthDate?: string;
+            /** @enum {string} */
+            goal?: "LOSE" | "MAINTAIN" | "GAIN";
+            /** Format: int32 */
+            heightCm?: number;
+            /** Format: int32 */
+            manualKcal?: number;
+            /** @enum {string} */
+            sex?: "FEMALE" | "MALE";
+            targetWeightKg?: number;
+            weeklyPaceKg?: number;
+        };
+        HealthPlan: {
+            /** Format: date */
+            calculatedOn?: string;
+            /** Format: int32 */
+            carbsG?: number;
+            expectedWeeklyChangeKg?: number;
+            /** Format: int32 */
+            expenditureKcal?: number;
+            /** Format: int32 */
+            fatG?: number;
+            /** Format: int32 */
+            fiberG?: number;
+            /** Format: int32 */
+            kcal?: number;
+            minimumApplied?: boolean;
+            /** Format: int32 */
+            proteinG?: number;
+            /** Format: int32 */
+            suggestedKcal?: number;
+            /** Format: int32 */
+            waterMl?: number;
+            /** Format: int32 */
+            weeksToTarget?: number;
+            weightKg?: number;
+        };
+        HealthProfile: {
+            plan?: components["schemas"]["HealthPlan"];
+            profile?: components["schemas"]["HealthPhysicalProfile"];
+            /** @enum {string} */
+            status?: "NOT_STARTED" | "DISMISSED" | "COMPLETE";
+            /** Format: int64 */
+            version?: number;
+        };
+        HealthProfileInput: {
+            /** @enum {string} */
+            activityLevel: "SEDENTARY" | "LIGHT" | "MODERATE" | "HIGH";
+            /** Format: date */
+            birthDate: string;
+            /** @enum {string} */
+            goal: "LOSE" | "MAINTAIN" | "GAIN";
+            /** Format: int32 */
+            heightCm: number;
+            /** Format: int32 */
+            manualKcal?: number;
+            /** @enum {string} */
+            sex: "FEMALE" | "MALE";
+            targetWeightKg?: number;
+            weeklyPaceKg?: number;
+            weightKg?: number;
+        };
+        HealthPulseDay: {
+            /** Format: date */
+            date?: string;
+            goal?: components["schemas"]["HealthDailyGoal"];
+            intake?: components["schemas"]["HealthIntake"];
+            progress?: components["schemas"]["HealthDayProgress"];
+            trendKg?: number;
+            /** Format: int32 */
+            waterMl?: number;
+            workouts?: components["schemas"]["HealthDayWorkout"][];
+        };
+        HealthRecentFoods: {
+            attributions?: components["schemas"]["HealthFoodAttribution"][];
+            foods?: components["schemas"]["HealthFood"][];
+            meals?: components["schemas"]["HealthSavedMeal"][];
+        };
+        HealthRecordPoint: {
+            /** Format: date */
+            date?: string;
+            /** Format: int64 */
+            id?: number;
+            record?: components["schemas"]["HealthWorkoutRecord"];
+            /** Format: int64 */
+            sessionId?: number;
+            /** @enum {string} */
+            source?: "CATALOG" | "CUSTOM";
+        };
+        HealthRecovery: {
+            /** Format: date-time */
+            calculatedAt?: string;
+            muscles?: components["schemas"]["HealthMuscleRecovery"][];
+        };
+        HealthRoutine: {
+            active?: boolean;
+            /** Format: int64 */
+            id?: number;
+            /** @enum {string} */
+            mode?: "SEQUENTIAL" | "FIXED_DAYS";
+            name?: string;
+            next?: components["schemas"]["HealthNextWorkout"];
+            /** Format: int64 */
+            version?: number;
+            workouts?: components["schemas"]["HealthRoutineWorkout"][];
+        };
+        HealthRoutineExercise: {
+            exercise?: components["schemas"]["HealthExerciseSummary"];
+            last?: components["schemas"]["HealthExerciseLastSession"];
+            note?: components["schemas"]["HealthExerciseNote"];
+            /** Format: int32 */
+            repsMax?: number;
+            /** Format: int32 */
+            repsMin?: number;
+            /** Format: int32 */
+            sets?: number;
+        };
+        HealthRoutineExerciseInput: {
+            exercise: components["schemas"]["HealthExerciseChoice"];
+            /** Format: int32 */
+            repsMax: number;
+            /** Format: int32 */
+            repsMin: number;
+            /** Format: int32 */
+            sets: number;
+        };
+        HealthRoutineInput: {
+            /** @enum {string} */
+            mode: "SEQUENTIAL" | "FIXED_DAYS";
+            name: string;
+            workouts: components["schemas"]["HealthRoutineWorkoutInput"][];
+        };
+        HealthRoutineTemplate: {
+            key?: string;
+            /** @enum {string} */
+            mode?: "SEQUENTIAL" | "FIXED_DAYS";
+            name?: string;
+            workouts?: components["schemas"]["HealthRoutineTemplateWorkout"][];
+        };
+        HealthRoutineTemplateExercise: {
+            exercise?: components["schemas"]["HealthExerciseSummary"];
+            /** Format: int32 */
+            repsMax?: number;
+            /** Format: int32 */
+            repsMin?: number;
+            /** Format: int32 */
+            sets?: number;
+        };
+        HealthRoutineTemplateWorkout: {
+            exercises?: components["schemas"]["HealthRoutineTemplateExercise"][];
+            name?: string;
+            weekdays?: number[];
+        };
+        HealthRoutineWorkout: {
+            exercises?: components["schemas"]["HealthRoutineExercise"][];
+            /** Format: int64 */
+            id?: number;
+            /** Format: date-time */
+            lastStartedAt?: string;
+            name?: string;
+            weekdays?: number[];
+        };
+        HealthRoutineWorkoutInput: {
+            exercises?: components["schemas"]["HealthRoutineExerciseInput"][];
+            /** Format: int64 */
+            id?: number;
+            name: string;
+            weekdays?: number[];
+        };
+        HealthSavedMeal: {
+            attributions?: components["schemas"]["HealthFoodAttribution"][];
+            /** Format: int64 */
+            id?: number;
+            items?: components["schemas"]["HealthSavedMealItem"][];
+            missing?: ("PROTEIN" | "CARBS" | "FAT" | "FIBER")[];
+            name?: string;
+            nutrition?: components["schemas"]["HealthNutrition"];
+            photo?: components["schemas"]["HealthMealPhoto"];
+            /** Format: int64 */
+            version?: number;
+        };
+        HealthSavedMealInput: {
+            items: components["schemas"]["HealthSavedMealItemInput"][];
+            name: string;
+        };
+        HealthSavedMealItem: {
+            baseAmount?: number;
+            baseNutrition?: components["schemas"]["HealthNutrition"];
+            brand?: string;
+            /** Format: int64 */
+            foodId?: number;
+            name?: string;
+            nutrition?: components["schemas"]["HealthNutrition"];
+            portion?: string;
+            portionAmount?: number;
+            portions?: components["schemas"]["HealthFoodPortion"][];
+            quantity?: number;
+            /** @enum {string} */
+            source?: "CUSTOM" | "TACO" | "OPEN_FOOD_FACTS";
+            /** @enum {string} */
+            unit?: "G" | "ML" | "PORTION";
+        };
+        HealthSavedMealItemInput: {
+            /** Format: int64 */
+            foodId: number;
+            portion?: string;
+            quantity: number;
+            /** @enum {string} */
+            source: "CUSTOM" | "TACO" | "OPEN_FOOD_FACTS";
+        };
+        HealthSessionExercise: {
+            bestBefore?: components["schemas"]["HealthExerciseBest"];
+            exercise?: components["schemas"]["HealthExerciseSummary"];
+            /** Format: int64 */
+            id?: number;
+            last?: components["schemas"]["HealthExerciseLastSession"];
+            note?: components["schemas"]["HealthExerciseNote"];
+            /** Format: int32 */
+            repsMax?: number;
+            /** Format: int32 */
+            repsMin?: number;
+            sets?: components["schemas"]["HealthWorkoutSet"][];
+        };
+        HealthSessionExerciseSwap: {
+            exercise: components["schemas"]["HealthExerciseChoice"];
+        };
+        HealthSessionExercisesInput: {
+            exercises: components["schemas"]["HealthExerciseChoice"][];
+        };
+        HealthSessionPoint: {
+            /** Format: date */
+            date?: string;
+            /** Format: int32 */
+            effectiveSets?: number;
+            name?: string;
+            /** Format: int64 */
+            sessionId?: number;
+            volumeKg?: number;
+        };
+        HealthSetPoint: {
+            /** Format: int32 */
+            reps?: number;
+            weightKg?: number;
+        };
+        HealthSetRecord: {
+            previousKg?: number;
+            /** @enum {string} */
+            type?: "FIRST" | "WEIGHT" | "ESTIMATED_ONE_REP_MAX";
+            valueKg?: number;
+        };
+        HealthSummary: {
+            average?: components["schemas"]["HealthIntakeAverage"];
+            /** Format: date */
+            date?: string;
+            days?: components["schemas"]["HealthPulseDay"][];
+            latestWeight?: components["schemas"]["HealthWeight"];
+            nextWorkout?: components["schemas"]["HealthNextWorkoutSummary"];
+            recovery?: components["schemas"]["HealthRecovery"];
+            weeklyPace?: components["schemas"]["HealthWeeklyPace"];
+        };
+        HealthWater: {
+            logs?: components["schemas"]["HealthWaterLog"][];
+            /** Format: int32 */
+            totalMl?: number;
+        };
+        HealthWaterInput: {
+            /** Format: int32 */
+            amountMl: number;
+        };
+        HealthWaterLog: {
+            /** Format: int32 */
+            amountMl?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date */
+            day?: string;
+            /** Format: int64 */
+            id?: number;
+        };
+        HealthWeeklyPace: {
+            changeKg?: number;
+            /** @enum {string} */
+            status?: "AVAILABLE" | "INSUFFICIENT_DATA";
+        };
+        HealthWeight: {
+            /** Format: int64 */
+            id?: number;
+            note?: string;
+            trendKg?: number;
+            /** Format: int64 */
+            version?: number;
+            /** Format: date */
+            weighedOn?: string;
+            weightKg?: number;
+        };
+        HealthWeightEdit: {
+            note?: string;
+            weightKg: number;
+        };
+        HealthWeightEvolution: {
+            changeKg?: number;
+            latest?: components["schemas"]["HealthWeight"];
+            weeklyPace?: components["schemas"]["HealthWeeklyPace"];
+        };
+        HealthWeightHistory: {
+            /** Format: date */
+            endDate?: string;
+            latest?: components["schemas"]["HealthWeight"];
+            /** Format: date */
+            startDate?: string;
+            weeklyPace?: components["schemas"]["HealthWeeklyPace"];
+            weights?: components["schemas"]["HealthWeight"][];
+        };
+        HealthWeightInput: {
+            note?: string;
+            /** Format: date */
+            weighedOn?: string;
+            weightKg: number;
+        };
+        HealthWeightPreview: {
+            previous?: components["schemas"]["HealthWeight"];
+            trendKg?: number;
+            /** Format: date */
+            weighedOn?: string;
+        };
+        HealthWorkoutRecord: {
+            estimatedOneRepMaxKg?: number;
+            exerciseName?: string;
+            record?: components["schemas"]["HealthSetRecord"];
+            /** Format: int32 */
+            reps?: number;
+            weightKg?: number;
+        };
+        HealthWorkoutSession: {
+            exercises?: components["schemas"]["HealthSessionExercise"][];
+            /** Format: date-time */
+            finishedAt?: string;
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            /** Format: int64 */
+            routineId?: number;
+            /** Format: date-time */
+            startedAt?: string;
+            /** @enum {string} */
+            status?: "IN_PROGRESS" | "FINISHED";
+            totals?: components["schemas"]["HealthWorkoutTotals"];
+            /** Format: int64 */
+            version?: number;
+            /** Format: int64 */
+            workoutId?: number;
+        };
+        HealthWorkoutSessionEnd: {
+            /** @enum {string} */
+            outcome?: "SAVED" | "DISCARDED";
+            session?: components["schemas"]["HealthWorkoutSession"];
+        };
+        HealthWorkoutSessionInput: {
+            /** Format: int64 */
+            replacesSessionId?: number;
+            /** Format: int64 */
+            workoutId?: number;
+        };
+        HealthWorkoutSessionSummary: {
+            /** Format: date-time */
+            finishedAt?: string;
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            records?: components["schemas"]["HealthWorkoutRecord"][];
+            /** Format: date-time */
+            startedAt?: string;
+            totals?: components["schemas"]["HealthWorkoutTotals"];
+            /** Format: int64 */
+            version?: number;
+        };
+        HealthWorkoutSet: {
+            done?: boolean;
+            estimatedOneRepMaxKg?: number;
+            /** Format: int64 */
+            id?: number;
+            record?: components["schemas"]["HealthSetRecord"];
+            /** Format: int32 */
+            reps?: number;
+            /** Format: int32 */
+            rir?: number;
+            /** @enum {string} */
+            type?: "WARMUP" | "WORKING" | "FAILURE";
+            /** Format: int64 */
+            version?: number;
+            weightKg?: number;
+        };
+        HealthWorkoutSetInput: {
+            done: boolean;
+            /** Format: int32 */
+            reps?: number;
+            /** Format: int32 */
+            rir?: number;
+            /** @enum {string} */
+            type: "WARMUP" | "WORKING" | "FAILURE";
+            weightKg?: number;
+        };
+        HealthWorkoutTotals: {
+            /** Format: int32 */
+            doneSets?: number;
+            /** Format: int32 */
+            effectiveSets?: number;
+            /** Format: int32 */
+            totalSets?: number;
+            volumeKg?: number;
+        };
         ImageSet: {
             banner?: string;
             cover?: string;
@@ -3597,22 +5142,9 @@ export interface components {
             message?: string;
             read?: boolean;
         };
-        NotificationDeleteCountDTO: {
-            /** Format: int32 */
-            deletedCount?: number;
-        };
         NotificationUpdateCountDTO: {
             /** Format: int32 */
             updatedCount?: number;
-        };
-        NotificationView: {
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: int64 */
-            id?: number;
-            linkTo?: string;
-            message?: string;
-            read?: boolean;
         };
         ObjectiveDeletion: {
             /** Format: int64 */
@@ -3784,6 +5316,78 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        PageResponseHealthCustomFood: {
+            content?: components["schemas"]["HealthCustomFood"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PageResponseHealthExerciseSummary: {
+            content?: components["schemas"]["HealthExerciseSummary"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PageResponseHealthSavedMeal: {
+            content?: components["schemas"]["HealthSavedMeal"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PageResponseHealthWorkoutSessionSummary: {
+            content?: components["schemas"]["HealthWorkoutSessionSummary"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         PageResponseInvestment: {
             content?: components["schemas"]["Investment"][];
             empty?: boolean;
@@ -3838,6 +5442,24 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        PageResponseSupportTicketView: {
+            content?: components["schemas"]["SupportTicketView"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         PageResponseTaskEvidence: {
             content?: components["schemas"]["TaskEvidence"][];
             empty?: boolean;
@@ -3858,6 +5480,24 @@ export interface components {
         };
         PageResponseTaskView: {
             content?: components["schemas"]["TaskView"][];
+            empty?: boolean;
+            first?: boolean;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            numberOfElements?: number;
+            pageable?: components["schemas"]["PageableView"];
+            /** Format: int32 */
+            size?: number;
+            sort?: components["schemas"]["SortView"];
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PageResponseUserView: {
+            content?: components["schemas"]["UserView"][];
             empty?: boolean;
             first?: boolean;
             last?: boolean;
@@ -4170,6 +5810,7 @@ export interface components {
             visitedAt?: string;
         };
         Register: {
+            /** Format: email */
             email: string;
             name: string;
             password: string;
@@ -4449,6 +6090,14 @@ export interface components {
             taskView?: string;
             theme?: string;
         };
+        UserRoleTotals: {
+            /** Format: int64 */
+            admins?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int64 */
+            users?: number;
+        };
         UserView: {
             /** Format: date-time */
             createdAt?: string;
@@ -4522,7 +6171,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    McpController_resource: {
+    McpMetadataController_resource: {
         parameters: {
             query?: never;
             header?: never;
@@ -4546,7 +6195,7 @@ export interface operations {
             "5XX": components["responses"]["Problem"];
         };
     };
-    McpController_resource_mcp: {
+    McpMetadataController_resource_mcp: {
         parameters: {
             query?: never;
             header?: never;
@@ -7081,6 +8730,1857 @@ export interface operations {
             "5XX": components["responses"]["Problem"];
         };
     };
+    HealthDiaryController_day: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthDietDay"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthDiaryController_adjust: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                date: string;
+                meal: "BREAKFAST" | "LUNCH" | "SNACK" | "DINNER" | "SUPPER";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthDietMealInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthDietDay"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthDiaryController_add: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                date: string;
+                meal: "BREAKFAST" | "LUNCH" | "SNACK" | "DINNER" | "SUPPER";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthDietItemInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthDietDay"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthDiaryController_answer: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                date: string;
+                meal: "BREAKFAST" | "LUNCH" | "SNACK" | "DINNER" | "SUPPER";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthMealStatusInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthDietDay"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthDiaryController_choosePlan: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthDayPlanInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthDietDay"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthDiaryController_drink: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthWaterInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthWaterLog"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthDiaryController_pending: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthPendingMeals"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthMealPlanController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthMealPlan"][];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthMealPlanController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthMealPlanInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthMealPlan"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthMealPlanController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthMealPlan"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthMealPlanController_edit: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                planId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthMealPlanInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthMealPlan"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthMealPlanController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                planId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthDiaryController_removeWater: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                waterId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthOverviewController_evolution: {
+        parameters: {
+            query?: {
+                startDate?: string;
+                endDate?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthEvolution"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthExerciseController_list: {
+        parameters: {
+            query?: {
+                q?: string;
+                muscle?: "CHEST" | "BACK" | "SHOULDERS" | "BICEPS" | "TRICEPS" | "QUADS" | "HAMSTRINGS" | "GLUTES" | "CALVES" | "CORE";
+                role?: "PRIMARY" | "SECONDARY";
+                equipment?: "BARBELL" | "DUMBBELL" | "MACHINE" | "CABLE" | "KETTLEBELL" | "BAND" | "BODYWEIGHT" | "OTHER";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseHealthExerciseSummary"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthExerciseController_catalogExercise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exerciseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthCatalogExercise"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthExerciseController_annotate: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                exerciseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthExerciseNoteInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthExerciseNote"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthCustomExerciseController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthExerciseInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthCustomExercise"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthCustomExerciseController_photo: {
+        parameters: {
+            query?: {
+                owner?: number;
+                expires?: number;
+                signature?: string;
+            };
+            header?: never;
+            path: {
+                photoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthCustomExerciseController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exerciseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthCustomExercise"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthCustomExerciseController_edit: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                exerciseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthExerciseInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthCustomExercise"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthCustomExerciseController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                exerciseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthCustomExerciseController_annotate: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                exerciseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthExerciseNoteInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthExerciseNote"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthCustomExerciseController_putPhoto: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                exerciseId: number;
+                position: "START" | "END";
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthCustomExercise"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthCustomExerciseController_removePhoto: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                exerciseId: number;
+                position: "START" | "END";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthCustomExercise"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthFoodController_search: {
+        parameters: {
+            query: {
+                q: string;
+                external?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthFoodSearch"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthFoodController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseHealthCustomFood"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthFoodController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthCustomFoodInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthCustomFood"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthFoodController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                foodId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthCustomFood"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthFoodController_edit: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                foodId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthCustomFoodInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthCustomFood"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthFoodController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                foodId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthFoodController_recent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthRecentFoods"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSavedMealController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseHealthSavedMeal"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSavedMealController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthSavedMealInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthSavedMeal"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSavedMealController_photo: {
+        parameters: {
+            query?: {
+                owner?: number;
+                expires?: number;
+                signature?: string;
+            };
+            header?: never;
+            path: {
+                photoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSavedMealController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mealId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthSavedMeal"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSavedMealController_edit: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                mealId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthSavedMealInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthSavedMeal"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSavedMealController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                mealId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSavedMealController_putPhoto: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                mealId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthSavedMeal"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSavedMealController_removePhoto: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                mealId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthSavedMeal"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthProfileController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthProfile"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthProfileController_save: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthProfileInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthProfile"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthProfileController_dismissInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthProfile"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthProfileController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthProfileInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthPlan"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthOverviewController_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthSummary"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthWeightController_list: {
+        parameters: {
+            query?: {
+                startDate?: string;
+                endDate?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthWeightHistory"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthWeightController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthWeightInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthWeight"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthWeightController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthWeightInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthWeightPreview"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthWeightController_edit: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                weightId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthWeightEdit"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthWeight"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthWeightController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                weightId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSessionController_recovery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthRecovery"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthRoutineController_suggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthRoutineTemplate"][];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthRoutineController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthRoutine"][];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthRoutineController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthRoutineInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthRoutine"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthRoutineController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routineId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthRoutine"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthRoutineController_edit: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                routineId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthRoutineInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthRoutine"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthRoutineController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                routineId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthRoutineController_activate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routineId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthRoutine"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSessionController_history: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseHealthWorkoutSessionSummary"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSessionController_start: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthWorkoutSessionInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthWorkoutSession"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSessionController_current: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthCurrentWorkoutSession"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSessionController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthWorkoutSession"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSessionController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                sessionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSessionController_addExercises: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                sessionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthSessionExercisesInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthWorkoutSession"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSessionController_swapExercise: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                sessionId: number;
+                sessionExerciseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthSessionExerciseSwap"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthWorkoutSession"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSessionController_removeExercise: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                sessionId: number;
+                sessionExerciseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthWorkoutSession"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSessionController_addSet: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                sessionId: number;
+                sessionExerciseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthWorkoutSetInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthWorkoutSet"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSessionController_finish: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                sessionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthWorkoutSessionEnd"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSessionController_writeSet: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                sessionId: number;
+                setId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthWorkoutSetInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthWorkoutSet"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSessionController_removeSet: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                sessionId: number;
+                setId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
     McpController_summary: {
         parameters: {
             query?: never;
@@ -7296,30 +10796,6 @@ export interface operations {
             "5XX": components["responses"]["Problem"];
         };
     };
-    NotificationController_getNotifications: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                userId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["NotificationView"][];
-                };
-            };
-            "4XX": components["responses"]["Problem"];
-            "5XX": components["responses"]["Problem"];
-        };
-    };
     NotificationController_clearAll: {
         parameters: {
             query?: never;
@@ -7336,9 +10812,7 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "*/*": components["schemas"]["NotificationDeleteCountDTO"];
-                };
+                content?: never;
             };
             "4XX": components["responses"]["Problem"];
             "5XX": components["responses"]["Problem"];
@@ -8272,7 +11746,11 @@ export interface operations {
     };
     SupportController_getAllTicketsAdmin: {
         parameters: {
-            query?: never;
+            query?: {
+                status?: "OPEN" | "IN_PROGRESS" | "CLOSED";
+                page?: number;
+                size?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -8285,31 +11763,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["SupportTicketView"][];
-                };
-            };
-            "4XX": components["responses"]["Problem"];
-            "5XX": components["responses"]["Problem"];
-        };
-    };
-    SupportController_getTicketsByStatusAdmin: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                status: "OPEN" | "IN_PROGRESS" | "CLOSED";
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SupportTicketView"][];
+                    "*/*": components["schemas"]["PageResponseSupportTicketView"];
                 };
             };
             "4XX": components["responses"]["Problem"];
@@ -8392,28 +11846,6 @@ export interface operations {
             "5XX": components["responses"]["Problem"];
         };
     };
-    SupportController_getAllTickets: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SupportTicketView"][];
-                };
-            };
-            "4XX": components["responses"]["Problem"];
-            "5XX": components["responses"]["Problem"];
-        };
-    };
     SupportController_createSupportTicket: {
         parameters: {
             query?: never;
@@ -8442,30 +11874,6 @@ export interface operations {
             "5XX": components["responses"]["Problem"];
         };
     };
-    SupportController_getUserTickets: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                userId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SupportTicketView"][];
-                };
-            };
-            "4XX": components["responses"]["Problem"];
-            "5XX": components["responses"]["Problem"];
-        };
-    };
     SupportController_countOpenTickets: {
         parameters: {
             query?: never;
@@ -8484,31 +11892,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": number;
-                };
-            };
-            "4XX": components["responses"]["Problem"];
-            "5XX": components["responses"]["Problem"];
-        };
-    };
-    SupportController_getUserTicketsByStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                userId: number;
-                status: "OPEN" | "IN_PROGRESS" | "CLOSED";
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SupportTicketView"][];
                 };
             };
             "4XX": components["responses"]["Problem"];
@@ -9004,6 +12387,31 @@ export interface operations {
     };
     UserController_getAllUsers: {
         parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseUserView"];
+                };
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    UserController_getUserTotals: {
+        parameters: {
             query?: never;
             header?: never;
             path?: never;
@@ -9017,7 +12425,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["UserView"][];
+                    "*/*": components["schemas"]["UserRoleTotals"];
                 };
             };
             "4XX": components["responses"]["Problem"];

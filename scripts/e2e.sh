@@ -43,9 +43,17 @@ openssl dhparam -dsaparam -out "$tls/ssl-dhparams.pem" 2048 2>/dev/null
 # E2E_M2 (CI only) seeds the build with a restored Maven home.
 docker build ${E2E_M2:+--build-context "m2=$E2E_M2"} --tag oriens-api:e2e apps/api &
 image=$!
-bun run --cwd apps/client build
+# The suite also covers the screens that are still off in production.
+VITE_HEALTH_ENABLED=true bun run --cwd apps/client build
 wait "$image"
 "${compose[@]}" up --detach --wait --wait-timeout 180
+
+# ALPN gives h2 to who offers it and keeps serving who only speaks HTTP/1.1 (#181).
+for version in 2 1.1; do
+  got="$(curl -sS "--http$version" --noproxy '*' --cacert "$tls/live/localhost/fullchain.pem" \
+    -o /dev/null -w '%{http_version} %{http_code}' https://localhost/)"
+  [ "$got" = "$version 200" ] || { echo "Expected HTTP/$version and 200, got: $got" >&2; exit 1; }
+done
 
 # A subshell keeps the cleanup at the repository root.
 (
@@ -53,3 +61,11 @@ wait "$image"
   E2E_BASE_URL=https://localhost E2E_MCP_ORIGIN=https://localhost E2E_API_BASE_URL=http://localhost:8080 \
     bun run playwright test "$@"
 )
+
+# Test setup talks to the API directly, so every API call in the Nginx log came from the browser (#178).
+calls="$("${compose[@]}" logs --no-color --no-log-prefix nginx | grep -oE '"[A-Z]+ /api/[^ ]*' || true)"
+if grep -vE ' /api/(v1|profile-pictures|projects-pictures)/' <<< "$calls"; then
+  echo 'The client called the API outside /api/v1.' >&2
+  exit 1
+fi
+grep -q ' /api/v1/' <<< "$calls" || { echo 'No API call found in the Nginx log.' >&2; exit 1; }

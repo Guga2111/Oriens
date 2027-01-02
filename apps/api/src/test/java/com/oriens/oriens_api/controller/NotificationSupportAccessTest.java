@@ -23,11 +23,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import java.util.Date;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -66,15 +67,14 @@ class NotificationSupportAccessTest {
     void otherUserCannotReadOwnersNotifications() throws Exception {
         notification(owner);
 
-        expectNotFound(get("/notifications/user/" + owner.getId()), stranger);
-        expectNotFound(get("/notifications/user/" + owner.getId() + "/last-notifications"), stranger);
+        expectNotFound(get("/api/v1/notifications/user/" + owner.getId() + "/last-notifications"), stranger);
     }
 
     @Test
     void otherUserCannotMarkOwnersNotificationAsRead() throws Exception {
         Notification target = notification(owner);
 
-        expectNotFound(post("/notifications/" + target.getId() + "/read"), stranger);
+        expectNotFound(post("/api/v1/notifications/" + target.getId() + "/read"), stranger);
 
         assertThat(notifications.findById(target.getId())).get().extracting(Notification::isRead).isEqualTo(false);
     }
@@ -83,8 +83,8 @@ class NotificationSupportAccessTest {
     void otherUserCannotMarkAllOrClearOwnersNotifications() throws Exception {
         Notification target = notification(owner);
 
-        expectNotFound(patch("/notifications/user/" + owner.getId() + "/read-all"), stranger);
-        expectNotFound(delete("/notifications/user/" + owner.getId()), stranger);
+        expectNotFound(patch("/api/v1/notifications/user/" + owner.getId() + "/read-all"), stranger);
+        expectNotFound(delete("/api/v1/notifications/user/" + owner.getId()), stranger);
 
         assertThat(notifications.findById(target.getId())).get().extracting(Notification::isRead).isEqualTo(false);
     }
@@ -92,36 +92,23 @@ class NotificationSupportAccessTest {
     @Test
     void ownerManagesOwnNotifications() throws Exception {
         Notification first = notification(owner);
-        notification(owner);
+        Notification second = notification(owner);
         Notification foreign = notification(stranger);
 
-        mvc.perform(as(get("/notifications/user/" + owner.getId()), owner))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
-        mvc.perform(as(get("/notifications/user/" + owner.getId() + "/last-notifications"), owner))
+        mvc.perform(as(get("/api/v1/notifications/user/" + owner.getId() + "/last-notifications"), owner))
             .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
 
-        mvc.perform(as(post("/notifications/" + first.getId() + "/read"), owner)).andExpect(status().isOk());
+        mvc.perform(as(post("/api/v1/notifications/" + first.getId() + "/read"), owner)).andExpect(status().isOk());
         assertThat(notifications.findById(first.getId())).get().extracting(Notification::isRead).isEqualTo(true);
 
-        mvc.perform(as(patch("/notifications/user/" + owner.getId() + "/read-all"), owner))
+        mvc.perform(as(patch("/api/v1/notifications/user/" + owner.getId() + "/read-all"), owner))
             .andExpect(status().isOk()).andExpect(jsonPath("$.updatedCount").value(1));
-        mvc.perform(as(delete("/notifications/user/" + owner.getId()), owner))
-            .andExpect(status().isNoContent()).andExpect(jsonPath("$.deletedCount").value(2));
+        mvc.perform(as(delete("/api/v1/notifications/user/" + owner.getId()), owner))
+            .andExpect(status().isNoContent()).andExpect(content().string(""));
 
+        assertThat(notifications.findById(first.getId())).isEmpty();
+        assertThat(notifications.findById(second.getId())).isEmpty();
         assertThat(notifications.findById(foreign.getId())).get().extracting(Notification::isRead).isEqualTo(false);
-    }
-
-    /** Task #179: the list used to embed the whole owning user (email, phone, role). Only intentional contract break. */
-    @Test
-    void ownerListsNotificationsWithoutTheUser() throws Exception {
-        notification(owner);
-
-        String body = mvc.perform(as(get("/notifications/user/" + owner.getId()), owner))
-            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        var names = new java.util.ArrayList<String>();
-        new tools.jackson.databind.ObjectMapper().readTree(body).get(0).propertyNames().forEach(names::add);
-        assertThat(names).containsExactly("id", "message", "linkTo", "createdAt", "read");
-        assertThat(body).doesNotContain(owner.getEmail());
     }
 
     // ----------------------------------------------------------------- support tickets
@@ -130,34 +117,29 @@ class NotificationSupportAccessTest {
     void otherUserCannotReadOwnersTicketOrListings() throws Exception {
         SupportTicket target = ticket(owner);
 
-        expectNotFound(get("/support/ticket/" + target.getId()), stranger);
-        expectNotFound(get("/support/user/" + owner.getId() + "/tickets"), stranger);
-        expectNotFound(get("/support/user/" + owner.getId() + "/tickets/status/OPEN"), stranger);
-        expectNotFound(get("/support/user/" + owner.getId() + "/tickets/count/open"), stranger);
+        expectNotFound(get("/api/v1/support/ticket/" + target.getId()), stranger);
+        expectNotFound(get("/api/v1/support/user/" + owner.getId() + "/tickets/count/open"), stranger);
     }
 
     @Test
     void otherUserCannotOpenTicketOnOwnersBehalf() throws Exception {
-        expectNotFound(post("/support/user/" + owner.getId() + "/ticket")
+        expectNotFound(post("/api/v1/support/user/" + owner.getId() + "/ticket")
             .contentType("application/json").content("{\"subject\":\"Ajuda\",\"message\":\"Texto\"}"), stranger);
 
-        assertThat(tickets.findTicketsByUserId(owner.getId())).isEmpty();
+        assertThat(tickets.countByUserIdAndStatus(owner.getId(), TicketStatus.OPEN)).isZero();
     }
 
     @Test
     void ownerOpensAndReadsOwnTickets() throws Exception {
-        mvc.perform(as(post("/support/user/" + owner.getId() + "/ticket")
+        String created = mvc.perform(as(post("/api/v1/support/user/" + owner.getId() + "/ticket")
                 .contentType("application/json").content("{\"subject\":\"Ajuda\",\"message\":\"Texto\"}"), owner))
-            .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("OPEN"));
-        SupportTicket created = tickets.findTicketsByUserId(owner.getId()).get(0);
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("OPEN"))
+            .andReturn().getResponse().getContentAsString();
+        long id = new tools.jackson.databind.ObjectMapper().readTree(created).get("id").asLong();
 
-        mvc.perform(as(get("/support/ticket/" + created.getId()), owner))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(created.getId()));
-        mvc.perform(as(get("/support/user/" + owner.getId() + "/tickets"), owner))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
-        mvc.perform(as(get("/support/user/" + owner.getId() + "/tickets/status/OPEN"), owner))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
-        mvc.perform(as(get("/support/user/" + owner.getId() + "/tickets/count/open"), owner))
+        mvc.perform(as(get("/api/v1/support/ticket/" + id), owner))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id));
+        mvc.perform(as(get("/api/v1/support/user/" + owner.getId() + "/tickets/count/open"), owner))
             .andExpect(status().isOk()).andExpect(jsonPath("$").value(1));
     }
 
@@ -165,9 +147,10 @@ class NotificationSupportAccessTest {
     void nonAdminCannotUseAdminTicketActions() throws Exception {
         SupportTicket target = ticket(owner);
 
-        expectForbidden(get("/support/tickets/admin"), owner);
-        expectForbidden(patch("/support/ticket/" + target.getId() + "/status").param("status", "CLOSED"), owner);
-        expectForbidden(patch("/support/ticket/" + target.getId() + "/priority").param("priority", "2"), owner);
+        expectForbidden(get("/api/v1/support/admin/tickets"), owner);
+        expectForbidden(get("/api/v1/support/admin/stats"), owner);
+        expectForbidden(patch("/api/v1/support/ticket/" + target.getId() + "/status").param("status", "CLOSED"), owner);
+        expectForbidden(patch("/api/v1/support/ticket/" + target.getId() + "/priority").param("priority", "2"), owner);
 
         SupportTicket unchanged = tickets.findById(target.getId()).orElseThrow();
         assertThat(unchanged.getStatus()).isEqualTo(TicketStatus.OPEN);
@@ -178,16 +161,35 @@ class NotificationSupportAccessTest {
     void adminManagesAnyTicket() throws Exception {
         SupportTicket target = ticket(owner);
 
-        mvc.perform(as(get("/support/tickets/admin"), admin)).andExpect(status().isOk());
-        mvc.perform(as(get("/support/admin/tickets"), admin)).andExpect(status().isOk());
-        mvc.perform(as(patch("/support/ticket/" + target.getId() + "/status").param("status", "IN_PROGRESS"), admin))
+        mvc.perform(as(get("/api/v1/support/admin/tickets"), admin)).andExpect(status().isOk());
+        mvc.perform(as(patch("/api/v1/support/ticket/" + target.getId() + "/status").param("status", "IN_PROGRESS"), admin))
             .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("IN_PROGRESS"));
-        mvc.perform(as(patch("/support/ticket/" + target.getId() + "/priority").param("priority", "2"), admin))
+        mvc.perform(as(patch("/api/v1/support/ticket/" + target.getId() + "/priority").param("priority", "2"), admin))
             .andExpect(status().isOk()).andExpect(jsonPath("$.priority").value("HIGH"));
-        expectNotFound(patch("/support/ticket/" + Long.MAX_VALUE + "/status").param("status", "CLOSED"), admin);
+        expectNotFound(patch("/api/v1/support/ticket/" + Long.MAX_VALUE + "/status").param("status", "CLOSED"), admin);
+    }
+
+    // ----------------------------------------------------------------- retired lists
+
+    /** The access rule still comes first: only who could read the list learns that it is gone. */
+    @Test
+    void retiredListsAnswerGoneOnlyToWhoCouldReadThem() throws Exception {
+        for (String own : List.of("/api/v1/notifications/user/" + owner.getId(), "/api/v1/support/user/" + owner.getId() + "/tickets",
+                "/api/v1/support/user/" + owner.getId() + "/tickets/status/OPEN")) {
+            expectGone(get(own), owner);
+            expectNotFound(get(own), stranger);
+        }
+        for (String path : List.of("/api/v1/support/tickets/admin", "/api/v1/support/admin/tickets/status/OPEN")) {
+            expectGone(get(path), admin);
+            expectForbidden(get(path), owner);
+        }
     }
 
     // ----------------------------------------------------------------- helpers
+
+    private void expectGone(MockHttpServletRequestBuilder request, User who) throws Exception {
+        mvc.perform(as(request, who)).andExpect(status().isGone()).andExpect(jsonPath("$.code").value("CLIENT_UPGRADE_REQUIRED"));
+    }
 
     private void expectNotFound(MockHttpServletRequestBuilder request, User who) throws Exception {
         mvc.perform(as(request, who)).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_FOUND"));

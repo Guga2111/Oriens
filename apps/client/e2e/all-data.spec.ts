@@ -69,7 +69,7 @@ test("no mobile a tabela vira lista e a página não rola", async ({
   const { userId, headers } = apiSession();
   const today = productNow().date;
 
-  const create = await fetch(`${API_BASE_URL}/task/user/${userId}`, {
+  const create = await fetch(`${API_BASE_URL}/api/v1/task/user/${userId}`, {
     method: "POST",
     headers: {
       ...headers,

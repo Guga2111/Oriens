@@ -27,7 +27,7 @@ export function McpSetupDialog({ open, onOpenChange }: { open: boolean; onOpenCh
     <div className="flex flex-col gap-5">
       <Field className="gap-2"><FieldLabel htmlFor={clientId}>Cliente</FieldLabel>
         <Select value={client} onValueChange={v => { setClient(v as McpClient); setCopied(false); setCopyError(false); }}>
-          <SelectTrigger id={clientId} className="h-11"><SelectValue /></SelectTrigger>
+          <SelectTrigger id={clientId} className="min-h-11 max-md:min-h-11"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="codex">Codex</SelectItem><SelectItem value="claude-code">Claude Code</SelectItem><SelectItem value="other">Outro cliente</SelectItem></SelectContent>
         </Select>
       </Field>
@@ -35,7 +35,7 @@ export function McpSetupDialog({ open, onOpenChange }: { open: boolean; onOpenCh
       {setup.isPending ? <Skeleton className="h-40 w-full" aria-label="Carregando configuração" /> : setup.isError
         ? <McpFeedback error={setup.error} message={mcpSetupError(setup.error)} retry={() => void setup.refetch()} />
         : configurationError ? <McpFeedback message={configurationError} /> : <>
-          <Field className="gap-2"><FieldLabel htmlFor={resourceId}>URL do servidor</FieldLabel><Input id={resourceId} className="h-11" readOnly value={setup.data.resource} onFocus={e => e.currentTarget.select()} /></Field>
+          <Field className="gap-2"><FieldLabel htmlFor={resourceId}>URL do servidor</FieldLabel><Input id={resourceId} className="min-h-11 max-md:min-h-11" readOnly value={setup.data.resource} onFocus={e => e.currentTarget.select()} /></Field>
           <p className="text-sm">{client === 'codex' ? 'Adicione este bloco ao arquivo ~/.codex/config.toml. Depois execute codex mcp login oriens.' : client === 'claude-code' ? 'Adicione este servidor ao arquivo .mcp.json do projeto. Depois execute claude mcp login oriens na pasta do projeto.' : 'O cliente precisa aceitar OAuth com um registro público previamente aprovado pelo operador.'}</p>
           <pre tabIndex={0} aria-label="Configuração do cliente" className="max-h-64 overflow-auto rounded-md bg-muted p-4 text-xs leading-5"><code>{text}</code></pre>
           <Button className="min-h-11 max-md:min-h-11" onClick={() => void copy()}>Copiar configuração</Button>

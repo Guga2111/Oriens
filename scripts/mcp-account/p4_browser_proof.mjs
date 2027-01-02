@@ -15,8 +15,8 @@ const failures=[];
 const server=createServer(async(req,res)=>{
  try {
   const url=new URL(req.url,'http://fixture');
-  if(url.pathname.startsWith('/api/')) {
-   const path=url.pathname.slice(4);
+  if(url.pathname.startsWith('/api/v1/')) {
+   const path=url.pathname.slice('/api/v1'.length);
    let data=[];
    if(path==='/auth/me')data={id:userId,name:'Conta sintética',email:'fixture@example.invalid',role:'USER'};
    else if(path==='/auth/csrf')data={registrationEnabled:false};
@@ -34,7 +34,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const front='http://127.0.0.1:'+server.address().port;
-const build=spawnSync('bun',['run','build'],{cwd:root,env:{...process.env,VITE_API_BASE_URL:front+'/api'},encoding:'utf8'});
+const build=spawnSync('bun',['run','build'],{cwd:root,env:{...process.env,VITE_API_BASE_URL:front+'/api/v1'},encoding:'utf8'});
 if(build.status!==0)throw new Error(build.stderr);
 const browser=await chromium.launch({headless:true});
 try {

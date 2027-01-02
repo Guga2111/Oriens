@@ -1,6 +1,6 @@
 # ADR 016 · Release por tag e deploy pelo digest
 
-- **Status** — aceito no R2. A emenda de proveniência no R3 tem parecer técnico de Vesemir e aguarda aprovação de workflows pelo CEO.
+- **Status** — aceito, com a emenda do R3 aprovada pelo dono em 27/12/2026.
 - **Data** — 03/12/2026.
 - **Tarefa** — [Oriens #177](https://oriens.luisgosampaio.com/tasks?task=177).
 - **Decisores** — CEO (aceite), Vesemir (desenho técnico), Dijkstra (coordenação).

@@ -34,8 +34,7 @@ import static org.mockito.Mockito.reset;
 
 @SpringBootTest(classes = WorkApiPostgresTest.App.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {        "ORIENS_ATTACHMENT_SIGNING_SECRET=synthetic-attachment-signing-key-0123456789-abcdefghijklmnopqrstuvwxyz",
-        "spring.jpa.hibernate.ddl-auto=validate", "spring.jpa.open-in-view=false", "spring.jpa.show-sql=false",
-        "spring.task.scheduling.enabled=false"})
+        "spring.jpa.hibernate.ddl-auto=validate", "spring.jpa.open-in-view=false", "spring.jpa.show-sql=false"})
 @ActiveProfiles("dev")
 @Import({DataInitializer.class, HabitService.class, FinancialEntryServiceImpl.class, FinancialMapper.class,
     TagServiceImpl.class, UserCreatedListener.class, WorkHomeService.class})

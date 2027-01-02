@@ -3,6 +3,7 @@ package com.oriens.oriens_api.entertainment.application;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.Ticker;
+import com.oriens.oriens_api.configuration.RequestId;
 import com.oriens.oriens_api.entertainment.application.CatalogSearchResult.Item;
 import com.oriens.oriens_api.entertainment.application.CatalogSearchResult.Status;
 import com.oriens.oriens_api.entertainment.domain.ExternalRef;
@@ -46,7 +47,7 @@ public class CatalogDiscovery {
     private final CatalogProviders providers;
     private final Duration timeout;
     private final Cache<Key, DiscoverPage> cache;
-    private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+    private final ExecutorService executor = RequestId.newVirtualThreadExecutor();
 
     @Autowired
     public CatalogDiscovery(CatalogProviders providers) {

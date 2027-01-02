@@ -14,8 +14,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
-import java.util.Arrays;
-import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -143,19 +141,6 @@ class UserServiceImplTest {
     }
 
 
-    // === Tests for getUsers() ===
-    @Test
-    void whenGetUsers_thenShouldReturnListOfUsers() {
-        // Arrange
-        when(userRepository.findAll()).thenReturn(Arrays.asList(new User(), new User()));
-
-        // Act
-        List<User> users = userService.getUsers();
-
-        // Assert
-        assertThat(users).isNotNull().hasSize(2);
-    }
-
     // === Tests for updateUser() ===
     @Test
     void whenUpdateProfileImageUrl_withValidId_thenShouldUpdateUrl() {
@@ -187,6 +172,31 @@ class UserServiceImplTest {
         var order = inOrder(accountDeletion, eventPublisher);
         order.verify(accountDeletion).delete(1L);
         order.verify(eventPublisher).publishEvent(new UserAccessChangedEvent(1L));
+    }
+
+    // === Theme preference ===
+
+    @Test
+    void themeAcceptsOnlyTheKnownValuesAndIgnoresTheOthers() {
+        User user = new User();
+        user.setId(7L);
+        // How Hibernate loads an account that never saved a preference.
+        user.setUserPreferences(null);
+        when(userRepository.findById(7L)).thenReturn(Optional.of(user));
+
+        assertThat(userService.getUserPreferences(7L).getTheme()).isEqualTo("light");
+
+        for (String theme : new String[] {"dark", "light", "system"}) {
+            UserPreferencesDTO known = new UserPreferencesDTO();
+            known.setTheme(theme);
+            assertThat(userService.updateUserPreferences(7L, known).getTheme()).isEqualTo(theme);
+            assertThat(userService.getUserPreferences(7L).getTheme()).isEqualTo(theme);
+        }
+
+        UserPreferencesDTO unknown = new UserPreferencesDTO();
+        unknown.setTheme("sepia");
+        assertThat(userService.updateUserPreferences(7L, unknown).getTheme()).isEqualTo("system");
+        assertThat(user.getUserPreferences().getTheme()).isEqualTo("system");
     }
 
     // === Task view preference ===

@@ -8,7 +8,8 @@ import { PRIORITY, TASK_STATUS } from "@/lib/labels";
 import { parseLocalDate } from "@/lib/date";
 import { activeTaskFilterCount, type TaskFilters } from "@/lib/task-filters";
 import type { TaskDTO, TaskPriority, TaskStatus } from "@/types/task";
-import { ExploreList, ExploreResults, ExploreTable, type ExplorePage } from "./ExploreResults";
+import type { ListPage } from "@/components/common/ListPagination";
+import { ExploreList, ExploreResults, ExploreTable } from "./ExploreResults";
 import { ExploreSortHead, ExploreSortMenu, type ExploreSortColumn, type ExploreSorting } from "./ExploreSort";
 
 export type TaskSortField = "title" | "status" | "priority" | "plannedDate" | "dueDate" | "startTime";
@@ -26,7 +27,7 @@ const TASK_COLUMNS: readonly ExploreSortColumn<TaskSortField>[] = [
 interface TasksDataTableProps {
   tasks: TaskDTO[];
   isLoading: boolean;
-  pagination: ExplorePage;
+  pagination: ListPage;
   onPageChange: (page: number) => void;
   filters: TaskFilters;
   sorting: ExploreSorting<TaskSortField>;

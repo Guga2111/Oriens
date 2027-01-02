@@ -40,9 +40,9 @@ function OrderRow({ entry, index, count, busy, reducedMotion, onMove, onRemove }
   });
   const title = entry.item.title;
   return (
-    <li ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn('relative grid grid-cols-[1rem_1.5rem_2rem_minmax(0,1fr)_auto] items-center gap-3 max-md:grid-cols-[1.25rem_2rem_minmax(0,1fr)_auto] border-b bg-card px-3 py-1.5 transition-colors duration-[120ms] first:rounded-t-lg last:rounded-b-lg last:border-b-0 hover:bg-muted/50',
-        isDragging && 'z-20 shadow-lg')}>
+    <li ref={setNodeRef} data-dragging={isDragging} style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={cn('t-lift relative grid grid-cols-[1rem_1.5rem_2rem_minmax(0,1fr)_auto] items-center gap-3 max-md:grid-cols-[1.25rem_2rem_minmax(0,1fr)_auto] border-b bg-card px-3 py-1.5 first:rounded-t-lg last:rounded-b-lg last:border-b-0 hover:bg-muted/50',
+        isDragging && 'z-20')}>
       <Button type="button" variant="ghost" size="icon" ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={`Reordenar ${title}`}
         className="relative z-10 h-7 w-4 min-w-0 cursor-grab max-md:hidden touch-none text-muted-foreground active:cursor-grabbing max-md:min-h-0 max-md:min-w-0">
         <Ellipsis aria-hidden />

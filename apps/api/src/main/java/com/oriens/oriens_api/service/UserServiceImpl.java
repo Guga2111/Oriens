@@ -2,16 +2,21 @@ package com.oriens.oriens_api.service;
 
 import com.oriens.oriens_api.entity.User;
 import com.oriens.oriens_api.entity.dto.UserPreferencesDTO;
+import com.oriens.oriens_api.entity.dto.UserRoleTotals;
 import com.oriens.oriens_api.entity.embeddable.UserPreferences;
 import com.oriens.oriens_api.entity.enums.UserRole;
 import com.oriens.oriens_api.events.UserAccessChangedEvent;
 import com.oriens.oriens_api.events.UserCreatedEvent;
 import com.oriens.oriens_api.exception.UserNotFoundException;
+import com.oriens.oriens_api.exception.WorkDomainException;
 import com.oriens.oriens_api.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.Optional;
@@ -19,6 +24,7 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
+    private static final java.util.Set<String> THEMES = java.util.Set.of("light", "dark", "system");
     private static final java.util.Set<String> TASK_VIEWS = java.util.Set.of("peek", "modal", "full");
 
 
@@ -26,6 +32,7 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final AccountDeletion accountDeletion;
+    private final TransactionTemplate tx;
 
     @Override
     public User getUser(Long id) {
@@ -46,8 +53,13 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public List<User> getUsers() {
-        return (List<User>) userRepository.findAll();
+    public Page<User> getUsers(Pageable pageable) {
+        return userRepository.findAll(pageable);
+    }
+
+    @Override
+    public UserRoleTotals getRoleTotals() {
+        return userRepository.countByRole();
     }
 
     @Override
@@ -108,7 +120,7 @@ public class UserServiceImpl implements UserService {
         }
 
         String theme = userPreferencesDTO.getTheme();
-        if (theme != null && (theme.equals("light") || theme.equals("dark"))) {
+        if (theme != null && THEMES.contains(theme)) {
             userPreferences.setTheme(theme);
         }
 
@@ -152,9 +164,15 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public User updateUserRole(Long userId, UserRole role) {
-        User user = unwrapUser(userRepository.findById(userId), userId);
-        user.setRole(role);
-        User saved = userRepository.save(user);
+        User saved = tx.execute(status -> {
+            if (role != UserRole.ADMIN && userRepository.lockAdmins().equals(List.of(userId))) {
+                throw new WorkDomainException("LAST_ADMIN", null, "Esta é a única conta de administrador. Promova outra antes de mudar este papel.");
+            }
+            User user = unwrapUser(userRepository.findById(userId), userId);
+            user.setRole(role);
+            return userRepository.save(user);
+        });
+        // After the commit: the sessions end in a transaction of their own.
         eventPublisher.publishEvent(new UserAccessChangedEvent(userId));
         return saved;
     }
