@@ -83,6 +83,10 @@ Os arquivos da tabela ficam em [`src/components/ui/`](../../../apps/client/src/c
 | `@playwright/test` | Testes ponta a ponta e regressão visual em [`e2e/`](../../../apps/client/e2e/), com [configuração funcional](../../../apps/client/playwright.config.ts) e [visual](../../../apps/client/playwright.visual.config.ts). |
 | `@axe-core/playwright` | Regras WCAG nas telas principais, na [verificação de acessibilidade](tests.md#verificação-automática-de-acessibilidade) |
 
+### ESLint 10
+
+- `eslint` e `@eslint/js` sobem juntos no major. O ESLint 10 pede Node 22.13 ou mais novo.
+
 ### Vite 8 e Vitest 5
 
 - `vite`, `vitest`, `@vitejs/plugin-react-swc` e `@testing-library/jest-dom` sobem juntos: o plugin precisa aceitar
