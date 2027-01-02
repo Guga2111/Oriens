@@ -66,8 +66,8 @@ public class UserController {
             throw new WorkDomainException("INVALID_REQUEST", "phoneNumber", "Informe o telefone.");
         }
         String value = body.getPhoneNumber();
-        if (value != null && !value.matches("\\+[1-9][0-9]{1,14}")) {
-            throw new WorkDomainException("INVALID_REQUEST", "phoneNumber", "Informe o telefone com código do país, como +5581999999999.");
+        if (value != null && !value.matches(UserCommands.PHONE_NUMBER)) {
+            throw new WorkDomainException("INVALID_REQUEST", "phoneNumber", UserCommands.PHONE_NUMBER_MESSAGE);
         }
         return ResponseEntity.ok(UserView.of(userService.updatePhoneNumber(ownerId, value)));
     }

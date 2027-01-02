@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface UserRepository extends CrudRepository<User, Long> {
@@ -28,4 +29,11 @@ public interface UserRepository extends CrudRepository<User, Long> {
      */
     @Query(value = "select id from users where id = :id for no key update", nativeQuery = true)
     Optional<Long> lockWrites(@Param("id") Long id);
+
+    /**
+     * Locks every administrator, always in the same order, so demotions run one at a time. A demotion that waited reads the
+     * roles the previous one committed.
+     */
+    @Query(value = "select id from users where role = 'ADMIN' order by id for no key update", nativeQuery = true)
+    List<Long> lockAdmins();
 }

@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import { OriensLogo } from "@/components/common/OriensLogo";
 import { Link, useLocation, useNavigate } from "react-router";
+import { apiError } from '@/lib/api-error';
 import { mcpResume } from '@/lib/mcp';
 import { useAuth } from "@/context/AuthContext";
 import { authService, loginErrorMessage } from "@/features/auth/authService";
@@ -180,8 +181,11 @@ function RegisterForm() {
 
     try {
       await authService.register(registerName, registerEmail, registerPassword);
-    } catch {
-      setRegisterError("Não foi possível criar a conta. O e-mail já pode estar em uso.");
+    } catch (error) {
+      const { code, message } = apiError(error);
+      setRegisterError(code === 'INVALID_REQUEST' && message
+        ? message
+        : "Não foi possível criar a conta. O e-mail já pode estar em uso.");
       setIsLoading(false);
       return;
     }

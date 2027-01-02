@@ -5810,6 +5810,7 @@ export interface components {
             visitedAt?: string;
         };
         Register: {
+            /** Format: email */
             email: string;
             name: string;
             password: string;

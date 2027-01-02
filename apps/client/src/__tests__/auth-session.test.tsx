@@ -156,6 +156,28 @@ describe('AuthProvider', () => {
     expect(await screen.findByRole('tab', { name: 'Registrar' })).toBeInTheDocument();
   });
 
+  it.each([
+    ['a mensagem do campo recusado', { status: 400, data: { code: 'INVALID_REQUEST', detail: 'Informe um e-mail válido, como nome@exemplo.com.' } },
+      'Informe um e-mail válido, como nome@exemplo.com.'],
+    ['o aviso geral nas outras falhas', { status: 500, data: { code: 'INTERNAL_ERROR', detail: 'Não foi possível concluir a operação.' } },
+      'Não foi possível criar a conta. O e-mail já pode estar em uso.'],
+  ])('mostra no cadastro %s', async (_, reply, message) => {
+    serve({
+      'GET /auth/csrf': () => ({ status: 200, data: { registrationEnabled: true } }),
+      'GET /auth/me': () => ({ status: 401 }),
+      'POST /user/register': () => reply,
+    });
+    renderAuth(<SignLoginPage />);
+    await userEvent.click(await screen.findByRole('tab', { name: 'Registrar' }));
+    await userEvent.type(screen.getByLabelText('Nome completo'), 'Conta de teste');
+    await userEvent.type(screen.getByLabelText('E-mail'), 'a..b@example.invalid');
+    await userEvent.type(screen.getByLabelText('Senha'), 'synthetic');
+    await userEvent.type(screen.getByLabelText('Confirmar senha'), 'synthetic');
+    await userEvent.click(screen.getByRole('checkbox'));
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  });
+
   it('avisa o limite de tentativas quando a API responde 429', async () => {
     serve({
       'GET /auth/csrf': () => ({ status: 200, data: { registrationEnabled: false } }),
