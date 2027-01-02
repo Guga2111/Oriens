@@ -101,9 +101,9 @@ contagens e diagnóstico fixo; não reproduzem mensagens/trechos do SARIF.
   achado real e não explorável no escopo de teste, aceito por decisão de Security registrada no PR, com
   `until` curto, `packageUrl` de versão exata e revisão antes do vencimento.
 - O analisador opcional OSS Index fica desligado porque exige autenticação; a auditoria Java usa NVD.
-- Dependency-Check fica no release 13.0.0. A API anônima foi descartada na validação: o 13.0.0
-  tentou usar um default de chave vazia, e o 12.2.2 chegou a baixar dados mas recebeu HTTP 429.
-  Os feeds oficiais preservam o release atual e o requisito de não precisar de chave nos PRs.
+- O [`pom.xml`](../apps/api/pom.xml) fixa o Dependency-Check, e a chave do cache NVD em `checks.yml` repete
+  a versão: atualize as duas. A API anônima foi descartada na validação: o 13.0.0 tentou usar chave
+  vazia, e o 12.2.2 chegou a baixar dados mas recebeu HTTP 429. Os feeds oficiais dispensam chave nos PRs.
 - CodeQL recebe `security-events: write` apenas no próprio job. O job chamador do deploy permite
   esse escopo por exigência de workflows reutilizáveis; os testes e o deploy conservam suas próprias
   permissões. `checkout` não persiste credenciais Git.
