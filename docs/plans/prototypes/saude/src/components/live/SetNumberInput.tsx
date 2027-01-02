@@ -15,6 +15,7 @@ export function SetNumberInput({
   min,
   max,
   integer = false,
+  blank = false,
   onCommit,
   onReject,
   onFocus,
@@ -24,6 +25,8 @@ export function SetNumberInput({
   min: number;
   max: number;
   integer?: boolean;
+  /** Ainda sem valor: o campo fica vazio, sem mostrar zero */
+  blank?: boolean;
   onCommit: (v: number) => void;
   onReject: (kept: number) => void;
 } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "min" | "max">) {
@@ -37,8 +40,8 @@ export function SetNumberInput({
       type="text"
       autoComplete="off"
       inputMode={integer ? "numeric" : "decimal"}
-      placeholder={toText(value)}
-      value={draft ?? toText(value)}
+      placeholder={blank ? "—" : toText(value)}
+      value={draft ?? (blank ? "" : toText(value))}
       aria-invalid={draft !== null && !isValid(toNumber(draft))}
       onChange={(e) => {
         const text = e.target.value;
@@ -46,7 +49,7 @@ export function SetNumberInput({
         const n = toNumber(text);
         if (isValid(n)) return onCommit(n);
         // Sem isto, digitar "1000" deixaria gravado o "100" intermediário
-        onCommit(valueOnFocusRef.current);
+        if (!blank) onCommit(valueOnFocusRef.current);
         if (text.trim() === "") return;
         onReject(valueOnFocusRef.current);
         shake(e.currentTarget);

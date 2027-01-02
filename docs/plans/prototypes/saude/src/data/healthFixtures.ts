@@ -1,4 +1,17 @@
 import type { LiveExercise } from "../views/LiveWorkoutView";
+import type { Progression } from "./progression";
+import type { DropPlan } from "./setFlow";
+
+/** Exercício da ficha; os três últimos campos são da Fatia 2 e ficam ausentes em toda ficha existente */
+export interface PlannedExercise {
+  id: string;
+  sets: string;
+  progression?: Progression;
+  drop?: DropPlan;
+  /** Mesmo valor em exercícios vizinhos forma um superset */
+  group?: string;
+}
+
 export type HealthRoute = "resumo" | "treinos" | "live" | "dieta" | "evolucao";
 export type MuscleId =
   | "CHEST"
@@ -178,7 +191,7 @@ export interface Routine {
 }
 
 /** Exercícios exibidos no carrossel visual ao alternar o slot ativo da ficha */
-export const SLOT_EXERCISE_IDS: Record<string, { id: string; sets: string }[]> = {
+export const SLOT_EXERCISE_IDS: Record<string, PlannedExercise[]> = {
   "push-a": [
     { id: "supino-reto", sets: "4×8" },
     { id: "triceps-corda", sets: "3×12" },

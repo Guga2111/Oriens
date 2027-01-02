@@ -747,3 +747,25 @@ Depois da revisão do coordenador, sem mudança na API:
 4. Decidir se informa `OPEN_FOOD_FACTS_CONTACT`, o contato que a fonte pede (#325).
 
 O aviso de refeição sem resposta continua dependendo da central de notificações do dono. Ficam para as próximas fatias o código de barras (#334), o cardio e as medidas (#333).
+
+## Fatia 2: proposta visual e regras (#332 e #333)
+
+Só documentação e protótipo; nada em `apps/` mudou. **Aguarda a aprovação do dono.** As regras estão em [regras de contagem](2026-12-25-health-slice2-rules.md), e as capturas, em `docs/screenshots/health/43-*.png`.
+
+**Como abrir:** no [protótipo](prototypes/saude), ligue “+ Preview Fatias 2–3”. “Cardio e medidas”, na mesma barra, alterna entre com dados, vazio, carregando e erro. A prévia da Fatia 3 não mudou.
+
+| Verificação, em 1440 e 390 px | Resultado |
+| --- | --- |
+| `bunx tsc -b` e `bunx vite build` no protótipo | concluídos |
+| Exemplos de progressão, drop set e ordem do superset, por script sobre as funções do protótipo | iguais aos das regras |
+| Roteiro no navegador: usar, desfazer e ignorar sugestão; volta do superset com 4 e 3 séries; primeira vez; drop set; fim do treino; ficha; cardio; medidas | passou nos dois tamanhos, sem erro no console |
+| Juntar, tirar, trocar no meio da volta e criar drop set durante o treino | passou em 1440 px |
+| Teclado: usar sugestão, trocar no superset, registrar cardio e foco de volta ao botão | passou em 1440 px |
+| Alvos dos controles novos no celular | 44 px, menos “Não” do drop set na ficha, com 43 de largura |
+| Protótipo com a prévia desligada contra o da `main`, em 7 telas | mesmo texto, fora o relógio; restaram diferenças de poucos pixels em algumas imagens |
+
+As fotos de exercício, sem licença, foram bloqueadas na captura. Os dados são sintéticos.
+
+**Mudança no protótipo fora da prévia:** trocar um exercício no meio do treino agora guarda as séries feitas no original, como o app já faz.
+
+**Lacunas:** sem aparelho físico nem leitor de tela real. Os controles antigos da ficha seguem com 40 px no celular. Os roteiros não foram versionados.

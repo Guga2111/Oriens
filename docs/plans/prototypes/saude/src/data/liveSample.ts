@@ -12,8 +12,6 @@ export const INITIAL_LIVE_EXERCISES: LiveExercise[] = [
     secondary: ["BICEPS"],
     equip: "Cabo",
     plan: "4 × 8–10",
-    lastSummary: "75×10 (RIR 2), 75×9 (RIR 1), 75×8 (RIR 0)",
-    progressionCue: "Manteve 10 reps com RIR 2 na última sessão. Tente 77,5 kg nas séries de trabalho hoje.",
     note: "Pegada um palmo além dos ombros · pausa 1s embaixo",
     bestRm1: 100.0,
     sets: [
@@ -30,8 +28,6 @@ export const INITIAL_LIVE_EXERCISES: LiveExercise[] = [
     secondary: ["BICEPS", "CORE"],
     equip: "Barra",
     plan: "3 × 8",
-    lastSummary: "70×8 (RIR 2), 70×8 (RIR 1), 67,5×9 (RIR 1)",
-    progressionCue: "Meta de 3×8 com 70 kg hoje para liberar 72,5 kg na próxima semana.",
     note: "Cinto opcional acima de 70 kg",
     bestRm1: 88.7,
     sets: [
@@ -47,8 +43,6 @@ export const INITIAL_LIVE_EXERCISES: LiveExercise[] = [
     secondary: ["BICEPS"],
     equip: "Halter",
     plan: "3 × 10",
-    lastSummary: "32×10 (RIR 2), 32×10 (RIR 1), 32×9 (RIR 0)",
-    progressionCue: "Feche 3×10 com 32 kg de cada lado para liberar 34 kg na próxima semana.",
     note: "Puxe em direção ao quadril sem girar o tronco",
     bestRm1: 42.7,
     sets: [
@@ -64,8 +58,6 @@ export const INITIAL_LIVE_EXERCISES: LiveExercise[] = [
     secondary: [],
     equip: "Barra",
     plan: "3 × 10",
-    lastSummary: "34×10 (RIR 2), 34×9 (RIR 1), 32×11 (RIR 0)",
-    progressionCue: "Feche 3×10 com 34 kg mantendo a descida em 2s.",
     note: "Descida controlada em 2s",
     bestRm1: 45.3,
     sets: [

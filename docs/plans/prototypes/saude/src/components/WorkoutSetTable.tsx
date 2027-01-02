@@ -37,7 +37,7 @@ const nextIndex = (sets: LiveSet[]) => {
 
 function TableTitle({ sets, bestRm1, showRir, onToggleRir }: Pick<WorkoutSetTableProps, "sets" | "bestRm1" | "showRir" | "onToggleRir">) {
   const best = Math.max(0, ...sets.filter((s) => s.done && s.kind !== "W").map((s) => calc1RM(s.kg, s.reps)));
-  const record = best > bestRm1;
+  const record = bestRm1 > 0 && best > bestRm1;
   return (
     <div className="mb-3 flex items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-2 text-xs tabular-nums text-muted-foreground">
@@ -48,7 +48,7 @@ function TableTitle({ sets, bestRm1, showRir, onToggleRir }: Pick<WorkoutSetTabl
         <span aria-hidden>·</span>
         <span className={cn("inline-flex items-center gap-1", record && "font-medium text-foreground")}>
           {record && <Trophy className="size-3.5 text-primary" aria-hidden />}
-          1RM {fmt1(record ? best : bestRm1)} kg
+          {bestRm1 > 0 ? `1RM ${fmt1(record ? best : bestRm1)} kg` : "Primeira vez"}
         </span>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">

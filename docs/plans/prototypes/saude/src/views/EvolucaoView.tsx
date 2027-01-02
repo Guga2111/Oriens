@@ -1,14 +1,14 @@
-import { useMemo, useState } from "react";
-import { Ruler, Scale, X } from "lucide-react";
+import { useMemo, useState, type ComponentProps } from "react";
+import { Scale, X } from "lucide-react";
 import { HeaderActions } from "@/components/common/HeaderActions";
 import { SegmentedControl } from "@/components/common/SegmentedControl";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CardResize } from "@/components/ui/card-resize";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import type { HealthProfile } from "../data/healthProfile";
 import { EvolutionKpiStrip } from "../components/EvolutionKpiStrip";
+import { MeasuresSection } from "../components/MeasuresSection";
 import { MasterCrossChart, type EvoPoint } from "../components/MasterCrossChart";
 import { ExerciseLoadCard } from "../components/ExerciseLoadCard";
 import { StrengthAreaCard } from "../components/StrengthAreaCard";
@@ -31,9 +31,10 @@ interface EvolucaoViewProps {
   onEditGoals: () => void;
   onOpenWeigh: () => void;
   onDeleteWeight: (id: string) => void;
+  measures: Omit<ComponentProps<typeof MeasuresSection>, "days" | "shift">;
 }
 
-type MobileLens = "strength" | "load" | "rhythm" | "weights";
+type MobileLens = "strength" | "load" | "rhythm" | "weights" | "measures";
 
 const MOBILE_LENSES: { id: MobileLens; label: string }[] = [
   { id: "strength", label: "Força" },
@@ -42,6 +43,9 @@ const MOBILE_LENSES: { id: MobileLens; label: string }[] = [
   { id: "weights", label: "Pesagens" },
 ];
 
+/** Só com a prévia da Fatia 2 */
+const MEASURES_LENS = { id: "measures", label: "Medidas" } as const;
+
 const PERIOD_LOGGED_DAYS: Record<EvoPeriod, { logged: number; total: number }> = {
   "14d": { logged: 13, total: 14 },
   "30d": { logged: 26, total: 30 },
@@ -49,13 +53,6 @@ const PERIOD_LOGGED_DAYS: Record<EvoPeriod, { logged: number; total: number }> =
   "6m": { logged: 154, total: 180 },
   "1a": { logged: 307, total: 365 },
 };
-
-const BODY_MEASURES = [
-  ["Cintura", "82,5 cm", "-1,5 cm (30d)"],
-  ["Braço direito", "38,4 cm", "+0,3 cm (30d)"],
-  ["Peitoral", "103,0 cm", "+0,5 cm (30d)"],
-  ["Coxa", "59,2 cm", "+0,4 cm (30d)"],
-] as const;
 
 export function EvolucaoView({
   isMobile,
@@ -67,6 +64,7 @@ export function EvolucaoView({
   onEditGoals,
   onOpenWeigh,
   onDeleteWeight,
+  measures,
 }: EvolucaoViewProps) {
   const [period, setPeriod] = useState<EvoPeriod>("30d");
   const [mobileLens, setMobileLens] = useState<MobileLens>("strength");
@@ -114,35 +112,8 @@ export function EvolucaoView({
   const avgVol = livePoints.reduce((sum, p) => sum + p.vol, 0) / Math.max(1, livePoints.length);
   const volGrowthPct = Math.round(((lastPt.vol - firstPt.vol) / Math.max(0.1, firstPt.vol)) * 100);
 
-  const renderBodyMeasures = (framed: boolean) => (
-    <section
-      aria-label="Medidas corporais"
-      className={cn(
-        "flex flex-col gap-3",
-        framed && "rounded-lg border border-border bg-card p-4",
-      )}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-          <Ruler className="size-4 text-primary" aria-hidden />
-          Medidas corporais
-          <Badge variant="outline" className="border-dashed border-primary/60 text-xs font-medium text-primary">
-            Fatia 2
-          </Badge>
-        </h2>
-        <span className="text-xs text-muted-foreground">22 dez</span>
-      </div>
-      <div className={cn("grid gap-3", isMobile ? "grid-cols-2" : "grid-cols-2 gap-4 desktop:grid-cols-4")}>
-        {BODY_MEASURES.map(([label, value, delta]) => (
-          <div key={label} className={cn(isMobile && "rounded-lg bg-muted/40 p-3")}>
-            <div className="text-xs text-muted-foreground">{label}</div>
-            <div className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">{value}</div>
-            <div className="mt-0.5 text-xs tabular-nums text-positive">{delta}</div>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
+  const lenses = showSlices ? [...MOBILE_LENSES, MEASURES_LENS] : MOBILE_LENSES;
+  const bodyMeasures = <MeasuresSection days={PERIOD_LOGGED_DAYS[period].total} shift={sampleShift} {...measures} />;
 
   const renderWeightHistory = () => (
     <section aria-label="Histórico de peso e meta física" className="flex flex-col gap-3">
@@ -249,12 +220,12 @@ export function EvolucaoView({
       />
 
       {isMobile ? (
-        <Tabs value={mobileLens} onValueChange={(v) => setMobileLens(v as MobileLens)} className="flex flex-col gap-5">
+        <Tabs value={!showSlices && mobileLens === "measures" ? "weights" : mobileLens} onValueChange={(v) => setMobileLens(v as MobileLens)} className="flex flex-col gap-5">
           <TabsList
             aria-label="Detalhamento da evolução" indicatorClassName="bg-card"
-            className="grid h-auto grid-cols-4 gap-1 max-md:h-auto"
+            className={cn("grid h-auto gap-1 max-md:h-auto", showSlices ? "grid-cols-5" : "grid-cols-4")}
           >
-            {MOBILE_LENSES.map((lens) => (
+            {lenses.map((lens) => (
               <TabsTrigger key={lens.id} value={lens.id} className="h-9 px-1 text-xs">
                 {lens.label}
               </TabsTrigger>
@@ -270,12 +241,15 @@ export function EvolucaoView({
           </TabsContent>
           <TabsContent value="rhythm" className="mt-0 flex data-[state=inactive]:hidden flex-col gap-6">
             <WorkoutHeatmapCard framed={false} />
-            {showSlices && renderBodyMeasures(false)}
           </TabsContent>
           <TabsContent value="weights" className="mt-0 flex data-[state=inactive]:hidden flex-col gap-6">
             {renderWeightHistory()}
-            {showSlices && renderBodyMeasures(false)}
           </TabsContent>
+          {showSlices && (
+            <TabsContent value="measures" className="mt-0">
+              {bodyMeasures}
+            </TabsContent>
+          )}
           </CardResize>
         </Tabs>
       ) : (
@@ -287,7 +261,7 @@ export function EvolucaoView({
 
           <WorkoutHeatmapCard framed />
 
-          {showSlices && renderBodyMeasures(true)}
+          {showSlices && bodyMeasures}
 
           {renderWeightHistory()}
         </>

@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { Reorder } from "framer-motion";
 import { SegmentedControl } from "@/components/common/SegmentedControl";
-import { RoutineExerciseRow } from "./RoutineExerciseRow";
+import { RoutineExerciseList } from "./RoutineExerciseList";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,12 +20,9 @@ import { Collapse } from "@/components/ui/collapse";
 import { shake } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { dialogTitleFocusCls, dialogTitleProps, focusDialogTitle } from "./dialogFocus";
-import { INITIAL_MUSCLES, WEEK_DAYS, type WeekDay, type ExerciseItem, type Routine } from "../data/healthFixtures";
+import { INITIAL_MUSCLES, WEEK_DAYS, type WeekDay, type ExerciseItem, type PlannedExercise, type Routine } from "../data/healthFixtures";
 
-export interface SlotExerciseConfig {
-  id: string;
-  sets: string;
-}
+export type SlotExerciseConfig = PlannedExercise;
 
 interface DraftSlot {
   id: string;
@@ -41,6 +37,8 @@ interface RoutineEditorDialogProps {
   initialRoutine: Routine | null;
   slotExerciseMap: Record<string, SlotExerciseConfig[]>;
   exercises: ExerciseItem[];
+  /** Prévia da Fatia 2 */
+  slice2: boolean;
   onSave: (routine: Routine, nextSlotExercises: Record<string, SlotExerciseConfig[]>) => void;
   onRequestCustomExercise?: () => void;
 }
@@ -218,6 +216,7 @@ export function RoutineEditorDialog({
   initialRoutine,
   slotExerciseMap,
   exercises,
+  slice2,
   onSave,
   onRequestCustomExercise,
 }: RoutineEditorDialogProps) {
@@ -322,14 +321,6 @@ export function RoutineEditorDialog({
         ? items.filter((item) => item.id !== id)
         : [...items, { id, sets: "3×10" }],
     });
-  };
-
-  const moveItem = (index: number, direction: -1 | 1) => {
-    const items = [...activeSlot.items];
-    const target = index + direction;
-    if (!items[target]) return;
-    [items[index], items[target]] = [items[target], items[index]];
-    updateDivision({ items });
   };
 
   const totalExercises = slots.reduce((sum, s) => sum + s.items.length, 0);
@@ -505,36 +496,13 @@ export function RoutineEditorDialog({
                         )}
                         {!(expanded && pickerOpen) ? (
                           <>
-                            <Reorder.Group
-                              axis="y"
-                              values={slot.items}
-                              onReorder={(items) => updateDivision({ items })}
-                              aria-label={`Exercícios de ${title}`}
-                              className="divide-y divide-border/60"
-                            >
-                              {slot.items.map((item, i) => {
-                                const exercise = exercises.find((ex) => ex.id === item.id);
-                                if (!exercise) return null;
-                                return (
-                                  <RoutineExerciseRow
-                                    key={item.id}
-                                    exercise={exercise}
-                                    item={item}
-                                    index={i}
-                                    count={slot.items.length}
-                                    onSets={(sets) =>
-                                      updateDivision({
-                                        items: slot.items.map((entry) =>
-                                          entry === item ? { ...entry, sets } : entry,
-                                        ),
-                                      })
-                                    }
-                                    onMove={(direction) => moveItem(i, direction)}
-                                    onRemove={() => toggleExerciseInSlot(item.id)}
-                                  />
-                                );
-                              })}
-                            </Reorder.Group>
+                            <RoutineExerciseList
+                              title={title}
+                              items={slot.items}
+                              exercises={exercises}
+                              slice2={slice2}
+                              onItems={(items) => updateDivision({ items })}
+                            />
                             <Button
                               type="button"
                               variant="outline"

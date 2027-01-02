@@ -1,4 +1,4 @@
-import { Activity, ArrowRightLeft, ChevronDown, Pencil, Play, Plus, Trophy } from "lucide-react";
+import { ArrowRightLeft, ChevronDown, Pencil, Play, Trophy } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -277,46 +277,6 @@ export function SessionHistory({ history, isMobile }: { history: SessionRecord[]
                 <span>PR · {session.prNote}</span>
               </span>
             )}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-export interface CardioLog {
-  id: string;
-  date: string;
-  kind: string;
-  dur: string;
-  dist: string;
-}
-
-export function CardioSection({ logs, onLog }: { logs: CardioLog[]; onLog: () => void }) {
-  return (
-    <section aria-label="Cardio simples" className="flex flex-col gap-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-          <Activity className="size-4 text-primary" aria-hidden />
-          Cardio simples
-          <Badge variant="outline" className="border-dashed border-primary/60 text-xs font-medium text-primary">
-            Fatia 2
-          </Badge>
-        </h2>
-        <Button size="sm" variant="ghost" onClick={onLog}>
-          <Plus aria-hidden />
-          Registrar
-        </Button>
-      </div>
-      <ul className="divide-y divide-border/50">
-        {logs.map((c) => (
-          <li key={c.id} className="flex items-center justify-between py-2 text-xs">
-            <span>
-              <strong className="font-medium text-foreground">{c.kind}</strong> <span className="text-muted-foreground">· {c.date}</span>
-            </span>
-            <span className="tabular-nums text-muted-foreground">
-              {c.dur} · {c.dist}
-            </span>
           </li>
         ))}
       </ul>

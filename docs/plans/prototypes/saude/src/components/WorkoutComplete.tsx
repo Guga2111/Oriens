@@ -9,6 +9,8 @@ import { SuccessCheck } from "@/components/ui/success-check";
 import { cn } from "@/lib/utils";
 import { MusclePair } from "../anatomy/MusclePair";
 import { bandLabel, fmtClock, fmtInt, type ExerciseItem } from "../data/healthFixtures";
+import { fmtKg } from "../data/progression";
+import { groupAt, letterOf, setVolume } from "../data/setFlow";
 import { gainOverPrevious, projectWorkout } from "../data/workout";
 import type { LiveExercise } from "../views/LiveWorkoutView";
 import { EASE_OUT } from "./Celebration";
@@ -51,10 +53,10 @@ export function WorkoutComplete(props: WorkoutCompleteProps) {
 }
 
 /** Um toque na linha mostra cada série */
-function CompletedExercise({ exercise, frame }: { exercise: LiveExercise; frame?: string }) {
+function CompletedExercise({ exercise, frame, letter }: { exercise: LiveExercise; frame?: string; letter?: string }) {
   const [open, setOpen] = useState(false);
   const sets = exercise.sets.filter((set) => set.kind !== "W");
-  const load = sets.reduce((sum, set) => sum + set.kg * set.reps, 0);
+  const load = sets.reduce((sum, set) => sum + setVolume(set), 0);
   return (
     <div>
       <ButtonSurface aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 rounded-md py-2.5">
@@ -63,9 +65,13 @@ function CompletedExercise({ exercise, frame }: { exercise: LiveExercise; frame?
           {frame && <img src={frame} alt="" className="absolute inset-0 size-full object-cover" onError={(event) => event.currentTarget.style.display = "none"} />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium">{exercise.name}</span>
+          <span className="block text-sm font-medium">
+            {letter && <span className="mr-1.5 font-semibold text-muted-foreground">{letter}</span>}
+            {exercise.name}
+          </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
             <span>{sets.length ? `${sets.length} ${sets.length === 1 ? "série" : "séries"} · ${fmtInt(load)} kg` : "Aquecimento"}</span>
+            {sets.some((set) => set.drops) && <span>· drop set</span>}
             {sets.some((set) => set.pr) && (
               <span className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-now">
                 <Trophy className="size-3.5" aria-hidden />
@@ -81,7 +87,17 @@ function CompletedExercise({ exercise, frame }: { exercise: LiveExercise; frame?
           {exercise.sets.map((set, i) => (
             <li key={i} className="flex items-center gap-2">
               <span className="text-muted-foreground">{set.kind === "W" ? "Aquecimento" : `Série ${i + 1}`}</span>
-              <span>{set.kg.toLocaleString("pt-BR")} kg × {set.reps}</span>
+              <span>
+                {set.kg.toLocaleString("pt-BR")} kg × {set.reps}
+                {set.drops?.map((drop, d) => (
+                  <span key={d}>
+                    <span aria-hidden> → </span>
+                    <span className="sr-only">, redução para </span>
+                    {fmtKg(drop.kg)} × {drop.reps}
+                  </span>
+                ))}
+              </span>
+              {set.drops && <span className="text-muted-foreground">drop set</span>}
               {set.pr && set.kind !== "W" && <span className="font-semibold text-now">PR</span>}
             </li>
           ))}
@@ -168,7 +184,20 @@ function Report({
               <h2 className="text-sm font-semibold">Exercícios realizados</h2>
               {!completed.length && <p className="mt-3 text-sm text-muted-foreground">Nenhuma série concluída.</p>}
               <div className="mt-1 divide-y divide-border">
-                {completed.map((ex, index) => <CompletedExercise key={index} exercise={ex} frame={library.find((item) => item.id === ex.id)?.frames[0]} />)}
+                {completed.map((ex, index) => {
+                  const group = groupAt(completed, index);
+                  const row = (i: number, letter?: string) => (
+                    <CompletedExercise key={i} exercise={completed[i]} letter={letter} frame={library.find((item) => item.id === completed[i].id)?.frames[0]} />
+                  );
+                  if (!group.length) return row(index);
+                  if (group[0] !== index) return null;
+                  return (
+                    <section key={index} aria-label="Superset" className="py-2">
+                      <h3 className="text-xs font-medium text-muted-foreground">Superset</h3>
+                      <div className="mt-1 divide-y divide-border border-l-2 border-border pl-3">{group.map((i, position) => row(i, letterOf(position)))}</div>
+                    </section>
+                  );
+                })}
               </div>
             </motion.section>
 
