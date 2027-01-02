@@ -113,7 +113,7 @@ class NginxVhostSecurityTest(unittest.TestCase):
         self.assertLessEqual(pictures, proxied)
         for name in proxied - pictures:
             self.assertRegex(name, r"^location (= |~ \^)?/api/v1/")
-        self.assertEqual(len(proxied), 9)
+        self.assertEqual(len(proxied), 11)
         self.assertNotIn("proxy_cookie_path", (ROOT / "ops/nginx/oriens.conf").read_text(encoding="utf-8"))
 
     def test_picture_urls_stored_without_the_api_prefix_redirect_to_the_api(self):
@@ -124,7 +124,7 @@ class NginxVhostSecurityTest(unittest.TestCase):
     def test_picture_uploads_accept_the_size_the_api_accepts(self):
         # Nginx refuses bodies over 1 MB unless the location says otherwise; the API takes 2 MB images.
         vhost = (ROOT / "ops/nginx/oriens.conf").read_text(encoding="utf-8")
-        route = "location ~ ^/api/v1/(project/[0-9]+/picture|user/[0-9]+/avatar)$ {"
+        route = "location ~ ^/api/v1/(project/[0-9]+/picture|user/[0-9]+/avatar|health/exercises/custom/[0-9]+/photos/(START|END)|health/meals/[0-9]+/photo)$ {"
         self.assertIn(route, vhost)
         self.assertIn("client_max_body_size 3m;", vhost.split(route)[1].split("}")[0])
 

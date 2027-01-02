@@ -13,7 +13,8 @@ As imagens em `/api/profile-pictures/` e `/api/projects-pictures/` chegam sem o
 ([ADR 023](../../docs/decisions/023-remocao-do-caminho-antigo.md)), e
 `test_nginx_vhost.py` falha se outra rota de `/api` passar a ser encaminhada.
 O upload binário de anexo de tarefa aceita até 20 MiB no proxy. A API aplica
-seu próprio limite por tipo. O acesso HTTP e HTTPS registra `$uri`, sem query
+seu próprio limite por tipo. Avatares, capas e fotos de exercício aceitam até
+3 MB. O acesso HTTP e HTTPS registra `$uri`, sem query
 ou Referer. A SPA e as rotas de links assinados e de MCP/OAuth descartam o
 error log da requisição porque seus diagnósticos podem incluir a linha completa.
 Os status HTTP continuam no access log, as demais rotas HTTPS herdam o error log

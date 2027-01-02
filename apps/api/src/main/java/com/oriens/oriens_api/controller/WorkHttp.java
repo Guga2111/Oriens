@@ -1,6 +1,10 @@
 package com.oriens.oriens_api.controller;
 
 import com.oriens.oriens_api.exception.WorkDomainException;
+import com.oriens.oriens_api.security.FrameProtection;
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
 /** If-Match, ETag and creation responses shared by the domain controllers. */
@@ -18,6 +22,14 @@ public final class WorkHttp {
     public static <T> ResponseEntity<T> ok(T body, long version) { return ResponseEntity.ok().eTag(Long.toString(version)).body(body); }
     public static ResponseEntity<Object> created(com.oriens.oriens_api.service.WorkCreationService.Created result) {
         return ResponseEntity.status(201).eTag(Long.toString(result.version())).body(result.body());
+    }
+    /** A private file behind a signed link: never cached, and unable to run anything or to pass the link on. */
+    public static ResponseEntity<Resource> privateFile(Resource file, String contentType) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            .header("Content-Security-Policy", "default-src 'none'; sandbox; " + FrameProtection.POLICY)
+            .header("Referrer-Policy", "no-referrer")
+            .contentType(MediaType.parseMediaType(contentType))
+            .body(file);
     }
     static WorkDomainException retired() { return new WorkDomainException("CLIENT_UPGRADE_REQUIRED", null, "Atualize o aplicativo para usar operações por ID e versão."); }
 }

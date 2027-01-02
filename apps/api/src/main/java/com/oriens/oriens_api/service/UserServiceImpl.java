@@ -8,6 +8,7 @@ import com.oriens.oriens_api.entity.enums.UserRole;
 import com.oriens.oriens_api.events.UserAccessChangedEvent;
 import com.oriens.oriens_api.events.UserCreatedEvent;
 import com.oriens.oriens_api.exception.UserNotFoundException;
+import com.oriens.oriens_api.exception.WorkDomainException;
 import com.oriens.oriens_api.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -15,7 +16,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -29,6 +32,7 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final AccountDeletion accountDeletion;
+    private final TransactionTemplate tx;
 
     @Override
     public User getUser(Long id) {
@@ -160,9 +164,15 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public User updateUserRole(Long userId, UserRole role) {
-        User user = unwrapUser(userRepository.findById(userId), userId);
-        user.setRole(role);
-        User saved = userRepository.save(user);
+        User saved = tx.execute(status -> {
+            if (role != UserRole.ADMIN && userRepository.lockAdmins().equals(List.of(userId))) {
+                throw new WorkDomainException("LAST_ADMIN", null, "Esta é a única conta de administrador. Promova outra antes de mudar este papel.");
+            }
+            User user = unwrapUser(userRepository.findById(userId), userId);
+            user.setRole(role);
+            return userRepository.save(user);
+        });
+        // After the commit: the sessions end in a transaction of their own.
         eventPublisher.publishEvent(new UserAccessChangedEvent(userId));
         return saved;
     }

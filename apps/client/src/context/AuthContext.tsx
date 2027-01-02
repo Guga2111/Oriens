@@ -1,6 +1,8 @@
 import { createContext, useState, useEffect, useContext, useCallback, ReactNode } from 'react';
 import { toast } from 'sonner';
 import { clearUndoHistory } from '@/components/ui/sonner';
+import { clearDietWriter } from '@/lib/diet-writer';
+import { clearLiveSessions } from '@/lib/live-session';
 import { queryClient } from '@/lib/query-client';
 import { applyTheme } from '@/lib/theme';
 import { authService, currentUser, loadCsrf, watchSessionExpiry, type AuthUser } from '@/features/auth/authService';
@@ -44,6 +46,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const enter = useCallback((next: AuthUser | null) => {
     queryClient.clear();
     clearUndoHistory();
+    clearLiveSessions();
+    clearDietWriter();
     setUser(next);
     setProfileImageUrl(next?.profileImageUrl ?? null);
     setSessionGeneration(nextSessionGeneration());

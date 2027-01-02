@@ -29,7 +29,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
     "TMDB_API_READ_TOKEN=synthetic-tmdb-read-token",
     "file.upload-dir=${java.io.tmpdir}/oriens-contract-profile",
     "file.upload-project-dir=${java.io.tmpdir}/oriens-contract-project",
-    "file.upload-task-dir=${java.io.tmpdir}/oriens-contract-tasks"
+    "file.upload-task-dir=${java.io.tmpdir}/oriens-contract-tasks",
+    "file.upload-exercise-dir=${java.io.tmpdir}/oriens-contract-exercises",
+    "file.upload-meal-dir=${java.io.tmpdir}/oriens-contract-meals"
 })
 @AutoConfigureMockMvc(addFilters = false)
 class ProductionDefaultsTest {
@@ -52,6 +54,8 @@ class ProductionDefaultsTest {
         assertThat(scheduling.getScheduledTasks()).extracting(task -> task.toString().replaceFirst("^com\\.oriens\\.oriens_api\\.", ""))
             .containsExactlyInAnyOrder(
                 "auth.WebSessions.cleanUp",
+                "controller.scheduler.ExercisePhotoScheduler.removeUnused",
+                "controller.scheduler.MealPhotoScheduler.removeUnused",
                 "controller.scheduler.NotificationScheduler.createUpComingTaskReminders",
                 "controller.scheduler.NotificationScheduler.createOverdueTaskReminders",
                 "controller.scheduler.PictureDeletionScheduler.removePending",

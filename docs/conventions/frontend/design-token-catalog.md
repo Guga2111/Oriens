@@ -44,7 +44,7 @@ ao escolher uma composição.
 | Agora | `text-now` | Indicador de tempo atual |
 | Prioridade de tarefa | `text-priority-urgent`, `text-priority-high`, `text-priority-medium`, `text-priority-low` | Ícones de prioridade com nome acessível |
 | Estado de tarefa | `text-state-started`, `text-state-completed`, `text-state-cancelled` | Ícones de estado com nome acessível |
-| Etiquetas de tarefa | `bg-label-<cor>`, `text-label-<cor>-foreground`, `bg-label-<cor>-dot` | Paleta fechada `red`, `orange`, `yellow`, `green`, `blue`, `gray` |
+| Etiquetas de tarefa | `bg-label-<cor>`, `text-label-<cor>-foreground`, `bg-label-<cor>-dot` | Paleta fechada `red`, `orange`, `yellow`, `green`, `blue`, `gray`. A Saúde usa também `pink`, com `blue`, na escolha de sexo |
 | Séries de gráficos | `--chart-1` a `--chart-5` | Cores temáticas para `ChartConfig`; `--chart-1` é um alias de `--primary` |
 | Descrição rica | `--description-ink-*`, `--description-highlight-*`, `--description-diagram-surface` | Variáveis do CSS do editor para texto, marcação e fundo dos diagramas |
 
@@ -57,7 +57,8 @@ ao escolher uma composição.
 
 Cada cor de etiqueta tem fundo, texto e ponto próprios no claro e no escuro.
 Use `TaskLabelBadge` para aproveitar o mapeamento entre a cor de domínio e a
-variante do shadcn. O nome da etiqueta acompanha a cor. Veja
+variante do shadcn. `pink` não é cor de etiqueta de tarefa e não tem variante de `Badge`. O texto
+dele tem 7,6:1 sobre o fundo, no claro e no escuro. O nome da etiqueta acompanha a cor. Veja
 [`task-labels.ts`](../../../apps/client/src/lib/task-labels.ts) e
 [`TaskLabels.tsx`](../../../apps/client/src/components/tasks/TaskLabels.tsx).
 

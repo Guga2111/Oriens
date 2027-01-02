@@ -58,7 +58,7 @@ código → status. Todo erro, inclusive os 401 e 403 do filtro, responde `appli
 | `FORBIDDEN` | 403 | Autenticado, mas sem papel/escopo (nunca para posse — posse é 404) |
 | `NOT_FOUND` | 404 | Não existe **ou não é do dono** |
 | `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `UNSUPPORTED_MEDIA_TYPE` | 405, 406, 415 | Falhas do Spring, com `Allow` ou `Accept` |
-| `VERSION_CONFLICT`, `IDEMPOTENCY_CONFLICT`, `CYCLE_IN_PROGRESS`, `REAUTHORIZATION_REQUIRED` | 409 | Concorrência; no Lazer, abrir um ciclo com outro em andamento; no MCP, ampliar a conexão |
+| `VERSION_CONFLICT`, `IDEMPOTENCY_CONFLICT`, `CYCLE_IN_PROGRESS`, `SESSION_IN_PROGRESS`, `REAUTHORIZATION_REQUIRED`, `LAST_ADMIN` | 409 | Concorrência; no Lazer, abrir um ciclo com outro em andamento; na Saúde, começar um treino com outro em andamento; no MCP, ampliar a conexão; rebaixar o único administrador |
 | `CLIENT_UPGRADE_REQUIRED`, `RESOURCE_GONE` | 410 | Rota/recurso aposentado |
 | `PAYLOAD_TOO_LARGE` | 413 | Corpo ou upload acima do limite |
 | `PRECONDITION_REQUIRED` | 428 | Faltou `If-Match` |

@@ -15,23 +15,17 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
-import java.security.GeneralSecurityException;
-import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.UUID;
@@ -42,8 +36,6 @@ public class TaskAttachmentService {
     private static final long MIB = 1024L * 1024;
     private static final long OWNER_LIMIT = 256 * MIB;
     private static final int TASK_LIMIT = 32;
-    private static final int MIN_SIGNING_SECRET_BYTES = 32;
-    private static final Duration LINK_LIFETIME = Duration.ofMinutes(5);
     private static final Duration UNUSED_LIFETIME = Duration.ofDays(1);
     private static final Map<String, String> IMAGE_TYPES = Map.of(
         ".jpg", "image/jpeg", ".png", "image/png", ".gif", "image/gif", ".webp", "image/webp");
@@ -54,7 +46,7 @@ public class TaskAttachmentService {
     private final TransactionTemplate transaction;
     private final Clock clock;
     private final Path directory;
-    private final SecretKeySpec signingKey;
+    private final SignedLinks links;
 
     public TaskAttachmentService(TaskRepository tasks, TaskLabelService labels, TaskAttachmentRepository attachments,
             PlatformTransactionManager manager, Clock clock, @Value("${file.upload-task-dir}") String directory,
@@ -65,7 +57,7 @@ public class TaskAttachmentService {
         transaction = new TransactionTemplate(manager);
         this.clock = clock;
         this.directory = Path.of(directory).toAbsolutePath().normalize();
-        this.signingKey = requireSigningKey(signingSecret);
+        this.links = new SignedLinks("task-attachment", signingSecret, clock);
     }
 
     public record Upload(UUID id, String kind, String contentType) {}
@@ -187,20 +179,14 @@ public class TaskAttachmentService {
     public DownloadLink issue(Long owner, Long taskId, UUID id, boolean referencedOnly) {
         TaskAttachment item = resolve(owner, taskId, id);
         if (referencedOnly && item.getUnusedSince() != null) throw missing();
-        long expires = clock.instant().plus(LINK_LIFETIME).getEpochSecond();
-        String signature = Base64.getUrlEncoder().withoutPadding().encodeToString(sign(signingKey, owner, taskId, id, expires));
-        String url = "/task/attachments/content/" + taskId + "/" + id + "?owner=" + owner + "&expires=" + expires + "&signature=" + signature;
-        return new DownloadLink(id, item.getContentType(), Instant.ofEpochSecond(expires), url);
+        SignedLinks.Link link = links.issue(owner, taskId + ":" + id);
+        String url = "/task/attachments/content/" + taskId + "/" + id + "?" + link.query();
+        return new DownloadLink(id, item.getContentType(), link.expiresAt(), url);
     }
 
     @Transactional(readOnly = true)
     public Download download(Long owner, Long taskId, UUID id, Long expires, String signature) {
-        if (owner == null || expires == null || expires <= clock.instant().getEpochSecond()
-                || signature == null || signature.length() != 43) throw missing();
-        byte[] supplied;
-        try { supplied = Base64.getUrlDecoder().decode(signature); }
-        catch (IllegalArgumentException e) { throw missing(); }
-        if (!MessageDigest.isEqual(supplied, sign(signingKey, owner, taskId, id, expires))) throw missing();
+        if (!links.allows(owner, taskId + ":" + id, expires, signature)) throw missing();
         TaskAttachment item = resolve(owner, taskId, id);
         return new Download(new FileSystemResource(path(id)), item.getContentType());
     }
@@ -213,28 +199,6 @@ public class TaskAttachmentService {
 
     private void requireTask(Long owner, Long taskId) {
         if (tasks.findByIdAndUserId(taskId, owner).isEmpty()) throw missing();
-    }
-
-    private static byte[] sign(SecretKeySpec key, Long owner, Long taskId, UUID id, long expires) {
-        try {
-            Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(key);
-            String payload = "oriens:task-attachment:v1:" + owner + ":" + taskId + ":" + id + ":" + expires;
-            return mac.doFinal(payload.getBytes(StandardCharsets.UTF_8));
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("Cannot sign task attachment", e);
-        }
-    }
-
-    private static SecretKeySpec requireSigningKey(String signingSecret) {
-        if (signingSecret == null || signingSecret.isBlank()) {
-            throw new IllegalArgumentException("ORIENS_ATTACHMENT_SIGNING_SECRET must contain at least 32 bytes");
-        }
-        byte[] signingBytes = signingSecret.getBytes(StandardCharsets.UTF_8);
-        if (signingBytes.length < MIN_SIGNING_SECRET_BYTES) {
-            throw new IllegalArgumentException("ORIENS_ATTACHMENT_SIGNING_SECRET must contain at least 32 bytes");
-        }
-        return new SecretKeySpec(signingBytes, "HmacSHA256");
     }
 
     @Scheduled(fixedDelay = 300_000)

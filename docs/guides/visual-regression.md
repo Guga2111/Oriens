@@ -40,9 +40,16 @@ o [quadro de projetos](../../apps/client/e2e/visual/project-board.spec.ts) e a
 [Escolher o que consumir](../../apps/client/e2e/visual/entertainment-pick.spec.ts) e
 [Lançamentos](../../apps/client/e2e/visual/entertainment-releases.spec.ts), o
 [Histórico](../../apps/client/e2e/visual/entertainment-history.spec.ts) e as
-[Coleções](../../apps/client/e2e/visual/entertainment-collections.spec.ts), com os itens do protótipo. O spec do
+[Coleções](../../apps/client/e2e/visual/entertainment-collections.spec.ts), com os itens do protótipo. A
+[Saúde](../../apps/client/e2e/visual/health-summary.spec.ts) cobre Resumo, pesagem, primeiros passos e tour, e o spec de
+[Treinos](../../apps/client/e2e/visual/health-workouts.spec.ts) cobre fichas, biblioteca e treino ao vivo, com
+[imagens do catálogo](../../apps/client/e2e/visual/fixtures/exercise-media/README.md) sob CC BY 4.0. O da
+[Dieta](../../apps/client/e2e/visual/health-diet.spec.ts) cobre o dia, Adicionar, cardápios e refeição salva, e o da
+[Evolução](../../apps/client/e2e/visual/health-evolution.spec.ts) cobre a tela, o ano, os estados e os diálogos. Para esperar um
+erro que só aparece depois das novas tentativas, use `skipTimersUntil`, que adianta o relógio da página. O spec do
 [tema Sistema](../../apps/client/e2e/visual/system-theme.spec.ts) não compara imagem: confere a cor desde o primeiro
-quadro da carga e a troca do aparelho. A suíte roda em desktop
+quadro da carga e a troca do aparelho. O das [áreas](../../apps/client/e2e/visual/area-menu.spec.ts) confere cor, teclado
+e troca de área no menu do celular e no trilho do desktop. A suíte roda em desktop
 1440×900 e mobile 390×844, com tema claro e escuro, DPR 1, locale pt-BR,
 relógio fixo e movimento reduzido. As rotas de API usam respostas sintéticas
 no browser. As demais origens são bloqueadas, com a fonte Inter servida por

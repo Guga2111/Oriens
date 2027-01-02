@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import type { Page, Route } from "@playwright/test";
+import { expect, type Locator, type Page, type Route } from "@playwright/test";
 import type { UserPreferences, Theme } from "../../src/types/settings";
 import type { DayResponse, PlanningCount } from "../../src/types/work";
 import type { Schema } from "../../src/api/schema";
@@ -72,6 +72,12 @@ export async function prepareVisualPage(page: Page, theme: Theme, authenticated 
   await page.route("**/*", routeVisualRequest);
   return unexpected;
 }
+
+/** Waits for what comes after timers, such as the failure that only shows after the retries of a query, without living them. */
+export const skipTimersUntil = (page: Page, shown: Locator, visible = true) => expect(async () => {
+  await page.clock.fastForward(5_000);
+  await expect(shown).toBeVisible({ visible, timeout: 50 });
+}).toPass({ intervals: [50], timeout: 20_000 });
 
 /** The shell scrolls inside its panel: grow the viewport by what is hidden so the whole screen is visible. */
 export async function showAll(page: Page) {

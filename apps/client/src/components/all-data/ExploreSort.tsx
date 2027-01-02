@@ -1,7 +1,7 @@
-import { ArrowDown, ArrowDownUp, ArrowUp, ChevronsUpDown } from "lucide-react";
+import { ArrowDown, ArrowDownUp, ArrowUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { TableHead } from "@/components/ui/table";
+import { TableSortHead } from "@/components/ui/table-sort-head";
 
 type Direction = "ASC" | "DESC";
 
@@ -24,16 +24,12 @@ export function ExploreSortHead<Field extends string>({ column, sorting }: {
 }) {
   const active = sorting.order.sortBy === column.field;
   const ascending = sorting.order.direction === "ASC";
-  const Icon = active ? (ascending ? ArrowUp : ArrowDown) : ChevronsUpDown;
   const nextDirection = active ? (ascending ? "DESC" : "ASC") : (column.firstDirection ?? "ASC");
   return (
-    <TableHead scope="col" className={column.className} aria-sort={active ? (ascending ? "ascending" : "descending") : undefined}>
-      <Button type="button" variant="ghost" size="sm"
-        className="min-h-8 w-full justify-between gap-1 px-0 text-left text-muted-foreground hover:no-underline focus-visible:ring-offset-0 active:scale-100 [&_svg]:size-3.5"
-        onClick={() => sorting.onChange({ sortBy: column.field, direction: nextDirection })}>
-        {column.label}<Icon aria-hidden />
-      </Button>
-    </TableHead>
+    <TableSortHead className={column.className} direction={active ? (ascending ? "asc" : "desc") : undefined}
+      onSort={() => sorting.onChange({ sortBy: column.field, direction: nextDirection })}>
+      {column.label}
+    </TableSortHead>
   );
 }
 

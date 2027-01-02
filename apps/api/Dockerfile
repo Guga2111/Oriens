@@ -4,7 +4,7 @@ FROM scratch AS m2
 # Imagens base fixadas por digest (tag legível + digest do índice multi-arquitetura).
 # O Dependabot (ecossistema docker) atualiza tag e digest juntos.
 # Estágio de Build
-FROM eclipse-temurin:25-jdk-jammy@sha256:43d6f1775a0660b561c1c42edfdf8538a89672a040961acb3730c3ccc53c53de AS build
+FROM eclipse-temurin:25-jdk-jammy@sha256:511b1bc3d37a73f53a66a5bb38f15ec4564214eb4db3ecc3dad364352e7429e5 AS build
 WORKDIR /workspace/app
 COPY mvnw .
 COPY .mvn .mvn
@@ -15,7 +15,7 @@ RUN --mount=type=cache,id=oriens-m2,target=/root/.m2,from=m2,sharing=locked \
     ./mvnw -B -ntp clean package -DskipTests
 
 # Estágio de Produção
-FROM eclipse-temurin:25-jre-jammy@sha256:1c6798886da1ae157e6c751cedb80eacf15d883e651ffe9acdcc534c19f482de
+FROM eclipse-temurin:25-jre-jammy@sha256:61902da0fe68cdaaf5f17c467b2caefad3fe5c82c8de7bc5a994b6d3cb32c9d0
 # Apply Ubuntu's glibc security updates while the pinned Temurin image catches up (USN-9730-1).
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends --only-upgrade libc6 libc-bin locales \

@@ -9,13 +9,16 @@ IDOR), porque muda contrato com o front.
 
 | Onde | Problema | Risco |
 |---|---|---|
-| `UserServiceImpl.updateUserRole` | Não impede remover o último admin. O papel já vem do banco a cada requisição e a troca encerra as sessões (ADR 018) | Médio |
-| `NotificationController.clearAll` | Responde 204 com corpo (`deletedCount`) | Baixo |
+| `AccountDeletion` | O único administrador pode excluir a própria conta e deixar o sistema sem administrador. A troca de papel já recusa esse caso (`409 LAST_ADMIN`, tarefa #341) | Médio |
+| `UserServiceImpl`, escritas de perfil | `User` não tem `@Version`, e telefone, preferências e avatar regravam a linha inteira. Uma troca de papel concluída entre a leitura e a gravação é desfeita, o que pode devolver ou retirar o papel de administrador | Médio |
 | `SupportTicketServiceImpl` | `getDashboardStats` carrega todos os chamados para calcular contagens em Java | Médio |
-| `ProjectServiceImpl` | Implementação legada sem consumidores na API. Contém consultas `findById` sem filtro por dono | Médio |
-| `UserCommands.Register` | `phoneNumber` sem a validação E.164 que o PATCH exige; sem `@Email` nem senha mínima (anterior à #179) | Baixo |
+| `UserCommands.Register` | Sem senha mínima. É regra de autenticação e depende de decisão do dono | Baixo |
 | `apps/api/dependency-check-suppressions.xml` | Quatro CVEs reais (CVE-2026-71290, CVE-2026-64607, CVE-2026-54399, CVE-2026-54428) em `httpclient5` 5.5.1, `httpcore5` 5.3.6 e `httpcore5-h2` 5.3.6 (seis entradas), embutidos no `docker-java-transport-zerodep` 3.7.1 que o Testcontainers usa só em teste, aceitos por decisão de Security ([#115](https://github.com/Guga2111/Oriens/pull/115#issuecomment-7333464436)) até 2027-01-31. Dono: Geralt; revisão em 2027-01-15. Remover quando o docker-java ou o Testcontainers trouxer `httpclient5` ≥ 5.6.4 e `httpcore5` corrigido | Baixo (só teste, socket local) |
 | CI `test-api` e `postgres-tests.sh` | A lista das classes `McpP2/P3/P4PostgresTest` fica em dois lugares (exclusão em `checks.yml:45`, inclusão no script). Corrigir na próxima mudança de workflow, que depende do CEO | Baixo |
+
+**Resolvido em 2027-01-01** (tarefa #341): rebaixar o único administrador responde `409 LAST_ADMIN`, também com dois
+pedidos simultâneos (`LastAdminPostgresTest`); o cadastro valida o e-mail e usa a regra E.164 do `PATCH /user/{id}`; e
+`ProjectServiceImpl` e `ProjectService` saíram, com os DTOs, exceções e consultas que só eles usavam.
 
 **Resolvido em 2026-12-24** (tarefa #178, G2): `GlobalExceptionHandler` e `ErrorResponse` saíram, e todo erro
 responde Problem Details por `WorkExceptionHandler` ([ADR 017](../decisions/017-erros-em-problem-details.md)),

@@ -27,7 +27,8 @@ em cada leitura e escrita para prevenir acesso indevido por referência a um ID 
 6. **Recurso de outro usuário responde 404** (`WorkDomainException("NOT_FOUND", …)`), igual a recurso
    inexistente. Retornar 403 revela que o ID existe e permite enumeração.
 7. **Papéis administrativos** usam `@PreAuthorize("hasRole('ADMIN')")` no método *e* não aceitam o papel
-   vindo do corpo da requisição.
+   vindo do corpo da requisição. Rebaixar o único administrador responde `409 LAST_ADMIN`, também com pedidos
+   simultâneos (`UserRepository.lockAdmins`, `LastAdminPostgresTest`).
 8. **MCP** exige o escopo da ferramenta e a prova de posse. A política da conexão
    também delimita o acesso a projetos e tarefas avulsas. [Contrato MCP](mcp.md)
 

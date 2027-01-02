@@ -1,5 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
 
+@import './styles/motion.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -40,6 +42,7 @@
     --label-yellow: 45 90% 88%; --label-yellow-foreground: 35 75% 22%; --label-yellow-dot: 43 93% 47%;
     --label-green: 145 55% 91%; --label-green-foreground: 150 60% 23%; --label-green-dot: 145 60% 38%;
     --label-blue: 210 80% 93%; --label-blue-foreground: 215 70% 28%; --label-blue-dot: 215 80% 52%;
+    --label-pink: 335 80% 94%; --label-pink-foreground: 335 65% 32%; --label-pink-dot: 335 72% 52%;
     --label-gray: 30 10% 90%; --label-gray-foreground: 30 10% 28%; --label-gray-dot: 30 8% 52%;
     --description-ink-red: var(--label-red-foreground);
     --description-ink-amber: var(--label-yellow-foreground);
@@ -127,6 +130,7 @@
     --label-yellow: 42 38% 22%; --label-yellow-foreground: 45 90% 83%; --label-yellow-dot: 45 95% 55%;
     --label-green: 150 30% 21%; --label-green-foreground: 145 65% 80%; --label-green-dot: 145 55% 50%;
     --label-blue: 215 35% 25%; --label-blue-foreground: 210 85% 85%; --label-blue-dot: 212 90% 64%;
+    --label-pink: 335 30% 25%; --label-pink-foreground: 335 85% 87%; --label-pink-dot: 335 85% 70%;
     --label-gray: 30 8% 25%; --label-gray-foreground: 30 12% 85%; --label-gray-dot: 30 8% 62%;
     --description-ink-violet: 268 80% 86%;
     --description-highlight-violet: 266 34% 28%;
