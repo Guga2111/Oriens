@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.util.*;
+import java.util.stream.IntStream;
 
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.*;
@@ -116,8 +117,10 @@ public class WorkoutRoutines {
                 throw invalid("workouts", "Uma ficha em rotação não tem dias da semana.");
             if (workout.exercises().stream().map(RoutineDraft.Exercise::exercise).distinct().count() < workout.exercises().size())
                 throw invalid("workouts", "Um exercício só pode aparecer uma vez em cada treino.");
-            if (workout.exercises().stream().anyMatch(exercise -> exercise.repsMin() > exercise.repsMax()))
+            if (workout.exercises().stream().anyMatch(exercise -> exercise.plan().repsMin() > exercise.plan().repsMax()))
                 throw invalid("workouts", "O mínimo de repetições deve ser até o máximo.");
+            if (!Superset.areValid(workout.exercises().stream().map(exercise -> exercise.plan().superset()).toList()))
+                throw invalid("workouts", Superset.RULE);
         }
         library.require(owner, draft.workouts().stream().flatMap(workout -> workout.exercises().stream()).map(RoutineDraft.Exercise::exercise).toList());
     }
@@ -133,7 +136,7 @@ public class WorkoutRoutines {
             Long workoutId = place(routine, i, input, current).getId();
             for (int j = 0; j < input.exercises().size(); j++) {
                 RoutineDraft.Exercise e = input.exercises().get(j);
-                planned.add(new RoutineExercise(owner, workoutId, j, e.exercise(), e.sets(), e.repsMin(), e.repsMax()));
+                planned.add(new RoutineExercise(owner, workoutId, j, e.exercise(), e.plan()));
             }
         }
         workouts.deleteAll(current.values());
@@ -187,9 +190,16 @@ public class WorkoutRoutines {
         Map<ExerciseRef, NoteView> notesOf = notes.of(owner, refs);
         Map<ExerciseRef, LastSession> lastSessions = history.last(owner, refs, ExerciseHistory.NOW);
         // A custom exercise deleted between the reads is left out.
-        Map<Long, List<RoutineExerciseView>> exercisesOf = planned.stream().filter(e -> summaries.containsKey(e.getExercise())).collect(groupingBy(RoutineExercise::getWorkoutId, mapping(
-            e -> new RoutineExerciseView(summaries.get(e.getExercise()), e.getSets(), e.getRepsMin(), e.getRepsMax(),
-                notesOf.get(e.getExercise()), lastSessions.get(e.getExercise())), toList())));
+        Map<Long, List<RoutineExerciseView>> exercisesOf = planned.stream().filter(e -> summaries.containsKey(e.getExercise()))
+            .collect(groupingBy(RoutineExercise::getWorkoutId, collectingAndThen(toList(), own -> {
+                // One that lost an exercise, deleted by the person, may no longer be a superset.
+                List<Integer> supersets = Superset.renumbered(own.stream().map(RoutineExercise::getSuperset).toList());
+                return IntStream.range(0, own.size()).mapToObj(i -> {
+                    RoutineExercise e = own.get(i);
+                    return new RoutineExerciseView(summaries.get(e.getExercise()), e.getSets(), e.getRepsMin(), e.getRepsMax(),
+                        ProgressionView.of(e.getProgression()), DropPlanView.of(e.getDropSet()), supersets.get(i), notesOf.get(e.getExercise()), lastSessions.get(e.getExercise()));
+                }).toList();
+            })));
 
         return source.stream().map(routine -> {
             List<RoutineWorkout> own = workoutsOf.getOrDefault(routine.getId(), List.of());

@@ -136,6 +136,25 @@ record HealthApi(MockMvc mvc, ObjectMapper json, UserRepository users, Today tod
         return "{\"type\":\"" + type + "\",\"weightKg\":" + kg + ",\"reps\":" + reps + ",\"done\":true}";
     }
 
+    /** A routine with a single workout, of exercises made by {@link #planned(String, int, int, int, String)}. */
+    static String routineOf(String... exercises) {
+        return "{\"name\":\"Ficha\",\"mode\":\"SEQUENTIAL\",\"workouts\":[{\"name\":\"Treino\",\"exercises\":[" + String.join(",", exercises) + "]}]}";
+    }
+
+    /** {@code methods} has the progression, the drop sets and the superset, with single quotes: "'superset':1". Empty for none. */
+    static String planned(String exercise, int sets, int repsMin, int repsMax, String methods) {
+        return "{\"exercise\":" + choice(exercise) + ",\"sets\":" + sets + ",\"repsMin\":" + repsMin + ",\"repsMax\":" + repsMax
+            + (methods.isEmpty() ? "" : "," + methods.replace('\'', '"')) + "}";
+    }
+
+    /** Starts the only workout of the routine. */
+    JsonNode startOf(Account as, JsonNode routine) throws Exception { return start(as, "{\"workoutId\":" + routine.at("/workouts/0/id") + "}"); }
+
+    /** A change in the exercises of a session, with its version of now. */
+    JsonNode now(Account as, JsonNode session, AbstractMockHttpServletRequestBuilder<?> request, String body) throws Exception {
+        return ok(request.header("If-Match", match(session(as, session).path("version").asLong())), body, as);
+    }
+
     JsonNode session(Account as, JsonNode session) throws Exception { return ok(get(at(session)), null, as); }
 
     /** Ends the session with its version of now. */

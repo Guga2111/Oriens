@@ -7163,6 +7163,54 @@
           }
         },
         "tags" : [ "health-session-controller" ]
+      },
+      "put" : {
+        "operationId" : "HealthSessionController_arrangeExercises",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HealthSessionArrangement"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthWorkoutSession"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "$ref" : "#/components/responses/Problem"
+          },
+          "5XX" : {
+            "$ref" : "#/components/responses/Problem"
+          }
+        },
+        "tags" : [ "health-session-controller" ]
       }
     },
     "/api/v1/health/workouts/sessions/{sessionId}/exercises/{sessionExerciseId}" : {
@@ -14550,6 +14598,35 @@
         },
         "required" : [ "items" ]
       },
+      "HealthDropPlan" : {
+        "type" : "object",
+        "properties" : {
+          "drops" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sets" : {
+            "type" : "string",
+            "enum" : [ "LAST", "ALL" ]
+          }
+        }
+      },
+      "HealthDropPlanInput" : {
+        "type" : "object",
+        "properties" : {
+          "drops" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 3,
+            "minimum" : 1
+          },
+          "sets" : {
+            "type" : "string",
+            "enum" : [ "LAST", "ALL" ]
+          }
+        },
+        "required" : [ "drops", "sets" ]
+      },
       "HealthEvolution" : {
         "type" : "object",
         "properties" : {
@@ -14742,6 +14819,12 @@
       "HealthExerciseLastSet" : {
         "type" : "object",
         "properties" : {
+          "drops" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSetDrop"
+            }
+          },
           "reps" : {
             "type" : "integer",
             "format" : "int32"
@@ -15020,6 +15103,24 @@
           },
           "nutrition" : {
             "$ref" : "#/components/schemas/HealthNutrition"
+          }
+        }
+      },
+      "HealthLoadSuggestion" : {
+        "type" : "object",
+        "properties" : {
+          "outcome" : {
+            "type" : "string",
+            "enum" : [ "PROGRESS", "HOLD", "NO_HISTORY" ]
+          },
+          "reason" : {
+            "$ref" : "#/components/schemas/HealthSuggestionReason"
+          },
+          "sets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSuggestedSet"
+            }
           }
         }
       },
@@ -15500,6 +15601,43 @@
         },
         "required" : [ "activityLevel", "birthDate", "goal", "heightCm", "sex" ]
       },
+      "HealthProgression" : {
+        "type" : "object",
+        "properties" : {
+          "minRir" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rule" : {
+            "type" : "string",
+            "enum" : [ "LINEAR", "DOUBLE" ]
+          },
+          "stepKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthProgressionInput" : {
+        "type" : "object",
+        "properties" : {
+          "minRir" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 3,
+            "minimum" : 0
+          },
+          "rule" : {
+            "type" : "string",
+            "enum" : [ "LINEAR", "DOUBLE" ]
+          },
+          "stepKg" : {
+            "type" : "number",
+            "maximum" : 20,
+            "minimum" : 0.5
+          }
+        },
+        "required" : [ "rule" ]
+      },
       "HealthPulseDay" : {
         "type" : "object",
         "properties" : {
@@ -15628,6 +15766,9 @@
       "HealthRoutineExercise" : {
         "type" : "object",
         "properties" : {
+          "dropSet" : {
+            "$ref" : "#/components/schemas/HealthDropPlan"
+          },
           "exercise" : {
             "$ref" : "#/components/schemas/HealthExerciseSummary"
           },
@@ -15636,6 +15777,9 @@
           },
           "note" : {
             "$ref" : "#/components/schemas/HealthExerciseNote"
+          },
+          "progression" : {
+            "$ref" : "#/components/schemas/HealthProgression"
           },
           "repsMax" : {
             "type" : "integer",
@@ -15648,14 +15792,24 @@
           "sets" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "superset" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
       "HealthRoutineExerciseInput" : {
         "type" : "object",
         "properties" : {
+          "dropSet" : {
+            "$ref" : "#/components/schemas/HealthDropPlanInput"
+          },
           "exercise" : {
             "$ref" : "#/components/schemas/HealthExerciseChoice"
+          },
+          "progression" : {
+            "$ref" : "#/components/schemas/HealthProgressionInput"
           },
           "repsMax" : {
             "type" : "integer",
@@ -15673,6 +15827,12 @@
             "type" : "integer",
             "format" : "int32",
             "maximum" : 20,
+            "minimum" : 1
+          },
+          "superset" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 50,
             "minimum" : 1
           }
         },
@@ -15955,6 +16115,20 @@
         },
         "required" : [ "foodId", "quantity", "source" ]
       },
+      "HealthSessionArrangement" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSessionExercisePlace"
+            },
+            "maxItems" : 50,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "exercises" ]
+      },
       "HealthSessionExercise" : {
         "type" : "object",
         "properties" : {
@@ -15974,6 +16148,9 @@
           "note" : {
             "$ref" : "#/components/schemas/HealthExerciseNote"
           },
+          "progression" : {
+            "$ref" : "#/components/schemas/HealthProgression"
+          },
           "repsMax" : {
             "type" : "integer",
             "format" : "int32"
@@ -15987,8 +16164,31 @@
             "items" : {
               "$ref" : "#/components/schemas/HealthWorkoutSet"
             }
+          },
+          "suggestion" : {
+            "$ref" : "#/components/schemas/HealthLoadSuggestion"
+          },
+          "superset" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
+      },
+      "HealthSessionExercisePlace" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "superset" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 50,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "id" ]
       },
       "HealthSessionExerciseSwap" : {
         "type" : "object",
@@ -16036,9 +16236,43 @@
           }
         }
       },
+      "HealthSetDrop" : {
+        "type" : "object",
+        "properties" : {
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthSetDropInput" : {
+        "type" : "object",
+        "properties" : {
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1
+          },
+          "weightKg" : {
+            "type" : "number",
+            "maximum" : 999,
+            "minimum" : 0
+          }
+        }
+      },
       "HealthSetPoint" : {
         "type" : "object",
         "properties" : {
+          "drops" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSetDrop"
+            }
+          },
           "reps" : {
             "type" : "integer",
             "format" : "int32"
@@ -16060,6 +16294,50 @@
           },
           "valueKg" : {
             "type" : "number"
+          }
+        }
+      },
+      "HealthSuggestedSet" : {
+        "type" : "object",
+        "properties" : {
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HealthSuggestionReason" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "enum" : [ "NO_HISTORY", "MISSING_SETS", "BELOW_TARGET", "LOW_RIR", "TARGET_REACHED", "NO_LOAD" ]
+          },
+          "doneSets" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minRir" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "plannedSets" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "setNumbers" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "targetReps" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -16401,6 +16679,12 @@
           "done" : {
             "type" : "boolean"
           },
+          "drops" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSetDrop"
+            }
+          },
           "estimatedOneRepMaxKg" : {
             "type" : "number"
           },
@@ -16437,6 +16721,14 @@
         "properties" : {
           "done" : {
             "type" : "boolean"
+          },
+          "drops" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HealthSetDropInput"
+            },
+            "maxItems" : 3,
+            "minItems" : 0
           },
           "reps" : {
             "type" : "integer",

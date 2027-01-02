@@ -157,6 +157,7 @@ session	GET /health/workouts/sessions/current
 session	DELETE /health/workouts/sessions/{sessionId}
 session	GET /health/workouts/sessions/{sessionId}
 session	POST /health/workouts/sessions/{sessionId}/exercises
+session	PUT /health/workouts/sessions/{sessionId}/exercises
 session	DELETE /health/workouts/sessions/{sessionId}/exercises/{sessionExerciseId}
 session	PUT /health/workouts/sessions/{sessionId}/exercises/{sessionExerciseId}
 session	POST /health/workouts/sessions/{sessionId}/exercises/{sessionExerciseId}/sets

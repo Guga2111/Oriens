@@ -25,7 +25,7 @@ class ExerciseHistory {
         return sets.lastOf(owner, beforeSession, catalog(exercises), custom(exercises)).stream()
             .collect(groupingBy(set -> new ExerciseRef(set.catalogExerciseId(), set.customExerciseId()), collectingAndThen(toList(),
                 done -> new LastSession(done.getFirst().sessionId(), done.getFirst().startedAt(),
-                    done.stream().map(set -> new LastSet(set.type(), set.weightKg(), set.reps(), set.rir())).toList()))));
+                    done.stream().map(set -> new LastSet(set.type(), set.weightKg(), set.reps(), set.rir(), set.drops())).toList()))));
     }
 
     PersonalRecords records(Long owner, Collection<ExerciseRef> exercises) {

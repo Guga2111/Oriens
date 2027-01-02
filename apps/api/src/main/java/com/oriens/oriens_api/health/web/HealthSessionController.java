@@ -87,6 +87,14 @@ public class HealthSessionController {
             () -> created(entries.add(user, sessionId, input.refs())), id -> sessions.exists(user, id)));
     }
 
+    /** Puts the exercises in this order and in these supersets, only in this session. Sending the same again changes nothing. */
+    @PutMapping("/sessions/{sessionId}/exercises")
+    public ResponseEntity<SessionView> arrangeExercises(Authentication auth, @PathVariable Long sessionId,
+                                                        @RequestHeader(value = "If-Match", required = false) String match,
+                                                        @Valid @RequestBody ArrangementInput input) {
+        return versioned(entries.arrange(owner.id(auth), sessionId, WorkHttp.version(match), input.places()));
+    }
+
     /** Puts another exercise in the place of this one. The sets already done stay with the one they were done in. */
     @PutMapping("/sessions/{sessionId}/exercises/{sessionExerciseId}")
     public ResponseEntity<SessionView> swapExercise(Authentication auth, @PathVariable Long sessionId, @PathVariable Long sessionExerciseId,

@@ -769,3 +769,43 @@ As fotos de exercício, sem licença, foram bloqueadas na captura. Os dados são
 **Mudança no protótipo fora da prévia:** trocar um exercício no meio do treino agora guarda as séries feitas no original, como o app já faz.
 
 **Lacunas:** sem aparelho físico nem leitor de tela real. Os controles antigos da ficha seguem com 40 px no celular. Os roteiros não foram versionados.
+
+## #332 — Progressão, supersets e drop sets: API (02/01/2027)
+
+- **Entrega:** migração [`V35`](../../apps/api/src/main/resources/db/migration/postgresql/V35__health_progression.sql), só com colunas novas, [contrato](2026-12-25-health-design.md#contrato-de-progressão-supersets-e-drop-sets-332), OpenAPI e tipos do cliente. **A tela vem em outro PR**, depois da aprovação visual. As regras ainda esperam o aval do dono.
+
+### Critérios e provas
+
+| Critério | Prova |
+| --- | --- |
+| Todos os exemplos de progressão, e progredir, manter e sem histórico em cada regra | `LoadSuggestionTest` (22 casos); pela API, `theSuggestionComesBesideTheSetsAndNeverChangesThem` e `theLinearRuleGoesUpFromTheBottomOfTheRange` |
+| Sem RIR, só as repetições decidem; falha vale 0 | `LoadSuggestionTest` |
+| A sugestão não entra nas séries nem muda durante o treino; aquecimento e séries além do plano ficam fora | `theSuggestionComesBesideTheSetsAndNeverChangesThem` |
+| Configuração copiada no início | `theSessionKeepsTheProgressionItStartedWith`, `anExerciseChosenDuringTheWorkoutHasNoSuggestion` |
+| Drop set: 1.170 kg e 1 série em sessão, histórico, Resumo, fadiga e Evolução | `itIsOneSetWithTheVolumeOfEveryStage` |
+| 1RM de 101,3 kg, só da primeira etapa | `onlyTheFirstStageMakesARecord` |
+| Preenchimento 60 → 47,5 → 37,5 e pela última vez | `SetDropTest`, `theRoutinePlansThemFromTheLastTimeOrWithTwentyPercentLess` |
+| Uma gravação por série, com versão e reenvio | `theStagesAreSavedWithTheirSet`, `anInvalidDropSetIsRefused` |
+| Superset de vizinhos, 2 ou mais, na ficha e na sessão; 935 kg e 1 série para cada | `SupersetTest`, `aRoutineOnlyTakesNeighboursAndASessionStartsWithThem`, `eachSetCountsForItsOwnExercise` |
+| Reordenar, adicionar, trocar com séries feitas, remover e encerrar | `theSessionChangesItsOrderAndItsSupersetsAndNotTheRoutine`, `swappingStaysInTheSupersetAndRemovingEndsTheOneThatIsLeftWithOne`, `theSupersetsFollowWhatLeavesTheHistoryAndTheLibrary` |
+| Mudar os supersets enquanto 6 séries são gravadas | `changingTheSupersetsWhileSetsAreSavedLosesNothing` |
+| 404 entre contas, `If-Match` e `Idempotency-Key` | `theMethodsAreGuardedLikeTheRestOfTheRoutine`, `anIncompleteOrInvalidArrangementIsRefused`, `theStagesAreSavedWithTheirSet` |
+| Chave de criação enviada antes da atualização continua valendo | `aBodyWithoutTheMethodsIsReadAsBeforeThem` |
+| Nenhum número muda sem os recursos | `theMethodsChangeNoNumberOfTheWorkouts`: linhas gravadas só com as colunas da V34 dão os mesmos números das gravadas agora, em histórico, recorde, fadiga, Resumo e Evolução. Nenhum teste anterior foi alterado |
+| Consultas com 1 e 30 exercícios | `oneExerciseOrThirtyReadInTheSameNumberOfQueries`: sessão 11, ficha 10 e histórico 5, nos dois casos |
+| Volta para a versão anterior | Os testes `Health*PostgresTest` e `AccountDeletionPostgresTest` da `main` em `06a0db06`, com a `V35` aplicada: 331 testes, 0 falhas. O que ela deixa fora das regras: `whatThePreviousVersionLeavesIsNeverReadAsASuperset`, `whatThePreviousVersionWritesCanStillBeRead` |
+
+### Comandos
+
+| Comando | Resultado |
+| --- | --- |
+| `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest'` com `-DforkCount=3` | 1.260 testes, 0 falhas, 5 pulados, que dependem de variável de ambiente |
+| `scripts/postgres-tests.sh` | 143 testes, 0 falhas, 9 pulados pelo mesmo motivo |
+| `bun run lint`, `bun run test` e `bun run build`, com Node 22 | lint sem erros, com 26 avisos; arquivos de teste: 101 passed (101); testes: 1007 passed (1007); build concluído |
+| `python3 -B scripts/check-docs-links.py` e o teste dele | 0 erros |
+
+### Lacunas
+
+- A ordem da volta e o descanso não têm prova aqui: são da tela.
+- Corrigir uma sessão anterior durante um treino muda a sugestão dele, porque ela é calculada na leitura.
+- A volta foi ensaiada com os testes da versão anterior sobre o banco migrado, não com um deploy.

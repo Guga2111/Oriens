@@ -15,13 +15,13 @@ import java.util.Optional;
 public interface WorkoutSetRepository extends JpaRepository<WorkoutSet, Long> {
     /** A set of the last finished session of an exercise. */
     record LastSet(Long catalogExerciseId, Long customExerciseId, Long sessionId, Instant startedAt,
-                   SetType type, BigDecimal weightKg, Integer reps, Integer rir) {}
+                   SetType type, BigDecimal weightKg, Integer reps, Integer rir, List<SetDrop> drops) {}
 
     /** An effective set that was done. */
     record DoneSet(Long setId, Long sessionId, Long catalogExerciseId, Long customExerciseId, BigDecimal weightKg, Integer reps) {}
 
     /** A recent effective set and the exercise it belongs to. */
-    record RecentSet(Long sessionId, String sessionName, SessionExercise exercise, Instant completedAt) {}
+    record RecentSet(Long sessionId, String sessionName, SessionExercise exercise, WorkoutSet set) {}
 
     /** A set with the exercise and the session it belongs to. */
     record SessionSet(WorkoutSession session, SessionExercise exercise, WorkoutSet set) {}
@@ -51,7 +51,7 @@ public interface WorkoutSetRepository extends JpaRepository<WorkoutSet, Long> {
      */
     @Query("""
         select new com.oriens.oriens_api.health.application.WorkoutSetRepository$LastSet(e.exercise.catalogExerciseId,
-            e.exercise.customExerciseId, s.id, s.startedAt, w.type, w.weightKg, w.reps, w.rir)
+            e.exercise.customExerciseId, s.id, s.startedAt, w.type, w.weightKg, w.reps, w.rir, w.drops)
         from WorkoutSet w join SessionExercise e on e.id = w.sessionExerciseId join WorkoutSession s on s.id = e.sessionId
         where e.id in (
             select max(x.id) from SessionExercise x join WorkoutSession t on t.id = x.sessionId
@@ -65,7 +65,7 @@ public interface WorkoutSetRepository extends JpaRepository<WorkoutSet, Long> {
                          @Param("catalog") Collection<Long> catalogIds, @Param("custom") Collection<Long> customIds);
 
     @Query("""
-        select new com.oriens.oriens_api.health.application.WorkoutSetRepository$RecentSet(s.id, s.name, e, w.completedAt)
+        select new com.oriens.oriens_api.health.application.WorkoutSetRepository$RecentSet(s.id, s.name, e, w)
         from WorkoutSet w join SessionExercise e on e.id = w.sessionExerciseId join WorkoutSession s on s.id = e.sessionId
         where w.userId = :owner and w.completedAt > :since and w.type <> WARMUP
         order by w.completedAt, w.id
