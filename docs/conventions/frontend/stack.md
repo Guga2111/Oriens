@@ -15,7 +15,7 @@ instalação com `bun pm ls`.
 | `@tanstack/react-query` | Cache, consultas e mutações de servidor em [`useWork`](../../../apps/client/src/hooks/useWork.ts). |
 | `axios` | Cliente HTTP e interceptores em [`services/api.ts`](../../../apps/client/src/services/api.ts). |
 | `date-fns` | Formatação e operações com datas, por exemplo em [`StatisticsPeriodPicker`](../../../apps/client/src/components/statistics/StatisticsPeriodPicker.tsx). |
-| `react-day-picker` | Calendário e seleção de datas no wrapper [`calendar.tsx`](../../../apps/client/src/components/ui/calendar.tsx) O wrapper já traz idioma e rótulos em pt-BR: não passe o `ptBR` do `date-fns`, que não tem os rótulos. Com `selected`, passe sempre `onSelect`; sem ele, o calendário guarda a própria seleção. |
+| `react-day-picker` | Calendário e seleção de datas no wrapper [`calendar.tsx`](../../../apps/client/src/components/ui/calendar.tsx). O wrapper já traz idioma e rótulos em pt-BR: não passe o `ptBR` do `date-fns`, que não tem os rótulos. Com `selected`, passe sempre `onSelect`; sem ele, o calendário guarda a própria seleção. |
 | `@react-google-maps/api` | Carregamento e renderização do mapa em [`LocationMap`](../../../apps/client/src/components/dashboard/LocationMap.tsx). |
 | `@dnd-kit/core` | Sensores e eventos de arraste em [`ProjectBoard`](../../../apps/client/src/components/projects/ProjectBoard.tsx). |
 | `@dnd-kit/sortable` | Ordenação por arraste no [quadro](../../../apps/client/src/components/projects/ProjectBoard.tsx) e nos [cards](../../../apps/client/src/components/projects/BoardTask.tsx). |

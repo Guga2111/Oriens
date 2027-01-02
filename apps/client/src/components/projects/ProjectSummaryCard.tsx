@@ -22,6 +22,7 @@ export function ProjectSummaryCard({ project, children }: { project: WorkProject
         mode="multiple"
         selected={(project.objectives ?? []).map(o => parseLocalDate(o.dueDate)).filter((d): d is Date => !!d)}
         className="mx-auto max-w-full p-0"
+        // Read-only: without a handler the calendar would keep its own selection and a click would hide a deadline.
         onSelect={() => undefined}
       />
       {children}

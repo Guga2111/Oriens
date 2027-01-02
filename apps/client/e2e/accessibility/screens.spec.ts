@@ -135,7 +135,7 @@ const screens: { name: string; signedOut?: boolean; open: (page: Page) => Promis
     await routeStatistics(page);
     await page.goto("/stats");
     await page.getByRole("button", { name: /^Escolher intervalo:/ }).click();
-    await expect(page.getByRole("button", { name: /^Hoje, .*, selecionado$/ })).toBeVisible();
+    await expect(page.getByRole("grid", { name: "outubro 2026" })).toBeVisible();
   } },
   { name: "lazer", open: async (page) => {
     await page.clock.setFixedTime(SUMMARY_NOW);
