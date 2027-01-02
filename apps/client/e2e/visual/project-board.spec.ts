@@ -42,6 +42,23 @@ test('quadro do projeto em claro e escuro', async ({ page, colorScheme }) => {
   expect(unexpected).toEqual([]);
 });
 
+// Radix may close the panel only after the click that dismisses it, undoing what that click did (radix-ui/primitives#4494).
+for (const [target, title] of [['task', 'outra tarefa troca o painel'], ['link', 'um link do menu lateral navega']] as const) {
+  test(`com a tarefa aberta, clicar em ${title}`, async ({ page, colorScheme, viewport }) => {
+    test.skip(viewport!.width < 1024, 'No celular o painel cobre a tela');
+    const { region } = await prepareBoard(page, colorScheme === 'dark' ? 'dark' : 'light');
+    await page.route('**/visual-api/task/102', route => route.fulfill({ json: secondTask }));
+    const panel = (name: string) => page.getByRole('dialog', { name, exact: true });
+    await region.getByRole('button', { name: task.title, exact: true }).click();
+    await expect(panel(task.title)).toBeVisible();
+    if (target === 'task') await region.getByRole('button', { name: secondTask.title, exact: true }).click();
+    else await page.getByRole('navigation', { name: 'Menu de Trabalho' }).getByRole('link', { name: 'Hoje', exact: true }).click();
+    await expect(panel(task.title)).toBeHidden();
+    await expect(page).toHaveURL(target === 'task' ? /tab=board&task=102$/ : /\/tasks$/);
+    if (target === 'task') await expect(panel(secondTask.title)).toBeVisible();
+  });
+}
+
 test('busca do quadro no cabeçalho envia o termo e preserva os demais filtros', async ({ page, colorScheme, viewport }, testInfo) => {
   if (viewport && viewport.width < 1024) await page.setViewportSize({ ...viewport, width: 360 });
   const { unexpected } = await prepareBoard(page, colorScheme === 'dark' ? 'dark' : 'light');

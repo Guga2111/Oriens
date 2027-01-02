@@ -93,6 +93,18 @@ for (const motion of ["no-preference", "reduce"] as const) {
   });
 }
 
+// A tap while the menu still slides out must not be undone by the menu that is leaving (radix-ui/primitives#4494).
+test("no celular, o menu reabre logo depois de fechar", async ({ page, colorScheme }) => {
+  test.skip(!isMobile(page), "Menu do celular");
+  await prepareVisualPage(page, themeOf(colorScheme), true);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/home");
+  await openDrawer(page);
+  await page.keyboard.press("Escape");
+  await openDrawer(page);
+  await expect(drawerOf(page)).toHaveAttribute("data-state", "open");
+});
+
 test("com a Saúde desligada, o menu do celular só tem as outras áreas", async ({ page, colorScheme }) => {
   test.skip(!isMobile(page), "Menu do celular");
   const theme = themeOf(colorScheme);
