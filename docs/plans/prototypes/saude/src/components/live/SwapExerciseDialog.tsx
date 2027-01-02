@@ -1,4 +1,4 @@
-import { Trash2 } from "lucide-react";
+import { Link2, TrendingDown, Trash2, Unlink2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { INITIAL_MUSCLES, type ExerciseItem } from "../../data/healthFixtures";
@@ -28,6 +28,13 @@ interface SwapExerciseDialogProps {
   onClose: () => void;
   onSwap: (ex: ExerciseItem) => void;
   onRemove: () => void;
+  /** Superset e drop set na hora, só neste treino */
+  setup?: {
+    joinName?: string;
+    onJoin: () => void;
+    onLeave?: () => void;
+    onDrop?: () => void;
+  };
 }
 
 export function SwapExerciseDialog({ target, onClose, ...rest }: SwapExerciseDialogProps) {
@@ -40,10 +47,11 @@ export function SwapExerciseDialog({ target, onClose, ...rest }: SwapExerciseDia
   );
 }
 
-function SwapOptions({ target, session, library, onSwap, onRemove }: Omit<SwapExerciseDialogProps, "onClose" | "target"> & { target: LiveExercise }) {
+function SwapOptions({ target, session, library, onSwap, onRemove, setup }: Omit<SwapExerciseDialogProps, "onClose" | "target"> & { target: LiveExercise }) {
   const { isMobile } = useViewportModal();
   const { fallback, items } = alternativesFor(target, session, library);
   const muscle = INITIAL_MUSCLES[target.primary].name;
+  const actionCls = cn("justify-start text-muted-foreground", isMobile && "h-11");
   return (
     <>
       <DialogHeader className="pr-8">
@@ -54,7 +62,7 @@ function SwapOptions({ target, session, library, onSwap, onRemove }: Omit<SwapEx
           {fallback ? `Não há outro exercício de ${muscle} na biblioteca. Estas são outras opções fora do treino de hoje.` : `Outros exercícios de ${muscle}.`}
         </DialogDescription>
       </DialogHeader>
-      <div className="flex max-h-[52vh] flex-col divide-y divide-border overflow-y-auto">
+      <div className={cn("flex flex-col divide-y divide-border overflow-y-auto", setup ? "max-h-[36vh]" : "max-h-[52vh]")}>
         {items.length === 0 && (
           <EmptyResult title="Nenhuma alternativa disponível" description="Todos os exercícios da biblioteca já estão neste treino. Crie outro em Treinos → Biblioteca." />
         )}
@@ -71,10 +79,30 @@ function SwapOptions({ target, session, library, onSwap, onRemove }: Omit<SwapEx
           </ButtonSurface>
         ))}
       </div>
-      <Button type="button" variant="ghost" className={cn("justify-start text-muted-foreground", isMobile && "h-11")} onClick={onRemove}>
-        <Trash2 aria-hidden />
-        Tirar do treino
-      </Button>
+      <div className={cn("flex flex-col", setup && "border-t border-border pt-2")}>
+        {setup?.joinName && (
+          <Button type="button" variant="ghost" className={actionCls} onClick={setup.onJoin}>
+            <Link2 aria-hidden />
+            Fazer superset com {setup.joinName}
+          </Button>
+        )}
+        {setup?.onLeave && (
+          <Button type="button" variant="ghost" className={actionCls} onClick={setup.onLeave}>
+            <Unlink2 aria-hidden />
+            Tirar do superset
+          </Button>
+        )}
+        {setup?.onDrop && (
+          <Button type="button" variant="ghost" className={actionCls} onClick={setup.onDrop}>
+            <TrendingDown aria-hidden />
+            Fazer drop set na próxima série
+          </Button>
+        )}
+        <Button type="button" variant="ghost" className={actionCls} onClick={onRemove}>
+          <Trash2 aria-hidden />
+          Tirar do treino
+        </Button>
+      </div>
     </>
   );
 }

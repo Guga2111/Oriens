@@ -4,12 +4,14 @@ import {
   ROUTINES,
   SLOT_EXERCISE_IDS,
   WEEK_DAYS,
+  type PlannedExercise,
   type Routine,
   type SessionRecord,
 } from "./healthFixtures";
+import { SLICE2_PLAN } from "./slice2";
 
 export type RoutineSlot = Routine["slots"][number];
-export type SlotPlan = { id: string; sets: string }[];
+export type SlotPlan = PlannedExercise[];
 export type SlotStatus = "active" | "done" | "next" | null;
 
 const today = PULSE_7D.find((day) => day.today)!.dow;
@@ -57,7 +59,15 @@ export function useRoutines(sessionsToday: SessionRecord[], activeSession: strin
     activate(saved.id);
   };
 
+  /** Prévia da Fatia 2: o Pull B ganha progressão, superset e drop set; desligar volta à ficha de sempre */
+  const loadSample = (slice2: boolean) => {
+    setRoutines(ROUTINES.map((r) => ({ ...r, slots: r.slots.map((s) => (slice2 && s.id === "pull-b" ? { ...s, exercises: SLICE2_PLAN.length } : s)) })));
+    setPlans(slice2 ? { ...SLOT_EXERCISE_IDS, "pull-b": SLICE2_PLAN } : SLOT_EXERCISE_IDS);
+    activate(ROUTINES[0].id);
+  };
+
   return {
+    loadSample,
     routine,
     others: routines.filter((r) => r.id !== routine.id),
     slot,

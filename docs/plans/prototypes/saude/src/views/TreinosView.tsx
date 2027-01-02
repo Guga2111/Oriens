@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { Plus } from "lucide-react";
 import { HeaderActions } from "@/components/common/HeaderActions";
 import { HeaderSearch } from "@/components/common/HeaderSearch";
@@ -8,16 +8,15 @@ import { cn } from "@/lib/utils";
 import { CustomExerciseDialog, type CustomExerciseSeed } from "../components/CustomExerciseDialog";
 import { ExerciseLibrary } from "../components/ExerciseLibrary";
 import { LiveWorkoutMorph } from "../components/LiveWorkoutMorph";
+import { CardioSection } from "../components/CardioSection";
 import { RoutineEditorDialog } from "../components/RoutineEditorDialog";
 import {
   ActiveRoutine,
-  CardioSection,
   OtherRoutines,
   RoutineSwitcher,
   SelectedSession,
   SessionDemos,
   SessionHistory,
-  type CardioLog,
   type SlotExercise,
 } from "../components/RoutineSections";
 import type { ExerciseItem, MuscleId, Routine, SessionRecord } from "../data/healthFixtures";
@@ -36,8 +35,7 @@ interface TreinosViewProps {
   activeSession: string | null;
   liveElapsedSec: number;
   onOpenDemo: (ex: ExerciseItem) => void;
-  cardioLogs: CardioLog[];
-  onLogCardio: () => void;
+  cardio: ComponentProps<typeof CardioSection>;
 }
 
 export function TreinosView({
@@ -51,8 +49,7 @@ export function TreinosView({
   activeSession,
   liveElapsedSec,
   onOpenDemo,
-  cardioLogs,
-  onLogCardio,
+  cardio: cardioProps,
 }: TreinosViewProps) {
   const [subview, setSubview] = useState<Subview>("fichas");
   const [editor, setEditor] = useState<{ open: boolean; routine: Routine | null }>({ open: false, routine: null });
@@ -75,7 +72,7 @@ export function TreinosView({
   };
   const editRoutine = (routine: Routine) => setEditor({ open: true, routine });
 
-  const cardio = showSlices && <CardioSection logs={cardioLogs} onLog={onLogCardio} />;
+  const cardio = showSlices && <CardioSection {...cardioProps} />;
   const sessions = <SessionHistory history={history} isMobile={isMobile} />;
 
   return (
@@ -167,6 +164,7 @@ export function TreinosView({
         initialRoutine={editor.routine}
         slotExerciseMap={routines.plans}
         exercises={exercises}
+        slice2={showSlices}
         onSave={routines.save}
         onRequestCustomExercise={() => {
           setSubview("biblioteca");

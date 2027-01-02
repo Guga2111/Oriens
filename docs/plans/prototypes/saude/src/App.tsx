@@ -8,7 +8,7 @@ import { HealthOnboarding } from "./components/HealthOnboarding";
 import { MealReminders } from "./components/MealReminders";
 import { OriensShell } from "./components/OriensShell";
 import { ViewportModalProvider } from "./components/ResponsiveModal";
-import { PrototypeBar } from "./components/PrototypeBar";
+import { PrototypeBar, type DataState } from "./components/PrototypeBar";
 import { SwitchWorkoutDialog } from "./components/SwitchWorkoutDialog";
 import { Toast, type ToastMessage } from "./components/Toast";
 import { UnslopReviewDialog } from "./components/UnslopReviewDialog";
@@ -34,6 +34,8 @@ import { useSavedMeals } from "./data/savedMeals";
 import { useDiet } from "./data/useDiet";
 import { buildPulseDays, INITIAL_WATER } from "./data/dayProgress";
 import { useLiveWorkout } from "./data/useLiveWorkout";
+import { NEW_EXERCISE } from "./data/slice2";
+import { SAMPLE_CARDIO, SAMPLE_MEASURES } from "./data/bodyLog";
 import { useRoutines } from "./data/useRoutines";
 import { DietaView } from "./views/DietaView";
 import { EvolucaoView } from "./views/EvolucaoView";
@@ -90,11 +92,16 @@ export function App() {
   const [exercises, setExercises] = useState<ExerciseItem[]>(INITIAL_EXERCISES);
   const [demoEx, setDemoEx] = useState<ExerciseItem | null>(null);
 
-  // Fatias 2–3
-  const [cardioLogs, setCardioLogs] = useState([
-    { id: "c1", date: "23 dez", kind: "Caminhada inclinada", dur: "25 min", dist: "2,4 km" },
-    { id: "c2", date: "20 dez", kind: "Corrida leve (Zona 2)", dur: "32 min", dist: "5,1 km" },
-  ]);
+  // Fatia 2
+  const [cardioLogs, setCardioLogs] = useState(SAMPLE_CARDIO);
+  const [measureLogs, setMeasureLogs] = useState(SAMPLE_MEASURES);
+  const [dataState, setDataState] = useState<DataState>("ready");
+  const showData = (next: DataState) => {
+    setDataState(next);
+    setCardioLogs(next === "empty" ? [] : SAMPLE_CARDIO);
+    setMeasureLogs(next === "empty" ? [] : SAMPLE_MEASURES);
+  };
+  const logState = { state: dataState === "empty" ? ("ready" as const) : dataState, onRetry: () => showData("ready") };
 
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const showToast = (msg: string, undo?: () => void) => setToast({ msg, undo });
@@ -114,8 +121,10 @@ export function App() {
   const savedMeals = useSavedMeals(showToast);
   const todayDiet = useMemo(() => sumEntries(eatenEntries(diet.days[TODAY])), [diet.days]);
 
+  const library = useMemo(() => (showSlices ? [...exercises, NEW_EXERCISE] : exercises), [exercises, showSlices]);
   const live = useLiveWorkout({
-    library: exercises,
+    library,
+    slice2: showSlices,
     onOpen: () => setRoute("live"),
     onLeave: () => setRoute("treinos"),
     onToast: showToast,
@@ -178,7 +187,13 @@ export function App() {
         }}
         onDevice={setDevice}
         onTheme={setTheme}
-        onToggleSlices={() => setShowSlices((v) => !v)}
+        onToggleSlices={() => {
+          setShowSlices(!showSlices);
+          live.loadSample(!showSlices);
+          routines.loadSample(!showSlices);
+        }}
+        dataState={dataState}
+        onDataState={showData}
         onFirstAccess={() => {
           onboarding.reset();
           setWeights(INITIAL_WEIGHTS);
@@ -267,7 +282,7 @@ export function App() {
               <TreinosView
                 isMobile={isMobile}
                 showSlices={showSlices}
-                exercises={exercises}
+                exercises={library}
                 routines={routines}
                 history={live.history}
                 onAddExercise={(ex) => {
@@ -278,21 +293,14 @@ export function App() {
                 activeSession={activeSession}
                 liveElapsedSec={live.elapsedSec}
                 onOpenDemo={setDemoEx}
-                cardioLogs={cardioLogs}
-                onLogCardio={() => {
-                  setCardioLogs((prev) => [
-                    { id: `c-${Date.now()}`, date: "Hoje", kind: "Bike ergométrica", dur: "20 min", dist: "7,2 km" },
-                    ...prev,
-                  ]);
-                  showToast("Sessão de cardio registrada (Fatia 2)");
-                }}
+                cardio={{ logs: cardioLogs, onLogs: setCardioLogs, onToast: showToast, ...logState }}
               />
             )}
 
             {route === "live" && (
               <LiveWorkoutView
                 live={live}
-                allExercises={exercises}
+                allExercises={library}
                 isMobile={isMobile}
                 showSlices={showSlices}
                 onBack={() => setRoute("treinos")}
@@ -353,6 +361,7 @@ export function App() {
                 onEditGoals={() => setProfileOpen(true)}
                 onOpenWeigh={() => setWeighOpen(true)}
                 onDeleteWeight={deleteWeight}
+                measures={{ logs: measureLogs, onLogs: setMeasureLogs, onToast: showToast, ...logState }}
               />
             )}
           </OriensShell>

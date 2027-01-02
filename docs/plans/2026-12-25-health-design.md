@@ -38,6 +38,7 @@ As entregas seguem o modelo fatiado em objetivos sequenciais no Oriens.
 - **Regras de progressão automática nos treinos** (estilo openGym: progressão linear e *double progression* guiadas por histórico/RIR) + suporte a **supersets e drop sets**.
 - **Cardio simples:** registro leve de sessões (modalidade, duração, distância/calorias opcionais).
 - **Medidas corporais:** cintura, braço, peito, coxa e acompanhamento temporal junto ao peso.
+- **Proposta em avaliação:** [regras de contagem com exemplos](2026-12-25-health-slice2-rules.md).
 
 ### Fatia 3 — Captura Ultra-Rápida, Ecossistema Oriens e Preparação Mobile/PWA
 
@@ -290,6 +291,13 @@ Cardápio, diário e água ficam em `/api/v1/health/diet`. Resumo e Evolução f
 | Aviso de refeição sem check | Consulta somente leitura das refeições pendentes, consumida pela nova central de notificações | Fluxo aprovado em 27/12/2026; depende da central refeita, ainda sem tarefa |
 | Fonte licenciada de exercícios e mídias | [Open Exercises Dataset](https://github.com/laurentwu/open-exercises-dataset), de Laurent Wu, no commit `02e4fd1`: 165 exercícios traduzidos e animações reduzidas, servidos pelo Oriens, com crédito na API | **Licença CC BY 4.0 confirmada em 31/12/2026** (#323), com texto, origem das imagens e crédito no [guia do catálogo](../guides/exercise-catalog.md). As imagens do `free-exercise-db` estão vetadas |
 | Base nutricional brasileira (TACO + Open Food Facts BR) | Carga da TACO (UNICAMP) no PostgreSQL, porções da IN Anvisa 75/2020 e do protótipo, e adapter do Open Food Facts com snapshot em tabela própria | **Aprovada em 31/12/2026 (#325).** TACO liberada com citação da fonte. Open Food Facts aprovado pelo dono só para os dados (ODbL), sem imagens, separado das outras fontes e com crédito visível. **TBCA proibida.** [Licenças e condições](../guides/food-catalog.md#licenças) |
+| Fatia 2: visual (#332 e #333) | Ficha com progressão, superset e drop set; sugestão no treino ao vivo; histórico; cardio em Treinos; medidas em Evolução, com nova aba no celular. Capturas `43-*` em `docs/screenshots/health/` | **Aguardando aprovação do dono** |
+| Fatia 2: regras de contagem | [Regras e exemplos](2026-12-25-health-slice2-rules.md) de superset, drop set, progressão, cardio e medidas. Nenhum número já registrado muda | **Aguardando aprovação do dono** |
+| Fatia 2: RIR mínimo para subir a carga | Padrão 1, ajustável por exercício; falha vale RIR 0 ([regras](2026-12-25-health-slice2-rules.md#decisões-do-dono)) | **Aguardando aprovação do dono** |
+| Fatia 2: contagem do drop set | 1 série efetiva, volume de todas as etapas e recorde só da primeira | **Aguardando aprovação do dono** |
+| Fatia 2: cardio nos dias treinados | Não contar no Resumo nem no mapa de 52 semanas | **Aguardando aprovação do dono** |
+| Fatia 2: modalidades de cardio | Lista fixa de 9, com “Outro” e sem texto livre | **Aguardando aprovação do dono** |
+| Fatia 2: braço e coxa | Uma medida de cada, sem separar os lados | **Aguardando aprovação do dono** |
 
 ## Referências
 

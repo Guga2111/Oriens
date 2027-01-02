@@ -8,15 +8,17 @@ import {
   shortSessionName,
   SLOT_EXERCISE_IDS,
   type ExerciseItem,
+  type PlannedExercise,
   type SessionRecord,
 } from "./healthFixtures";
 import { INITIAL_LIVE_EXERCISES, SAMPLE_ELAPSED_SEC, SAMPLE_SESSION } from "./liveSample";
+import { setVolume } from "./setFlow";
+import { NEW_EXERCISE, SLICE2_PLAN } from "./slice2";
 import { buildWorkout, FREE_SESSION, projectWorkout } from "./workout";
 
-type SessionPlan = { id: string; sets: string }[];
 interface SessionRequest {
   name: string;
-  plan?: SessionPlan;
+  plan?: PlannedExercise[];
 }
 
 const REST_SEC = 90;
@@ -28,7 +30,8 @@ const NOW_LABEL = "Hoje · 18:10";
 const isSamplePlan = ({ name, plan }: SessionRequest) =>
   name === SAMPLE_SESSION && (!plan || plan === SLOT_EXERCISE_IDS["pull-b"]);
 
-function exercisesFor(request: SessionRequest, library: ExerciseItem[]): LiveExercise[] {
+function exercisesFor(request: SessionRequest, library: ExerciseItem[], slice2: boolean): LiveExercise[] {
+  if (slice2) return buildWorkout(request.plan ?? (request.name === SAMPLE_SESSION ? SLICE2_PLAN : SLOT_EXERCISE_IDS["push-a"]), library, true);
   if (isSamplePlan(request)) {
     return INITIAL_LIVE_EXERCISES.map((ex) => ({ ...ex, sets: ex.sets.map((s) => ({ ...s, done: false, pr: false })) }));
   }
@@ -44,7 +47,7 @@ export const sessionTotals = (exercises: LiveExercise[]) => {
     total: all.length,
     done: done.length,
     effective: effective.length,
-    volume: effective.reduce((sum, s) => sum + (Number(s.kg) || 0) * (Number(s.reps) || 0), 0),
+    volume: effective.reduce((sum, s) => sum + setVolume(s), 0),
   };
 };
 
@@ -66,11 +69,14 @@ function toRecord(name: string, elapsedSec: number, exercises: LiveExercise[]): 
 /** Sessão em andamento, descanso e histórico: a fonte única do que Resumo e Treinos mostram sobre o treino de hoje */
 export function useLiveWorkout({
   library,
+  slice2,
   onOpen,
   onLeave,
   onToast,
 }: {
   library: ExerciseItem[];
+  /** Prévia da Fatia 2 ligada */
+  slice2: boolean;
   onOpen: () => void;
   onLeave: () => void;
   onToast: (msg: string) => void;
@@ -103,7 +109,7 @@ export function useLiveWorkout({
   const stopRest = () => setRest({ sec: 0, total: REST_SEC });
 
   const begin = (request: SessionRequest) => {
-    setExercises(exercisesFor(request, library));
+    setExercises(exercisesFor(request, library, slice2));
     setName(request.name);
     setActiveIdx(0);
     setElapsedSec(0);
@@ -113,7 +119,7 @@ export function useLiveWorkout({
   };
 
   /** Continua a sessão aberta ou começa outra; com treino em andamento, pergunta antes */
-  const start = (label: string = active ? name : SAMPLE_SESSION, plan?: SessionPlan) => {
+  const start = (label: string = active ? name : SAMPLE_SESSION, plan?: PlannedExercise[]) => {
     if (active && label === name) onOpen();
     else if (active && exercises.length > 0) setPending({ name: label, plan });
     else begin({ name: label, plan });
@@ -157,7 +163,7 @@ export function useLiveWorkout({
     if (!active) return begin({ name: FREE_SESSION, plan });
     const index = exercises.findIndex((item) => item.id === ex.id);
     if (index < 0) {
-      setExercises([...exercises, ...buildWorkout(plan, library)]);
+      setExercises([...exercises, ...buildWorkout(plan, library, slice2)]);
       onToast(`${ex.name} entrou no treino`);
     }
     setActiveIdx(index < 0 ? exercises.length : index);
@@ -166,10 +172,15 @@ export function useLiveWorkout({
 
   /** Atalho de revisão da barra do protótipo: reabre a sessão de exemplo */
   const resetSample = () => {
-    if (active) return;
-    setExercises(INITIAL_LIVE_EXERCISES);
+    if (!active) loadSample(slice2);
+  };
+
+  /** A prévia da Fatia 2 troca a sessão de exemplo por uma com progressão, superset e drop set */
+  const loadSample = (withSlice2: boolean) => {
+    setExercises(withSlice2 ? buildWorkout(SLICE2_PLAN, library.concat(NEW_EXERCISE), true) : INITIAL_LIVE_EXERCISES);
     setName(SAMPLE_SESSION);
-    setElapsedSec(SAMPLE_ELAPSED_SEC);
+    setElapsedSec(withSlice2 ? 0 : SAMPLE_ELAPSED_SEC);
+    setRest({ sec: withSlice2 ? 0 : 74, total: REST_SEC });
     setActiveIdx(0);
     setStatus("active");
   };
@@ -223,6 +234,7 @@ export function useLiveWorkout({
     discard,
     train,
     resetSample,
+    loadSample,
   };
 }
 

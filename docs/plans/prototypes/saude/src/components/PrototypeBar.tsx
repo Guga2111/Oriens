@@ -3,7 +3,12 @@ import { Eye, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { HealthRoute } from "../data/healthFixtures";
 
+/** Estado dos dados de cardio e medidas */
+export type DataState = "ready" | "empty" | "loading" | "error";
+
 interface PrototypeBarProps {
+  dataState: DataState;
+  onDataState: (state: DataState) => void;
   route: HealthRoute;
   device: "desktop" | "mobile";
   theme: "light" | "dark";
@@ -17,7 +22,7 @@ interface PrototypeBarProps {
 }
 
 /** Controles de revisão, fora do app; em um celular real a barra some */
-export function PrototypeBar({ route, device, theme, showSlices, onRoute, onDevice, onTheme, onToggleSlices, onFirstAccess, onReview }: PrototypeBarProps) {
+export function PrototypeBar({ route, device, theme, showSlices, dataState, onDataState, onRoute, onDevice, onTheme, onToggleSlices, onFirstAccess, onReview }: PrototypeBarProps) {
   return (
     <div
       role="toolbar"
@@ -117,6 +122,34 @@ export function PrototypeBar({ route, device, theme, showSlices, onRoute, onDevi
           </button>
         </div>
       </div>
+
+      {showSlices && (
+        <div className="flex items-center gap-1.5">
+          <span className="text-white/60">Cardio e medidas</span>
+          <div className="inline-flex rounded-md bg-white/10 p-0.5">
+            {(
+              [
+                ["ready", "Com dados"],
+                ["empty", "Vazio"],
+                ["loading", "Carregando"],
+                ["error", "Erro"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                data-proto="data"
+                data-val={k}
+                aria-pressed={dataState === k}
+                onClick={() => onDataState(k)}
+                className={cn("rounded px-2 py-1 text-xs font-medium", dataState === k ? "bg-[hsl(24_100%_55%)] font-semibold text-[hsl(240_3%_6%)]" : "text-white/80")}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="ml-auto flex items-center gap-2">
         <button

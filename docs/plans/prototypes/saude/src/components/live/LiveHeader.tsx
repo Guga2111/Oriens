@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ChevronDown, Maximize2, Plus, Smartphone } from "lucide-react";
+import { ChevronDown, Link2, Maximize2, Plus, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SlidingIndicator } from "@/components/ui/sliding-indicator";
 import { StepLine, StepMark } from "@/components/ui/stepper";
@@ -7,6 +7,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { MusclePair } from "../../anatomy/MusclePair";
 import { fmtClock, fmtInt, INITIAL_MUSCLES, shortExerciseName, type MuscleId } from "../../data/healthFixtures";
+import { groupAt, letterOf } from "../../data/setFlow";
 import type { LiveWorkout } from "../../data/useLiveWorkout";
 import type { LiveExercise } from "../../views/LiveWorkoutView";
 import { ButtonSurface } from "../ButtonSurface";
@@ -29,7 +30,7 @@ function MiniMuscleBadge({ primary, secondary, onClick }: { primary: MuscleId; s
   );
 }
 
-function RailItem({ item, index, current, isMobile }: { item: LiveExercise; index: number; current: boolean; isMobile: boolean }) {
+function RailItem({ item, index, current, isMobile, letter }: { item: LiveExercise; index: number; current: boolean; isMobile: boolean; letter?: string }) {
   const done = item.sets.filter((s) => s.done).length;
   const complete = done === item.sets.length;
   const collapsed = isMobile && !current;
@@ -37,13 +38,13 @@ function RailItem({ item, index, current, isMobile }: { item: LiveExercise; inde
     <ToggleGroupItem
       value={String(index)}
       title={item.name}
-      aria-label={collapsed ? `${index + 1}, ${item.name}${complete ? ", concluído" : ""}` : undefined}
+      aria-label={collapsed ? `${index + 1}, ${item.name}${letter ? `, superset ${letter}` : ""}${complete ? ", concluído" : ""}` : undefined}
       className={cn(
         "h-9 shrink-0 gap-1.5 px-2.5 text-xs tabular-nums text-muted-foreground hover:text-foreground data-[state=on]:bg-secondary data-[state=on]:font-semibold data-[state=on]:text-foreground data-[state=on]:hover:bg-secondary data-[state=on]:hover:text-foreground ",
         collapsed && "w-9 px-0",
       )}
     >
-      <StepMark state={complete ? "complete" : current ? "current" : "upcoming"}>{index + 1}</StepMark>
+      <StepMark state={complete ? "complete" : current ? "current" : "upcoming"}>{letter ?? index + 1}</StepMark>
       {!collapsed && <span className="max-w-32 truncate">{shortExerciseName(item.name)}</span>}
       {current && (
         <span className="text-2xs font-medium">
@@ -77,12 +78,16 @@ function ExerciseRail({ live, current, isMobile, onAdd, onOpenMuscles }: { live:
         aria-label="Exercícios da sessão"
       >
         <SlidingIndicator className="rounded-lg bg-secondary" />
-        {exercises.map((item, index) => (
-          <Fragment key={`${item.id}-${index}`}>
-            {index > 0 && <StepLine filled={exercises[index - 1].sets.every((s) => s.done)} />}
-            <RailItem item={item} index={index} current={index === current} isMobile={isMobile} />
-          </Fragment>
-        ))}
+        {exercises.map((item, index) => {
+          const position = groupAt(exercises, index).indexOf(index);
+          return (
+            <Fragment key={`${item.id}-${index}`}>
+              {position > 0 && <Link2 className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />}
+              {position <= 0 && index > 0 && <StepLine filled={exercises[index - 1].sets.every((s) => s.done)} />}
+              <RailItem item={item} index={index} current={index === current} isMobile={isMobile} letter={position >= 0 ? letterOf(position) : undefined} />
+            </Fragment>
+          );
+        })}
       </ToggleGroup>
       <Button
         type="button"
