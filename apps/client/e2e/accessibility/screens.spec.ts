@@ -131,6 +131,12 @@ const screens: { name: string; signedOut?: boolean; open: (page: Page) => Promis
     await expect(page.getByRole("region", { name: "Hábitos" })).toContainText("Estudar SQL");
     await expect(page.getByRole("region", { name: "Despesas por categoria" })).toContainText("Moradia");
   } },
+  { name: "calendário de intervalo", open: async (page) => {
+    await routeStatistics(page);
+    await page.goto("/stats");
+    await page.getByRole("button", { name: /^Escolher intervalo:/ }).click();
+    await expect(page.getByRole("grid", { name: "outubro 2026" })).toBeVisible();
+  } },
   { name: "lazer", open: async (page) => {
     await page.clock.setFixedTime(SUMMARY_NOW);
     await routeEntertainment(page);

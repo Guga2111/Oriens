@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
 import { CalendarDays, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -24,12 +23,11 @@ export function WorkDatePicker({ id, label, value, onChange, disabled, min, max,
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-0">
-        <Calendar mode="single" selected={date} defaultMonth={date ?? (min && format(today, 'yyyy-MM-dd') < min ? parseLocalDate(min) : max && format(today, 'yyyy-MM-dd') > max ? parseLocalDate(max) : today)} today={today} locale={ptBR} initialFocus required={required}
+        <Calendar mode="single" selected={date} defaultMonth={date ?? (min && format(today, 'yyyy-MM-dd') < min ? parseLocalDate(min) : max && format(today, 'yyyy-MM-dd') > max ? parseLocalDate(max) : today)} today={today} autoFocus
           disabled={[...(min ? [{ before: parseLocalDate(min)! }] : []), ...(max ? [{ after: parseLocalDate(max)! }] : [])]}
-          labels={{ labelPrevious: () => 'Mês anterior', labelNext: () => 'Próximo mês' }}
-          onSelect={next => {
-            if (!next && required) return;
-            const value = next ? format(next, 'yyyy-MM-dd') : '';
+          onSelect={(next, day) => {
+            const picked = required ? day : next;
+            const value = picked ? format(picked, 'yyyy-MM-dd') : '';
             if (value && ((min && value < min) || (max && value > max))) return;
             onChange(value); setOpen(false);
           }} />

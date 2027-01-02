@@ -2,7 +2,6 @@ import { forwardRef, useCallback, useState, type ComponentPropsWithoutRef, type 
 import { isOpenStatus } from "@/lib/tasks";
 import { Link } from "react-router";
 import { format, parseISO } from "date-fns";
-import { ptBR } from "date-fns/locale";
 import {
   Archive, CalendarClock, CalendarDays, Check, CircleDot, Clock, Folder, MapPin, Tag, Target, TriangleAlert,
 } from "lucide-react";
@@ -100,8 +99,7 @@ export function DateProperty({ trigger, value, label, clearLabel, onPick, onClea
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild disabled={disabled}>{trigger}</PopoverTrigger>
       <PopoverContent align="end" className="w-auto p-0" aria-label={label}>
-        <Calendar mode="single" selected={date} defaultMonth={date ?? today} today={today} locale={ptBR} initialFocus
-          labels={{ labelPrevious: () => "Mês anterior", labelNext: () => "Próximo mês" }}
+        <Calendar mode="single" selected={date} defaultMonth={date ?? today} today={today} autoFocus
           onSelect={next => { if (next) void run(() => onPick(format(next, "yyyy-MM-dd"))); }} />
         {value && (
           <div className="border-t p-2">

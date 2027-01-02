@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { ptBR } from 'date-fns/locale';
 import { Calendar } from '@/components/ui/calendar';
 import { Progress } from '@/components/ui/progress';
 import { parseLocalDate } from '@/lib/date';
@@ -22,9 +21,9 @@ export function ProjectSummaryCard({ project, children }: { project: WorkProject
       <Calendar
         mode="multiple"
         selected={(project.objectives ?? []).map(o => parseLocalDate(o.dueDate)).filter((d): d is Date => !!d)}
-        locale={ptBR}
         className="mx-auto max-w-full p-0"
-        labels={{ labelPrevious: () => 'Mês anterior', labelNext: () => 'Próximo mês' }}
+        // Read-only: without a handler the calendar would keep its own selection and a click would hide a deadline.
+        onSelect={() => undefined}
       />
       {children}
     </aside>

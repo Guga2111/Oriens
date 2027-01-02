@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { subMonths } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -34,10 +33,9 @@ export function ActivityCalendar({ period, today, tasks, habits, onWindowChange,
   };
   const failed = tasks.isError || habits.isError;
   return <AnalysisPanel title="Calendário de atividade" description={`Janela própria · ${intervalLabel(period)}`} action={<div className="flex gap-1">
-    <Popover open={lookupOpen} onOpenChange={next => { if (next) lookupSelection.current = false; setLookupOpen(next); }}><PopoverTrigger asChild><Button ref={lookupTrigger} variant="ghost" size="icon" aria-label="Consultar atividade por data"><CalendarDays data-icon="inline-start" /></Button></PopoverTrigger><PopoverContent align="end" className="w-auto p-0" onCloseAutoFocus={event => { if (lookupSelection.current) event.preventDefault(); }}>
-      <Calendar mode="single" required aria-label="Consultar atividade de uma data" locale={ptBR} weekStartsOn={1} today={productDate(today)} defaultMonth={productDate(period.endDate)} selected={productDate(selected ?? period.endDate)} initialFocus
+    <Popover open={lookupOpen} onOpenChange={next => { if (next) lookupSelection.current = false; setLookupOpen(next); }}><PopoverTrigger asChild><Button ref={lookupTrigger} variant="ghost" size="icon" aria-label="Consultar atividade por data"><CalendarDays data-icon="inline-start" /></Button></PopoverTrigger><PopoverContent align="end" aria-label="Consultar atividade de uma data" className="w-auto p-0" onCloseAutoFocus={event => { if (lookupSelection.current) event.preventDefault(); }}>
+      <Calendar mode="single" required weekStartsOn={1} today={productDate(today)} defaultMonth={productDate(period.endDate)} selected={productDate(selected ?? period.endDate)} autoFocus
         disabled={[{ before: productDate(period.startDate) }, { after: productDate(period.endDate < today ? period.endDate : today) }]}
-        labels={{ labelPrevious: () => 'Mês anterior', labelNext: () => 'Próximo mês', labelDay: date => fullDate(dateKey(date)) }}
         onSelect={day => {
           if (!day) return;
           const date = dateKey(day);

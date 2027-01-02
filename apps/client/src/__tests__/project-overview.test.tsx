@@ -1,7 +1,9 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { format } from 'date-fns';
 import { Route, Routes } from 'react-router';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { ProjectSummaryCard } from '@/components/projects/ProjectSummaryCard';
 import ProjectDetailPage from '@/pages/ProjectDetailPage';
 import api from '@/services/api';
 import { descriptionFromText } from '@/components/tasks/description/descriptionContent';
@@ -313,4 +315,12 @@ it('mantém o resumo e a ação de conversão na rota do projeto simples', async
   expect(within(summary).getByRole('button', { name: 'Usar quadro de tarefas' })).toBeEnabled();
   expect(screen.queryByRole('region', { name: 'Descrição' })).not.toBeInTheDocument();
   expect(screen.queryByRole('region', { name: 'Propriedades' })).not.toBeInTheDocument();
+});
+
+it('clicar em um prazo no calendário do resumo não desmarca o dia', async () => {
+  const dueDate = format(new Date(), 'yyyy-MM-15');
+  renderWork(<ProjectSummaryCard project={{ ...project, objectives: [{ ...objective, dueDate }] }} />);
+  const deadline = () => screen.getByRole('button', { name: /, 15 de .*, selecionado$/ });
+  await userEvent.click(deadline());
+  expect(deadline()).toBeVisible();
 });

@@ -134,7 +134,7 @@ test('painel de filtros do quadro em claro e escuro', async ({ page, colorScheme
   await panel.getByRole('combobox', { name: 'Período' }).click();
   await page.getByRole('option', { name: 'Personalizado' }).click();
   await panel.getByRole('button', { name: /Data inicial: 19\/11\/2026/ }).click();
-  await page.getByRole('grid', { name: 'novembro 2026' }).getByRole('gridcell', { name: '18', exact: true }).click();
+  await page.getByRole('grid', { name: 'novembro 2026' }).getByRole('button', { name: /, 18 de novembro de 2026/ }).click();
   if (mobile) await panel.getByRole('button', { name: 'Voltar aos filtros' }).click();
   await status.click();
   await panel.getByRole('checkbox', { name: 'A fazer' }).click();
