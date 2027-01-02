@@ -26,3 +26,18 @@ export function objectiveProgressParts(objective: WorkObjective, tasks?: Pick<Wo
   const started = Math.min(tasks?.filter(task => task.objectiveId === objective.id && task.status === 'ON_DOING').length ?? 0, total - done);
   return { total, done, started, rest: total - done - started };
 }
+
+/**
+ * The period after picking `day`. Either side may stay open, which the calendar's own range does not support:
+ * a pick fills the open side, widens or cuts a closed period, and starts over on one of its edges.
+ */
+export function pickPeriodDay(day: string, start: string, end: string): { start: string; end: string } {
+  if (start && end) {
+    if (day === start) return { start: '', end: '' };
+    if (day === end) return { start: end, end: '' };
+    return day < start ? { start: day, end } : { start, end: day };
+  }
+  const edge = start || end;
+  if (!edge) return { start: day, end: '' };
+  return day < edge ? { start: day, end: edge } : { start: edge, end: day };
+}

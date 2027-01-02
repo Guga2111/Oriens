@@ -20,10 +20,10 @@ describe('estatísticas — interação e consistência de cache', () => {
     const changed = vi.fn();
     render(<StatisticsPeriodPicker value={{ startDate: '2026-10-17', endDate: '2026-11-15' }} today="2026-11-15" mode="30" onModeChange={vi.fn()} onChange={changed} />);
     fireEvent.click(screen.getByRole('button', { name: /Escolher intervalo:/ }));
-    fireEvent.click(screen.getByRole('gridcell', { name: '20' }));
+    fireEvent.click(screen.getByRole('button', { name: /, 20 de outubro de 2026/ }));
     expect(screen.getByRole('button', { name: 'Aplicar período' })).toBeDisabled();
     expect(changed).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('gridcell', { name: '25' }));
+    fireEvent.click(screen.getByRole('button', { name: /, 25 de outubro de 2026/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar período' }));
     expect(changed).toHaveBeenCalledWith({ startDate: '2026-10-20', endDate: '2026-10-25' });
   });

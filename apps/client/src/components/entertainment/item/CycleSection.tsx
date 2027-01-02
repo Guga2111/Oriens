@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -30,7 +29,7 @@ function DateCell({ label, value, onPick, disabled }: { label: string; value: st
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-0" aria-label={label}>
-        <Calendar mode="single" locale={ptBR} selected={productDate(value)} defaultMonth={productDate(value)}
+        <Calendar mode="single" selected={productDate(value)} defaultMonth={productDate(value)}
           disabled={{ after: productDate(today) }}
           onSelect={day => { if (!day) return; setOpen(false); onPick(format(day, 'yyyy-MM-dd')); }} />
       </PopoverContent>

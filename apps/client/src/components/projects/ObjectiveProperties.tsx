@@ -11,7 +11,7 @@ import { StatusIcon } from '@/components/tasks/StatusIcon';
 import { useProductToday } from '@/hooks/useProductToday';
 import { parseLocalDate } from '@/lib/date';
 import { productDate } from '@/lib/product-time';
-import { OBJECTIVE_STATUSES, type ObjectiveStatus } from '@/lib/objectives';
+import { OBJECTIVE_STATUSES, pickPeriodDay, type ObjectiveStatus } from '@/lib/objectives';
 import type { WorkObjective } from '@/types/work';
 import { PropertyButton, PropertySelect, type PropertyDensity } from './PropertyControl';
 
@@ -64,10 +64,9 @@ export function ObjectivePeriodPicker({ objective, disabled, onSave }: {
       <CalendarDays aria-hidden data-icon="inline-start" /><span className="hidden sm:inline">{objectivePeriodLabel(objective.startDate, objective.dueDate)}</span><span className="sm:hidden">{objectivePeriodLabel(objective.startDate, objective.dueDate, true)}</span>
     </PropertyButton>
   </PopoverTrigger><PopoverContent align="end" aria-label="Período do objetivo" className="w-auto max-w-full p-3">
-    <Calendar mode="range" locale={ptBR} today={today} disabled={disabled} classNames={{ day_today: "font-semibold underline underline-offset-4" }} initialFocus defaultMonth={parseLocalDate(start || end) ?? today}
+    <Calendar mode="range" today={today} disabled={disabled} classNames={{ today: "[&>button]:font-semibold [&>button]:underline [&>button]:underline-offset-4" }} autoFocus defaultMonth={parseLocalDate(start || end) ?? today}
       selected={{ from: parseLocalDate(start), to: parseLocalDate(end) }}
-      labels={{ labelPrevious: () => 'Mês anterior', labelNext: () => 'Próximo mês' }}
-      onSelect={range => { setStart(range?.from ? format(range.from, 'yyyy-MM-dd') : ''); setEnd(range?.to ? format(range.to, 'yyyy-MM-dd') : ''); }} />
+      onSelect={(_, day) => { const period = pickPeriodDay(format(day, 'yyyy-MM-dd'), start, end); setStart(period.start); setEnd(period.end); }} />
     <p className="mb-3 text-center text-xs text-muted-foreground" aria-live="polite">{objectivePeriodLabel(start, end)}</p>
     <div className="flex flex-wrap justify-between gap-2">
       <Button type="button" variant="ghost" size="sm" disabled={disabled || (!start && !end)} onClick={() => { setStart(''); setEnd(''); }}>Limpar período</Button>

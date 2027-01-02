@@ -199,7 +199,7 @@ export function EditEntryDialog({ open, onOpenChange, entry, tags, onSuccess }: 
                   mode="single"
                   selected={entryDate}
                   onSelect={(date) => date && setEntryDate(date)}
-                  initialFocus
+                  autoFocus
                 />
               </PopoverContent>
             </Popover>

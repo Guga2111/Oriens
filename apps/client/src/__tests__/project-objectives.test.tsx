@@ -68,6 +68,14 @@ it('edita e limpa o período diretamente sem alterar o status', async () => {
   await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/project/9/objectives/81', { version: 3, startDate: null, dueDate: null }));
 });
 
+it('aceita período só com início: o primeiro dia escolhido não vira também o término', async () => {
+  show([{ ...objective, startDate: null, dueDate: null }]);
+  await userEvent.click(screen.getByRole('button', { name: /Período de/ }));
+  await userEvent.click(within(screen.getByRole('grid')).getAllByRole('button', { name: /, 10 de / })[0]);
+  await userEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
+  await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/project/9/objectives/81', { version: 3, startDate: expect.stringMatching(/-10$/), dueDate: null }));
+});
+
 it('preserva rascunho quando salvar falha e pede confirmação ao fechar', async () => {
   vi.mocked(api.patch).mockRejectedValue(new Error('Falha ao salvar.'));
   show([{ ...objective, description: 'Texto original' }]);

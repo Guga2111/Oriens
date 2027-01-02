@@ -207,7 +207,7 @@ export function CreateEntryDialog({ open, onOpenChange, tags, onSuccess }: Creat
                   mode="single"
                   selected={entryDate}
                   onSelect={(date) => date && setEntryDate(date)}
-                  initialFocus
+                  autoFocus
                 />
               </PopoverContent>
             </Popover>
@@ -361,7 +361,7 @@ export function CreateEntryDialog({ open, onOpenChange, tags, onSuccess }: Creat
                         selected={recurrenceEndDate}
                         onSelect={(date) => date && setRecurrenceEndDate(date)}
                         disabled={(date) => date < entryDate}
-                        initialFocus
+                        autoFocus
                       />
                     </PopoverContent>
                   </Popover>

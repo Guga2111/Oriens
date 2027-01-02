@@ -229,7 +229,7 @@ it("aplica o período de sete dias e permite editar as duas datas com o calendá
   expect(filters.getByRole("button", { name: /Data inicial: 19/ })).toBeVisible();
   expect(filters.getByRole("button", { name: /Data final: 25/ })).toBeVisible();
   await user.click(filters.getByRole("button", { name: /Data inicial: 19/ }));
-  await user.click(within(screen.getByRole("grid", { name: "novembro 2026" })).getByRole("gridcell", { name: /^18$/ }));
+  await user.click(within(screen.getByRole("grid", { name: "novembro 2026" })).getByRole("button", { name: /, 18 de novembro de 2026/ }));
   await waitFor(() => expect(fetchPage).toHaveBeenCalledWith("/task/user/7/all", expect.objectContaining({
     params: expect.objectContaining({ startDate: "2026-11-18", endDate: "2026-11-25" }),
   })));

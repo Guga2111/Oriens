@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { ptBR } from 'date-fns/locale';
 import { format } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -23,7 +22,7 @@ export function DayStepper({ date, today, compact, onDate }: { date: string; tod
           <Button type="button" variant="ghost" size="sm" className="relative h-6 px-1.5 font-normal after:absolute after:-inset-y-2.5 after:inset-x-0 max-md:min-h-0"><span className="sr-only">Escolher o dia: </span>{dayLabel(date, today, compact)}</Button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-auto p-0">
-          <Calendar mode="single" locale={ptBR} selected={selected} defaultMonth={selected} disabled={{ before: parseLocalDate(FIRST_DAY)!, after: parseLocalDate(last)! }} initialFocus
+          <Calendar mode="single" selected={selected} defaultMonth={selected} disabled={{ before: parseLocalDate(FIRST_DAY)!, after: parseLocalDate(last)! }} autoFocus
             onSelect={day => { if (day) onDate(format(day, 'yyyy-MM-dd')); setOpen(false); }} />
           {date !== today && <div className="border-t border-border p-2"><Button type="button" variant="ghost" size="sm" className="w-full max-md:min-h-11" onClick={() => { onDate(today); setOpen(false); }}>Ir para hoje</Button></div>}
         </PopoverContent>

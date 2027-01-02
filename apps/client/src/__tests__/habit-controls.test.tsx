@@ -1,7 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { ActivityCalendar } from '@/components/statistics/ActivityCalendar';
 import type { ActivityData, HabitsData } from '@/types/statistics';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { WorkDatePicker } from '@/components/common/WorkDatePicker';
 import { HabitManager, HabitMatrix } from '@/components/statistics/HabitAnalysis';
@@ -22,10 +22,10 @@ describe('controles de hábitos', () => {
     render(<WorkDatePicker label="Execução" value="2026-11-15" min="2026-11-10" max="2026-11-15" required onChange={changed} />);
     expect(screen.queryByRole('button', { name: /Limpar/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Execução:/ }));
-    expect(screen.getByRole('gridcell', { name: '9' })).toBeDisabled();
-    expect(screen.getByRole('gridcell', { name: '16' })).toBeDisabled();
-    expect(screen.getByRole('gridcell', { name: '10' })).not.toBeDisabled();
-    fireEvent.click(screen.getByRole('gridcell', { name: '15' }));
+    expect(screen.getByRole('button', { name: 'segunda-feira, 9 de novembro de 2026' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'segunda-feira, 16 de novembro de 2026' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'terça-feira, 10 de novembro de 2026' })).not.toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Hoje, domingo, 15 de novembro de 2026, selecionado' }));
     expect(changed).toHaveBeenCalledWith('2026-11-15');
   });
   it('preserva a limpeza explícita para datas opcionais', () => {
@@ -40,7 +40,7 @@ describe('controles de hábitos', () => {
     const query = { data: { days: [], coverageFrom: period.startDate }, isPending: false, isError: false };
     render(<TooltipProvider><ActivityCalendar period={period} today={period.endDate} tasks={query as unknown as UseQueryResult<ActivityData, Error>} habits={query as unknown as UseQueryResult<HabitsData, Error>} onSelect={onSelect} onWindowChange={vi.fn()} /></TooltipProvider>);
     fireEvent.click(screen.getByRole('button', { name: 'Consultar atividade por data' }));
-    fireEvent.click(screen.getByRole('gridcell', { name: /15 de novembro de 2026/ }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Consultar atividade de uma data' })).getByRole('button', { name: /15 de novembro de 2026/ }));
     expect(onSelect).toHaveBeenCalledWith('2026-11-15', expect.any(HTMLButtonElement));
   });
   it('navega por todos os dias sem alterar os totais do período e volta ao fim ao mudar o período', () => {
