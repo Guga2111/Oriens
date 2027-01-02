@@ -1753,7 +1753,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        put: operations["HealthSessionController_arrangeExercises"];
         post: operations["HealthSessionController_addExercises"];
         delete?: never;
         options?: never;
@@ -4178,6 +4178,18 @@ export interface components {
         HealthDietMealInput: {
             items: components["schemas"]["HealthDietItemInput"][];
         };
+        HealthDropPlan: {
+            /** Format: int32 */
+            drops?: number;
+            /** @enum {string} */
+            sets?: "LAST" | "ALL";
+        };
+        HealthDropPlanInput: {
+            /** Format: int32 */
+            drops: number;
+            /** @enum {string} */
+            sets: "LAST" | "ALL";
+        };
         HealthEvolution: {
             average?: components["schemas"]["HealthIntakeAverage"];
             /** Format: date */
@@ -4240,6 +4252,7 @@ export interface components {
             startedAt?: string;
         };
         HealthExerciseLastSet: {
+            drops?: components["schemas"]["HealthSetDrop"][];
             /** Format: int32 */
             reps?: number;
             /** Format: int32 */
@@ -4338,6 +4351,12 @@ export interface components {
             loggedDays?: number;
             missing?: ("PROTEIN" | "CARBS" | "FAT" | "FIBER")[];
             nutrition?: components["schemas"]["HealthNutrition"];
+        };
+        HealthLoadSuggestion: {
+            /** @enum {string} */
+            outcome?: "PROGRESS" | "HOLD" | "NO_HISTORY";
+            reason?: components["schemas"]["HealthSuggestionReason"];
+            sets?: components["schemas"]["HealthSuggestedSet"][];
         };
         HealthMealPhoto: {
             contentType?: string;
@@ -4518,6 +4537,20 @@ export interface components {
             weeklyPaceKg?: number;
             weightKg?: number;
         };
+        HealthProgression: {
+            /** Format: int32 */
+            minRir?: number;
+            /** @enum {string} */
+            rule?: "LINEAR" | "DOUBLE";
+            stepKg?: number;
+        };
+        HealthProgressionInput: {
+            /** Format: int32 */
+            minRir?: number;
+            /** @enum {string} */
+            rule: "LINEAR" | "DOUBLE";
+            stepKg?: number;
+        };
         HealthPulseDay: {
             /** Format: date */
             date?: string;
@@ -4563,24 +4596,32 @@ export interface components {
             workouts?: components["schemas"]["HealthRoutineWorkout"][];
         };
         HealthRoutineExercise: {
+            dropSet?: components["schemas"]["HealthDropPlan"];
             exercise?: components["schemas"]["HealthExerciseSummary"];
             last?: components["schemas"]["HealthExerciseLastSession"];
             note?: components["schemas"]["HealthExerciseNote"];
+            progression?: components["schemas"]["HealthProgression"];
             /** Format: int32 */
             repsMax?: number;
             /** Format: int32 */
             repsMin?: number;
             /** Format: int32 */
             sets?: number;
+            /** Format: int32 */
+            superset?: number;
         };
         HealthRoutineExerciseInput: {
+            dropSet?: components["schemas"]["HealthDropPlanInput"];
             exercise: components["schemas"]["HealthExerciseChoice"];
+            progression?: components["schemas"]["HealthProgressionInput"];
             /** Format: int32 */
             repsMax: number;
             /** Format: int32 */
             repsMin: number;
             /** Format: int32 */
             sets: number;
+            /** Format: int32 */
+            superset?: number;
         };
         HealthRoutineInput: {
             /** @enum {string} */
@@ -4666,6 +4707,9 @@ export interface components {
             /** @enum {string} */
             source: "CUSTOM" | "TACO" | "OPEN_FOOD_FACTS";
         };
+        HealthSessionArrangement: {
+            exercises: components["schemas"]["HealthSessionExercisePlace"][];
+        };
         HealthSessionExercise: {
             bestBefore?: components["schemas"]["HealthExerciseBest"];
             exercise?: components["schemas"]["HealthExerciseSummary"];
@@ -4673,11 +4717,21 @@ export interface components {
             id?: number;
             last?: components["schemas"]["HealthExerciseLastSession"];
             note?: components["schemas"]["HealthExerciseNote"];
+            progression?: components["schemas"]["HealthProgression"];
             /** Format: int32 */
             repsMax?: number;
             /** Format: int32 */
             repsMin?: number;
             sets?: components["schemas"]["HealthWorkoutSet"][];
+            suggestion?: components["schemas"]["HealthLoadSuggestion"];
+            /** Format: int32 */
+            superset?: number;
+        };
+        HealthSessionExercisePlace: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int32 */
+            superset?: number;
         };
         HealthSessionExerciseSwap: {
             exercise: components["schemas"]["HealthExerciseChoice"];
@@ -4695,7 +4749,18 @@ export interface components {
             sessionId?: number;
             volumeKg?: number;
         };
+        HealthSetDrop: {
+            /** Format: int32 */
+            reps?: number;
+            weightKg?: number;
+        };
+        HealthSetDropInput: {
+            /** Format: int32 */
+            reps?: number;
+            weightKg?: number;
+        };
         HealthSetPoint: {
+            drops?: components["schemas"]["HealthSetDrop"][];
             /** Format: int32 */
             reps?: number;
             weightKg?: number;
@@ -4705,6 +4770,24 @@ export interface components {
             /** @enum {string} */
             type?: "FIRST" | "WEIGHT" | "ESTIMATED_ONE_REP_MAX";
             valueKg?: number;
+        };
+        HealthSuggestedSet: {
+            /** Format: int32 */
+            reps?: number;
+            weightKg?: number;
+        };
+        HealthSuggestionReason: {
+            /** @enum {string} */
+            code?: "NO_HISTORY" | "MISSING_SETS" | "BELOW_TARGET" | "LOW_RIR" | "TARGET_REACHED" | "NO_LOAD";
+            /** Format: int32 */
+            doneSets?: number;
+            /** Format: int32 */
+            minRir?: number;
+            /** Format: int32 */
+            plannedSets?: number;
+            setNumbers?: number[];
+            /** Format: int32 */
+            targetReps?: number;
         };
         HealthSummary: {
             average?: components["schemas"]["HealthIntakeAverage"];
@@ -4834,6 +4917,7 @@ export interface components {
         };
         HealthWorkoutSet: {
             done?: boolean;
+            drops?: components["schemas"]["HealthSetDrop"][];
             estimatedOneRepMaxKg?: number;
             /** Format: int64 */
             id?: number;
@@ -4850,6 +4934,7 @@ export interface components {
         };
         HealthWorkoutSetInput: {
             done: boolean;
+            drops?: components["schemas"]["HealthSetDropInput"][];
             /** Format: int32 */
             reps?: number;
             /** Format: int32 */
@@ -10375,6 +10460,36 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            "4XX": components["responses"]["Problem"];
+            "5XX": components["responses"]["Problem"];
+        };
+    };
+    HealthSessionController_arrangeExercises: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                sessionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthSessionArrangement"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HealthWorkoutSession"];
+                };
             };
             "4XX": components["responses"]["Problem"];
             "5XX": components["responses"]["Problem"];

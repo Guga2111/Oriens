@@ -21,14 +21,21 @@ public class RoutineExercise {
     @Column(nullable = false) private int sets;
     @Column(nullable = false) private int repsMin;
     @Column(nullable = false) private int repsMax;
+    @Embedded private Progression progression;
+    @Embedded private DropPlan dropSet;
+    /** The number of its {@link Superset} in the workout. */
+    private Integer superset;
 
-    public RoutineExercise(Long userId, Long workoutId, int position, ExerciseRef exercise, int sets, int repsMin, int repsMax) {
+    public RoutineExercise(Long userId, Long workoutId, int position, ExerciseRef exercise, ExercisePlan plan) {
         this.userId = userId;
         this.workoutId = workoutId;
         this.position = position;
         this.exercise = exercise;
-        this.sets = sets;
-        this.repsMin = repsMin;
-        this.repsMax = repsMax;
+        this.sets = plan.sets();
+        this.repsMin = plan.repsMin();
+        this.repsMax = plan.repsMax();
+        this.progression = plan.progression();
+        this.dropSet = plan.dropSet();
+        this.superset = plan.superset();
     }
 }

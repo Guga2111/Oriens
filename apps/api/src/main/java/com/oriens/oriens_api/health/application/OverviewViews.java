@@ -11,6 +11,7 @@ import com.oriens.oriens_api.health.domain.Nutrition;
 import com.oriens.oriens_api.health.domain.Nutrition.Nutrient;
 import com.oriens.oriens_api.health.domain.PersonalRecords.Best;
 import com.oriens.oriens_api.health.domain.SessionStatus;
+import com.oriens.oriens_api.health.domain.SetDrop;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.math.BigDecimal;
@@ -96,8 +97,9 @@ public final class OverviewViews {
     @Schema(name = "HealthExercisePoint")
     public record ExercisePoint(Long sessionId, LocalDate date, BigDecimal weightKg, BigDecimal estimatedOneRepMaxKg, BigDecimal volumeKg, List<SetPoint> sets) {}
 
+    /** {@code drops} are the reductions of a drop set: they count for the volume, not for the weight or the 1RM. */
     @Schema(name = "HealthSetPoint")
-    public record SetPoint(BigDecimal weightKg, int reps) {}
+    public record SetPoint(BigDecimal weightKg, int reps, List<SetDrop> drops) {}
 
     /** {@code source} and {@code id} are of the exercise, as in {@link ExerciseProgress}: its name in the record is the one it had that day. */
     @Schema(name = "HealthRecordPoint")

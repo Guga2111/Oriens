@@ -107,6 +107,7 @@ public class WorkoutSessions {
             Set<Long> worked = new HashSet<>(done.stream().map(WorkoutSet::getSessionExerciseId).toList());
             sets.deleteAll(all.stream().filter(set -> !set.isDone()).toList());
             exercises.deleteAll(own.stream().filter(exercise -> !worked.contains(exercise.getId())).toList());
+            SessionExercise.regroup(own.stream().filter(exercise -> worked.contains(exercise.getId())).toList());
             session.finish(at != null ? at : done.stream().map(WorkoutSet::getCompletedAt).max(Comparator.naturalOrder()).orElseThrow());
         }
         sessions.flush();

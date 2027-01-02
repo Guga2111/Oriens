@@ -75,8 +75,9 @@ public class HealthEvolutions {
 
     private static List<MuscleVolume> muscles(List<SessionSet> effective) {
         return Arrays.stream(MuscleGroup.values()).map(muscle -> new MuscleVolume(muscle,
-            (int) effective.stream().filter(set -> set.exercise().getPrimaryMuscle() == muscle).count(),
-            effective.stream().map(set -> MuscleRecovery.weightOn(muscle, set.exercise().getPrimaryMuscle(), set.exercise().getSecondaryMuscles()))
+            effective.stream().filter(set -> set.exercise().getPrimaryMuscle() == muscle).mapToInt(set -> set.set().effectiveSets()).sum(),
+            effective.stream().map(set -> MuscleRecovery.weightOn(muscle, set.exercise().getPrimaryMuscle(), set.exercise().getSecondaryMuscles())
+                .multiply(new BigDecimal(set.set().effectiveSets())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add))).toList();
     }
 
@@ -94,7 +95,7 @@ public class HealthEvolutions {
         List<WorkoutSet> sets = own.stream().map(SessionSet::set).toList();
         return new ExercisePoint(session.getId(), dayOf(session), sets.stream().map(WorkoutSet::getWeightKg).max(Comparator.naturalOrder()).orElseThrow(),
             sets.stream().map(set -> OneRepMax.of(set.getWeightKg(), set.getReps())).max(Comparator.naturalOrder()).orElseThrow(),
-            SessionTotals.of(sets).volumeKg(), sets.stream().map(set -> new SetPoint(set.getWeightKg(), set.getReps())).toList());
+            SessionTotals.of(sets).volumeKg(), sets.stream().map(set -> new SetPoint(set.getWeightKg(), set.getReps(), set.getDrops())).toList());
     }
 
     private static List<RecordPoint> recordPoints(List<SessionSet> effective, PersonalRecords bests) {

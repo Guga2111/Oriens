@@ -223,6 +223,27 @@ Série com carga zero (peso do corpo) conta para séries e fadiga, mas não cria
 | Editar ou excluir uma ficha | — | Não mudam. A sessão só perde o vínculo com o treino que saiu |
 | Corrigir ou excluir uma série ou sessão | A rotação e a última execução acompanham | São recalculados |
 
+### Contrato de progressão, supersets e drop sets (#332)
+
+Acrescenta campos às rotas da #324. As contas seguem as [regras da Fatia 2](2026-12-25-health-slice2-rules.md). Na escrita, campo ausente quer dizer “sem o recurso”, também em uma edição: um cliente antigo que salva a ficha inteira tira a configuração dela.
+
+- **Ficha:** cada exercício aceita `progression` (`rule` `LINEAR` ou `DOUBLE`, `stepKg` e `minRir`, com o padrão quando ausentes), `dropSet` (`sets` `LAST` ou `ALL`, e `drops`, de 1 a 3) e `superset`, um número. Vizinhos com o mesmo número são um superset. Número repetido em outro lugar ou em um exercício só responde 400. A resposta renumera a partir de 1.
+- **Cópia na sessão:** progressão, séries planejadas e superset são copiados ao começar. O `dropSet` vira reduções nas séries por fazer. Exercício adicionado ou trocado durante o treino não tem progressão.
+- **Sugestão:** cada exercício da sessão traz `suggestion`, nula sem progressão. `outcome` é `PROGRESS`, `HOLD` ou `NO_HISTORY`, e `sets` tem carga e repetições de cada série planejada. `reason` traz `code` (`NO_HISTORY`, `MISSING_SETS`, `BELOW_TARGET`, `LOW_RIR`, `TARGET_REACHED`, `NO_LOAD`), `plannedSets`, `doneSets`, `targetReps`, `minRir` e `setNumbers`, as séries que seguraram a carga, contadas a partir de 1 entre as efetivas de `last`. É calculada na leitura, com o que foi feito antes da sessão, e nunca entra em uma série. Usar é gravar as séries; ignorar fica na tela.
+  - Quando mais de um motivo segura a carga, vale a ordem: séries que faltaram, repetições, RIR.
+  - Na regra dupla, quem já passou do topo da faixa não recebe um pedido menor. Sem carga, o RIR não muda nada.
+- **Ordem e supersets da sessão:** `PUT /sessions/{id}/exercises` (`If-Match` da sessão) recebe todos os exercícios, na ordem nova, com `id` e `superset`. Só vale para o treino em andamento e não muda a ficha. Reenviar o que já está salvo responde 200, mesmo com a versão antiga.
+  - Na troca, o novo fica no superset do original. Um superset que fica com um exercício deixa de existir, seja por remoção, pelo fim do treino ou por exclusão do exercício customizado.
+  - A ordem da volta e o descanso são da tela, pelas regras 2 a 5 de superset.
+- **Drop set:** `drops` traz as reduções da série, `{weightKg, reps}`, na leitura e no `PUT` e `POST` de séries. Carga, repetições e RIR da série são da primeira etapa. A gravação é uma só, com o `If-Match` da série e o reenvio da #324. Mais de 3 reduções, redução que não é mais leve, aquecimento com redução e série feita com redução incompleta respondem 400.
+  - **Onde ficam:** em uma coluna JSON da série. As etapas nunca são lidas nem gravadas sem ela, e assim têm a mesma versão, sem consulta a mais nem tabela nova.
+  - `volumeKg` soma as etapas em todo lugar. Séries efetivas, fadiga e séries por músculo contam 1. `record`, 1RM e carga máxima usam a primeira etapa. `last.sets` e os pontos da Evolução trazem `drops`.
+  - De uma etapa de 0 kg não há para onde reduzir, então a série é preenchida sem as que faltam.
+
+**O que mudar se o dono decidir outra coisa:** o passo e o RIR mínimo padrão são constantes de `Progression`, e quantas séries vale um drop set é `WorkoutSet.effectiveSets`.
+
+**Volta para a versão anterior:** a `V35` só acrescenta colunas anuláveis ou com padrão. A API anterior grava sobre ela, mas ignora as reduções no volume, e salvar uma ficha por ela apaga a configuração. O que ela deixar fora das regras é lido sem erro: superset sem vizinho é nenhum, e redução incompleta soma zero.
+
 ### Contrato de alimentos e refeições salvas (#325)
 
 - **Busca:** `GET /api/v1/health/foods?q=` (2 a 100 caracteres) devolve `meals`, com as refeições salvas, e `foods`, nesta ordem: da pessoa (`CUSTOM`), TACO (`TACO`) e Open Food Facts (`OPEN_FOOD_FACTS`). Procura todas as palavras, sem acento, caixa, plural simples nem “de/da/do”. Em cada origem, vem primeiro quem começa com uma das palavras. `q` também aceita um código de barras. Vêm até 10 refeições, 20 alimentos da pessoa, 30 da TACO e 20 do Open Food Facts.

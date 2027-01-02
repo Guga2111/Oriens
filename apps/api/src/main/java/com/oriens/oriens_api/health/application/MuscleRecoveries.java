@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collections;
 
 /** The recovery of every muscle now, calculated at each read. A workout under way already weighs. */
 @Service
@@ -20,8 +21,8 @@ public class MuscleRecoveries {
     public RecoveryView now(Long owner) {
         Instant now = clock.instant();
         var stimuli = sets.effectiveSince(owner, now.minus(MuscleRecovery.LONGEST_WINDOW)).stream()
-            .map(set -> new MuscleRecovery.Stimulus(set.sessionId(), set.sessionName(), set.exercise().getPrimaryMuscle(),
-                set.exercise().getSecondaryMuscles(), set.completedAt())).toList();
+            .flatMap(set -> Collections.nCopies(set.set().effectiveSets(), new MuscleRecovery.Stimulus(set.sessionId(), set.sessionName(),
+                set.exercise().getPrimaryMuscle(), set.exercise().getSecondaryMuscles(), set.set().getCompletedAt())).stream()).toList();
         return new RecoveryView(now, MuscleRecovery.of(stimuli, now));
     }
 }

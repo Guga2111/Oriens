@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static java.util.stream.Collectors.*;
@@ -33,12 +34,24 @@ class SessionViews {
         Map<ExerciseRef, LastSession> last = history.last(owner, refs, session.getId());
         PersonalRecords records = history.records(owner, refs);
 
-        List<SessionExerciseView> views = own.stream().map(e -> new SessionExerciseView(e.getId(), summary(e, current.get(e.getExercise())),
-            e.getRepsMin(), e.getRepsMax(), notesOf.get(e.getExercise()), last.get(e.getExercise()), records.before(session.getId(), e.getExercise()),
-            setsOf.getOrDefault(e.getId(), List.of()).stream().map(set -> SetView.of(set, records)).toList())).toList();
+        // The previous version of the API moves exercises without knowing their supersets.
+        List<Integer> supersets = Superset.renumbered(own.stream().map(SessionExercise::getSuperset).toList());
+        List<SessionExerciseView> views = IntStream.range(0, own.size()).mapToObj(i -> {
+            SessionExercise e = own.get(i);
+            return new SessionExerciseView(e.getId(), summary(e, current.get(e.getExercise())), e.getRepsMin(), e.getRepsMax(), ProgressionView.of(e.getProgression()),
+                supersets.get(i), notesOf.get(e.getExercise()), last.get(e.getExercise()), records.before(session.getId(), e.getExercise()),
+                suggestion(e, last.get(e.getExercise())), setsOf.getOrDefault(e.getId(), List.of()).stream().map(set -> SetView.of(set, records)).toList());
+        }).toList();
         return new SessionView(session.getId(), session.getVersion(), routineOf(session), session.getRoutineWorkoutId(), session.getName(),
             session.getStatus(), session.getStartedAt(), session.getFinishedAt(),
             SessionTotals.of(setsOf.values().stream().flatMap(List::stream).toList()), views);
+    }
+
+    /** From what was done before the session, so it stays the same during the workout. */
+    private static LoadSuggestion suggestion(SessionExercise e, LastSession last) {
+        if (e.getProgression() == null) return null;
+        return LoadSuggestion.of(e.getProgression(), e.getPlannedSets(), e.getRepsMin(), e.getRepsMax(), last == null ? List.of()
+            : last.sets().stream().map(set -> new LoadSuggestion.Done(set.type(), set.weightKg(), set.reps(), set.rir())).toList());
     }
 
     SetView set(WorkoutSet set, SessionExercise exercise) {
