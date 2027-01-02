@@ -1,6 +1,6 @@
 # Setup e verificação local
 
-Use Make, Java 25, Docker com Compose, Bun, Node 22 e Python 3 para as rotinas
+Use Make, Java 25, Docker com Compose, Bun, Node 22 (22.12 ou mais novo) e Python 3 para as rotinas
 documentais e operacionais. As aplicações mantêm seus manifests e lockfiles.
 
 O Bun instala os pacotes e executa os scripts do cliente. Vite, Vitest, ESLint e
