@@ -48,7 +48,8 @@ o [quadro de projetos](../../apps/client/e2e/visual/project-board.spec.ts) e a
 [Evolução](../../apps/client/e2e/visual/health-evolution.spec.ts) cobre a tela, o ano, os estados e os diálogos. Para esperar um
 erro que só aparece depois das novas tentativas, use `skipTimersUntil`, que adianta o relógio da página. O spec do
 [tema Sistema](../../apps/client/e2e/visual/system-theme.spec.ts) não compara imagem: confere a cor desde o primeiro
-quadro da carga e a troca do aparelho. A suíte roda em desktop
+quadro da carga e a troca do aparelho. O das [áreas](../../apps/client/e2e/visual/area-menu.spec.ts) confere cor, teclado
+e troca de área no menu do celular e no trilho do desktop. A suíte roda em desktop
 1440×900 e mobile 390×844, com tema claro e escuro, DPR 1, locale pt-BR,
 relógio fixo e movimento reduzido. As rotas de API usam respostas sintéticas
 no browser. As demais origens são bloqueadas, com a fonte Inter servida por

@@ -81,7 +81,9 @@ ou uma classe como `size-4`. O
 [trilho de contextos](../../../apps/client/src/components/layout/AppContextRail.tsx)
 usa Phosphor com `weight="fill"`. Os imports individuais de
 [`app-contexts.ts`](../../../apps/client/src/components/layout/app-contexts.ts)
-evitam carregar o catálogo inteiro em desenvolvimento. Dê nome acessível
+evitam carregar o catálogo inteiro em desenvolvimento. A área atual é cinza no
+desktop e laranja (`primary`) no menu do celular, que só fecha depois de o laranja
+deslizar até a área escolhida. Nenhuma área tem cor própria. Dê nome acessível
 ao controle que só tem ícone e marque como decorativo o ícone que acompanha
 um rótulo equivalente. Para a marca, use
 [`OriensLogo`](../../../apps/client/src/components/common/OriensLogo.tsx).

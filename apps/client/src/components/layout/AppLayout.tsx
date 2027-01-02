@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -7,6 +7,8 @@ import { HeaderActionsProvider } from "@/components/common/HeaderActions";
 import { TaskEditor } from "@/components/tasks/TaskEditor";
 import { CreateProjectDialog } from "@/components/projects/CreateProjectDialog";
 import { GoalEditorDialog } from "@/components/goals/GoalEditor";
+import { motionMs, prefersReducedMotion } from "@/lib/motion";
+import { getAppContext } from "./app-contexts";
 import { AppSidebar } from "./AppSidebar";
 import { AppTopBar } from "./AppTopBar";
 import { AppContextRail } from "./AppContextRail";
@@ -57,9 +59,21 @@ function AppShell({ projectsVersion }: { projectsVersion: number }) {
   const [projectOpen, setProjectOpen] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
 
+  const area = getAppContext(pathname).id;
+  const shown = useRef({ area, open: openMobile });
+
+  // Picking another area in the phone menu waits for the orange to reach it before the menu leaves.
   useEffect(() => {
-    setOpenMobile(false);
-  }, [pathname, search, isMobile, setOpenMobile]);
+    const slides = shown.current.open && shown.current.area !== area && !prefersReducedMotion();
+    if (!slides) return setOpenMobile(false);
+    const close = setTimeout(() => setOpenMobile(false), motionMs("--motion-base"));
+    return () => clearTimeout(close);
+  }, [pathname, search, area, isMobile, setOpenMobile]);
+
+  // Runs after the effect above, which needs what was on screen before the navigation.
+  useEffect(() => {
+    shown.current = { area, open: openMobile };
+  });
 
   const createTask = () => {
     setOpenMobile(false);
@@ -97,7 +111,7 @@ function AppShell({ projectsVersion }: { projectsVersion: number }) {
         <Sheet open={openMobile} onOpenChange={setOpenMobile}>
           <SheetContent id="app-navigation-mobile" side="left" aria-describedby={undefined} className="flex w-mobile-navigation max-w-full gap-0 p-0 sm:max-w-none [&>button]:hidden">
             <SheetTitle className="sr-only">Navegação Oriens</SheetTitle>
-            <AppContextRail />
+            <AppContextRail mobile />
             <AppSidebar projectsVersion={projectsVersion} onNewTask={createTask} onNewProject={createProject} onNewGoal={createGoal} />
           </SheetContent>
         </Sheet>

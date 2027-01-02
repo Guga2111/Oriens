@@ -9,11 +9,17 @@ import { StepLine, StepMark } from "@/components/ui/stepper";
 import { Table, TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import { TableSortHead } from "@/components/ui/table-sort-head";
 import { useFlipList } from "@/hooks/useFlipList";
-import { shake } from "@/lib/motion";
+import { motionMs, shake } from "@/lib/motion";
 
 afterEach(() => {
   vi.restoreAllMocks();
   document.documentElement.removeAttribute("style");
+});
+
+// O build de produção encurta "250ms" para ".25s"
+it.each([["250ms", 250], [".25s", 250], ["0.8s", 800], ["", 0]])("motionMs lê %j como %d ms", (value, ms) => {
+  document.documentElement.style.setProperty("--motion-base", value);
+  expect(motionMs("--motion-base")).toBe(ms);
 });
 
 describe("Collapse", () => {
