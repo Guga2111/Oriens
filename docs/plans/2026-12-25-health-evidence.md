@@ -797,7 +797,12 @@ As fotos de exercício, sem licença, foram bloqueadas na captura. Os dados são
 
 ### Comandos
 
-@@COMMANDS@@
+| Comando | Resultado |
+| --- | --- |
+| `./mvnw -B test '-Dtest=!McpP2PostgresTest,!McpP3PostgresTest,!McpP4PostgresTest'` com `-DforkCount=3` | 1.260 testes, 0 falhas, 5 pulados, que dependem de variável de ambiente |
+| `scripts/postgres-tests.sh` | 143 testes, 0 falhas, 9 pulados pelo mesmo motivo |
+| `bun run lint`, `bun run test` e `bun run build`, com Node 22 | lint sem erros, com 26 avisos; arquivos de teste: 101 passed (101); testes: 1007 passed (1007); build concluído |
+| `python3 -B scripts/check-docs-links.py` e o teste dele | 0 erros |
 
 ### Lacunas
 
