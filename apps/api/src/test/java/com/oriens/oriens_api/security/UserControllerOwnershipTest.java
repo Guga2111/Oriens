@@ -241,6 +241,32 @@ class UserControllerOwnershipTest {
         assertThat(users.findByEmail("a@example.invalid")).isEmpty();
     }
 
+    /** Task #341: the phone follows the rule of PATCH /user/{id}, and stays optional. */
+    @Test
+    void registrationRefusesAnInvalidEmailOrPhoneWithoutCreatingTheUser() throws Exception {
+        long before = users.count();
+        String valid = "b-" + UUID.randomUUID() + "@example.invalid";
+        for (String[] attempt : new String[][] {
+                {"sem-arroba", null, "email"}, {"a@", null, "email"}, {"a..b@example.invalid", null, "email"},
+                {valid, "81999990000", "phoneNumber"}, {valid, "+0581999990000", "phoneNumber"},
+                {valid, "+5581999990000123", "phoneNumber"}, {valid, "+55 81 99999-0000", "phoneNumber"}, {valid, "", "phoneNumber"}}) {
+            register(attempt[0], attempt[1])
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
+                .andExpect(jsonPath("$.errors[0].field").value(attempt[2]));
+        }
+        assertThat(users.count()).isEqualTo(before);
+
+        register(valid, "+5581999990000").andExpect(status().isCreated());
+        assertThat(users.findByEmail(valid).orElseThrow().getPhoneNumber()).isEqualTo("+5581999990000");
+        register("c-" + valid, null).andExpect(status().isCreated());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions register(String email, String phoneNumber) throws Exception {
+        var body = mapper.createObjectNode().put("name", "Nova").put("email", email).put("password", "synthetic").put("phoneNumber", phoneNumber);
+        return mvc.perform(post("/api/v1/user/register").with(SignedIn.csrf()).contentType(MediaType.APPLICATION_JSON).content(body.toString()));
+    }
+
     private JsonNode read(org.springframework.test.web.servlet.RequestBuilder request) throws Exception {
         return mapper.readTree(mvc.perform(request).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
     }

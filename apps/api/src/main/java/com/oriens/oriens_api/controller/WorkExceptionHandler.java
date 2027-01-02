@@ -4,7 +4,6 @@ import com.oriens.oriens_api.configuration.RequestId;
 import com.oriens.oriens_api.exception.ApiProblem;
 import com.oriens.oriens_api.exception.BusinessException;
 import com.oriens.oriens_api.exception.EntryNotFoundException;
-import com.oriens.oriens_api.exception.ProjectNotFoundException;
 import com.oriens.oriens_api.exception.TagNotFoundException;
 import com.oriens.oriens_api.exception.TaskNotFoundException;
 import com.oriens.oriens_api.exception.UserNotFoundException;
@@ -60,7 +59,8 @@ public class WorkExceptionHandler {
             case "UNAUTHENTICATED" -> HttpStatus.UNAUTHORIZED;
             case "FORBIDDEN" -> HttpStatus.FORBIDDEN;
             case "NOT_FOUND" -> HttpStatus.NOT_FOUND;
-            case "VERSION_CONFLICT", "IDEMPOTENCY_CONFLICT", "CYCLE_IN_PROGRESS", "SESSION_IN_PROGRESS", "REAUTHORIZATION_REQUIRED" -> HttpStatus.CONFLICT;
+            case "VERSION_CONFLICT", "IDEMPOTENCY_CONFLICT", "CYCLE_IN_PROGRESS", "SESSION_IN_PROGRESS", "REAUTHORIZATION_REQUIRED",
+                "LAST_ADMIN" -> HttpStatus.CONFLICT;
             case "CLIENT_UPGRADE_REQUIRED", "RESOURCE_GONE" -> HttpStatus.GONE;
             case "PAYLOAD_TOO_LARGE" -> HttpStatus.CONTENT_TOO_LARGE;
             case "PRECONDITION_REQUIRED" -> HttpStatus.PRECONDITION_REQUIRED;
@@ -96,7 +96,7 @@ public class WorkExceptionHandler {
     }
 
     @ExceptionHandler({EntryNotFoundException.class, TagNotFoundException.class, UserNotFoundException.class,
-        TaskNotFoundException.class, ProjectNotFoundException.class})
+        TaskNotFoundException.class})
     public ResponseEntity<byte[]> missing(RuntimeException e) {
         return problem(HttpStatus.NOT_FOUND, "NOT_FOUND", "Recurso não encontrado.", null, e);
     }
