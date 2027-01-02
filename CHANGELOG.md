@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.13.0](https://github.com/Guga2111/Oriens/compare/v1.12.0...v1.13.0) (2027-01-02)
+
+
+### Features
+
+* add Dieta, with meal plans, food search and saved meals ([#329](https://github.com/Guga2111/Oriens/issues/329)) ([#252](https://github.com/Guga2111/Oriens/issues/252)) ([7496eb0](https://github.com/Guga2111/Oriens/commit/7496eb0b1c87a4d94e1f247a8387d7edd9667fc6))
+* add the Evolução tab and close the Saúde MVP ([#330](https://github.com/Guga2111/Oriens/issues/330)) ([#253](https://github.com/Guga2111/Oriens/issues/253)) ([c9f70d9](https://github.com/Guga2111/Oriens/commit/c9f70d939578a998f1acdd41f8ccac6532aea777))
+* **api:** add the exercise catalogue and custom exercises ([#323](https://github.com/Guga2111/Oriens/issues/323)) ([#246](https://github.com/Guga2111/Oriens/issues/246)) ([2aaff1f](https://github.com/Guga2111/Oriens/commit/2aaff1f8c891428ede9648a26a8f61a77acdfd3c))
+* **api:** add the food catalogue, custom foods and saved meals ([#325](https://github.com/Guga2111/Oriens/issues/325)) ([#248](https://github.com/Guga2111/Oriens/issues/248)) ([632852c](https://github.com/Guga2111/Oriens/commit/632852cf366f6138cab105012704daf6244bd047))
+* **api:** add the food diary, water, summary and evolution ([#326](https://github.com/Guga2111/Oriens/issues/326)) ([#249](https://github.com/Guga2111/Oriens/issues/249)) ([3116614](https://github.com/Guga2111/Oriens/commit/3116614694f913789a50b4963f341073c08087f3))
+* **api:** add the Health profile, plan and trend weight ([#322](https://github.com/Guga2111/Oriens/issues/322)) ([#245](https://github.com/Guga2111/Oriens/issues/245)) ([752feaf](https://github.com/Guga2111/Oriens/commit/752feaf2aec5856f5bcbaf620d0991f9af2b2fe2))
+* **api:** add workout routines, live sessions, records and recovery ([#324](https://github.com/Guga2111/Oriens/issues/324)) ([#247](https://github.com/Guga2111/Oriens/issues/247)) ([04ec0f2](https://github.com/Guga2111/Oriens/commit/04ec0f22a8854d8db54c37251374dfb9ebcceaef))
+* **client:** add the design system motion layer ([#321](https://github.com/Guga2111/Oriens/issues/321)) ([#241](https://github.com/Guga2111/Oriens/issues/241)) ([a27816e](https://github.com/Guga2111/Oriens/commit/a27816e5d2e09bef9da27c8ff802c12419f5e042))
+* **client:** add the Saúde context, first steps and Resumo ([#327](https://github.com/Guga2111/Oriens/issues/327)) ([#250](https://github.com/Guga2111/Oriens/issues/250)) ([ca70363](https://github.com/Guga2111/Oriens/commit/ca70363855b8fc0dd4e8958cbe45dcf38c58bd3e))
+* **client:** add Treinos, the exercise library and the live workout ([#328](https://github.com/Guga2111/Oriens/issues/328)) ([#251](https://github.com/Guga2111/Oriens/issues/251)) ([7f37cd7](https://github.com/Guga2111/Oriens/commit/7f37cd79d0c35f6561912aaa59576c634fbc5ca6))
+* **health:** add progression, supersets and drop sets to the API ([#332](https://github.com/Guga2111/Oriens/issues/332)) ([#267](https://github.com/Guga2111/Oriens/issues/267)) ([26b4442](https://github.com/Guga2111/Oriens/commit/26b44423b89a64445cc328267985a3bece9b4995))
+
+
+### Bug Fixes
+
+* **api:** keep the last admin, validate sign-up and drop ProjectService ([#341](https://github.com/Guga2111/Oriens/issues/341)) ([#258](https://github.com/Guga2111/Oriens/issues/258)) ([71e35f4](https://github.com/Guga2111/Oriens/commit/71e35f4b4c7f05e3ddaf73f467c27833f4f37ef1))
+* **client:** bump js-yaml past GHSA-2xrw-5p2q-h55j ([#244](https://github.com/Guga2111/Oriens/issues/244)) ([8f62d76](https://github.com/Guga2111/Oriens/commit/8f62d7645d4d5abf4370a71b541308f1cf599935))
+* confirm the cleared notifications ([#339](https://github.com/Guga2111/Oriens/issues/339)) ([#255](https://github.com/Guga2111/Oriens/issues/255)) ([2b5bbf9](https://github.com/Guga2111/Oriens/commit/2b5bbf95dfb7e68dd9e14fa47b83848d486abace))
+* keep the Oriens identity in the area selectors ([#338](https://github.com/Guga2111/Oriens/issues/338)) ([#257](https://github.com/Guga2111/Oriens/issues/257)) ([987d81a](https://github.com/Guga2111/Oriens/commit/987d81a3b12cd4b24f9fae2735bdeeefb00b05e6))
+* show the Oriens brand in link previews ([#340](https://github.com/Guga2111/Oriens/issues/340)) ([#256](https://github.com/Guga2111/Oriens/issues/256)) ([f759fa4](https://github.com/Guga2111/Oriens/commit/f759fa4f8da096e5e2e374ed4505a0ecca13b0ad))
+
 ## [1.12.0](https://github.com/Guga2111/Oriens/compare/v1.11.0...v1.12.0) (2026-12-26)
 
 
