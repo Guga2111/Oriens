@@ -29,7 +29,7 @@ Mínimo para todo componente:
 
 [`e2e/accessibility/`](../../../apps/client/e2e/accessibility/screens.spec.ts) abre as telas principais com a API
 simulada da regressão visual e roda o axe com as regras WCAG 2.0, 2.1 e 2.2, níveis A e AA. Cada tela é analisada
-com dados: tema claro em 390, 768 e 1440 px, e escuro só em 1440 px, para o job `test-visual` do CI caber no tempo.
+com dados: tema claro em 390, 768 e 1440 px, e escuro só em 1440 px, para o job `a11y` do CI não atrasar o `test-visual`.
 
 ```sh
 bun run playwright install chromium   # só na primeira vez
@@ -42,7 +42,7 @@ Não precisa de Docker nem da API: nada é comparado por imagem. Tela nova impor
 
 **Ler uma falha.** "Violações novas" traz a regra, o seletor, o HTML do elemento e o link da explicação. Reproduza
 com `--project` e `-g` e corrija na origem: rótulo, nome acessível, ARIA ou foco. No CI, o artefato
-`playwright-visual` tem o relatório e a captura da tela.
+`playwright-a11y` tem o relatório e a captura da tela.
 
 **Exceções.** Ficam em [`exceptions.ts`](../../../apps/client/e2e/accessibility/exceptions.ts), por regra, tela e
 elemento, com motivo; nunca desligue uma regra para todas as telas. Só cabem quando corrigir muda cor, token,

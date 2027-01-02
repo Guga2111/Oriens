@@ -8,9 +8,26 @@ permissions:
   contents: read
 
 jobs:
-  test-visual:
+  part:
+    name: ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    strategy:
+      # One failing part must not hide the others.
+      fail-fast: false
+      matrix:
+        include:
+          - part: visual-1
+            command: test:visual --shard=1/4
+          - part: visual-2
+            command: test:visual --shard=2/4
+          - part: visual-3
+            command: test:visual --shard=3/4
+          - part: visual-4
+            command: test:visual --shard=4/4
+          # Same image and simulated API (docs/conventions/frontend/tests.md).
+          - part: a11y
+            command: test:a11y
     container:
       image: mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe
       options: --ipc=host
@@ -27,19 +44,30 @@ jobs:
         with:
           bun-version-file: apps/client/package.json
       - run: bun ci
-      - run: bun run test:visual
-        id: visual
-      # Same image and simulated API (docs/conventions/frontend/tests.md); a visual diff does not hide its result.
-      - run: bun run test:a11y
-        if: ${{ !cancelled() && steps.visual.outcome != 'skipped' }}
+      - run: bun run ${{ matrix.command }}
       - name: Publicar relatório e diffs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-visual
+          name: playwright-${{ matrix.part }}
           path: |
             apps/client/playwright-report/
             apps/client/test-results/visual/
             apps/client/playwright-report-accessibility/
             apps/client/test-results/accessibility/
           retention-days: 7
+
+  # The name people and guides look for: green only when every part is green.
+  test-visual:
+    needs: part
+    # Without always(), a failed or cancelled part would leave this job skipped, and a skipped check counts as passing.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Conferir o resultado das partes
+        env:
+          RESULT: ${{ needs.part.result }}
+        run: |
+          echo "Resultado das partes: $RESULT"
+          test "$RESULT" = success

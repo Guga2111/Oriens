@@ -63,7 +63,7 @@ API de teste conforme o [setup](setup.md#cliente).
 
 1. Abra o relatório HTML em `apps/client/playwright-report/` e compare
    `expected`, `actual` e `diff` em `apps/client/test-results/visual/`. No
-   GitHub baixe o artefato `playwright-visual` do job `test-visual`.
+   GitHub baixe o artefato com o nome da parte que falhou, como `playwright-visual-2`.
 2. Identifique a causa na camada que mudou. Verifique token, tema, viewport e
    estado comparando com o guia de frontend. Se o desvio for inesperado, corrija
    a origem e execute a suíte novamente.
@@ -81,9 +81,21 @@ API de teste conforme o [setup](setup.md#cliente).
 ## CI e proteção de branches
 
 O [workflow visual](../../.github/workflows/visual.yml) roda em todo PR para
-a `main`, inclusive documentação. O job publica diffs quando falha. Ele
-também roda a [verificação de acessibilidade](../conventions/frontend/tests.md#verificação-automática-de-acessibilidade),
-que usa as mesmas fixtures e não gera imagem. A
+a `main`, inclusive documentação. Ele divide a suíte visual com `--shard` nos jobs
+`visual-1` a `visual-4` e roda ao mesmo tempo, no job `a11y`, a
+[verificação de acessibilidade](../conventions/frontend/tests.md#verificação-automática-de-acessibilidade),
+que usa as mesmas fixtures e não gera imagem. Cada parte que falha publica o
+próprio relatório, em `playwright-<parte>`, sem parar as outras. O job
+`test-visual` resume o resultado: só passa se todas as partes passarem, e falha
+também quando uma é cancelada ou pulada.
+
+O Playwright divide por arquivo e tema, na ordem da suíte, então um spec novo entra
+em uma parte sozinho. Para repetir uma parte, use `bun run test:visual --shard=2/4`
+no comando Docker. Para mudar o número de partes, troque o total em todas as linhas
+`--shard` do workflow e confira com `--list` que a soma é a da suíte inteira. O job
+`a11y` leva de 4 a 7 minutos, então mais partes visuais não encurtam o total.
+
+A
 #56 deve confirmar o nome exibido, a estabilidade nas execuções remotas e o
 bloqueio de merge antes de dar o aceite da proteção. O deploy segue o workflow
 reutilizado de checks descrito no [guia de deploy](deploy.md).
