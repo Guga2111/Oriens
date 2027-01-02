@@ -83,6 +83,17 @@ Os arquivos da tabela ficam em [`src/components/ui/`](../../../apps/client/src/c
 | `@playwright/test` | Testes ponta a ponta e regressão visual em [`e2e/`](../../../apps/client/e2e/), com [configuração funcional](../../../apps/client/playwright.config.ts) e [visual](../../../apps/client/playwright.visual.config.ts). |
 | `@axe-core/playwright` | Regras WCAG nas telas principais, na [verificação de acessibilidade](tests.md#verificação-automática-de-acessibilidade) |
 
+### Vite 8 e Vitest 5
+
+- `vite`, `vitest`, `@vitejs/plugin-react-swc` e `@testing-library/jest-dom` sobem juntos: o plugin precisa aceitar
+  o Vite instalado, e o `jest-dom` 8 exige o Vitest 5. O Vitest 5 pede Node 22.12 ou mais novo.
+- O build usa Rolldown, com Oxc no JavaScript e Lightning CSS no CSS. O Lightning CSS reescreve valores, como
+  `250ms` em `.25s`. Leia tokens de duração com `motionMs`, de [`motion.ts`](../../../apps/client/src/lib/motion.ts).
+- O build mira o padrão do Vite 8: Chrome e Edge 111, Firefox 114 e Safari 16.4.
+- O Vite recusa um segundo `vite` ou `vite build` igual (mesmo modo) no mesmo checkout enquanto o primeiro roda. Use
+  outro worktree para dois ao mesmo tempo. As suítes visual e de acessibilidade usam `--bypass-lock`, porque no
+  contêiner do CI o servidor encerrado da primeira ainda parece vivo para a segunda.
+
 ## Declarações sem uso localizado
 
 | Pacote | Propósito da biblioteca | Estado no Oriens |

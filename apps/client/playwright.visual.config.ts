@@ -24,7 +24,9 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "bun run dev --host 127.0.0.1 --port 4179 --strictPort --mode visual",
+    // Playwright kills the server without letting Vite drop its lock, and in the CI container the dead process still
+    // looks alive to the next suite. --strictPort already refuses a second server.
+    command: "bun run dev --host 127.0.0.1 --port 4179 --strictPort --mode visual --bypass-lock",
     url,
     env: {
       VITE_API_BASE_URL: `${url}/visual-api`,
