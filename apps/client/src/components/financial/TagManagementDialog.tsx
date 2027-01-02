@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { Loader2, Pencil, Trash2, Plus, X, Check } from 'lucide-react';
 import { apiError } from '@/lib/api-error';
 import {
@@ -63,13 +63,7 @@ export function TagManagementDialog({
   const [formColor, setFormColor] = useState(DEFAULT_TAG_COLOR);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
-  useEffect(() => {
-    if (open) {
-      loadTags();
-    }
-  }, [open, userId]);
-
-  const loadTags = async () => {
+  const loadTags = useCallback(async () => {
     setIsLoading(true);
     try {
       const [defaultTagsData, customTagsData] = await Promise.all([
@@ -85,7 +79,9 @@ export function TagManagementDialog({
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [userId]);
+
+  useEffect(() => { if (open) void loadTags(); }, [open, loadTags]);
 
   const validateForm = () => {
     const errors: Record<string, string> = {};

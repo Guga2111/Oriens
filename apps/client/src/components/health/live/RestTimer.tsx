@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useLatest } from '@/hooks/useLatest';
 import { useNow } from '@/hooks/useNow';
 import type { LiveSession, Rest } from '@/lib/live-session';
 import { clock } from '@/lib/workout';
@@ -14,14 +15,10 @@ export function RestTimer({ rest, live }: { rest: Rest | null; live: LiveSession
   const left = rest ? Math.min(rest.totalMs, rest.endsAt - now) : 0;
   const over = rest !== null && left <= 0;
   const [finished, setFinished] = useState(false);
-  const session = useRef(live);
-  session.current = live;
-  useEffect(() => {
-    if (!over) return;
-    setFinished(true);
-    session.current.skipRest();
-  }, [over]);
-  useEffect(() => { if (rest && !over) setFinished(false); }, [rest, over]);
+  // Without a rest it keeps what the last one left, as its end is still to be read out.
+  if (rest && finished !== over) setFinished(over);
+  const liveRef = useLatest(live);
+  useEffect(() => { if (over) liveRef.current.skipRest(); }, [over, liveRef]);
   const actions = [
     { label: '−15 s', name: '−15 s no descanso', run: () => live.adjustRest(-STEP_MS) },
     { label: '+15 s', name: '+15 s no descanso', run: () => live.adjustRest(STEP_MS) },

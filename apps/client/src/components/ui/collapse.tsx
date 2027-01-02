@@ -15,10 +15,7 @@ function Collapse({ open, className, children }: { open: boolean; className?: st
     setAnimate(true);
   }
 
-  React.useLayoutEffect(() => {
-    if (open || !present) return;
-    setAnimate(true);
-  }, [open, present]);
+  if (!open && present && !animate) setAnimate(true);
 
   React.useLayoutEffect(() => {
     const element = ref.current;

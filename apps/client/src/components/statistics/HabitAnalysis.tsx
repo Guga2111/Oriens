@@ -35,7 +35,8 @@ const errorText = (error: unknown) => apiError(error).message ?? 'NÃ£o foi possÃ
 export function HabitMatrix({ habits, period, today, onManage, compact = false }: { habits: Habit[]; period: Interval; today: string; onManage: () => void; compact?: boolean }) {
   const write = useHabitWrites(), allDates = intervalDays(period), matrix = useRef<HTMLDivElement>(null);
   const [columns, setColumns] = useState(7), [lastDate, setLastDate] = useState(period.endDate);
-  useEffect(() => { setLastDate(period.endDate); }, [period.startDate, period.endDate]);
+  const shownPeriod = `${period.startDate}/${period.endDate}`, [pagedPeriod, setPagedPeriod] = useState(shownPeriod);
+  if (shownPeriod !== pagedPeriod) { setPagedPeriod(shownPeriod); setLastDate(period.endDate); }
   useEffect(() => {
     const element = matrix.current;
     if (!element) return;

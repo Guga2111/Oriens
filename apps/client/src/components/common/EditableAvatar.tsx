@@ -2,7 +2,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Camera } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -21,9 +21,12 @@ export function EditableAvatar({ src, fallback, alt, onImageChange, isLoading }:
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [previewSrc, setPreviewSrc] = useState<string | undefined>(src);
 
-  useEffect(() => {
+  const [savedSrc, setSavedSrc] = useState(src);
+  // Another saved photo takes the place of the preview.
+  if (src !== savedSrc) {
+    setSavedSrc(src);
     setPreviewSrc(src);
-  }, [src]);
+  }
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];

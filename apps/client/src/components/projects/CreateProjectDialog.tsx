@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { WorkDatePicker } from '@/components/common/WorkDatePicker';
 import { toast } from 'sonner';
@@ -19,7 +19,7 @@ import type { WorkProject } from '@/types/work';
 export function CreateProjectDialog({ open, onOpenChange, onSuccess, projectToEdit }: {
   open: boolean; onOpenChange: (open: boolean) => void; onSuccess: () => void; projectToEdit?: WorkProject | null;
 }) {
-  const initialDescription = useRef('');
+  const [initialDescription, setInitialDescription] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [color, setColor] = useState('');
@@ -31,17 +31,22 @@ export function CreateProjectDialog({ open, onOpenChange, onSuccess, projectToEd
   const current = useWorkProject(projectToEdit?.id ?? 0);
   const [notice, setNotice] = useState('');
   const attempt = useCreationAttempt();
-  useEffect(() => {
-    if (!open) return;
-    initialDescription.current = projectToEdit?.description ?? '';
-    setTitle(projectToEdit?.title ?? ''); setDescription(initialDescription.current);
-    setColor(projectToEdit?.color ?? ''); setMode(projectToEdit?.mode ?? 'SIMPLE');
-    setNotice(''); setBaseVersion(projectToEdit?.version ?? 0); setObjectives([]); setError(''); write.reset(); attempt.reset();
-    // A background refresh must never replace a draft or silently advance its version.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, projectToEdit?.id]);
+  // The draft starts at each opening. A background refresh must never replace it or silently advance its version.
+  const opening = open ? projectToEdit?.id ?? 'new' : null;
+  const [drafted, setDrafted] = useState<typeof opening>(null);
+  if (opening !== drafted) {
+    setDrafted(opening);
+    if (opening !== null) {
+      setInitialDescription(projectToEdit?.description ?? '');
+      setTitle(projectToEdit?.title ?? ''); setDescription(projectToEdit?.description ?? '');
+      setColor(projectToEdit?.color ?? ''); setMode(projectToEdit?.mode ?? 'SIMPLE');
+      setNotice(''); setBaseVersion(projectToEdit?.version ?? 0); setObjectives([]); setError('');
+    }
+  }
+  const resetWrite = write.reset, resetAttempt = attempt.reset;
+  useEffect(() => { if (opening !== null) { resetWrite(); resetAttempt(); } }, [opening, resetWrite, resetAttempt]);
   const hasRichDescription = Boolean(projectToEdit?.descriptionDoc);
-  const descriptionChanged = !hasRichDescription && description !== initialDescription.current;
+  const descriptionChanged = !hasRichDescription && description !== initialDescription;
   const dirty = title !== (projectToEdit?.title ?? '') || descriptionChanged ||
     color !== (projectToEdit?.color ?? '') || mode !== (projectToEdit?.mode ?? 'SIMPLE') || objectives.length > 0;
   async function submit(event: React.FormEvent) {

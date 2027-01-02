@@ -21,7 +21,7 @@ export default function HealthSummaryPage() {
   const dismissInvite = useDismissHealthInvite();
   /** Null until the profile arrives, which decides once whether the first steps open by themselves. */
   const [setupOpen, setSetupOpen] = useState<boolean | null>(null);
-  const tour = useHealthTour();
+  const { start, helpRef } = useHealthTour();
   if (setupOpen === null && profile.data) setSetupOpen(profile.data.status === 'NOT_STARTED');
 
   const dismissSetup = () => {
@@ -34,7 +34,7 @@ export default function HealthSummaryPage() {
   const finishSetup = () => {
     setSetupOpen(false);
     toast.success('Metas salvas');
-    if (!isTourSeen(HEALTH_TOUR_KEY)) tour.start();
+    if (!isTourSeen(HEALTH_TOUR_KEY)) start();
   };
   const reload = () => void Promise.all([profile.refetch(), summary.refetch()]);
 
@@ -75,7 +75,7 @@ export default function HealthSummaryPage() {
       <HeaderActions>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button ref={tour.helpRef} type="button" variant="ghost" size="icon" aria-label="Abrir tour guiado" disabled={!summary.data} onClick={tour.start}>
+            <Button ref={helpRef} type="button" variant="ghost" size="icon" aria-label="Abrir tour guiado" disabled={!summary.data} onClick={start}>
               <HelpCircle aria-hidden />
             </Button>
           </TooltipTrigger>

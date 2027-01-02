@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { subMonths } from 'date-fns';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -26,7 +26,8 @@ export function ActivityCalendar({ period, today, tasks, habits, onWindowChange,
   const [lookupOpen, setLookupOpen] = useState(false), lookupSelection = useRef(false), lookupTrigger = useRef<HTMLButtonElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const loading = (!tasks.data && tasks.isPending) || (!habits.data && habits.isPending);
-  useEffect(() => setFocused(period.endDate), [period.endDate]);
+  const [windowEnd, setWindowEnd] = useState(period.endDate);
+  if (period.endDate !== windowEnd) { setWindowEnd(period.endDate); setFocused(period.endDate); }
   const describe = (date: string) => {
     const cell = byDate.get(date)!;
     return `${fullDate(date)}. ${cell.tasks === null ? 'Tarefas indisponíveis' : `${cell.tasks} tarefas concluídas`}. ${cell.habits === null ? 'Hábitos indisponíveis' : `${cell.habits} execuções de hábitos`}. ${cell.total} realizações registradas.${cell.partial ? ' Cobertura parcial; ausência de registros não comprova inatividade.' : ''}${date === today ? ' Hoje em andamento.' : ''}`;

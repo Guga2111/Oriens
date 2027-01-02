@@ -34,7 +34,9 @@ por todos. Componente nunca importa `axios` nem `services/api` diretamente.
 - Props tipadas com `type`/`interface` explícito; sem `React.FC`.
 - Componente pequeno e com um propósito. Passou de ~200 linhas ou mistura busca de dados + layout + regra?
   Extraia hook (`hooks/`) ou função pura (`lib/`).
-- Estado derivado é **calculado**, não sincronizado com `useEffect` + `setState`.
+- Estado derivado é **calculado**, não sincronizado com `useEffect` + `setState`. Para recomeçar um estado quando uma
+  prop muda, guarde a prop anterior em estado e compare no render, como em `useLastKnown`.
+- `ref.current` não é lido nem escrito no render. Para um timer ou listener chamar a versão atual, use `useLatest`.
 - Listas com `key` estável (ID do domínio), nunca índice quando a lista reordena.
 - Textos de UI em pt-BR; rótulos de enum vêm de `lib/labels.ts` (`TASK_STATUS`…), não repetidos.
 - Datas com `date-fns` e helpers de `lib/date.ts`/`lib/product-time.ts`; "hoje" do produto via

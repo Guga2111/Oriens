@@ -3,6 +3,7 @@ import { Check, CloudAlert, ExternalLink, LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useLatest } from '@/hooks/useLatest';
 import { useSaveNotes } from '@/hooks/useEntertainment';
 import { factRows } from '@/lib/entertainment-item';
 import { cn } from '@/lib/utils';
@@ -58,13 +59,15 @@ export function NotesCard({ entry }: { entry: LibraryEntry }) {
   const [state, setState] = useState<NotesState>('idle');
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const timer = useRef<number | null>(null);
-  const sent = useRef(stored);
+  /** What the API keeps, as far as this card knows. */
+  const [synced, setSynced] = useState(stored);
+  const sent = useLatest(synced);
   const title = entry.item.title;
   const id = `notes-${entry.id}`;
 
   // Another session (or the conflict retry) changed the stored notes while this one has nothing pending: follow it.
-  if (state !== 'dirty' && state !== 'saving' && state !== 'error' && stored !== sent.current) {
-    sent.current = stored;
+  if (state !== 'dirty' && state !== 'saving' && state !== 'error' && stored !== synced) {
+    setSynced(stored);
     setDraft(stored);
   }
 
@@ -76,7 +79,7 @@ export function NotesCard({ entry }: { entry: LibraryEntry }) {
     const result = await save(entry, text);
     if (result.ok) {
       // Blank notes are stored as none: compare with what the API keeps, so the draft is not replaced.
-      sent.current = text.trim() ? text : '';
+      setSynced(text.trim() ? text : '');
       setSavedAt(new Date());
       setState('saved');
     } else setState('error');

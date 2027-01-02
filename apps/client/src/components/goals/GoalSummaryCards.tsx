@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { GoalIcon } from '@/components/goals/GoalIcon';
 import {
   COMPACT_CHIP_CLASS,
   formatGoalDeadline,
@@ -13,7 +14,6 @@ import {
   goalStatusDotClass,
   goalStatusLabel,
   OVERDUE_BADGE_CLASS,
-  resolveGoalIcon,
 } from '@/lib/goal-icons';
 import {
   formatShortDate,
@@ -67,7 +67,6 @@ export function GoalPresentationCard({
   today: string;
   onOpen: (goal: GoalTreeNode) => void;
 }) {
-  const GoalIcon = resolveGoalIcon(goal.icon);
   const progress = goalProgressPercent(goal.completedMilestones, goal.nonCancelledMilestones);
   const pct = progress !== null ? progress : goal.status === 'CONCLUDED' ? 100 : null;
   const remaining = formatGoalTimeRemaining(goal.dueDate, goal.status, today);
@@ -84,7 +83,7 @@ export function GoalPresentationCard({
           className="flex h-auto w-full items-start justify-start gap-4 whitespace-normal rounded-none p-4 text-left font-normal hover:bg-transparent"
         >
           <span className="relative flex size-14 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-            <GoalIcon aria-hidden className="!size-6 stroke-[1.75]" />
+            <GoalIcon icon={goal.icon} aria-hidden className="!size-6 stroke-[1.75]" />
             <span
               aria-hidden
               className={cn(
@@ -217,7 +216,6 @@ export function GoalConsistencySection({
         ) : (
           <ul className="space-y-1" aria-label={`Consistência de hábitos em ${windowDays} dias`}>
             {items.map(item => {
-              const GoalIcon = resolveGoalIcon(item.icon);
               const blocks = segmentedConsistencyBlocks(item.rate, 10);
               const percent = rateToPercent(item.rate);
               const percentText = percent !== null ? `${percent}%` : '—';
@@ -234,7 +232,7 @@ export function GoalConsistencySection({
                     className="-mx-2 flex h-auto w-[calc(100%+1rem)] items-center justify-start gap-3 rounded-lg px-2 py-1.5 text-left font-normal hover:bg-accent/40"
                   >
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                      <GoalIcon aria-hidden className="!size-4" />
+                      <GoalIcon icon={item.icon} aria-hidden className="!size-4" />
                     </span>
 
                     <div className="min-w-0 flex-1 space-y-1.5">

@@ -23,6 +23,16 @@ it('cria simples por padrão, sem objetivo obrigatório e com chave de idempotê
   await userEvent.click(screen.getByRole('button', { name: 'Criar Projeto' }));
   await waitFor(() => expect(api.post).toHaveBeenCalledWith('/project/user/7', { title: 'Viagem', description: null, color: null, mode: 'SIMPLE', objectives: [] }, { headers: { 'Idempotency-Key': expect.any(String) } }));
 });
+it.each(['board', 'project'])('preenche a coluna padrão mesmo quando %s responde por último', async late => {
+  const answer = vi.mocked(api.get).getMockImplementation()!;
+  vi.mocked(api.get).mockImplementation(async (url, config) => {
+    const isBoard = String(url).endsWith('board'), isProject = String(url) === '/project/9';
+    if (late === 'board' ? isBoard : isProject) await new Promise(resolve => setTimeout(resolve, 50));
+    return answer(url, config);
+  });
+  renderWork(<TaskEditor open onOpenChange={vi.fn()} projectId={9} objectiveId={81} />);
+  expect(await screen.findByText('Estado ao salvar: A fazer')).toBeVisible();
+});
 it('cria tarefa pelo objetivo sem datas artificiais; vínculo pode ser removido', async () => {
   renderWork(<TaskEditor open onOpenChange={vi.fn()} projectId={9} objectiveId={81} />);
   await screen.findByText('Estado ao salvar: A fazer');

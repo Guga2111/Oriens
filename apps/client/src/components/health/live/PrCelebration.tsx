@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { LineShadowText } from '@/components/ui/line-shadow-text';
 import { NumberTicker } from '@/components/ui/number-ticker';
+import { useLatest } from '@/hooks/useLatest';
 import { useReturnFocus } from '@/hooks/useReturnFocus';
 import { after } from '@/lib/motion';
 import { formatWeight, type NewRecord } from '@/lib/workout';
@@ -22,14 +23,13 @@ export function PrCelebration({ record, onClose, fallback }: {
   const [shown, setShown] = useState(record);
   if (record && record !== shown) setShown(record);
   const button = useRef<HTMLButtonElement>(null);
-  const close = useRef(onClose);
-  close.current = onClose;
+  const onCloseRef = useLatest(onClose);
   const returnFocus = useReturnFocus(record !== null, fallback);
   useEffect(() => {
     if (!record) return;
-    const timer = window.setTimeout(() => close.current(), VISIBLE_MS);
+    const timer = window.setTimeout(() => onCloseRef.current(), VISIBLE_MS);
     return () => window.clearTimeout(timer);
-  }, [record]);
+  }, [record, onCloseRef]);
 
   if (!shown) return null;
   return (

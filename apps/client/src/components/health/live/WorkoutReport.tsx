@@ -113,16 +113,14 @@ export function WorkoutReport({ session: opened, planned, entering }: { session:
   const refresh = useRefreshHealth();
   const [editing, setEditing] = useState(false);
   /** The set to take the person to, once the corrections are on screen. */
-  const [target, setTarget] = useState<number | null>(null);
+  const [target, setTarget] = useState<{ set: number } | null>(null);
   const [leaving, setLeaving] = useState<'saving' | 'asking' | null>(null);
   const main = useRef<HTMLElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (entering) title.current?.focus({ preventScroll: true }); }, [entering]);
   const enter = (order: number) => (entering ? { className: 't-rise', style: after(120 + order * 80) } : {});
   useEffect(() => {
-    if (target === null) return;
-    main.current?.querySelector<HTMLElement>(`[data-set="${target}"]`)?.focus();
-    setTarget(null);
+    if (target) main.current?.querySelector<HTMLElement>(`[data-set="${target.set}"]`)?.focus();
   }, [target]);
   const { exercises } = session;
   const corrected = withPending(session, pending);
@@ -159,7 +157,7 @@ export function WorkoutReport({ session: opened, planned, entering }: { session:
         </div>
       </header>
       <div className="mx-auto w-full max-w-4xl shrink-0 px-4 pt-3 empty:hidden md:px-8">
-        <UnsavedNotice exercises={corrected} pending={pending} onRetry={() => void live.saver.flush()} onShow={(_, set) => { setEditing(true); setTarget(set); }} />
+        <UnsavedNotice exercises={corrected} pending={pending} onRetry={() => void live.saver.flush()} onShow={(_, set) => { setEditing(true); setTarget({ set }); }} />
       </div>
       <main ref={main} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-4xl px-4 py-4 md:px-8 md:py-10">

@@ -745,3 +745,26 @@ describe('Página Hábitos (/habits) — S3', () => {
     }
   });
 });
+
+describe('chegar pelo "Abrir hábito"', () => {
+  it('abre a aba do hábito e foca o cartão, e depois deixa trocar de aba', async () => {
+    const user = userEvent.setup();
+    mockHabitsApi([
+      makeHabit({ id: 1, name: 'Estudar SQL' }),
+      makeHabit({ id: 3, name: 'Meditar', archivedOn: '2026-11-20' }),
+    ]);
+    const { client } = renderWork(<HabitsPage />, '/habits?habit=3');
+    await waitFor(() => expect(document.getElementById('habit-card-3')).toHaveFocus());
+
+    const tab = screen.getByRole('radio', { name: /Ativos/ });
+    await user.click(tab);
+    expect(await screen.findByText('Estudar SQL')).toBeVisible();
+    expect(document.getElementById('habit-card-3')).toBeNull();
+
+    // New data neither brings the tab back nor takes the focus.
+    tab.focus();
+    await client.invalidateQueries();
+    expect(screen.getByText('Estudar SQL')).toBeVisible();
+    expect(tab).toHaveFocus();
+  });
+});

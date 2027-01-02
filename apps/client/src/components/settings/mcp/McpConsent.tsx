@@ -31,7 +31,7 @@ function ConsentForm({ flow }: { flow: McpAuthorization }) {
   const nameId = useId();
   const [value, setValue] = useState(emptyPermissions), [projects, setProjects] = useState<McpProject[]>([]);
   const [name, setName] = useState(flow.clientName), [pending, setPending] = useState(false), [error, setError] = useState<unknown>();
-  const [expired, setExpired] = useState(Date.now() >= Date.parse(flow.expiresAt));
+  const [expired, setExpired] = useState(() => Date.now() >= Date.parse(flow.expiresAt));
   useEffect(() => { const timer = window.setTimeout(() => setExpired(true), Math.max(0, Date.parse(flow.expiresAt)-Date.now())); return () => clearTimeout(timer); }, [flow.expiresAt]);
   const decide = async (approve: boolean) => {
     if (pending || expired) return;

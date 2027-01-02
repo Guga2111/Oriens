@@ -16,7 +16,8 @@ import {
   SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
 import { useGoalsTree } from '@/hooks/useGoals';
-import { goalViewFromParam, isActiveGoalStatus, resolveGoalIcon } from '@/lib/goal-icons';
+import { GoalIcon } from '@/components/goals/GoalIcon';
+import { goalViewFromParam, isActiveGoalStatus } from '@/lib/goal-icons';
 import type { GoalViewMode } from '@/types/goals';
 
 const GOAL_VIEWS: readonly { value: GoalViewMode; label: string; icon: typeof LayoutDashboard }[] = [
@@ -70,13 +71,12 @@ export function SidebarGoals({ onNewGoal }: { onNewGoal: () => void }) {
               ) : (
                 activeGoals.map(goal => {
                   const active = onGoalsRoute && currentGoalId === goal.id;
-                  const GoalIcon = resolveGoalIcon(goal.icon);
                   return (
                     <SidebarMenuItem key={goal.id}>
                       <Collapsible key={String(active)} defaultOpen={active} className="group/goal">
                         <CollapsibleTrigger asChild>
                           <SidebarMenuButton className="relative pr-8 max-desktop:min-h-10 [&>svg:last-child]:size-3.5">
-                            <GoalIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                            <GoalIcon icon={goal.icon} aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
                             <span className="truncate">{goal.title}</span>
                             <ChevronRight
                               aria-hidden

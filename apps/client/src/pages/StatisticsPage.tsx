@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { addDays, startOfMonth, subDays, subYears } from 'date-fns';
 import { RefreshCw } from 'lucide-react';
@@ -26,15 +26,15 @@ export function StatisticsPage() {
   const navigate = useNavigate();
   const today = useProductToday();
   const [mode, setMode] = useState('30');
-  const [period, setPeriod] = useState<Interval>(() => ({ startDate: dateKey(subDays(productDate(today), 29)), endDate: today }));
-  const [annualEnd, setAnnualEnd] = useState(today), oldToday = useRef(today);
+  const [customPeriod, setCustomPeriod] = useState<Interval | null>(null);
+  const period = useMemo<Interval>(() => (mode === 'custom' && customPeriod) || {
+    startDate: dateKey(mode === 'month' ? startOfMonth(productDate(today)) : subDays(productDate(today), Number(mode) - 1)), endDate: today,
+  }, [mode, customPeriod, today]);
+  // Null follows today.
+  const [chosenEnd, setChosenEnd] = useState<string | null>(null), annualEnd = chosenEnd ?? today;
   const [allCategories, setAllCategories] = useState(false);
   const [selection, setSelection] = useState<Evidence | null>(null);
   const opener = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (mode !== 'custom') setPeriod({ startDate: dateKey(mode === 'month' ? startOfMonth(productDate(today)) : subDays(productDate(today), Number(mode) - 1)), endDate: today });
-    setAnnualEnd(end => end === oldToday.current ? today : end); oldToday.current = today;
-  }, [today, mode]);
   const annual = useMemo(() => ({ startDate: dateKey(addDays(subYears(productDate(annualEnd), 1), 1)), endDate: annualEnd }), [annualEnd]);
   const tasks = useActivity(period), planning = usePlanning(period), habits = useHabitStatistics(period), finance = useFinanceStatistics(period);
   const yearTasks = useActivity(annual), yearHabits = useHabitStatistics(annual);
@@ -48,12 +48,12 @@ export function StatisticsPage() {
   const comparison = `Anterior: ${intervalLabel(previous)}`;
   return <div className="statistics-screen flex min-w-0 w-full flex-col gap-4">
     <PageHeader className="w-full" title="Estatísticas" description={<> {intervalLabel(period)}{period.endDate === today ? ' · período parcial, hoje em andamento' : ''}</>} isLoading={updating}
-      actions={<><StatisticsPeriodPicker value={period} today={today} onChange={setPeriod} mode={mode} onModeChange={setMode} /><Button variant="ghost" size="icon" aria-label="Atualizar estatísticas" disabled={updating} onClick={() => void Promise.allSettled(queries.map(q => q.refetch()))}><RefreshCw data-icon="inline-start" /></Button></>} />
+      actions={<><StatisticsPeriodPicker value={period} today={today} onChange={setCustomPeriod} mode={mode} onModeChange={setMode} /><Button variant="ghost" size="icon" aria-label="Atualizar estatísticas" disabled={updating} onClick={() => void Promise.allSettled(queries.map(q => q.refetch()))}><RefreshCw data-icon="inline-start" /></Button></>} />
     <div className="flex w-full flex-wrap items-center justify-between gap-2 text-sm">
       {!tasks.data && !habits.data && (tasks.isPending || habits.isPending) ? <Skeleton className="h-7 w-72" /> : <p className="min-w-0 flex-1 basis-80"><strong className="text-2xl font-semibold tabular-nums">{tasks.data || habits.data ? activeDays : '—'}</strong> dias com registros no período · <strong className="font-semibold tabular-nums">{tasks.data?.total ?? '—'}</strong> tarefas concluídas{partialCoverage ? ' · cobertura parcial' : ''}{tasks.data && <span className="ml-2 text-xs text-muted-foreground">Conclusões: {countChange(tasks.data.total, tasks.data.previousTotal)}{previous.startDate < tasks.data.coverageFrom ? ' · histórico anterior parcial' : ''}.</span>}</p>}
       <div className="flex flex-wrap items-center gap-3"><ActivityStreak query={streak} /><p className="text-xs text-muted-foreground">{updatedAt ? `Atualizado às ${new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Recife', hour: '2-digit', minute: '2-digit' }).format(updatedAt)}` : 'Aguardando dados'}</p></div>
     </div>
-    <ActivityCalendar period={annual} today={today} tasks={yearTasks} habits={yearHabits} onWindowChange={setAnnualEnd} onSelect={(date, element) => evidence({ kind: 'day', period: { startDate: date, endDate: date } }, element)} />
+    <ActivityCalendar period={annual} today={today} tasks={yearTasks} habits={yearHabits} onWindowChange={end => setChosenEnd(end === today ? null : end)} onSelect={(date, element) => evidence({ kind: 'day', period: { startDate: date, endDate: date } }, element)} />
     <div className="grid w-full min-w-0 items-start gap-4 xl:grid-cols-12">
       <AnalysisPanel title="Planejamento" description={intervalLabel(period)} className="xl:col-span-5" action={<Button variant="link" onClick={e => evidence({ kind: 'planned', period }, e.currentTarget)}>Detalhar</Button>}>
         <QueryContent query={planning} label="planejamento">{data => <div className="flex flex-col gap-2">

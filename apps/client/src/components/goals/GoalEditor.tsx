@@ -21,12 +21,12 @@ import {
   useUpdateGoal,
   useUpdateMilestone,
 } from '@/hooks/useGoals';
+import { GoalIcon } from '@/components/goals/GoalIcon';
 import {
   formatGoalPeriod,
   GOAL_ICONS,
   isMilestoneOutOfGoalRange,
   normalizeGoalIconKey,
-  resolveGoalIcon,
   validateGoalFields,
 } from '@/lib/goal-icons';
 import type { ObjectiveStatus } from '@/lib/objectives';
@@ -510,12 +510,11 @@ function MilestoneFormFields({
   disabled: boolean;
   onChange: (draft: MilestoneDraft) => void;
 }) {
-  const GoalIcon = resolveGoalIcon(goal.icon);
   return (
     <FieldGroup className="gap-4">
       <div className="flex items-center gap-2.5 rounded-lg border bg-muted/35 px-3 py-2 text-xs">
         <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-card text-muted-foreground shadow-sm">
-          <GoalIcon aria-hidden className="size-3.5" />
+          <GoalIcon icon={goal.icon} aria-hidden className="size-3.5" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium text-foreground">{goal.title}</p>

@@ -1,4 +1,4 @@
-import { useCallback, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { isAxiosError } from 'axios';
 import { DraftDialog } from '@/components/common/DraftDialog';
 import { WorkFeedback } from '@/components/common/WorkFeedback';
@@ -63,16 +63,21 @@ export function EditEntryDialog({ open, onOpenChange, entry, tags, onSuccess }: 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const resetAttempt = attempt.reset;
-  const loadDraft = useCallback((value: EntryDTO) => {
+  const loadDraft = (value: EntryDTO) => {
     setBase(value); setAmount(value.amount.toString()); setEntryDate(parseISO(value.entryDate));
     setDescription(value.description || ''); setTagId(value.tagId > 0 ? value.tagId.toString() : '');
-    setRecurrenceEndDate(value.recurrenceEndDate || ''); setErrors({}); setFailure(null); setStale(false); resetAttempt();
-  }, [resetAttempt]);
-  useEffect(() => { if (entry) loadDraft(entry); }, [entry, loadDraft]);
+    setRecurrenceEndDate(value.recurrenceEndDate || ''); setErrors({}); setFailure(null); setStale(false);
+  };
+  const [loaded, setLoaded] = useState<EntryDTO | null>(null);
+  if (entry !== loaded) {
+    setLoaded(entry);
+    if (entry) loadDraft(entry);
+  }
+  useEffect(() => { if (entry) resetAttempt(); }, [entry, resetAttempt]);
   async function reload() {
     if (!userId || !entry?.id) return;
     setIsLoading(true);
-    try { loadDraft(await getEntry(userId, entry.id)); } catch (error) { setFailure(error); }
+    try { loadDraft(await getEntry(userId, entry.id)); resetAttempt(); } catch (error) { setFailure(error); }
     finally { setIsLoading(false); }
   }
 

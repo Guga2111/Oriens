@@ -9,14 +9,14 @@ export type StepState = "complete" | "current" | "upcoming";
 function StepMark({ state, children, className }: { state: StepState; children: React.ReactNode; className?: string }) {
   // Só a mudança anima: uma etapa que já chega concluída aparece pronta
   const [initial] = React.useState(state);
-  const moved = React.useRef(false);
-  if (state !== initial) moved.current = true;
+  const [moved, setMoved] = React.useState(false);
+  if (state !== initial && !moved) setMoved(true);
 
   return (
     <span
       aria-hidden
       data-state={state}
-      data-animate={moved.current || undefined}
+      data-animate={moved || undefined}
       className={cn(
         "t-step flex size-5 shrink-0 items-center justify-center rounded-full text-2xs font-semibold tabular-nums",
         state === "complete" && "bg-positive text-background",

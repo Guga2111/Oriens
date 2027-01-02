@@ -16,13 +16,11 @@ export function InlineText({ value, onCommit, label, placeholder, maxLength, req
   const ref = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState("");
-  const [synced, setSynced] = useState(value);
 
   // A save elsewhere (or a refetch) replaces the text, unless it is being edited right now.
-  if (value !== synced) {
-    setSynced(value);
+  useLayoutEffect(() => {
     if (document.activeElement !== ref.current) setDraft(value);
-  }
+  }, [value]);
 
   useLayoutEffect(() => {
     const field = ref.current;

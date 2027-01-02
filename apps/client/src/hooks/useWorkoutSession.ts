@@ -8,6 +8,7 @@ import { UNDO_TOAST_MS, toast } from '@/components/ui/sonner';
 import { useAuth } from '@/context/AuthContext';
 import { useCreationAttempt } from '@/hooks/useCreationAttempt';
 import { healthKey, retryFailure, settle, summaryKey, useRefreshHealth, writeError } from '@/hooks/useHealth';
+import { useLatest } from '@/hooks/useLatest';
 import { apiError } from '@/lib/api-error';
 import { liveSession, openLiveSession } from '@/lib/live-session';
 import { SetSaver } from '@/lib/set-saver';
@@ -138,11 +139,7 @@ export function useLiveOf() {
 /** What this tab keeps of the workout: unsaved sets, exercise on screen and rest. */
 export function useLiveSession(id: number, onMarked?: (set: WorkoutSet) => void) {
   const live = useLiveOf()(id);
-  useEffect(() => {
-    if (!onMarked) return;
-    live.onMarked = onMarked;
-    return () => { live.onMarked = null; };
-  }, [live, onMarked]);
+  useEffect(() => (onMarked ? live.hearMarked(onMarked) : undefined), [live, onMarked]);
 
   const pending = useSyncExternalStore(live.saver.subscribe, live.saver.getSnapshot);
   const state = useSyncExternalStore(live.subscribe, live.getSnapshot);
@@ -260,7 +257,7 @@ export function useFinishWorkout(session: WorkoutSession) {
       if ((await live.saver.flush()).length) return 'UNSAVED';
       const known = client.getQueryData<WorkoutSession>(sessionKey(userId, session.id)) ?? session;
       const end = await sessionService.finish(session.id, known.version);
-      live.ended = true;
+      live.end();
       live.skipRest();
       client.setQueryData(currentKey(userId), null);
       if (end.session) writeSession(client, userId, session.id, () => end.session!);
@@ -268,7 +265,7 @@ export function useFinishWorkout(session: WorkoutSession) {
     } catch (failure) {
       // Without any set done the session is gone after the first try, whose answer may have been lost.
       if (isNotFound(failure)) {
-        live.ended = true;
+        live.end();
         client.setQueryData(currentKey(userId), null);
         return 'DISCARDED';
       }
@@ -288,16 +285,16 @@ export function useFinishWorkout(session: WorkoutSession) {
 /** Runs once the person leaves the screen, by any way out. */
 function useLeave(leave: () => void) {
   const open = useRef(false);
-  const latest = useRef(leave);
-  latest.current = leave;
+  const leaveRef = useLatest(leave);
   useEffect(() => {
     open.current = true;
+    const left = () => { if (!open.current) leaveRef.current(); };
     return () => {
       open.current = false;
       // React mounts twice in development: only a screen that stays closed was left.
-      window.setTimeout(() => { if (!open.current) latest.current(); }, 0);
+      window.setTimeout(left, 0);
     };
-  }, []);
+  }, [leaveRef]);
 }
 
 /** Leaving the live workout: one without any exercise leaves nothing behind, and the Resumo hears of the sets of the others. */
@@ -313,10 +310,10 @@ export function useLeaveLive(id: number) {
       void client.invalidateQueries({ queryKey: summaryKey(userId) });
       return;
     }
-    live.ended = true;
+    live.end();
     client.setQueryData(currentKey(userId), null);
     // If it does not get there, the next workout takes the place of this one without asking.
-    sessionService.finish(id, session.version).catch(() => { live.ended = false; }).finally(() => void refresh());
+    sessionService.finish(id, session.version).catch(() => { live.reopen(); }).finally(() => void refresh());
   });
 }
 

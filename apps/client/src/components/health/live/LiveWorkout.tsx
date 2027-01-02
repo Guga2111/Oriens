@@ -17,8 +17,9 @@ import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { toast, undoToast } from '@/components/ui/sonner';
 import { writeError } from '@/hooks/useHealth';
+import { useLatest } from '@/hooks/useLatest';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { isConflict, useFinishWorkout, useFreshSession, useLeaveLive, useLiveSession, useSessionExercises } from '@/hooks/useWorkoutSession';
+import { isConflict, useFinishWorkout, useFreshSession, useLeaveLive, useLiveOf, useLiveSession, useSessionExercises } from '@/hooks/useWorkoutSession';
 import { formatKg } from '@/lib/health';
 import { beatRecord, isComplete, isWarmup, recordOf, refKey, sameExercise, shortName, totalsOf, withPending, type NewRecord } from '@/lib/workout';
 import type { Exercise, SessionExercise, WorkoutSession, WorkoutSet, WorkoutTotals } from '@/types/health';
@@ -43,20 +44,19 @@ function EmptySession({ onAdd }: { onAdd: () => void }) {
 /** Says what a set that was just saved achieved, once for each set. */
 function useRecords(session: WorkoutSession) {
   const [record, setRecord] = useState<NewRecord | null>(null);
-  const latest = useRef(session);
-  latest.current = session;
-  const told = useRef<Set<number>>();
+  const sessionRef = useLatest(session);
+  const { told } = useLiveOf()(session.id);
   // The records this screen opens with are old news, even when their set is marked again.
   const [known] = useState(() => new Set(session.exercises.flatMap(({ sets }) => sets).filter(beatRecord).map(({ id }) => id)));
   const onMarked = useCallback((set: WorkoutSet) => {
-    const item = latest.current.exercises.find(({ sets }) => sets.some(({ id }) => id === set.id));
+    const item = sessionRef.current.exercises.find(({ sets }) => sets.some(({ id }) => id === set.id));
     const news = item && recordOf(item, set);
-    if (!news || known.has(set.id) || told.current?.has(set.id)) return;
-    told.current?.add(set.id);
+    if (!news || known.has(set.id) || told.has(set.id)) return;
+    told.add(set.id);
     if ('celebrate' in news) setRecord(news.celebrate);
     else toast(`Novo PR em ${item.exercise.name}! 1RM estimado: ${formatKg(news.oneRepMaxKg)} kg`);
-  }, [known]);
-  return { record, close: () => setRecord(null), onMarked, told };
+  }, [known, told, sessionRef]);
+  return { record, close: () => setRecord(null), onMarked };
 }
 
 /** Swapping and taking out the exercise on screen. Neither goes over a set that is not saved. */
@@ -114,7 +114,6 @@ export function LiveWorkout({ session: opened, onEnd }: { session: WorkoutSessio
   const [showRir, setShowRir] = useState(true);
   const records = useRecords(session);
   const { live, pending, activeId, rest } = useLiveSession(session.id, records.onMarked);
-  records.told.current = live.told;
   const { finish, busy, error, clearError } = useFinishWorkout(session);
   useLeaveLive(session.id);
 
