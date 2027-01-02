@@ -91,7 +91,8 @@ Os arquivos da tabela ficam em [`src/components/ui/`](../../../apps/client/src/c
   `250ms` em `.25s`. Leia tokens de duração com `motionMs`, de [`motion.ts`](../../../apps/client/src/lib/motion.ts).
 - O build mira o padrão do Vite 8: Chrome e Edge 111, Firefox 114 e Safari 16.4.
 - O Vite recusa um segundo `vite` ou `vite build` igual (mesmo modo) no mesmo checkout enquanto o primeiro roda. Use
-  outro worktree para dois ao mesmo tempo. As suítes do Playwright usam outro modo e convivem com `bun run dev`.
+  outro worktree para dois ao mesmo tempo. As suítes visual e de acessibilidade usam `--bypass-lock`, porque no
+  contêiner do CI o servidor encerrado da primeira ainda parece vivo para a segunda.
 
 ## Declarações sem uso localizado
 
