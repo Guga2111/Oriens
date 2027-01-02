@@ -23,7 +23,7 @@ export function AppContextRail({ mobile = false }: { mobile?: boolean }) {
             <li key={context.id} className={cn(context.id === 'settings' && 'mt-auto')}>
               <Button asChild variant="ghost" className="h-auto w-14 flex-col gap-1 px-0 py-1 hover:no-underline [&_svg]:size-5">
                 <Link aria-label={context.id === 'settings' ? context.label : undefined} to={context.items[0].url} aria-current={active.id === context.id ? 'page' : undefined} className="group/context">
-                  <span data-state={active.id === context.id ? 'active' : 'inactive'} className={cn('flex size-8 items-center justify-center rounded-lg', active.id === context.id ? currentIcon : 'text-muted-foreground group-hover/context:bg-accent')}>
+                  <span data-state={active.id === context.id ? 'active' : 'inactive'} className={cn('flex size-8 items-center justify-center rounded-lg', mobile && 'transition-colors duration-[var(--motion-base)]', active.id === context.id ? currentIcon : 'text-muted-foreground group-hover/context:bg-accent')}>
                     <context.icon aria-hidden />
                   </span>
                   {context.id !== 'settings' && <span className="text-2xs">{context.railLabel}</span>}

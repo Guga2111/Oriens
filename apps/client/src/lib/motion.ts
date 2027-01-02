@@ -2,9 +2,12 @@ import type { CSSProperties } from "react";
 
 export const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Duração de um token de `styles/motion.css`, em ms. Zero quando a folha não foi carregada, como nos testes. */
-export const motionMs = (token: `--motion-${string}`) =>
-  parseFloat(getComputedStyle(document.documentElement).getPropertyValue(token)) || 0;
+/** Duração de um token de `styles/motion.css`, em ms. O build troca `250ms` por `.25s`, então lê as duas unidades.
+ *  Zero quando a folha não foi carregada, como nos testes. */
+export const motionMs = (token: `--motion-${string}`) => {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+  return (parseFloat(value) || 0) * (value.endsWith("ms") ? 1 : 1000);
+};
 
 /** Liga uma animação de uma vez só; chamar de novo no meio dela recomeça do início. */
 export function playOnce(element: HTMLElement, className: string) {
