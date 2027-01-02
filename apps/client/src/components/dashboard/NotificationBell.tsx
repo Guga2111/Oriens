@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { WorkFeedback } from "@/components/common/WorkFeedback";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -31,7 +31,7 @@ export function NotificationBell() {
   const bellRef = useRef<HTMLButtonElement>(null);
   const returnFocus = useReturnFocus(isClearDialogOpen, bellRef);
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     if (!userId) return;
     try {
       const response = await apiClient.get(`/notifications/user/${userId}/last-notifications`);
@@ -42,11 +42,11 @@ export function NotificationBell() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [userId]);
 
   useEffect(() => {
     fetchNotifications();
-  }, [userId]);
+  }, [fetchNotifications]);
 
   const handleMarkAsRead = async (notificationId: number) => {
     setNotifications(prev => 

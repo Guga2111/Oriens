@@ -16,10 +16,14 @@ let nextDiagramId = 0;
 
 export default function MermaidPreview({ source }: { source: string }) {
   const [result, setResult] = useState<{ url?: string; failed?: boolean }>({});
+  const [drawn, setDrawn] = useState(source);
+  if (source !== drawn) {
+    setDrawn(source);
+    setResult({});
+  }
   useEffect(() => {
     let active = true;
     let url: string | undefined;
-    setResult({});
     if (!source.trim()) return;
     async function render() {
       try {

@@ -22,13 +22,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { formatChecklistProgress, shouldShowConcludeMilestoneBanner } from '@/lib/goal-checklist';
+import { GoalIcon } from '@/components/goals/GoalIcon';
 import {
   formatGoalDeadline,
   formatGoalPeriod,
   goalProgressPercent,
   goalStatusDotClass,
   OVERDUE_BADGE_CLASS,
-  resolveGoalIcon,
 } from '@/lib/goal-icons';
 import type { ObjectiveStatus } from '@/lib/objectives';
 import { cn } from '@/lib/utils';
@@ -85,7 +85,6 @@ export function GoalChecklistCard({
     if (defaultOpen) setOpen(true);
   }
 
-  const GoalIcon = resolveGoalIcon(goal.icon);
   const deadline = formatGoalDeadline(goal.dueDate, goal.status, today);
   const overdue = Boolean(deadline?.overdue);
   const progress = goalProgressPercent(goal.completedMilestones, goal.nonCancelledMilestones);
@@ -125,7 +124,7 @@ export function GoalChecklistCard({
               className="flex h-auto min-w-0 flex-1 items-center justify-start gap-3 whitespace-normal px-0 py-0 text-left font-normal hover:bg-transparent max-md:min-h-0 max-md:min-w-0"
             >
               <span className="relative flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                <GoalIcon aria-hidden className="!size-5" />
+                <GoalIcon icon={goal.icon} aria-hidden className="!size-5" />
                 <span
                   aria-hidden
                   className={cn(

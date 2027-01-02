@@ -69,18 +69,18 @@ function TaskEditorForm({ open, onOpenChange, onSaved, task, ...defaults }: Task
     change('startTime', value);
     setTimeError('');
   };
+  if (project.data && targetVersion === null) setTargetVersion(project.data.version);
+  // Creation from an objective uses its project's default pending destination. It waits for the columns to be on
+  // screen: the Select clears a value that arrives before, or together with, its option.
+  const columnsReady = board.data !== undefined;
   useEffect(() => {
-    if (project.data && targetVersion === null) setTargetVersion(project.data.version);
-  }, [project.data, targetVersion]);
-  // Creation from an objective uses its project's default pending destination.
-  useEffect(() => {
-    if (!autoDestination.current && !task && defaults.projectId === draft.projectId && !draft.columnId && project.data?.defaultPendingColumnId) {
+    if (columnsReady && !autoDestination.current && !task && defaults.projectId === draft.projectId && !draft.columnId && project.data?.defaultPendingColumnId) {
       autoDestination.current = true;
       const columnId = project.data.defaultPendingColumnId;
       change('columnId', columnId);
       setOriginal(previous => JSON.stringify({ ...JSON.parse(previous), columnId }));
     }
-  }, [task, draft.projectId, defaults.projectId, draft.columnId, project.data?.defaultPendingColumnId]);
+  }, [columnsReady, task, draft.projectId, defaults.projectId, draft.columnId, project.data?.defaultPendingColumnId]);
   const destination = board.data?.columns.find(c => c.id === draft.columnId);
   const activeProject = project.data;
   const selectedChoices = choices.data?.content.filter(p => p.mode === 'DEVELOPMENT') ?? [];

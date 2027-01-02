@@ -8,19 +8,19 @@ import { cn } from "@/lib/utils";
  */
 function NotificationBadge({ show, count, className }: { show: boolean; count?: number; className?: string }) {
   // Ao sair, mantém o número que estava à vista
-  const shown = React.useRef(count);
-  if (show) shown.current = count;
+  const [shown, setShown] = React.useState(count);
+  if (show && shown !== count) setShown(count);
 
   return (
     <span aria-hidden className={cn("t-badge -right-1 -top-1", className)} data-open={show}>
       <span
-        key={shown.current}
+        key={shown}
         className={cn(
           "t-badge-dot items-center justify-center rounded-full bg-primary text-2xs font-semibold tabular-nums text-primary-foreground",
-          shown.current === undefined ? "size-2" : "h-4 min-w-4 px-1",
+          shown === undefined ? "size-2" : "h-4 min-w-4 px-1",
         )}
       >
-        {shown.current}
+        {shown}
       </span>
     </span>
   );

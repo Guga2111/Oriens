@@ -15,7 +15,7 @@ Ela não descreve o que a D37 pede, e este registro também não.
 O [`eslint.config.js`](../../apps/client/eslint.config.js) faz mais do que aplicar regras prontas:
 
 - Usa os conjuntos recomendados do ESLint e do `typescript-eslint`, as regras de hooks do React
-  e a de Fast Refresh.
+  (com as do React Compiler, desde a #345) e a de Fast Refresh.
 - Proíbe elementos HTML crus que têm componente shadcn e cores literais, com regras próprias
   em `no-restricted-syntax` e mensagens que indicam o substituto.
 - Limita a [complexidade](../conventions/clean-code.md#complexidade-ciclomática) a 20 por função.

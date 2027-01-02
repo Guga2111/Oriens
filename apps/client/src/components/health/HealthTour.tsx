@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { GuidedTour, type TourStep } from '@/components/common/GuidedTour';
 import { HealthTourContext } from '@/hooks/useHealthTour';
@@ -40,7 +40,7 @@ export function HealthTour({ children }: { children: ReactNode }) {
     setState('leaving');
   };
   // The button that gets the focus exists only on the Resumo.
-  useEffect(() => { if (state === 'leaving' && home) setState('closed'); }, [state, home]);
+  if (state === 'leaving' && home) setState('closed');
   return (
     <HealthTourContext.Provider value={tour}>
       {children}

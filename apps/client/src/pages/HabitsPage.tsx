@@ -186,20 +186,19 @@ export function HabitsPage() {
     [visibleHabits],
   );
 
-  // Align tab and focus when arriving from Today ("Abrir hábito").
+  // Arriving from Today ("Abrir hábito") opens the tab of the habit and focuses it, once: after that the tabs are free.
+  const [arrivedAt, setArrivedAt] = useState<number | null>(null);
+  const focusedHabit = allHabits.find(item => item.id === focusedHabitId);
+  if (focusedHabitId !== arrivedAt && (focusedHabit || !focusedHabitId)) {
+    setArrivedAt(focusedHabitId);
+    if (focusedHabit) setFilter(habitStatus(focusedHabit, today));
+  }
   useEffect(() => {
-    if (!focusedHabitId || allHabits.length === 0) return;
-    const match = allHabits.find(item => item.id === focusedHabitId);
-    if (!match) return;
-    const status = habitStatus(match, today);
-    if (status !== filter) {
-      setFilter(status);
-      return;
-    }
-    const card = document.getElementById(`habit-card-${focusedHabitId}`);
+    if (!arrivedAt) return;
+    const card = document.getElementById(`habit-card-${arrivedAt}`);
     card?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
     card?.focus({ preventScroll: true });
-  }, [focusedHabitId, allHabits, filter, today]);
+  }, [arrivedAt]);
 
   const handleCloseTour = () => {
     markTourSeen(TOUR_STORAGE_KEY);

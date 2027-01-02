@@ -4,12 +4,13 @@ import { BubbleMenu } from '@tiptap/react/menus';
 import {
   Bold, Code, Italic, Link2, Paintbrush, Strikethrough, Table2, Underline, type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useLatest } from '@/hooks/useLatest';
 import { workError } from '@/lib/work-form';
 import { cn } from '@/lib/utils';
 import { taskService, type TaskMediaKind } from '@/services/taskService';
@@ -31,8 +32,7 @@ interface Props {
 
 export function TaskDescriptionEditor({ taskId = 0, document, editable = false, autoFocus = false, className, onChange, onExit }: Props) {
   const [media, setMedia] = useState<TaskMediaKind | null>(null);
-  const callbacks = useRef({ onChange, onExit });
-  callbacks.current = { onChange, onExit };
+  const callbacks = useLatest({ onChange, onExit });
   const extensions = useMemo(() => [...descriptionExtensions, slashCommands(setMedia)], []);
   const editor = useEditor({
     extensions,

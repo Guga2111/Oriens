@@ -1,20 +1,21 @@
-import { useMemo, useCallback, useEffect } from 'react'; 
+import { useCallback, useEffect, useRef } from 'react';
 
 export const useSound = (src: string) => {
-
-  const audio = useMemo(() => new Audio(src), [src]);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
+    const audio = new Audio(src);
     audio.load();
-  }, [audio]); 
+    audioRef.current = audio;
+  }, [src]);
 
-  const play = useCallback(() => {
+  return useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
     audio.currentTime = 0;
 
     audio.play().catch(e => {
       console.error("Error playing sound:", e);
     });
-  }, [audio]);
-
-  return play;
+  }, []);
 };

@@ -86,6 +86,8 @@ Os arquivos da tabela ficam em [`src/components/ui/`](../../../apps/client/src/c
 ### ESLint 10
 
 - `eslint` e `@eslint/js` sobem juntos no major. O ESLint 10 pede Node 22.13 ou mais novo.
+- O `recommended` do `eslint-plugin-react-hooks` 7 traz as regras do React Compiler. O compilador não está instalado.
+  Os avisos que restam estão na [dívida](../debt.md#cliente).
 
 ### Vite 8 e Vitest 5
 

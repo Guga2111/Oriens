@@ -30,6 +30,7 @@ import {
   formatGoalHabitRecurrence,
   milestoneRailState,
 } from '@/lib/goal-checklist';
+import { GoalIcon } from '@/components/goals/GoalIcon';
 import {
   COMPACT_CHIP_CLASS,
   formatGoalPeriod,
@@ -38,7 +39,6 @@ import {
   goalProgressPercent,
   goalStatusDotClass,
   OVERDUE_BADGE_CLASS,
-  resolveGoalIcon,
 } from '@/lib/goal-icons';
 import { formatStreakValue } from '@/lib/habits';
 import type { ObjectiveStatus } from '@/lib/objectives';
@@ -647,7 +647,6 @@ function GoalSheetHeader({
   onBack: () => void;
   onClose: () => void;
 }) {
-  const GoalIcon = resolveGoalIcon(goal.icon);
   const item = activeMilestone ?? goal;
   const overdue = formatGoalTimeRemaining(item.dueDate, item.status, today).overdue;
   const subtitle = activeMilestone
@@ -676,7 +675,7 @@ function GoalSheetHeader({
             {activeMilestone ? (
               <Flag aria-hidden className="size-5" />
             ) : (
-              <GoalIcon aria-hidden className="size-5" />
+              <GoalIcon icon={goal.icon} aria-hidden className="size-5" />
             )}
             <span
               aria-hidden

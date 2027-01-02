@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { GuidedTour, type TourStep } from '@/components/common/GuidedTour';
 import { isTourSeen, markTourSeen } from '@/lib/tour';
 
@@ -49,6 +49,18 @@ describe('GuidedTour', () => {
     await user.click(screen.getByRole('button', { name: 'Abrir' }));
     await user.click(screen.getByRole('button', { name: 'Pular' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Ajuda' })).toHaveFocus());
+  });
+
+  it('reaberto, começa do primeiro passo e avisa quem acompanha os passos', async () => {
+    const user = userEvent.setup();
+    const onStep = vi.fn();
+    const tour = (open: boolean) => <GuidedTour open={open} steps={STEPS} onClose={vi.fn()} onStep={step => onStep(step.id)} />;
+    const { rerender } = render(tour(true));
+    await user.keyboard('{ArrowRight}');
+    rerender(tour(false));
+    rerender(tour(true));
+    expect(screen.getByRole('dialog', { name: 'Primeiro' })).toBeVisible();
+    expect(onStep.mock.calls.flat()).toEqual(['one', 'two', 'one']);
   });
 
   it('guarda que a pessoa já viu, uma chave por tela', () => {

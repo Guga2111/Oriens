@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { LineShadowText } from '@/components/ui/line-shadow-text';
 import { NumberTicker } from '@/components/ui/number-ticker';
 import { SuccessCheck } from '@/components/ui/success-check';
+import { useLatest } from '@/hooks/useLatest';
 import { formatInt } from '@/lib/health';
 import { after } from '@/lib/motion';
 import type { WorkoutTotals } from '@/types/health';
@@ -38,15 +39,14 @@ function SetRing({ done, total }: { done: number; total: number }) {
 /** Opens the result of a workout that has just ended. Leaves by itself, or by a touch, Enter or Esc. */
 export function FinishCelebration({ name, totals, onDone }: { name: string; totals: WorkoutTotals; onDone: () => void }) {
   const button = useRef<HTMLButtonElement>(null);
-  const finish = useRef(onDone);
-  finish.current = onDone;
+  const onDoneRef = useLatest(onDone);
   useEffect(() => {
     button.current?.focus({ preventScroll: true });
-    const timer = window.setTimeout(() => finish.current(), VISIBLE_MS);
-    const press = (event: KeyboardEvent) => { if (event.key === 'Escape') finish.current(); };
+    const timer = window.setTimeout(() => onDoneRef.current(), VISIBLE_MS);
+    const press = (event: KeyboardEvent) => { if (event.key === 'Escape') onDoneRef.current(); };
     window.addEventListener('keydown', press);
     return () => { window.clearTimeout(timer); window.removeEventListener('keydown', press); };
-  }, []);
+  }, [onDoneRef]);
   return (
     <main onClick={onDone} className="flex h-dvh flex-col items-center justify-center overflow-hidden bg-card px-6 text-center text-card-foreground">
       <div className="t-close-ring relative flex size-48 items-center justify-center" style={after(CLOSE_AT)}>

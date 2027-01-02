@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useLatest } from '@/hooks/useLatest';
 import { useReturnFocus } from '@/hooks/useReturnFocus';
 import { prefersReducedMotion } from '@/lib/motion';
 import { cn } from '@/lib/utils';
@@ -70,9 +71,21 @@ export function GuidedTour({ open, steps, onClose, onStep, fallbackFocus }: Guid
 
   const step = steps[index];
 
-  const stepRef = useRef(onStep);
-  stepRef.current = onStep;
-  useEffect(() => { if (open && step) stepRef.current?.(step); }, [open, step]);
+  // Closed, it goes back to the first step for the next opening.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (!open) {
+      setIndex(0);
+      setRect(null);
+    }
+  }
+
+  const onStepRef = useLatest(onStep);
+  useEffect(() => { if (open && step) onStepRef.current?.(step); }, [open, step, onStepRef]);
+
+  const [cardHeight, setCardHeight] = useState(ESTIMATED_CARD_HEIGHT);
+  useLayoutEffect(() => { setCardHeight(cardRef.current?.offsetHeight || ESTIMATED_CARD_HEIGHT); }, [open, index, rect]);
 
   /** Diz se o alvo está na tela. */
   const measure = useCallback(() => {
@@ -101,11 +114,7 @@ export function GuidedTour({ open, steps, onClose, onStep, fallbackFocus }: Guid
   }, [open, step]);
 
   useEffect(() => {
-    if (!open) {
-      setIndex(0);
-      setRect(null);
-      return;
-    }
+    if (!open) return;
     let timer: number;
     const settle = (tries: number, found: boolean) => {
       if (tries > 0) timer = window.setTimeout(() => { const now = measure(); settle(found ? 0 : tries - 1, now); }, MEASURE_MS);
@@ -130,7 +139,7 @@ export function GuidedTour({ open, steps, onClose, onStep, fallbackFocus }: Guid
 
   const isFirst = index === 0;
   const isLast = index === steps.length - 1;
-  const position = computeTourCardPosition(rect, cardRef.current?.offsetHeight || ESTIMATED_CARD_HEIGHT);
+  const position = computeTourCardPosition(rect, cardHeight);
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={next => { if (!next) onClose(); }}>

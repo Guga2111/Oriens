@@ -38,6 +38,18 @@ const literalColorRules = [PALETTE_CLASS, ARBITRARY_COLOR].flatMap((pattern) => 
   { selector: `TemplateElement[value.raw=/${pattern}/]`, message: COLOR_MESSAGE },
 ]);
 
+// Known debt (docs/conventions/debt.md): a warning here, an error everywhere else. Take a file out once it is fixed.
+const SET_STATE_IN_EFFECT_DEBT = [
+  "src/components/common/GuidedTour.tsx",
+  "src/components/dashboard/NotificationBell.tsx",
+  "src/components/financial/RecurringManagementDialog.tsx",
+  "src/components/financial/TagManagementDialog.tsx",
+  "src/components/ui/carousel.tsx",
+  "src/context/SettingsContext.tsx",
+  "src/hooks/useGoogleMapsScript.ts",
+  "src/pages/FinancialEntriesPage.tsx",
+];
+
 export default tseslint.config(
   { ignores: ["dist"] },
   {
@@ -61,6 +73,10 @@ export default tseslint.config(
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/__tests__/**", "src/test/**", "src/**/*.{test,spec}.{ts,tsx}"],
     rules: { complexity: ["error", 20] },
+  },
+  {
+    files: SET_STATE_IN_EFFECT_DEBT,
+    rules: { "react-hooks/set-state-in-effect": "warn" },
   },
   {
     // shadcn components are the only place allowed to render raw primitives and palette colors;
